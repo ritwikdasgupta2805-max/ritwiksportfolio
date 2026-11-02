@@ -21,6 +21,14 @@ function canvas(w: number, h: number): [HTMLCanvasElement, Ctx] {
   return [c, c.getContext("2d")!];
 }
 
+/** Mix two #rrggbb colours (k = 0 → a, 1 → b). */
+export function mix(a: string, b: string, k: number) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (v: number, sh: number) => (v >> sh) & 255;
+  const m = (sh: number) => Math.round(ch(pa, sh) + (ch(pb, sh) - ch(pa, sh)) * k);
+  return `#${((m(16) << 16) | (m(8) << 8) | m(0)).toString(16).padStart(6, "0")}`;
+}
+
 /** Periodic noise: a few sines with integer frequencies over the tile width. */
 function periodic(seed: number, terms: [number, number][]) {
   const r = new Rng(seed);
@@ -71,6 +79,18 @@ export function makeSun(p: Palette): HTMLCanvasElement {
     g.arc(cx, cx, r, 0, TAU);
     g.fill();
   }
+  // faint rays
+  g.fillStyle = p.sun;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU + 0.15;
+    g.globalAlpha = i % 2 ? 0.05 : 0.08;
+    g.beginPath();
+    g.moveTo(cx, cx);
+    g.lineTo(cx + Math.cos(a - 0.07) * 256, cx + Math.sin(a - 0.07) * 256);
+    g.lineTo(cx + Math.cos(a + 0.07) * 256, cx + Math.sin(a + 0.07) * 256);
+    g.closePath();
+    g.fill();
+  }
   g.globalAlpha = 1;
   g.fillStyle = p.sun;
   g.beginPath();
@@ -83,21 +103,49 @@ export function makeClouds(p: Palette, seed: number): HTMLCanvasElement {
   const H = 260;
   const [c, g] = canvas(TILE_W, H);
   const r = new Rng(seed);
-  g.fillStyle = p.sky[0];
-  for (let i = 0; i < 7; i++) {
+  const light = mix(p.sky[0], "#ffffff", 0.5);
+  const shadow = mix(p.sky[1], p.far[0], 0.18);
+  for (let i = 0; i < 6; i++) {
     const x = r.range(0, TILE_W);
-    const y = r.range(30, H - 40);
-    const w = r.range(260, 560);
-    const h = r.range(10, 22);
+    const y = r.range(40, H - 50);
+    const w = r.range(320, 640);
+    const h = r.range(12, 22);
+    const bumps = Array.from({ length: 4 }, () => ({ ox: r.range(-0.35, 0.3), w: r.range(0.14, 0.26), h: r.range(0.9, 1.6) }));
     wrapped((dx) => {
-      g.globalAlpha = 0.75;
+      // underside shadow, then the lit body: flat graphic stratus
+      g.fillStyle = shadow;
+      g.globalAlpha = 0.55;
       g.beginPath();
-      g.ellipse(x + dx, y, w / 2, h, 0, 0, TAU);
+      g.ellipse(x + dx + 8, y + h * 0.5, w / 2, h * 0.7, 0, 0, TAU);
       g.fill();
+      g.fillStyle = light;
+      g.globalAlpha = 0.9;
       g.beginPath();
-      g.ellipse(x + dx - w * 0.12, y - h * 0.8, w * 0.22, h * 0.9, 0, 0, TAU);
+      g.ellipse(x + dx, y, w / 2, h * 0.75, 0, 0, TAU);
       g.fill();
+      for (const bm of bumps) {
+        g.beginPath();
+        g.ellipse(x + dx + bm.ox * w, y - h * 0.5, w * bm.w, h * bm.h, 0, 0, TAU);
+        g.fill();
+      }
     });
+  }
+  // a distant flock
+  g.globalAlpha = 0.7;
+  g.strokeStyle = mix(p.far[1], "#000000", 0.3);
+  g.lineWidth = 2;
+  g.lineCap = "round";
+  for (let f = 0; f < 2; f++) {
+    const fx = r.range(100, TILE_W - 300), fy = r.range(40, 120);
+    for (let i = 0; i < 6; i++) {
+      const bx = fx + i * r.range(18, 30), by = fy + Math.abs(i - 2.5) * 8 + r.range(-4, 4);
+      const s = r.range(4, 7);
+      g.beginPath();
+      g.moveTo(bx - s, by - s * 0.5);
+      g.quadraticCurveTo(bx - s * 0.4, by - s * 0.6, bx, by);
+      g.quadraticCurveTo(bx + s * 0.4, by - s * 0.6, bx + s, by - s * 0.5);
+      g.stroke();
+    }
   }
   g.globalAlpha = 1;
   return c;
@@ -127,6 +175,28 @@ export function makeFar(p: Palette, stage: number, seed: number): HTMLCanvasElem
   }
   ridge.push({ x: ext[ext.length - 1].x, y: H - ext[ext.length - 1].h });
 
+  // a paler, more distant range first (atmospheric perspective)
+  {
+    const r2 = new Rng(seed + 77);
+    const back = periodic(seed + 3, [[5, 34], [9, 18], [17, 7]]);
+    g.fillStyle = mix(p.far[0], p.fog, 0.55);
+    g.beginPath();
+    g.moveTo(0, H);
+    for (let x = 0; x <= TILE_W; x += 6) {
+      const spike = Math.abs(Math.sin((x / TILE_W) * Math.PI * 7 + r2.range(0, 0.02))) ** 3 * 70;
+      g.lineTo(x, H * 0.5 - back(x) - spike);
+    }
+    g.lineTo(TILE_W, H);
+    g.closePath();
+    g.fill();
+    // soft fade at its foot so it sinks into haze
+    const gr = g.createLinearGradient(0, H * 0.45, 0, H);
+    gr.addColorStop(0, p.fog + "00");
+    gr.addColorStop(1, p.fog + "cc");
+    g.fillStyle = gr;
+    g.fillRect(0, H * 0.45, TILE_W, H * 0.55);
+  }
+
   g.fillStyle = p.far[0];
   g.beginPath();
   g.moveTo(ridge[0].x, H);
@@ -134,6 +204,19 @@ export function makeFar(p: Palette, stage: number, seed: number): HTMLCanvasElem
   g.lineTo(ridge[ridge.length - 1].x, H);
   g.closePath();
   g.fill();
+
+  // sunlit rim along the left flanks
+  g.strokeStyle = mix(p.far[0], p.sun, 0.45);
+  g.lineWidth = 3;
+  g.lineCap = "round";
+  for (let i = 1; i + 1 < ridge.length; i += 2) {
+    const pk = ridge[i + 1], va = ridge[i];
+    if (!pk) continue;
+    g.beginPath();
+    g.moveTo(pk.x, pk.y + 2);
+    g.lineTo(pk.x + (va.x - pk.x) * 0.55, pk.y + (va.y - pk.y) * 0.55);
+    g.stroke();
+  }
 
   // shaded facets: right flank of every peak
   g.fillStyle = p.far[1];
@@ -169,8 +252,27 @@ export function makeFar(p: Palette, stage: number, seed: number): HTMLCanvasElem
       g.fill();
     }
   }
+  // mist pooling in the valleys at the foot of the range
+  const mist = g.createLinearGradient(0, H * 0.62, 0, H);
+  mist.addColorStop(0, p.fog + "00");
+  mist.addColorStop(0.6, p.fog + "88");
+  mist.addColorStop(1, p.fog + "ee");
+  g.fillStyle = mist;
+  g.fillRect(0, H * 0.62, TILE_W, H * 0.38);
   g.clearRect(0, H - 2, TILE_W, 2); // no wrap bleed onto the layer's top edge
   return c;
+}
+
+/** A mound of land under a building or tree so it sits in the landscape instead of on it. */
+function seat(g: Ctx, x: number, y: number, halfW: number, land: string) {
+  g.fillStyle = land;
+  g.beginPath();
+  g.moveTo(x - halfW * 1.5, y + 46);
+  g.quadraticCurveTo(x - halfW * 1.1, y - 2, x - halfW * 0.6, y - 1);
+  g.lineTo(x + halfW * 0.6, y - 1);
+  g.quadraticCurveTo(x + halfW * 1.1, y - 2, x + halfW * 1.5, y + 46);
+  g.closePath();
+  g.fill();
 }
 
 // ───────────────────────────── shared motifs
@@ -179,7 +281,7 @@ function cherryTree(g: Ctx, x: number, y: number, s: number, trunk: string, bloo
   g.lineCap = "round";
   g.lineWidth = 7 * s;
   g.beginPath();
-  g.moveTo(x, y);
+  g.moveTo(x, y + 14 * s);
   g.quadraticCurveTo(x - 6 * s, y - 40 * s, x + 4 * s, y - 70 * s);
   g.stroke();
   g.lineWidth = 3.5 * s;
@@ -199,7 +301,7 @@ function cherryTree(g: Ctx, x: number, y: number, s: number, trunk: string, bloo
 
 function pine(g: Ctx, x: number, y: number, s: number, color: string) {
   g.fillStyle = color;
-  g.fillRect(x - 2 * s, y - 30 * s, 4 * s, 30 * s);
+  g.fillRect(x - 2 * s, y - 30 * s, 4 * s, 44 * s);
   for (let i = 0; i < 4; i++) {
     const yy = y - 18 * s - i * 16 * s;
     const w = (38 - i * 7) * s;
@@ -214,6 +316,8 @@ function pine(g: Ctx, x: number, y: number, s: number, color: string) {
 }
 
 function house(g: Ctx, x: number, y: number, s: number, wall: string, roof: string, glow?: string) {
+  g.fillStyle = roof;
+  g.fillRect(x - 30 * s, y - 2 * s, 60 * s, 30 * s);
   g.fillStyle = wall;
   g.fillRect(x - 26 * s, y - 26 * s, 52 * s, 26 * s);
   if (glow) {
@@ -232,7 +336,19 @@ function house(g: Ctx, x: number, y: number, s: number, wall: string, roof: stri
 }
 
 function pagoda(g: Ctx, x: number, y: number, s: number, body: string, roof: string, tiers = 4) {
-  let yy = y;
+  // stepped stone base that widens into the hillside
+  g.fillStyle = body;
+  g.beginPath();
+  g.moveTo(x - 34 * s, y - 6 * s);
+  g.lineTo(x + 34 * s, y - 6 * s);
+  g.lineTo(x + 58 * s, y + 30 * s);
+  g.lineTo(x - 58 * s, y + 30 * s);
+  g.closePath();
+  g.fill();
+  g.fillStyle = roof;
+  g.fillRect(x - 34 * s, y - 6 * s, 68 * s, 3 * s);
+  g.fillRect(x - 44 * s, y + 6 * s, 88 * s, 2 * s);
+  let yy = y - 6 * s;
   for (let i = 0; i < tiers; i++) {
     const w = (44 - i * 7) * s;
     const h = 22 * s;
@@ -254,8 +370,8 @@ function pagoda(g: Ctx, x: number, y: number, s: number, body: string, roof: str
 
 function torii(g: Ctx, x: number, y: number, s: number, color: string) {
   g.fillStyle = color;
-  g.fillRect(x - 30 * s, y - 70 * s, 6 * s, 70 * s);
-  g.fillRect(x + 24 * s, y - 70 * s, 6 * s, 70 * s);
+  g.fillRect(x - 30 * s, y - 70 * s, 6 * s, 84 * s);
+  g.fillRect(x + 24 * s, y - 70 * s, 6 * s, 84 * s);
   g.fillRect(x - 36 * s, y - 58 * s, 72 * s, 5 * s);
   g.beginPath();
   g.moveTo(x - 46 * s, y - 70 * s);
@@ -304,7 +420,10 @@ export function makeMid(p: Palette, stage: number, seed: number): HTMLCanvasElem
     g.restore();
     for (let i = 0; i < 5; i++) {
       const x = r.range(0, TILE_W);
-      wrapped((dx) => house(g, x + dx, H - 186 - f(x), 1.1, "#4a3a3a", p.mid[2], "#f6d58a"));
+      wrapped((dx) => {
+        seat(g, x + dx, H - 186 - f(x), 40, p.mid[0]);
+        house(g, x + dx, H - 186 - f(x), 1.1, "#4a3a3a", p.mid[2], "#f6d58a");
+      });
     }
     for (let i = 0; i < 4; i++) {
       const x = r.range(0, TILE_W);
@@ -392,11 +511,39 @@ export function makeMid(p: Palette, stage: number, seed: number): HTMLCanvasElem
         pine(g, x + dx - w * 0.15, H - h - 8, 0.9, p.mid[2]);
       });
     }
-    const wx = r.range(200, TILE_W - 200);
+    const wx = r.range(260, TILE_W - 260);
+    // the cliff the waterfall pours from
+    g.fillStyle = p.mid[0];
+    g.beginPath();
+    g.moveTo(wx - 190, H);
+    g.lineTo(wx - 150, 150);
+    g.lineTo(wx - 70, 96);
+    g.lineTo(wx - 20, 104);
+    g.lineTo(wx + 22, 104);
+    g.lineTo(wx + 90, 80);
+    g.lineTo(wx + 160, 140);
+    g.lineTo(wx + 200, H);
+    g.closePath();
+    g.fill();
+    g.fillStyle = p.mid[2];
+    g.beginPath();
+    g.moveTo(wx + 90, 80);
+    g.lineTo(wx + 160, 140);
+    g.lineTo(wx + 200, H);
+    g.lineTo(wx + 60, H);
+    g.lineTo(wx + 40, 260);
+    g.closePath();
+    g.fill();
+    pine(g, wx - 90, 100, 1, p.mid[2]);
+    pine(g, wx + 110, 92, 0.85, p.mid[2]);
+    // falling water with streaks
     g.fillStyle = "#f1f6fa";
-    g.fillRect(wx - 16, 120, 32, H - 120);
+    g.fillRect(wx - 18, 102, 36, H - 102);
+    g.fillStyle = "#cfe0ec";
+    for (let i = 0; i < 6; i++) g.fillRect(wx - 14 + i * 5.5, 110 + (i % 3) * 30, 1.6, H - 160);
     g.globalAlpha = 0.5;
-    g.fillRect(wx - 26, 140, 8, H - 140);
+    g.fillStyle = "#f1f6fa";
+    g.fillRect(wx - 30, 130, 8, H - 130);
     g.globalAlpha = 0.7;
     for (let i = 0; i < 8; i++) {
       g.beginPath();
@@ -419,9 +566,13 @@ export function makeMid(p: Palette, stage: number, seed: number): HTMLCanvasElem
       const x = (i / 16) * TILE_W + r.range(-30, 30);
       const s = r.range(0.9, 1.4);
       const lit = r.chance(0.6) ? "#ffcf7a" : undefined;
-      wrapped((dx) => house(g, x + dx, H - 112 - f(x), s, p.mid[1], p.mid[2], lit));
+      wrapped((dx) => {
+        seat(g, x + dx, H - 112 - f(x), 40 * s, p.mid[0]);
+        house(g, x + dx, H - 112 - f(x), s, p.mid[1], p.mid[2], lit);
+      });
     }
     const px = r.range(300, TILE_W - 300);
+    seat(g, px, H - 118 - f(px), 62, p.mid[0]);
     pagoda(g, px, H - 118 - f(px), 1.5, p.mid[1], p.mid[2], 5);
     for (let i = 0; i < 4; i++) {
       const x = r.range(0, TILE_W);
@@ -446,8 +597,11 @@ export function makeMid(p: Palette, stage: number, seed: number): HTMLCanvasElem
       g.lineTo(sx, sy);
     }
     g.stroke();
+    seat(g, bestX, H - 160 - bestY + 4, 66, p.mid[0]);
     pagoda(g, bestX, H - 160 - bestY + 4, 1.6, p.mid[1], p.mid[2], 3);
-    torii(g, bestX - 240, H - 150 - f(bestX - 240), 1.1, p.accent);
+    const tx = bestX - 240;
+    seat(g, tx, H - 160 - f(tx), 50, p.mid[0]);
+    torii(g, tx, H - 156 - f(tx), 1.1, p.accent);
     for (let i = 0; i < 12; i++) {
       const x = r.range(0, TILE_W);
       const s = r.range(0.8, 1.2);
@@ -465,9 +619,34 @@ export function makeNear(p: Palette, stage: number, seed: number): HTMLCanvasEle
   const r = new Rng(seed + 23);
   const local = stage % 5;
   const f = periodic(seed + 5, [[3, 26], [6, 12], [13, 5]]);
+  // a hazier band of land between the mid layer and the path
+  const f2 = periodic(seed + 9, [[2, 30], [5, 14]]);
+  hillPath(g, H, 110, f2);
+  g.fillStyle = mix(p.near[0], p.fog, 0.35);
+  g.fill();
   hillPath(g, H, 70, f);
   g.fillStyle = p.near[0];
   g.fill();
+  // grass and small stones along the ridge so it reads as real ground
+  g.fillStyle = p.near[0];
+  for (let x = 0; x < TILE_W; x += r.range(5, 11)) {
+    const y = H - 70 - f(x);
+    const h = r.range(4, 14);
+    g.beginPath();
+    g.moveTo(x - 2.5, y + 2);
+    g.lineTo(x + r.range(-3, 3), y - h);
+    g.lineTo(x + 2.5, y + 2);
+    g.closePath();
+    g.fill();
+  }
+  g.fillStyle = mix(p.near[0], p.fog, 0.18);
+  for (let i = 0; i < 40; i++) {
+    const x = r.range(0, TILE_W);
+    const y = H - 70 - f(x) + r.range(16, 60);
+    g.beginPath();
+    g.ellipse(x, y, r.range(8, 20), r.range(2, 4), 0, 0, TAU);
+    g.fill();
+  }
   if (local === 1) {
     for (let i = 0; i < 14; i++) {
       const x = r.range(0, TILE_W), w = r.range(16, 26);
@@ -486,16 +665,30 @@ export function makeNear(p: Palette, stage: number, seed: number): HTMLCanvasEle
       wrapped((dx) => pine(g, x + dx, H - 64 - f(x), s, p.near[1]));
     }
   } else {
-    for (let i = 0; i < 26; i++) {
+    // shrubs and small trees rooted on the ridge
+    for (let i = 0; i < 22; i++) {
       const x = r.range(0, TILE_W);
-      const h = r.range(18, 46);
+      const tree = r.chance(0.35);
+      const blobs = Array.from({ length: tree ? 5 : 4 }, () => ({ ox: r.range(-1, 1), oy: r.range(0, 1), r: r.range(0.55, 1) }));
+      const size = tree ? r.range(18, 26) : r.range(10, 16);
       wrapped((dx) => {
+        const bx = x + dx, by = H - 68 - f(x);
         g.fillStyle = p.near[1];
-        g.beginPath();
-        g.moveTo(x + dx - 26, H - 66 - f(x));
-        g.quadraticCurveTo(x + dx, H - 66 - f(x) - h * 2, x + dx + 30, H - 66 - f(x));
-        g.closePath();
-        g.fill();
+        if (tree) {
+          g.fillRect(bx - 2.5, by - size * 1.6, 5, size * 1.6 + 8);
+          for (const b of blobs) {
+            g.beginPath();
+            g.arc(bx + b.ox * size, by - size * 1.9 - b.oy * size * 0.8, size * b.r, 0, TAU);
+            g.fill();
+          }
+        } else {
+          for (const b of blobs) {
+            g.beginPath();
+            g.arc(bx + b.ox * size * 1.4, by - b.oy * size * 0.5, size * b.r, Math.PI, 0);
+            g.fill();
+          }
+          g.fillRect(bx - size * 2.2, by - 1, size * 4.4, 8);
+        }
       });
     }
     if (local === 3 || local === 4) {
@@ -568,6 +761,19 @@ export function makeHaze(color: string, alpha: number): HTMLCanvasElement {
   const gr = g.createLinearGradient(0, 0, 0, 250);
   gr.addColorStop(0, color + "00");
   gr.addColorStop(1, color + a);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 6, 250);
+  return c;
+}
+
+/** The chasm below the path: misty at the lip, falling away into darkness. */
+export function makeAbyss(p: Palette): HTMLCanvasElement {
+  const [c, g] = canvas(6, 250);
+  const gr = g.createLinearGradient(0, 0, 0, 250);
+  gr.addColorStop(0, mix(p.fog, p.near[1], 0.35));
+  gr.addColorStop(0.18, mix(p.fog, p.near[1], 0.7));
+  gr.addColorStop(0.55, mix(p.near[1], "#000000", 0.35));
+  gr.addColorStop(1, mix(p.near[1], "#000000", 0.7));
   g.fillStyle = gr;
   g.fillRect(0, 0, 6, 250);
   return c;

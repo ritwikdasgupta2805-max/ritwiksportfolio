@@ -12,7 +12,7 @@ import { randomSeed } from "../sim/rng";
 import type { Sim, SimEvent, SimInput } from "../sim/sim";
 import type { Platform } from "../sim/course";
 import { audio } from "../audio/AudioManager";
-import { LAYER_H, TILE_W, midHeight, nearHeight, makeClouds, makeFade, makeFar, makeForeground, makeHaze, makeMid, makeNear, makeSky, makeSun } from "./backdrops";
+import { LAYER_H, TILE_W, midHeight, nearHeight, makeClouds, makeFade, makeFar, makeForeground, makeAbyss, makeHaze, makeMid, makeNear, makeSky, makeSun } from "./backdrops";
 import { ENEMY_FAR, ENEMY_INK, HERO_FAR, HERO_INK, paletteFor, type Palette } from "./palettes";
 import { enemyPose, heroPose, type HeroAnim } from "./poses";
 import { bladeSegment, drawGlint, drawRig, type RigStyle } from "./rig";
@@ -49,7 +49,7 @@ interface BackdropSet {
   near: Phaser.GameObjects.TileSprite;
   fogFar: Phaser.GameObjects.Image;
   fogMid: Phaser.GameObjects.Image;
-  baseNear: Phaser.GameObjects.Rectangle;
+  baseNear: Phaser.GameObjects.Image;
   alpha: number;
 }
 
@@ -215,6 +215,7 @@ export class KageScene extends Phaser.Scene {
       this.textures.addCanvas(`${key}-near`, makeNear(pal, stage, seed));
       this.textures.addCanvas(`${key}-fade`, makeFade(pal.near[1]));
       this.textures.addCanvas(`${key}-haze`, makeHaze(pal.fog, 0.85));
+      this.textures.addCanvas(`${key}-abyss`, makeAbyss(pal));
     }
     return key;
   }
@@ -239,7 +240,7 @@ export class KageScene extends Phaser.Scene {
       mid: mk(this.add.tileSprite(0, 0, W, midHeight(stage), `${key}-mid`).setOrigin(0, 1)),
       fogMid: mk(this.add.image(0, 0, `${key}-haze`).setOrigin(0, 1)),
       near: mk(this.add.tileSprite(0, 0, W, nearHeight(stage), `${key}-near`).setOrigin(0, 1)),
-      baseNear: mk(this.add.rectangle(0, 0, W, 10, Phaser.Display.Color.HexStringToColor(pal.near[0]).color, 1).setOrigin(0)),
+      baseNear: mk(this.add.image(0, 0, `${key}-abyss`).setOrigin(0)),
       alpha: instant ? 1 : 0,
     };
     set.objs = [set.sky, set.sun, set.clouds, set.far, set.fogFar, set.mid, set.fogMid, set.near, set.baseNear];
@@ -267,7 +268,7 @@ export class KageScene extends Phaser.Scene {
     s.sun.setScale(z * 0.75);
     s.fogFar.setDisplaySize(W, 260 * z);
     s.fogMid.setDisplaySize(W, 160 * z);
-    s.baseNear.setSize(W, H);
+    s.baseNear.setDisplaySize(W, Math.max(200, H * 0.55));
   }
 
   private applyAlpha(s: BackdropSet) {
@@ -290,7 +291,9 @@ export class KageScene extends Phaser.Scene {
       }
       const yFar = ground - 40 * z - lift * 0.05;
       const yMid = ground + 40 * z - lift * 0.15;
-      const yNear = ground + 64 * z - lift * 0.35;
+      // the nearest land ends at the path line; below it the chasm opens
+      // (it may sink when the path climbs, but never lifts away from the path line)
+      const yNear = ground + 6 * z + Math.max(0, -lift) * 0.35;
       s.far.setPosition(0, yFar);
       s.far.tilePositionX = (this.camX * 0.06 * k) % TILE_W;
       s.fogFar.setPosition(0, yFar + 2);
@@ -299,7 +302,7 @@ export class KageScene extends Phaser.Scene {
       s.fogMid.setPosition(0, yMid - 60 * z);
       s.near.setPosition(0, yNear);
       s.near.tilePositionX = (this.camX * 0.45 * k) % TILE_W;
-      s.baseNear.setPosition(0, yNear - 1);
+      s.baseNear.setPosition(0, yNear - 3).setDisplaySize(W, Math.max(40, H - yNear + 4));
       s.clouds.setPosition(0, Math.max(0, yFar - LAYER_H.far * z - 120 * z));
       s.clouds.tilePositionX = (this.t * 6 + this.camX * 0.02) % TILE_W;
       s.sun.setPosition(W * 0.72, yFar - LAYER_H.far * z * 0.62);
@@ -625,6 +628,8 @@ export class KageScene extends Phaser.Scene {
         fx.lineStyle(1.2, 0xffffff, 0.45);
         fx.lineBetween(q.x + 18, q.y - 2, q.x + 60, q.y - 2);
         fx.lineBetween(q.x + 22, q.y + 2, q.x + 48, q.y + 2);
+        fx.fillStyle(0xfff6e0, 0.28);
+        fx.fillEllipse(q.x, q.y, 44, 16);
         fx.fillStyle(0x3b414d, 1);
         fx.fillPoints([{ x: q.x - 14, y: q.y }, { x: q.x + 2, y: q.y - 3.2 }, { x: q.x + 4, y: q.y + 3.2 }], true);
         fx.fillStyle(0xeef3fa, 1);
@@ -636,6 +641,9 @@ export class KageScene extends Phaser.Scene {
       } else {
         const rot = q.stuck ? 0.6 : q.rot;
         const cy = q.stuck ? q.y - 6 : q.y;
+        // pale backlight so steel reads against any world
+        fx.fillStyle(0xfff6e0, 0.28);
+        fx.fillCircle(q.x, cy, 17);
         const pts: { x: number; y: number }[] = [];
         for (let i = 0; i < 8; i++) {
           const a = rot + (i * Math.PI) / 4;

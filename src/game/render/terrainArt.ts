@@ -19,6 +19,8 @@ export interface Pen {
   fillEllipse(x: number, y: number, w: number, h: number): Pen;
   strokeEllipse(x: number, y: number, w: number, h: number): Pen;
   lineBetween(x1: number, y1: number, x2: number, y2: number): Pen;
+  /** soft radial light (backlight behind hazards) */
+  glow(x: number, y: number, r: number, color: number, alpha: number): Pen;
 }
 
 const css = (c: number, a: number) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -66,6 +68,17 @@ export class CanvasPen implements Pen {
     this.g.stroke();
     return this;
   }
+  glow(x: number, y: number, r: number, color: number, alpha: number) {
+    const g = this.g;
+    const gr = g.createRadialGradient(this.X(x), this.Y(y), 0, this.X(x), this.Y(y), r * this.s);
+    gr.addColorStop(0, css(color, alpha));
+    gr.addColorStop(1, css(color, 0));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(this.X(x), this.Y(y), r * this.s, 0, Math.PI * 2);
+    g.fill();
+    return this;
+  }
   lineBetween(x1: number, y1: number, x2: number, y2: number) {
     this.g.beginPath();
     this.g.moveTo(this.X(x1), this.Y(y1));
@@ -78,7 +91,7 @@ export class CanvasPen implements Pen {
 /** Region of a platform's cached art, in world units. */
 export function platformBounds(p: Platform) {
   const top = Math.min(p.y0, p.y1), bot = Math.max(p.y0, p.y1);
-  return { x0: p.x0 - 40, x1: p.x1 + 40, y0: top - 56, y1: bot + 340 };
+  return { x0: p.x0 - 60, x1: p.x1 + 60, y0: top - 96, y1: bot + 340 };
 }
 
 const shade = (c: number, k: number) => {
@@ -225,37 +238,45 @@ function drawBridge(g: Pen, p: Platform, pal: Palette, r: Rng, leftOpen: boolean
   }
 }
 
+/**
+ * Hazards on the path must read instantly: an ink-dark silhouette, a bright
+ * sunlit rim, a pale backlight and a contact shadow, whatever the world's colours.
+ */
 function drawObstacles(g: Pen, obstacles: Obstacle[], pal: Palette) {
+  const INK = 0x101117;
+  const rim = 0xfff3d6;
   for (const o of obstacles) {
-    const x = o.x, y = o.y + 2;
+    const x = o.x, y = o.y + 1;
     const r = new Rng(o.id);
+    // backlight + ground shadow
+    g.glow(x, y - o.h * 0.55, o.h * 1.35, 0xfff6e0, 0.75);
+    g.fillStyle(0x000000, 0.35).fillEllipse(x + 2, y + 1, o.w * 1.5, 7);
     if (o.kind === "rock") {
-      const w = o.w / 2;
-      g.fillStyle(shade(pal.stone, 0.55), 1);
-      g.fillPoints([{ x: x - w, y }, { x: x - w * 0.8, y: y - o.h * 0.6 }, { x: x - w * 0.2, y: y - o.h }, { x: x + w * 0.6, y: y - o.h * 0.85 }, { x: x + w, y }], true);
-      g.fillStyle(shade(pal.stone, 0.95), 1);
-      g.fillPoints([{ x: x - w * 0.2, y: y - o.h }, { x: x + w * 0.6, y: y - o.h * 0.85 }, { x: x + w * 0.15, y: y - o.h * 0.45 }], true);
+      const w = o.w / 2 + 2, h = o.h + 2;
+      const body = [{ x: x - w, y }, { x: x - w * 0.85, y: y - h * 0.55 }, { x: x - w * 0.25, y: y - h }, { x: x + w * 0.55, y: y - h * 0.88 }, { x: x + w, y: y - h * 0.3 }, { x: x + w * 0.95, y }];
+      g.fillStyle(INK, 1).fillPoints(body, true);
+      g.fillStyle(shade(pal.stone, 0.75), 1).fillPoints([{ x: x - w * 0.25, y: y - h + 2 }, { x: x + w * 0.5, y: y - h * 0.86 + 1 }, { x: x + w * 0.1, y: y - h * 0.4 }, { x: x - w * 0.55, y: y - h * 0.5 }], true);
+      g.lineStyle(3, rim, 1);
+      g.lineBetween(x - w, y - 1, x - w * 0.85, y - h * 0.55);
+      g.lineBetween(x - w * 0.85, y - h * 0.55, x - w * 0.25, y - h);
+      g.lineBetween(x - w * 0.25, y - h, x + w * 0.55, y - h * 0.88);
     } else if (o.kind === "stump") {
-      const w = o.w / 2;
-      g.fillStyle(shade(pal.wood, 0.7), 1);
-      g.fillPoints([{ x: x - w - 5, y }, { x: x - w, y: y - o.h }, { x: x + w, y: y - o.h }, { x: x + w + 5, y }], true);
-      g.fillStyle(shade(pal.wood, 1.25), 1);
-      g.fillEllipse(x, y - o.h, o.w, 8);
-      g.lineStyle(1, shade(pal.wood, 0.8), 1);
-      g.strokeEllipse(x, y - o.h, o.w * 0.55, 4);
-      g.fillStyle(shade(pal.wood, 0.55), 1);
-      g.fillTriangle(x + w - 2, y - o.h + 4, x + w + 8, y - o.h - 6 - r.range(0, 4), x + w + 1, y - o.h + 10);
+      const w = o.w / 2 + 1;
+      g.fillStyle(INK, 1).fillPoints([{ x: x - w - 6, y }, { x: x - w, y: y - o.h }, { x: x + w, y: y - o.h }, { x: x + w + 6, y }], true);
+      g.fillStyle(shade(pal.wood, 1.6), 1).fillEllipse(x, y - o.h, o.w + 2, 9);
+      g.lineStyle(1.2, shade(pal.wood, 0.9), 1).strokeEllipse(x, y - o.h, o.w * 0.55, 4);
+      g.lineStyle(2.2, rim, 1).lineBetween(x - w, y - o.h + 3, x - w - 4, y - 4);
+      g.fillStyle(INK, 1).fillTriangle(x + w - 2, y - o.h + 4, x + w + 9, y - o.h - 7 - r.range(0, 4), x + w + 1, y - o.h + 10);
     } else {
-      // stone lantern (tōrō)
-      const s = shade(pal.stone, 0.75);
-      g.fillStyle(s, 1);
-      g.fillRect(x - 11, y - 6, 22, 6);
-      g.fillRect(x - 4, y - 22, 8, 16);
-      g.fillRect(x - 9, y - 30, 18, 8);
-      g.fillStyle(0xffd37a, 1);
-      g.fillRect(x - 4, y - 29, 8, 6);
-      g.fillStyle(s, 1);
-      g.fillTriangle(x - 14, y - 30, x, y - o.h, x + 14, y - 30);
+      // stone lantern (tōrō) with a lit window
+      g.fillStyle(INK, 1);
+      g.fillRect(x - 12, y - 7, 24, 7);
+      g.fillRect(x - 4.5, y - 22, 9, 16);
+      g.fillRect(x - 10, y - 31, 20, 10);
+      g.fillTriangle(x - 15, y - 30, x, y - o.h - 1, x + 15, y - 30);
+      g.glow(x, y - 26, 16, 0xffc85a, 0.8);
+      g.fillStyle(0xffd37a, 1).fillRect(x - 4.5, y - 29.5, 9, 6);
+      g.lineStyle(2, rim, 1).lineBetween(x - 15, y - 30, x, y - o.h - 1);
     }
   }
 }
