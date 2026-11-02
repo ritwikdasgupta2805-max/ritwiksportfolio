@@ -16,6 +16,7 @@ export interface Hud {
   multiplier: number;
   kills: number;
   stage: number;
+  sprinting: boolean;
 }
 export interface OverStats {
   score: number;
@@ -85,6 +86,21 @@ export class KageManager {
     window.addEventListener("resize", this.onResize);
     document.addEventListener("visibilitychange", this.onVisibility);
     window.addEventListener("keydown", this.onKey);
+    window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", this.releaseSprint);
+  }
+
+  private onKeyUp = (e: KeyboardEvent) => {
+    if (["ShiftLeft", "ShiftRight", "ArrowRight", "KeyD"].includes(e.code)) this.setSprint(false);
+  };
+  private releaseSprint = () => this.setSprint(false);
+
+  /** Hold to run faster. */
+  setSprint(on: boolean) {
+    if (!this.scene) return;
+    if (on && (!this.playing || this.paused)) return;
+    if (on && !this.scene.sprintHeld) audio.unlock();
+    this.scene.sprintHeld = on;
   }
 
   private onResize = () => {
@@ -101,7 +117,10 @@ export class KageManager {
     if (["Space", "ArrowUp", "KeyW"].includes(k)) {
       e.preventDefault();
       this.press("jump");
-    } else if (["KeyX", "ArrowDown", "KeyJ", "KeyK", "ArrowRight"].includes(k)) {
+    } else if (["ShiftLeft", "ShiftRight", "ArrowRight", "KeyD"].includes(k)) {
+      e.preventDefault();
+      this.setSprint(true);
+    } else if (["KeyX", "ArrowDown", "KeyJ", "KeyK"].includes(k)) {
       e.preventDefault();
       this.press("slash");
     } else if (k === "Escape" || k === "KeyP") {
@@ -137,6 +156,7 @@ export class KageManager {
     audio.unlock();
     audio.setWind(true);
     if (!this.scene) return;
+    this.scene.sprintHeld = false;
     this.scene.newRun(randomSeed(), true);
     this.playing = true;
     this.paused = false;
@@ -167,6 +187,7 @@ export class KageManager {
     if (!this.scene || !this.playing || this.paused || this.scene.sim.st.over) return;
     this.paused = true;
     this.scene.paused = true;
+    this.scene.sprintHeld = false;
     audio.setWind(false);
     this.emit({ type: "pause", paused: true });
   }
@@ -248,13 +269,14 @@ export class KageManager {
     this.lastHud = now;
     this.emit({
       type: "hud",
-      hud: { score: sim.score, distance: Math.floor(sim.distance), combo: sim.st.combo, multiplier: sim.multiplier, kills: sim.st.kills, stage: sim.st.stage },
+      hud: { score: sim.score, distance: Math.floor(sim.distance), combo: sim.st.combo, multiplier: sim.multiplier, kills: sim.st.kills, stage: sim.st.stage, sprinting: sim.st.boost > 0.5 },
     });
   }
 
   private slowFrames = 0;
   private onFrame(sim: Sim) {
     this.pushHud(sim);
+    audio.setRush(sim.st.over ? 0 : sim.st.boost);
     // adaptive resolution: if the device struggles, render at lower pixel density
     if (this.dpr > 1 && sim.st.t > 3) {
       this.slowFrames = this.game.loop.actualFps < 42 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
@@ -286,6 +308,8 @@ export class KageManager {
     window.removeEventListener("resize", this.onResize);
     document.removeEventListener("visibilitychange", this.onVisibility);
     window.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("keyup", this.onKeyUp);
+    window.removeEventListener("blur", this.releaseSprint);
     this.listeners.clear();
     this.game.destroy(true);
   }

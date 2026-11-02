@@ -89,3 +89,6 @@ export function stageAt(index: number): StageDef & { loop: number; index: number
     length: base.length + loop * 60,
   };
 }
+
+/** Hold to sprint: faster, scores distance double, but every reaction window shrinks. */
+export const SPRINT = { bonus: 0.45, rampUp: 5, rampDown: 7 };

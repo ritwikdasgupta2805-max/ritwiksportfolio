@@ -34,7 +34,7 @@ interface Particle {
   r: number;
   color: number;
   g: number;
-  kind: "dot" | "puff" | "cut";
+  kind: "dot" | "puff" | "cut" | "streak";
   a?: number;
 }
 
@@ -97,6 +97,7 @@ export class KageScene extends Phaser.Scene {
   private playerFrac = 0.22;
   private feetFrac = 0.56;
   private shake = 0;
+  private lead = 0;
   private dpr = 1;
 
   constructor() {
@@ -178,6 +179,9 @@ export class KageScene extends Phaser.Scene {
     this.camY = sim.st.player.y;
     this.setBackdrop(sim.st.stage, true);
   }
+
+  /** held sprint input (touch or keyboard) */
+  sprintHeld = false;
 
   press(action: "jump" | "slash") {
     if (action === "jump") this.input0.jump = true;
@@ -407,7 +411,7 @@ export class KageScene extends Phaser.Scene {
       this.acc += dt * scale;
       let n = 0;
       while (this.acc >= STEP && n++ < (this.fastTest ? 40 : 14)) {
-        const inp = this.pilot ? this.pilot.input(sim) : this.input0;
+        const inp = this.pilot ? this.pilot.input(sim) : { ...this.input0, sprint: this.sprintHeld };
         sim.step(inp);
         this.input0 = { jump: false, slash: false };
         this.acc -= STEP;
@@ -445,7 +449,8 @@ export class KageScene extends Phaser.Scene {
     }
     this.camY += (ty - this.camY) * Math.min(1, dt * (p.grounded ? 5 : 2.5));
     const viewH = H / this.zoom;
-    let cx = this.camX + this.viewW * (0.5 - this.playerFrac);
+    this.lead += ((this.sim.st.boost || 0) - this.lead) * Math.min(1, dt * 3);
+    let cx = this.camX + this.viewW * (0.5 - this.playerFrac + 0.05 * this.lead);
     let cy = this.camY - (this.feetFrac - 0.5) * viewH;
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt);
@@ -665,7 +670,18 @@ export class KageScene extends Phaser.Scene {
     const running = this.running;
     if (running && p.alive && p.grounded) this.anim.phase = (this.anim.phase + (dt * (this.slowmo > 0 ? 0.35 : 1) * st.speed) / 190) % 1;
     if (p.slashT < 0) this.anim.swordOut = Math.max(0, this.anim.swordOut - dt);
-    const hp = heroPose(p, this.anim, this.t, running);
+    let hp = heroPose(p, this.anim, this.t, running);
+    const boost = st.boost;
+    if (p.alive && boost > 0.05) {
+      hp = { ...hp, lean: hp.lean + 0.14 * boost, flow: hp.flow + 0.6 * boost, head: hp.head - 0.08 * boost };
+      // afterimages
+      for (let i = 2; i >= 1; i--) drawRig(g, hp, p.x - i * 16 * boost, p.y, { ...HERO_STYLE, ink: 0x1d2030, far: 0x2a2e40 }, { t: this.t - i * 0.03, alpha: 0.16 * boost * (3 - i) });
+      // wind streaks
+      if (Math.random() < boost * 0.9) {
+        const y = p.y - 8 - Math.random() * 90;
+        this.particles.push({ x: p.x + 120 + Math.random() * 260, y, vx: -st.speed * 1.6, vy: 0, life: 0.25, max: 0.25, r: 30 + Math.random() * 50, color: 0xffffff, g: 0, kind: "streak" });
+      }
+    }
     if (p.alive || p.deadT < 3) {
       // slash trail samples
       if (p.slashT >= 0 && p.slashT <= SLASH.activeTo + 0.05) this.trail.push({ ...bladeSegment(hp, p.x, p.y, false), t: this.t });
@@ -694,6 +710,9 @@ export class KageScene extends Phaser.Scene {
         const ca = Math.cos(q.a!), sa = Math.sin(q.a!);
         fx.fillStyle(q.color, Math.min(1, k * 1.6));
         fx.fillPoints([{ x: q.x - ca * len / 2, y: q.y - sa * len / 2 }, { x: q.x - sa * w, y: q.y + ca * w }, { x: q.x + ca * len / 2, y: q.y + sa * len / 2 }, { x: q.x + sa * w, y: q.y - ca * w }], true);
+      } else if (q.kind === "streak") {
+        fx.lineStyle(1.6, q.color, 0.5 * k);
+        fx.lineBetween(q.x, q.y, q.x + q.r, q.y);
       } else if (q.kind === "puff") {
         fx.fillStyle(q.color, 0.6 * k);
         fx.fillCircle(q.x, q.y, q.r * (1.6 - k * 0.6));

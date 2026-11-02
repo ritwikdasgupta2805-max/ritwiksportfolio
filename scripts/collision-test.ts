@@ -144,5 +144,22 @@ const outcome = (s: Sim) => (s.st.over ? `died: ${s.st.player.cause} at x=${s.st
   check("a whiffed slash resets the combo", !w.st.over && w.st.combo === 1 && w.st.kills === 2, `combo ${w.st.combo}, kills ${w.st.kills}`);
 }
 
+// ── sprint
+{
+  const c = () => course([{ x0: -500, x1: 3000, y0: 0, y1: 0 }]);
+  const walk = play(c(), 2500, () => ({}));
+  const t0 = walk.st.t;
+  const run = play(c(), 2500, () => ({ sprint: true }));
+  check("holding sprint covers ground faster", run.st.t < t0 * 0.8, `${t0.toFixed(2)}s → ${run.st.t.toFixed(2)}s`);
+  check("sprinting scores distance double", run.score >= walk.score * 1.85, `${walk.score} → ${run.score}`);
+  let after = 0;
+  const rel = play(c(), 2500, (s) => {
+    const on = s.st.player.x < 1200;
+    if (!on && s.st.player.x > 1500) after = s.st.speed;
+    return { sprint: on };
+  });
+  check("releasing sprint returns to normal speed", !rel.st.over && Math.abs(after - 320) < 1, `speed after release ${after.toFixed(1)}`);
+}
+
 console.log(fails ? `\n${fails} COLLISION TEST(S) FAILED` : "\nALL COLLISION TESTS PASSED");
 process.exit(fails ? 1 : 0);

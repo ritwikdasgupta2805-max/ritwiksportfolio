@@ -3,7 +3,7 @@
  * solver, the autopilot and the tests all drive this same code, so what the
  * player sees is exactly what collides.
  */
-import { BODY, ENEMY, ENEMY_BODY, PHYS, PROJ, SCORE, SLASH, STEP, UNITS_PER_METRE } from "./config";
+import { BODY, ENEMY, ENEMY_BODY, PHYS, PROJ, SCORE, SLASH, SPRINT, STEP, UNITS_PER_METRE } from "./config";
 import { Course, topAt, type EnemyKind } from "./course";
 
 export type DeathCause = "cut" | "knife" | "star" | "rock" | "fall" | "wall" | "contact";
@@ -80,6 +80,10 @@ export interface SimState {
   stage: number;
   stagesCleared: number;
   over: boolean;
+  /** 0 … 1: how far into a sprint the samurai is */
+  boost: number;
+  /** extra distance points earned while sprinting */
+  sprintBonus: number;
 }
 
 export type SimEvent =
@@ -99,6 +103,8 @@ export type SimEvent =
 export interface SimInput {
   jump: boolean;
   slash: boolean;
+  /** held, not tapped */
+  sprint?: boolean;
 }
 export const NO_INPUT: SimInput = { jump: false, slash: false };
 
@@ -143,7 +149,7 @@ export class Sim {
       player: newPlayer(startX, startY),
       enemies: [], projs: [], spawnedTo: 0, projId: 1,
       points: 0, kills: 0, combo: 0, bestCombo: 0,
-      startX, stage: chunk?.stage ?? 0, stagesCleared: 0, over: false,
+      startX, stage: chunk?.stage ?? 0, stagesCleared: 0, over: false, boost: 0, sprintBonus: 0,
     };
     const s = course.support(startX, BODY.halfW);
     if (s && !state) {
@@ -162,7 +168,7 @@ export class Sim {
     return Math.max(0, (this.st.player.x - this.st.startX) / UNITS_PER_METRE);
   }
   get score() {
-    return Math.floor(this.distance) + this.st.points;
+    return Math.floor(this.distance + this.st.sprintBonus) + this.st.points;
   }
   get multiplier() {
     return SCORE.multiplier(this.st.combo);
@@ -198,9 +204,13 @@ export class Sim {
       this.extender.extendTo(this.course, p.x + 3200);
       this.course.prune(p.x);
     }
+    const want = inp.sprint ? 1 : 0;
+    st.boost += (want - st.boost) * Math.min(1, dt * (want ? SPRINT.rampUp : SPRINT.rampDown));
+    if (st.boost < 0.002) st.boost = 0;
     const chunk = this.course.chunkAt(p.x);
     if (chunk) {
-      st.speed = chunk.speed;
+      st.speed = chunk.speed * (1 + SPRINT.bonus * st.boost);
+      st.sprintBonus += ((st.speed * dt) / UNITS_PER_METRE) * st.boost;
       if (chunk.stage > st.stage) {
         st.stage = chunk.stage;
         st.stagesCleared++;

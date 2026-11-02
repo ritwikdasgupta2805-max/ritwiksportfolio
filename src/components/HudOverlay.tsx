@@ -14,6 +14,7 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
           {hud.distance} m · {st.name.toUpperCase()}
           {st.loop > 0 ? " · DUSK" : ""}
         </div>
+        {hud.sprinting && <div className="mt-1 text-[11px] font-extrabold tracking-[0.15em] text-gold">疾 SPRINT · DISTANCE ×2</div>}
       </div>
       {hud.combo >= 2 && (
         <div key={hud.combo} className="combo-pop mt-1 flex items-baseline gap-1 rounded-lg bg-ink/55 px-3 py-1">

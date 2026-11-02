@@ -18,7 +18,7 @@ export default function KageApp() {
   const [save, setSave] = useState<SaveData | null>(null);
   const [screen, setScreen] = useState<Screen>("home");
   const [paused, setPaused] = useState(false);
-  const [hud, setHud] = useState<Hud>({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0 });
+  const [hud, setHud] = useState<Hud>({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false });
   const [title, setTitle] = useState<{ key: number; stage: number; name: string; kanji: string; loop: number } | null>(null);
   const [over, setOver] = useState<{ stats: OverStats; newBest: boolean; prevBest: number } | null>(null);
   const saveRef = useRef<SaveData | null>(null);
@@ -65,7 +65,7 @@ export default function KageApp() {
 
   const play = useCallback(() => {
     if (!mgr) return;
-    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0 });
+    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false });
     setOver(null);
     setScreen("play");
     mgr.start();
@@ -73,7 +73,7 @@ export default function KageApp() {
 
   const restart = useCallback(() => {
     if (!mgr) return;
-    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0 });
+    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false });
     setOver(null);
     setPaused(false);
     setScreen("play");

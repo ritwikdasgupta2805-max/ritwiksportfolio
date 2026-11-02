@@ -173,6 +173,12 @@ class AudioManager {
     this.pluck(587.33, 0.28, 0.12);
   }
 
+  /** Wind rises while sprinting. */
+  setRush(k: number) {
+    if (!this.wind || !this.ctx) return;
+    this.wind.gain.gain.setTargetAtTime(0.035 + 0.07 * k, this.ctx.currentTime, 0.08);
+  }
+
   /** Quiet wind bed while playing. */
   setWind(on: boolean) {
     const c = this.ctx, m = this.master;
