@@ -21,6 +21,8 @@ export interface Pen {
   lineBetween(x1: number, y1: number, x2: number, y2: number): Pen;
   /** soft radial light (backlight behind hazards) */
   glow(x: number, y: number, r: number, color: number, alpha: number): Pen;
+  /** vertical colour wash over a rectangle */
+  wash(x0: number, y0: number, x1: number, y1: number, color: number, aTop: number, aBottom: number): Pen;
 }
 
 const css = (c: number, a: number) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -68,6 +70,15 @@ export class CanvasPen implements Pen {
     this.g.stroke();
     return this;
   }
+  wash(x0: number, y0: number, x1: number, y1: number, color: number, aTop: number, aBottom: number) {
+    const g = this.g;
+    const gr = g.createLinearGradient(0, this.Y(y0), 0, this.Y(y1));
+    gr.addColorStop(0, css(color, aTop));
+    gr.addColorStop(1, css(color, aBottom));
+    g.fillStyle = gr;
+    g.fillRect(this.X(x0), this.Y(y0), (x1 - x0) * this.s, (y1 - y0) * this.s);
+    return this;
+  }
   glow(x: number, y: number, r: number, color: number, alpha: number) {
     const g = this.g;
     const gr = g.createRadialGradient(this.X(x), this.Y(y), 0, this.X(x), this.Y(y), r * this.s);
@@ -91,7 +102,7 @@ export class CanvasPen implements Pen {
 /** Region of a platform's cached art, in world units. */
 export function platformBounds(p: Platform) {
   const top = Math.min(p.y0, p.y1), bot = Math.max(p.y0, p.y1);
-  return { x0: p.x0 - 60, x1: p.x1 + 60, y0: top - 96, y1: bot + 340 };
+  return { x0: p.x0 - 60, x1: p.x1 + 60, y0: top - 96, y1: bot + 560 };
 }
 
 const shade = (c: number, k: number) => {
@@ -126,26 +137,41 @@ export function drawPlatform(g: Pen, p: Platform, prev: Platform | undefined, ne
     true,
   );
 
-  // cliff faces: angular, darker facets where the ground ends or meets a lower neighbour
+  // cliff faces: layered, faceted rock with lit ledges and dark crevices
   const face = (x: number, top: number, dirn: 1 | -1, down: number) => {
     const pts = [{ x, y: top }];
     let y = top;
     let k = 0;
+    const steps: { y: number; d: number }[] = [];
     while (y < top + down) {
-      y += r.range(26, 60);
+      y += r.range(24, 52);
       k++;
-      pts.push({ x: x + dirn * (k % 2 ? r.range(6, 16) : r.range(1, 5)) - (dirn > 0 ? 0 : 0), y });
+      const d = k % 2 ? r.range(8, 20) : r.range(1, 6);
+      pts.push({ x: x + dirn * d, y });
+      steps.push({ y, d });
     }
-    pts.push({ x: x + dirn * 26, y }, { x: x + dirn * 22, y: top + 10 });
+    pts.push({ x: x + dirn * 34, y }, { x: x + dirn * 30, y: top + 10 });
     g.fillStyle(pal.side, 1);
     g.fillPoints(pts, true);
-    // a lighter rim on the top corner
-    g.fillStyle(shade(pal.side, 1.6), 1);
-    g.fillPoints([{ x, y: top }, { x: x + dirn * 10, y: top }, { x: x + dirn * 4, y: top + 18 }], true);
+    // lit lips on each ledge, dark cracks beneath
+    for (const st of steps) {
+      g.lineStyle(2, shade(pal.side, 1.9), 0.9);
+      g.lineBetween(x + dirn * st.d, st.y, x + dirn * (st.d + 14), st.y + 2);
+      g.lineStyle(1.5, shade(pal.side, 0.55), 1);
+      g.lineBetween(x + dirn * (st.d + 4), st.y + 6, x + dirn * (st.d + 20), st.y + 14);
+    }
+    // a lighter rim on the top corner, and roots hanging over the lip
+    g.fillStyle(shade(pal.side, 1.7), 1);
+    g.fillPoints([{ x, y: top }, { x: x + dirn * 12, y: top }, { x: x + dirn * 4, y: top + 20 }], true);
+    g.lineStyle(1.4, shade(pal.earth, 0.8), 1);
+    for (let i = 0; i < 3; i++) {
+      const rx = x + dirn * r.range(2, 10);
+      g.lineBetween(rx, top + 8, rx + dirn * r.range(-4, 2), top + r.range(22, 46));
+    }
   };
-  if (leftOpen) face(p.x0, p.y0, 1, 260);
+  if (leftOpen) face(p.x0, p.y0, 1, 520);
   else if (prevTop > p.y0 + 1) face(p.x0, p.y0, 1, prevTop - p.y0 + 30);
-  if (rightOpen) face(p.x1, p.y1, -1, 260);
+  if (rightOpen) face(p.x1, p.y1, -1, 520);
   else if (nextTop > p.y1 + 1) face(p.x1, p.y1, -1, nextTop - p.y1 + 30);
 
   // stone pillars rising from the mist
@@ -183,17 +209,69 @@ export function drawPlatform(g: Pen, p: Platform, prev: Platform | undefined, ne
     g.fillStyle(shade(pal.body, 1.25), 1);
     g.fillPoints([{ x: p.x0, y: p.y0 + band }, { x: p.x1, y: p.y1 + band }, { x: p.x1, y: p.y1 + band + 6 }, { x: p.x0, y: p.y0 + band + 6 }], true);
   } else {
+    // ── cross-section: soil with roots, then layered rock strata
+    const yTop = (x: number) => topAt(p, x);
+    const soil = r.range(30, 46);
+    const soilPts: { x: number; y: number }[] = [];
+    for (let x = p.x0; x <= p.x1; x += 14) soilPts.push({ x, y: yTop(x) + band - 1 });
+    for (let x = p.x1; x >= p.x0; x -= 14) soilPts.push({ x, y: yTop(x) + band + soil + Math.sin(x * 0.05 + p.id) * 5 });
+    g.fillStyle(pal.earth, 1);
+    g.fillPoints(soilPts, true);
+    g.lineStyle(1.3, shade(pal.earth, 0.62), 1);
+    for (let x = p.x0 + r.range(10, 50); x < p.x1 - 10; x += r.range(40, 110)) {
+      const y0 = yTop(x) + band;
+      let px = x, py = y0;
+      for (let k = 0; k < 4; k++) {
+        const nx = px + r.range(-7, 7), ny = py + r.range(6, 11);
+        g.lineBetween(px, py, nx, ny);
+        px = nx;
+        py = ny;
+      }
+    }
+    // strata: rows of angular slabs, each lit along its upper edge
+    const rows = isLedge ? 3 : 5;
+    let yRow = soil + band + 6;
+    for (let row = 0; row < rows; row++) {
+      const h = r.range(30, 70);
+      const tilt = r.range(-0.08, 0.08);
+      let x = p.x0 + (leftOpen ? 14 : 0) + r.range(-60, 0);
+      while (x < p.x1 - (rightOpen ? 14 : 0)) {
+        const w = r.range(90, 260);
+        const xe = Math.min(x + w, p.x1 - (rightOpen ? 10 : 0));
+        if (xe - x > 20) {
+          const y0 = yTop(x) + yRow + r.range(-8, 8), y1 = yTop(xe) + yRow + r.range(-8, 8) + tilt * (xe - x);
+          const hh = h * r.range(0.7, 1.15);
+          const tone = r.chance(0.5) ? shade(pal.body, 1.1) : shade(pal.body, 0.95);
+          const mx = (x + xe) / 2;
+          g.fillStyle(tone, 1);
+          // rounded, slightly irregular slab
+          g.fillPoints(
+            [
+              { x: x + 6, y: y0 + 3 }, { x: mx, y: (y0 + y1) / 2 - r.range(0, 5) }, { x: xe - 6, y: y1 + 2 }, { x: xe - 2, y: y1 + hh * 0.5 },
+              { x: xe - 8, y: y1 + hh - 4 }, { x: mx, y: (y0 + y1) / 2 + hh + r.range(-3, 4) }, { x: x + 8, y: y0 + hh - 2 }, { x: x + 2, y: y0 + hh * 0.45 },
+            ],
+            true,
+          );
+          g.lineStyle(1.2, shade(pal.body, 1.4), 0.55);
+          g.lineBetween(x + 8, y0 + 3, xe - 8, y1 + 2);
+        }
+        x = xe + r.range(6, 18);
+      }
+      yRow += h + r.range(2, 6);
+    }
+    // embedded stones
+    g.fillStyle(shade(pal.stone, 0.75), 1);
+    for (let x = p.x0 + r.range(20, 60); x < p.x1 - 20; x += r.range(70, 160)) g.fillEllipse(x, yTop(x) + band + r.range(10, soil - 4), r.range(8, 16), r.range(4, 7));
+    // the ground darkens with depth
+    const deep = Math.max(p.y0, p.y1);
+    g.wash(p.x0 - 1, Math.min(p.y0, p.y1) + band + soil + 40, p.x1 + 1, deep + 560, 0x07080c, 0, 0.82);
+
     // grass / moss tufts along the edge
     g.fillStyle(topC, 1);
     for (let x = p.x0 + r.range(2, 10); x < p.x1 - 4; x += r.range(9, 18)) {
       const y = topAt(p, x);
       const h = r.range(3, isLedge ? 6 : 10);
       g.fillTriangle(x - 3, y + 1, x + r.range(-2, 3), y - h, x + 3, y + 1);
-    }
-    g.fillStyle(shade(pal.body, 1.35), 1);
-    for (let x = p.x0 + r.range(10, 40); x < p.x1 - 10; x += r.range(40, 110)) {
-      const y = topAt(p, x) + band + r.range(6, 40);
-      g.fillRect(x, y, r.range(10, 30), 3);
     }
   }
   drawObstacles(g, obstacles, pal);

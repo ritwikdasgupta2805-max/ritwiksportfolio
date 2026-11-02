@@ -5,7 +5,7 @@
 import * as Phaser from "phaser";
 import { audio } from "./audio/AudioManager";
 import { KageScene } from "./render/KageScene";
-import { stageAt } from "./sim/config";
+import { overrideStageLength, stageAt } from "./sim/config";
 import { randomSeed } from "./sim/rng";
 import type { Sim, SimEvent } from "./sim/sim";
 
@@ -48,6 +48,8 @@ export class KageManager {
 
   constructor(parent: HTMLElement) {
     this.parent = parent;
+    const sl = Number(new URLSearchParams(window.location.search).get("stagelen"));
+    if (sl > 0) overrideStageLength(sl);
     const q = Number(new URLSearchParams(window.location.search).get("dpr"));
     this.dpr = q > 0 ? q : Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, parent.clientWidth), h = Math.max(1, parent.clientHeight);

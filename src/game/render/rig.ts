@@ -109,7 +109,14 @@ export function bladeSegment(p: Pose, x: number, y: number, flip: boolean, scale
 /**
  * Draws a character. `t` drives secondary motion (ribbon, sleeves).
  */
-export function drawRig(g: Phaser.GameObjects.Graphics, pose: Pose, x: number, y: number, style: RigStyle, opts: { flip?: boolean; t: number; scale?: number; alpha?: number }) {
+export function drawRig(
+  g: Phaser.GameObjects.Graphics,
+  pose: Pose,
+  x: number,
+  y: number,
+  style: RigStyle,
+  opts: { flip?: boolean; t: number; scale?: number; alpha?: number; held?: "knife" | "star" | null },
+) {
   const flip = !!opts.flip;
   const sc = opts.scale ?? 1;
   const a = opts.alpha ?? 1;
@@ -257,6 +264,36 @@ export function drawRig(g: Phaser.GameObjects.Graphics, pose: Pose, x: number, y
   limb(j.shoulder, j.elbowF, 3.6, 3.1, ink);
   limb(j.elbowF, j.handF, 3.1, 2.6, ink);
   if (style.costume !== "shinobi") sleeve(j.shoulder, j.elbowF, ink, 2);
+
+  // ── a throwing weapon held ready, so the enemy type reads before it attacks
+  if (opts.held === "knife") {
+    const d = dir(pose.aF + pose.eF + 0.4);
+    const tip = add(j.handF, d, 13);
+    line(j.handF, tip, 2.4, style.steel);
+    line(add(j.handF, d, 3), tip, 0.8, style.edge, a * 0.9);
+    line(j.handF, add(j.handF, d, -4), 3, ink);
+  } else if (opts.held === "star") {
+    const c = add(j.handF, dir(pose.aF + pose.eF), 3);
+    const rot = t * 9;
+    const pts: V[] = [];
+    for (let i = 0; i < 8; i++) {
+      const ang = rot + (i * Math.PI) / 4;
+      const rr = i % 2 ? 2.4 : 6.5;
+      pts.push({ x: c.x + Math.cos(ang) * rr, y: c.y + Math.sin(ang) * rr });
+    }
+    poly(pts, style.steel);
+    circle(c, 1.4, style.edge);
+  }
+  // spare blades on the belt (knife thrower) / a short sword at the hip (swordsman)
+  if (style.costume === "shinobi") {
+    for (let k = 0; k < 3; k++) {
+      const b0 = add(add(j.hip, up, 2 + k * 3.2), side, 3);
+      line(b0, add(b0, side, 7), 1.4, style.steel);
+    }
+  } else if (style.costume === "bandit" && pose.drawn >= 0.5) {
+    const h0 = add(add(j.hip, up, 3), side, 6);
+    line(h0, add(h0, { x: -Math.cos(0.5), y: Math.sin(0.5) }, 24), 2.6, ink);
+  }
 
   // ── blade in hand
   if (pose.drawn >= 0.5) {

@@ -70,11 +70,17 @@ export interface StageDef {
 
 export const STAGES: StageDef[] = [
   { key: "countryside", name: "Countryside", kanji: "田園", length: 320, speed: 300, aggression: 1 },
-  { key: "bamboo", name: "Bamboo Forest", kanji: "竹林", length: 380, speed: 312, aggression: 1 },
+  { key: "bamboo", name: "The Bamboo Forest", kanji: "竹林", length: 380, speed: 312, aggression: 1 },
   { key: "pass", name: "Mountain Pass", kanji: "峠", length: 420, speed: 325, aggression: 1 },
-  { key: "village", name: "Ancient Village", kanji: "古里", length: 440, speed: 338, aggression: 0.95 },
-  { key: "temple", name: "Mountain Temple", kanji: "山寺", length: 480, speed: 350, aggression: 0.85 },
+  { key: "village", name: "The Old Village", kanji: "古里", length: 440, speed: 338, aggression: 0.95 },
+  { key: "autumn", name: "Autumn Valley", kanji: "紅葉", length: 480, speed: 350, aggression: 0.85 },
 ];
+
+let lengthOverride = 0;
+/** Test hook (?stagelen=N): make every stage N metres long. */
+export function overrideStageLength(m: number) {
+  lengthOverride = m;
+}
 
 /** After the fifth stage the journey loops at dusk: a little faster, every hazard mixed. */
 export function stageAt(index: number): StageDef & { loop: number; index: number } {
@@ -86,7 +92,7 @@ export function stageAt(index: number): StageDef & { loop: number; index: number
     loop,
     speed: Math.min(400, base.speed + loop * 18),
     aggression: Math.max(0.72, base.aggression - loop * 0.06),
-    length: base.length + loop * 60,
+    length: lengthOverride || base.length + loop * 60,
   };
 }
 

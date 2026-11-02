@@ -1,24 +1,47 @@
 /**
- * Procedural, tileable parallax art for each stage (pure canvas, no assets).
+ * Procedural, tileable landscape art for the five worlds (pure canvas, no assets).
  * Every layer is periodic over TILE_W so it scrolls forever without seams.
+ *
+ * Layers, back to front: sky (drawn live), celestial, clouds, far ranges, mist,
+ * midground, nearground and a foreground band that passes in front of the action.
  */
 import { Rng } from "../sim/rng";
 import type { Palette } from "./palettes";
 
 export const TILE_W = 2048;
-export const LAYER_H = { far: 620, mid: 540, near: 380, fg: 140 };
-/** Bamboo rises out of frame, so its layers are much taller. */
-export const midHeight = (stage: number) => (stage % 5 === 1 ? 1150 : LAYER_H.mid);
-export const nearHeight = (stage: number) => (stage % 5 === 1 ? 1050 : LAYER_H.near);
+export type LayerName = "far" | "mid" | "near" | "fg" | "clouds" | "mist";
+
+/** logical height and texture resolution of each layer (distant layers are softer) */
+export function layerSpec(layer: LayerName, env: number): { h: number; res: number } {
+  const e = env % 5;
+  switch (layer) {
+    case "far":
+      return { h: 660, res: 0.6 };
+    case "mid":
+      return { h: e === 1 ? 1240 : 600, res: 0.8 };
+    case "near":
+      return { h: e === 1 ? 1120 : 430, res: 0.9 };
+    case "fg":
+      return { h: 250, res: 0.9 };
+    case "clouds":
+      return { h: 320, res: 0.5 };
+    case "mist":
+      return { h: 220, res: 0.5 };
+  }
+}
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 
-function canvas(w: number, h: number): [HTMLCanvasElement, Ctx] {
+function canvas(w: number, h: number, res = 1): [HTMLCanvasElement, Ctx] {
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  return [c, c.getContext("2d")!];
+  c.width = Math.round(w * res);
+  c.height = Math.round(h * res);
+  const g = c.getContext("2d")!;
+  g.scale(res, res);
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  return [c, g];
 }
 
 /** Mix two #rrggbb colours (k = 0 → a, 1 → b). */
@@ -28,6 +51,7 @@ export function mix(a: string, b: string, k: number) {
   const m = (sh: number) => Math.round(ch(pa, sh) + (ch(pb, sh) - ch(pa, sh)) * k);
   return `#${((m(16) << 16) | (m(8) << 8) | m(0)).toString(16).padStart(6, "0")}`;
 }
+const alpha = (c: string, a: number) => c + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
 
 /** Periodic noise: a few sines with integer frequencies over the tile width. */
 function periodic(seed: number, terms: [number, number][]) {
@@ -36,90 +60,114 @@ function periodic(seed: number, terms: [number, number][]) {
   return (x: number) => parts.reduce((s, q) => s + q.a * Math.sin((q.f * TAU * x) / TILE_W + q.p), 0);
 }
 
-/** Draw `fn` at x and wrapped copies so features crossing the edge tile cleanly. */
+/** Draw `fn` at x and at wrapped copies so features crossing the edge tile cleanly. */
 function wrapped(fn: (dx: number) => void) {
   fn(0);
   fn(-TILE_W);
   fn(TILE_W);
 }
 
-// ───────────────────────────── sky
-export function makeSky(p: Palette): HTMLCanvasElement {
-  const [c, g] = canvas(8, 500); // non power-of-two: no wrap bleeding at the edges
-  // flat colour bands with short soft transitions (graphic, not airbrushed)
-  const bands = [
-    [0, p.sky[0]],
-    [0.46, p.sky[1]],
-    [0.78, p.sky[2]],
-  ] as const;
-  for (let i = 0; i < bands.length; i++) {
-    const y0 = bands[i][0] * 500;
-    const y1 = i + 1 < bands.length ? bands[i + 1][0] * 500 : 500;
-    g.fillStyle = bands[i][1];
-    g.fillRect(0, y0, 8, y1 - y0 + 1);
-    if (i > 0) {
-      const gr = g.createLinearGradient(0, y0 - 18, 0, y0 + 2);
-      gr.addColorStop(0, bands[i - 1][1]);
-      gr.addColorStop(1, bands[i][1]);
-      g.fillStyle = gr;
-      g.fillRect(0, y0 - 18, 8, 20);
+function landPath(g: Ctx, H: number, top: (x: number) => number) {
+  g.beginPath();
+  g.moveTo(-4, H + 4);
+  for (let x = -4; x <= TILE_W + 4; x += 6) g.lineTo(x, top(x));
+  g.lineTo(TILE_W + 4, H + 4);
+  g.closePath();
+}
+
+/** A sunlit (or moonlit) edge along a ridge: brighter on the side facing the light. */
+function rimLine(g: Ctx, top: (x: number) => number, color: string, width: number, lightFromRight: boolean) {
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.beginPath();
+  let drawing = false;
+  for (let x = 0; x <= TILE_W; x += 4) {
+    const slope = top(x + 2) - top(x - 2);
+    const lit = lightFromRight ? slope > 0.4 : slope < -0.4;
+    if (lit) {
+      if (!drawing) g.moveTo(x, top(x) + width * 0.4);
+      else g.lineTo(x, top(x) + width * 0.4);
+      drawing = true;
+    } else drawing = false;
+  }
+  g.stroke();
+}
+
+function clearEdge(g: Ctx, H: number) {
+  g.clearRect(-10, H - 3, TILE_W + 20, 6); // no wrap bleed onto the layer's top edge
+}
+
+// ═════════════════════════════ sky (drawn live so it can interpolate)
+export function paintSky(g: Ctx, w: number, h: number, stops: string[]) {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, stops[0]);
+  gr.addColorStop(0.38, stops[1]);
+  gr.addColorStop(0.68, stops[2]);
+  gr.addColorStop(1, stops[3]);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
+}
+
+export function makeCelestial(p: Palette): HTMLCanvasElement {
+  const S = 512;
+  const [c, g] = canvas(S, S);
+  const cx = S / 2;
+  const { color, halo, kind } = p.celestial;
+  const r = kind === "moon" ? 64 : 92;
+  const gl = g.createRadialGradient(cx, cx, r * 0.6, cx, cx, 250);
+  gl.addColorStop(0, alpha(halo, 0.55));
+  gl.addColorStop(0.35, alpha(halo, 0.18));
+  gl.addColorStop(1, alpha(halo, 0));
+  g.fillStyle = gl;
+  g.fillRect(0, 0, S, S);
+  if (kind === "sun") {
+    g.fillStyle = color;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + 0.13;
+      g.globalAlpha = i % 2 ? 0.05 : 0.08;
+      g.beginPath();
+      g.moveTo(cx, cx);
+      g.lineTo(cx + Math.cos(a - 0.06) * 256, cx + Math.sin(a - 0.06) * 256);
+      g.lineTo(cx + Math.cos(a + 0.06) * 256, cx + Math.sin(a + 0.06) * 256);
+      g.closePath();
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(cx, cx, r, 0, TAU);
+  g.fill();
+  if (kind === "moon") {
+    g.fillStyle = mix(color, halo, 0.35);
+    for (const [dx, dy, rr] of [[-18, -10, 12], [14, 16, 9], [20, -20, 6], [-6, 24, 5]]) {
+      g.beginPath();
+      g.arc(cx + dx, cx + dy, rr, 0, TAU);
+      g.fill();
     }
   }
   return c;
 }
 
-export function makeSun(p: Palette): HTMLCanvasElement {
-  const S = 512;
-  const [c, g] = canvas(S, S);
-  const cx = S / 2;
-  for (const [r, a] of [[250, 0.08], [200, 0.1], [150, 0.14]] as const) {
-    g.globalAlpha = a;
-    g.fillStyle = p.sun;
-    g.beginPath();
-    g.arc(cx, cx, r, 0, TAU);
-    g.fill();
-  }
-  // faint rays
-  g.fillStyle = p.sun;
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * TAU + 0.15;
-    g.globalAlpha = i % 2 ? 0.05 : 0.08;
-    g.beginPath();
-    g.moveTo(cx, cx);
-    g.lineTo(cx + Math.cos(a - 0.07) * 256, cx + Math.sin(a - 0.07) * 256);
-    g.lineTo(cx + Math.cos(a + 0.07) * 256, cx + Math.sin(a + 0.07) * 256);
-    g.closePath();
-    g.fill();
-  }
-  g.globalAlpha = 1;
-  g.fillStyle = p.sun;
-  g.beginPath();
-  g.arc(cx, cx, 96, 0, TAU);
-  g.fill();
-  return c;
-}
-
-export function makeClouds(p: Palette, seed: number): HTMLCanvasElement {
-  const H = 260;
-  const [c, g] = canvas(TILE_W, H);
+// ═════════════════════════════ clouds and drifting mist
+export function makeClouds(p: Palette, env: number, seed: number): HTMLCanvasElement {
+  const { h: H, res } = layerSpec("clouds", env);
+  const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed);
-  const light = mix(p.sky[0], "#ffffff", 0.5);
-  const shadow = mix(p.sky[1], p.far[0], 0.18);
-  for (let i = 0; i < 6; i++) {
+  const [body, under] = p.cloud;
+  const n = env % 5 === 1 ? 4 : 6;
+  for (let i = 0; i < n; i++) {
     const x = r.range(0, TILE_W);
-    const y = r.range(40, H - 50);
-    const w = r.range(320, 640);
+    const y = r.range(50, H - 60);
+    const w = r.range(360, 720);
     const h = r.range(12, 22);
-    const bumps = Array.from({ length: 4 }, () => ({ ox: r.range(-0.35, 0.3), w: r.range(0.14, 0.26), h: r.range(0.9, 1.6) }));
+    const bumps = Array.from({ length: 4 }, () => ({ ox: r.range(-0.35, 0.3), w: r.range(0.12, 0.24), h: r.range(0.9, 1.7) }));
     wrapped((dx) => {
-      // underside shadow, then the lit body: flat graphic stratus
-      g.fillStyle = shadow;
-      g.globalAlpha = 0.55;
+      g.fillStyle = alpha(under, env % 5 === 1 ? 0.5 : 0.6);
       g.beginPath();
-      g.ellipse(x + dx + 8, y + h * 0.5, w / 2, h * 0.7, 0, 0, TAU);
+      g.ellipse(x + dx + 10, y + h * 0.55, w / 2, h * 0.7, 0, 0, TAU);
       g.fill();
-      g.fillStyle = light;
-      g.globalAlpha = 0.9;
+      g.fillStyle = alpha(body, env % 5 === 1 ? 0.45 : 0.92);
       g.beginPath();
       g.ellipse(x + dx, y, w / 2, h * 0.75, 0, 0, TAU);
       g.fill();
@@ -130,213 +178,407 @@ export function makeClouds(p: Palette, seed: number): HTMLCanvasElement {
       }
     });
   }
-  // a distant flock
-  g.globalAlpha = 0.7;
-  g.strokeStyle = mix(p.far[1], "#000000", 0.3);
-  g.lineWidth = 2;
-  g.lineCap = "round";
-  for (let f = 0; f < 2; f++) {
-    const fx = r.range(100, TILE_W - 300), fy = r.range(40, 120);
-    for (let i = 0; i < 6; i++) {
-      const bx = fx + i * r.range(18, 30), by = fy + Math.abs(i - 2.5) * 8 + r.range(-4, 4);
-      const s = r.range(4, 7);
-      g.beginPath();
-      g.moveTo(bx - s, by - s * 0.5);
-      g.quadraticCurveTo(bx - s * 0.4, by - s * 0.6, bx, by);
-      g.quadraticCurveTo(bx + s * 0.4, by - s * 0.6, bx + s, by - s * 0.5);
-      g.stroke();
+  // a distant flock (day worlds)
+  if (env % 5 !== 1) {
+    g.strokeStyle = alpha(mix(p.far[1], "#000000", 0.35), 0.7);
+    g.lineWidth = 2;
+    for (let f = 0; f < 2; f++) {
+      const fx = r.range(100, TILE_W - 300), fy = r.range(40, 120);
+      for (let i = 0; i < 6; i++) {
+        const bx = fx + i * r.range(18, 30), by = fy + Math.abs(i - 2.5) * 8 + r.range(-4, 4);
+        const s = r.range(4, 7);
+        g.beginPath();
+        g.moveTo(bx - s, by - s * 0.5);
+        g.quadraticCurveTo(bx - s * 0.4, by - s * 0.6, bx, by);
+        g.quadraticCurveTo(bx + s * 0.4, by - s * 0.6, bx + s, by - s * 0.5);
+        g.stroke();
+      }
     }
   }
-  g.globalAlpha = 1;
   return c;
 }
 
-// ───────────────────────────── far mountains (angular, faceted)
-export function makeFar(p: Palette, stage: number, seed: number): HTMLCanvasElement {
-  const H = LAYER_H.far;
-  const [c, g] = canvas(TILE_W, H);
+/** Long soft wisps that drift between the far ranges and the midground. */
+export function makeMist(p: Palette, env: number, seed: number): HTMLCanvasElement {
+  const { h: H, res } = layerSpec("mist", env);
+  const [c, g] = canvas(TILE_W, H, res);
+  const r = new Rng(seed + 5);
+  for (let i = 0; i < 9; i++) {
+    const x = r.range(0, TILE_W), y = r.range(60, H - 50), w = r.range(260, 620), h = r.range(18, 40);
+    const a = r.range(0.25, 0.55);
+    wrapped((dx) => {
+      const gr = g.createRadialGradient(x + dx, y, 0, x + dx, y, w / 2);
+      gr.addColorStop(0, alpha(p.fog, a));
+      gr.addColorStop(1, alpha(p.fog, 0));
+      g.fillStyle = gr;
+      g.save();
+      g.translate(x + dx, y);
+      g.scale(1, h / (w / 2));
+      g.translate(-(x + dx), -y);
+      g.beginPath();
+      g.arc(x + dx, y, w / 2, 0, TAU);
+      g.fill();
+      g.restore();
+    });
+  }
+  return c;
+}
+
+// ═════════════════════════════ far ranges
+export function makeFar(p: Palette, env: number, seed: number): HTMLCanvasElement {
+  const { h: H, res } = layerSpec("far", env);
+  const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed);
-  const peaks: { x: number; h: number }[] = [];
-  const n = stage === 2 || stage === 4 ? 9 : 7;
-  for (let i = 0; i < n; i++) {
-    const x = ((i + r.range(-0.25, 0.25)) / n) * TILE_W;
-    const tall = stage === 0 ? r.range(0.32, 0.6) : stage === 1 ? r.range(0.3, 0.5) : r.range(0.45, 0.92);
-    peaks.push({ x, h: tall * H });
-  }
-  peaks.sort((a, b) => a.x - b.x);
-  // ridge: peak → valley → peak, valleys at ~35% of the neighbour heights
-  const ridge: { x: number; y: number }[] = [];
-  const ext = [...peaks.map((q) => ({ x: q.x - TILE_W, h: q.h })), ...peaks, ...peaks.map((q) => ({ x: q.x + TILE_W, h: q.h }))];
-  for (let i = 0; i < ext.length - 1; i++) {
-    const a = ext[i], b = ext[i + 1];
-    ridge.push({ x: a.x, y: H - a.h });
-    const vx = a.x + (b.x - a.x) * r.range(0.4, 0.6);
-    ridge.push({ x: vx, y: H - Math.min(a.h, b.h) * r.range(0.3, 0.5) });
-  }
-  ridge.push({ x: ext[ext.length - 1].x, y: H - ext[ext.length - 1].h });
+  const e = env % 5;
+  const lightRight = p.celestial.x > 0.5;
 
-  // a paler, more distant range first (atmospheric perspective)
-  {
-    const r2 = new Rng(seed + 77);
-    const back = periodic(seed + 3, [[5, 34], [9, 18], [17, 7]]);
-    g.fillStyle = mix(p.far[0], p.fog, 0.55);
-    g.beginPath();
-    g.moveTo(0, H);
-    for (let x = 0; x <= TILE_W; x += 6) {
-      const spike = Math.abs(Math.sin((x / TILE_W) * Math.PI * 7 + r2.range(0, 0.02))) ** 3 * 70;
-      g.lineTo(x, H * 0.5 - back(x) - spike);
-    }
-    g.lineTo(TILE_W, H);
-    g.closePath();
+  // 1) the palest, most distant range
+  const back = periodic(seed + 3, [[3, 40], [7, 22], [13, 8]]);
+  const backTop = (x: number) => H * 0.46 - back(x) - (e === 2 || e === 4 ? Math.abs(Math.sin((x / TILE_W) * Math.PI * 9)) ** 3 * 90 : 0);
+  landPath(g, H, backTop);
+  g.fillStyle = p.farBack;
+  g.fill();
+  const haze = g.createLinearGradient(0, H * 0.35, 0, H);
+  haze.addColorStop(0, alpha(p.fog, 0));
+  haze.addColorStop(1, alpha(p.fog, 0.8));
+  g.fillStyle = haze;
+  g.fillRect(0, H * 0.35, TILE_W, H * 0.65);
+
+  // 2) the main range, shaped per world
+  if (e === 0 || e === 1 || e === 3) {
+    // soft, layered ranges (countryside / bamboo hills / village mountains)
+    const main = periodic(seed + 7, e === 3 ? [[4, 70], [9, 36], [19, 12]] : [[3, 60], [6, 34], [14, 10]]);
+    const base = e === 1 ? H * 0.62 : H * 0.55;
+    const top = (x: number) => base - main(x) - (e === 3 ? Math.abs(Math.sin((x / TILE_W) * Math.PI * 6 + 0.7)) ** 4 * 120 : 0);
+    landPath(g, H, top);
+    g.fillStyle = p.far[0];
     g.fill();
-    // soft fade at its foot so it sinks into haze
-    const gr = g.createLinearGradient(0, H * 0.45, 0, H);
-    gr.addColorStop(0, p.fog + "00");
-    gr.addColorStop(1, p.fog + "cc");
-    g.fillStyle = gr;
-    g.fillRect(0, H * 0.45, TILE_W, H * 0.55);
+    rimLine(g, top, alpha(p.rim, e === 1 ? 0.45 : 0.9), e === 1 ? 2 : 3, lightRight);
+    if (e === 1) {
+      // distant bamboo groves on the night hills
+      g.fillStyle = mix(p.far[1], "#000000", 0.2);
+      for (let i = 0; i < 70; i++) {
+        const x = r.range(0, TILE_W), h = r.range(30, 90);
+        wrapped((dx) => g.fillRect(x + dx, top(x) - h, 2.2, h + 6));
+      }
+    }
+    if (e === 0) {
+      // a distant temple on a ridge, catching the sunset
+      const tx = r.range(300, TILE_W - 300);
+      const ty = top(tx);
+      g.fillStyle = p.far[1];
+      for (let k = 0; k < 4; k++) {
+        const w = 24 - k * 4;
+        g.fillRect(tx - w * 0.5, ty - 10 - k * 13, w, 9);
+        g.beginPath();
+        g.moveTo(tx - w, ty - 10 - k * 13);
+        g.lineTo(tx, ty - 17 - k * 13);
+        g.lineTo(tx + w, ty - 10 - k * 13);
+        g.fill();
+      }
+      g.fillRect(tx - 0.8, ty - 72, 1.6, 14);
+    }
+  } else {
+    // enormous faceted peaks (pass) or craggy pinnacles (autumn)
+    const peaks: { x: number; h: number; w: number; k: number }[] = [];
+    const n = e === 2 ? 7 : 11;
+    for (let i = 0; i < n; i++) {
+      peaks.push({
+        x: ((i + r.range(-0.3, 0.3)) / n) * TILE_W,
+        h: e === 2 ? r.range(0.55, 0.95) * H : r.range(0.4, 0.78) * H,
+        w: e === 2 ? r.range(220, 380) : r.range(70, 130),
+        k: r.range(0.8, 1.1),
+      });
+    }
+    const draw = (q: { x: number; h: number; w: number; k: number }, dx: number) => {
+      const x = q.x + dx, top = H - q.h;
+      if (e === 2) {
+        const lx = x - q.w, rx = x + q.w * q.k;
+        g.fillStyle = p.far[0];
+        g.beginPath();
+        g.moveTo(lx, H);
+        g.lineTo(x - q.w * 0.35, top + q.h * 0.3);
+        g.lineTo(x, top);
+        g.lineTo(x + q.w * 0.3, top + q.h * 0.22);
+        g.lineTo(rx, H);
+        g.closePath();
+        g.fill();
+        // shaded side
+        g.fillStyle = p.far[1];
+        g.beginPath();
+        if (lightRight) {
+          g.moveTo(x, top);
+          g.lineTo(x - q.w * 0.35, top + q.h * 0.3);
+          g.lineTo(lx, H);
+          g.lineTo(x - q.w * 0.1, H);
+        } else {
+          g.moveTo(x, top);
+          g.lineTo(x + q.w * 0.3, top + q.h * 0.22);
+          g.lineTo(rx, H);
+          g.lineTo(x + q.w * 0.1, H);
+        }
+        g.closePath();
+        g.fill();
+        // snow cap with ragged hem
+        g.fillStyle = p.snow ?? "#ffffff";
+        g.beginPath();
+        g.moveTo(x, top);
+        g.lineTo(x + q.w * 0.3 * 0.55, top + q.h * 0.22 * 0.55);
+        g.lineTo(x + q.w * 0.08, top + q.h * 0.18);
+        g.lineTo(x - q.w * 0.05, top + q.h * 0.24);
+        g.lineTo(x - q.w * 0.16, top + q.h * 0.16);
+        g.lineTo(x - q.w * 0.35 * 0.55, top + q.h * 0.3 * 0.55);
+        g.closePath();
+        g.fill();
+        // dawn light on the lit flank
+        g.strokeStyle = p.rim;
+        g.lineWidth = 3;
+        g.beginPath();
+        if (lightRight) {
+          g.moveTo(x, top + 2);
+          g.lineTo(x + q.w * 0.3, top + q.h * 0.22);
+        } else {
+          g.moveTo(x, top + 2);
+          g.lineTo(x - q.w * 0.35, top + q.h * 0.3);
+        }
+        g.stroke();
+      } else {
+        // pinnacle: steep sides, a crown of pines
+        const w = q.w;
+        g.fillStyle = p.far[0];
+        g.beginPath();
+        g.moveTo(x - w * 0.75, H);
+        g.lineTo(x - w * 0.42, top + 30);
+        g.quadraticCurveTo(x - w * 0.3, top - 4, x, top);
+        g.quadraticCurveTo(x + w * 0.32, top + 2, x + w * 0.4, top + 26);
+        g.lineTo(x + w * 0.7, H);
+        g.closePath();
+        g.fill();
+        g.fillStyle = p.far[1];
+        g.beginPath();
+        g.moveTo(x + w * 0.12, top + 6);
+        g.quadraticCurveTo(x + w * 0.32, top + 4, x + w * 0.4, top + 26);
+        g.lineTo(x + w * 0.7, H);
+        g.lineTo(x + w * 0.2, H);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = p.rim;
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.moveTo(x - w * 0.42, top + 30);
+        g.quadraticCurveTo(x - w * 0.3, top - 4, x, top);
+        g.stroke();
+        // autumn crown
+        g.fillStyle = mix(p.mid[0], p.far[1], 0.45);
+        for (let k = 0; k < 4; k++) {
+          g.beginPath();
+          g.arc(x - w * 0.2 + k * w * 0.14, top + 2 - (k % 2) * 5, 9 + (k % 3) * 3, 0, TAU);
+          g.fill();
+        }
+      }
+    };
+    const order = [...peaks].sort((a, b) => a.h - b.h); // shorter peaks first? no: taller behind
+    order.reverse();
+    for (const q of order) wrapped((dx) => draw(q, dx));
+    if (e === 2) {
+      // clouds drifting between the peaks
+      g.fillStyle = alpha(p.cloud[0], 0.85);
+      for (let i = 0; i < 8; i++) {
+        const x = r.range(0, TILE_W), y = r.range(H * 0.45, H * 0.72), w = r.range(160, 340);
+        wrapped((dx) => {
+          g.beginPath();
+          g.ellipse(x + dx, y, w / 2, 10, 0, 0, TAU);
+          g.fill();
+          g.beginPath();
+          g.ellipse(x + dx - w * 0.12, y - 8, w * 0.18, 10, 0, 0, TAU);
+          g.fill();
+        });
+      }
+    }
   }
 
-  g.fillStyle = p.far[0];
+  // 3) mist pooling at the foot of the ranges
+  const mist = g.createLinearGradient(0, H * 0.66, 0, H);
+  mist.addColorStop(0, alpha(p.fog, 0));
+  mist.addColorStop(0.6, alpha(p.fog, 0.55));
+  mist.addColorStop(1, alpha(p.fog, 0.92));
+  g.fillStyle = mist;
+  g.fillRect(0, H * 0.66, TILE_W, H * 0.34);
+  clearEdge(g, H);
+  return c;
+}
+
+// ═════════════════════════════ motifs
+function seat(g: Ctx, x: number, y: number, halfW: number, land: string) {
+  g.fillStyle = land;
   g.beginPath();
-  g.moveTo(ridge[0].x, H);
-  for (const q of ridge) g.lineTo(q.x, q.y);
-  g.lineTo(ridge[ridge.length - 1].x, H);
+  g.moveTo(x - halfW * 1.5, y + 50);
+  g.quadraticCurveTo(x - halfW * 1.1, y - 2, x - halfW * 0.6, y - 1);
+  g.lineTo(x + halfW * 0.6, y - 1);
+  g.quadraticCurveTo(x + halfW * 1.1, y - 2, x + halfW * 1.5, y + 50);
   g.closePath();
   g.fill();
+}
 
-  // sunlit rim along the left flanks
-  g.strokeStyle = mix(p.far[0], p.sun, 0.45);
-  g.lineWidth = 3;
-  g.lineCap = "round";
-  for (let i = 1; i + 1 < ridge.length; i += 2) {
-    const pk = ridge[i + 1], va = ridge[i];
-    if (!pk) continue;
+function blossomTree(g: Ctx, x: number, y: number, s: number, trunk: string, blooms: string[], r: Rng) {
+  g.strokeStyle = trunk;
+  g.lineWidth = 7 * s;
+  g.beginPath();
+  g.moveTo(x, y + 14 * s);
+  g.quadraticCurveTo(x - 8 * s, y - 40 * s, x + 4 * s, y - 72 * s);
+  g.stroke();
+  g.lineWidth = 3.2 * s;
+  const tips: [number, number][] = [[-40, -84], [34, -92], [6, -112], [-22, -104], [46, -70]];
+  for (const [dx, dy] of tips) {
     g.beginPath();
-    g.moveTo(pk.x, pk.y + 2);
-    g.lineTo(pk.x + (va.x - pk.x) * 0.55, pk.y + (va.y - pk.y) * 0.55);
+    g.moveTo(x + 2 * s, y - 58 * s);
+    g.quadraticCurveTo(x + dx * 0.4 * s, y + (dy - 10) * s, x + dx * s, y + dy * s);
     g.stroke();
   }
-
-  // shaded facets: right flank of every peak
-  g.fillStyle = p.far[1];
-  for (let i = 0; i + 1 < ridge.length; i += 2) {
-    const pk = ridge[i], va = ridge[i + 1];
-    const foot = { x: pk.x + (va.x - pk.x) * 0.15, y: H };
+  for (let i = 0; i < 20; i++) {
+    const [tx, ty] = tips[i % tips.length];
+    g.fillStyle = blooms[i % blooms.length];
     g.beginPath();
-    g.moveTo(pk.x, pk.y);
-    g.lineTo(va.x, va.y);
-    g.lineTo(va.x, H);
-    g.lineTo(foot.x, foot.y);
-    g.closePath();
+    g.arc(x + (tx + r.range(-18, 18)) * s, y + (ty + r.range(-16, 10)) * s, r.range(10, 20) * s, 0, TAU);
     g.fill();
   }
-  if (p.snow) {
-    g.fillStyle = p.snow;
-    for (let i = 0; i + 1 < ridge.length; i += 2) {
-      const pk = ridge[i];
-      if (pk.y > H * 0.42) continue;
-      const left = ridge[i - 1] ?? { x: pk.x - 120, y: pk.y + 200 };
-      const right = ridge[i + 1];
-      const k = 0.22;
-      const lx = pk.x + (left.x - pk.x) * k, ly = pk.y + (left.y - pk.y) * k;
-      const rx = pk.x + (right.x - pk.x) * k, ry = pk.y + (right.y - pk.y) * k;
+}
+
+function pine(g: Ctx, x: number, y: number, s: number, color: string, hi?: string) {
+  g.fillStyle = color;
+  g.fillRect(x - 2 * s, y - 30 * s, 4 * s, 44 * s);
+  for (let i = 0; i < 4; i++) {
+    const yy = y - 18 * s - i * 15 * s;
+    const w = (40 - i * 8) * s;
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(x - w, yy);
+    g.lineTo(x + w * 0.9, yy - 3 * s);
+    g.lineTo(x + w * 0.25, yy - 17 * s);
+    g.lineTo(x - w * 0.35, yy - 15 * s);
+    g.closePath();
+    g.fill();
+    if (hi) {
+      g.fillStyle = hi;
       g.beginPath();
-      g.moveTo(pk.x, pk.y);
-      g.lineTo(rx, ry);
-      g.lineTo(pk.x + (rx - pk.x) * 0.45, (ry + ly) / 2 + 8);
-      g.lineTo(pk.x - 6, ry + 4);
-      g.lineTo(pk.x + (lx - pk.x) * 0.5, (ly + ry) / 2 + 14);
-      g.lineTo(lx, ly);
+      g.moveTo(x + w * 0.25, yy - 17 * s);
+      g.lineTo(x + w * 0.9, yy - 3 * s);
+      g.lineTo(x + w * 0.45, yy - 5 * s);
       g.closePath();
       g.fill();
     }
   }
-  // mist pooling in the valleys at the foot of the range
-  const mist = g.createLinearGradient(0, H * 0.62, 0, H);
-  mist.addColorStop(0, p.fog + "00");
-  mist.addColorStop(0.6, p.fog + "88");
-  mist.addColorStop(1, p.fog + "ee");
-  g.fillStyle = mist;
-  g.fillRect(0, H * 0.62, TILE_W, H * 0.38);
-  g.clearRect(0, H - 2, TILE_W, 2); // no wrap bleed onto the layer's top edge
-  return c;
 }
 
-/** A mound of land under a building or tree so it sits in the landscape instead of on it. */
-function seat(g: Ctx, x: number, y: number, halfW: number, land: string) {
-  g.fillStyle = land;
-  g.beginPath();
-  g.moveTo(x - halfW * 1.5, y + 46);
-  g.quadraticCurveTo(x - halfW * 1.1, y - 2, x - halfW * 0.6, y - 1);
-  g.lineTo(x + halfW * 0.6, y - 1);
-  g.quadraticCurveTo(x + halfW * 1.1, y - 2, x + halfW * 1.5, y + 46);
-  g.closePath();
-  g.fill();
-}
-
-// ───────────────────────────── shared motifs
-function cherryTree(g: Ctx, x: number, y: number, s: number, trunk: string, bloom: string, r: Rng) {
+function maple(g: Ctx, x: number, y: number, s: number, trunk: string, leaves: string[], r: Rng) {
   g.strokeStyle = trunk;
-  g.lineCap = "round";
-  g.lineWidth = 7 * s;
+  g.lineWidth = 6 * s;
   g.beginPath();
   g.moveTo(x, y + 14 * s);
-  g.quadraticCurveTo(x - 6 * s, y - 40 * s, x + 4 * s, y - 70 * s);
+  g.quadraticCurveTo(x + 6 * s, y - 34 * s, x - 2 * s, y - 60 * s);
   g.stroke();
-  g.lineWidth = 3.5 * s;
-  for (const [dx, dy] of [[-34, -78], [30, -86], [6, -104]]) {
+  g.lineWidth = 3 * s;
+  for (const [dx, dy] of [[-30, -76], [28, -80], [0, -96]]) {
     g.beginPath();
-    g.moveTo(x + 2 * s, y - 60 * s);
+    g.moveTo(x - 1 * s, y - 48 * s);
     g.lineTo(x + dx * s, y + dy * s);
     g.stroke();
   }
-  g.fillStyle = bloom;
-  for (let i = 0; i < 14; i++) {
-    g.beginPath();
-    g.arc(x + r.range(-48, 48) * s, y + r.range(-120, -70) * s, r.range(13, 24) * s, 0, TAU);
-    g.fill();
+  // layered canopy: dark underside, mid, bright crown
+  const layers = [
+    { c: leaves[2], dy: -64, n: 9, rr: 20 },
+    { c: leaves[0], dy: -80, n: 11, rr: 17 },
+    { c: leaves[1], dy: -96, n: 7, rr: 13 },
+  ];
+  for (const L of layers) {
+    g.fillStyle = L.c;
+    for (let i = 0; i < L.n; i++) {
+      g.beginPath();
+      g.arc(x + r.range(-46, 46) * s, y + (L.dy + r.range(-14, 14)) * s, r.range(L.rr * 0.6, L.rr) * s, 0, TAU);
+      g.fill();
+    }
   }
 }
 
-function pine(g: Ctx, x: number, y: number, s: number, color: string) {
-  g.fillStyle = color;
-  g.fillRect(x - 2 * s, y - 30 * s, 4 * s, 44 * s);
-  for (let i = 0; i < 4; i++) {
-    const yy = y - 18 * s - i * 16 * s;
-    const w = (38 - i * 7) * s;
-    g.beginPath();
-    g.moveTo(x - w, yy);
-    g.lineTo(x + w, yy - 4 * s);
-    g.lineTo(x + w * 0.2, yy - 18 * s);
-    g.lineTo(x - w * 0.3, yy - 16 * s);
-    g.closePath();
-    g.fill();
-  }
-}
-
-function house(g: Ctx, x: number, y: number, s: number, wall: string, roof: string, glow?: string) {
+/** Farmhouse with a deep thatched roof. */
+function farmhouse(g: Ctx, x: number, y: number, s: number, wall: string, roof: string, glow?: string) {
   g.fillStyle = roof;
-  g.fillRect(x - 30 * s, y - 2 * s, 60 * s, 30 * s);
+  g.fillRect(x - 32 * s, y - 2 * s, 64 * s, 30 * s);
   g.fillStyle = wall;
-  g.fillRect(x - 26 * s, y - 26 * s, 52 * s, 26 * s);
+  g.fillRect(x - 28 * s, y - 26 * s, 56 * s, 26 * s);
   if (glow) {
     g.fillStyle = glow;
-    g.fillRect(x - 14 * s, y - 18 * s, 8 * s, 8 * s);
-    g.fillRect(x + 6 * s, y - 18 * s, 8 * s, 8 * s);
+    g.fillRect(x - 16 * s, y - 19 * s, 9 * s, 9 * s);
+    g.fillRect(x + 6 * s, y - 19 * s, 9 * s, 9 * s);
   }
   g.fillStyle = roof;
   g.beginPath();
-  g.moveTo(x - 40 * s, y - 22 * s);
-  g.quadraticCurveTo(x - 20 * s, y - 28 * s, x - 10 * s, y - 48 * s);
-  g.lineTo(x + 10 * s, y - 48 * s);
-  g.quadraticCurveTo(x + 20 * s, y - 28 * s, x + 40 * s, y - 22 * s);
+  g.moveTo(x - 42 * s, y - 22 * s);
+  g.lineTo(x - 22 * s, y - 56 * s);
+  g.lineTo(x + 22 * s, y - 56 * s);
+  g.lineTo(x + 42 * s, y - 22 * s);
   g.closePath();
   g.fill();
+  g.fillRect(x - 24 * s, y - 60 * s, 48 * s, 5 * s);
 }
 
-function pagoda(g: Ctx, x: number, y: number, s: number, body: string, roof: string, tiers = 4) {
-  // stepped stone base that widens into the hillside
+/** Town house: white plaster, dark timbers, a tiled roof with flared eaves. */
+function townhouse(g: Ctx, x: number, y: number, s: number, wall: string, timber: string, roof: string, two: boolean, lantern?: string) {
+  const h = two ? 50 : 30;
+  g.fillStyle = timber;
+  g.fillRect(x - 33 * s, y - 2 * s, 66 * s, 30 * s);
+  g.fillStyle = wall;
+  g.fillRect(x - 30 * s, y - h * s, 60 * s, h * s);
+  g.fillStyle = timber;
+  g.fillRect(x - 30 * s, y - h * s, 60 * s, 3 * s);
+  for (const fx of [-30, -10, 10, 27]) g.fillRect(x + fx * s, y - h * s, 3 * s, h * s);
+  g.fillRect(x - 30 * s, y - 13 * s, 60 * s, 2.5 * s);
+  if (two) {
+    // mid roof skirt
+    g.fillStyle = roof;
+    g.beginPath();
+    g.moveTo(x - 40 * s, y - 24 * s);
+    g.lineTo(x - 30 * s, y - 32 * s);
+    g.lineTo(x + 30 * s, y - 32 * s);
+    g.lineTo(x + 40 * s, y - 24 * s);
+    g.closePath();
+    g.fill();
+  }
+  const ry = y - h * s;
+  g.fillStyle = roof;
+  g.beginPath();
+  g.moveTo(x - 46 * s, ry + 4 * s);
+  g.quadraticCurveTo(x - 30 * s, ry - 2 * s, x - 22 * s, ry - 22 * s);
+  g.lineTo(x + 22 * s, ry - 22 * s);
+  g.quadraticCurveTo(x + 30 * s, ry - 2 * s, x + 46 * s, ry + 4 * s);
+  g.closePath();
+  g.fill();
+  // tile lines
+  g.strokeStyle = mix(roof, "#ffffff", 0.18);
+  g.lineWidth = 1.2 * s;
+  for (let t = -36; t <= 36; t += 6) {
+    g.beginPath();
+    g.moveTo(x + t * s, ry + 2 * s);
+    g.lineTo(x + t * 0.55 * s, ry - 20 * s);
+    g.stroke();
+  }
+  g.fillStyle = roof;
+  g.fillRect(x - 24 * s, ry - 25 * s, 48 * s, 4 * s);
+  if (lantern) {
+    g.strokeStyle = timber;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x + 36 * s, ry + 2 * s);
+    g.lineTo(x + 36 * s, ry + 10 * s);
+    g.stroke();
+    g.fillStyle = lantern;
+    g.beginPath();
+    g.ellipse(x + 36 * s, ry + 15 * s, 4.5 * s, 6 * s, 0, 0, TAU);
+    g.fill();
+  }
+}
+
+function pagoda(g: Ctx, x: number, y: number, s: number, body: string, roof: string, tiers: number, accent?: string) {
   g.fillStyle = body;
   g.beginPath();
   g.moveTo(x - 34 * s, y - 6 * s);
@@ -347,12 +589,11 @@ function pagoda(g: Ctx, x: number, y: number, s: number, body: string, roof: str
   g.fill();
   g.fillStyle = roof;
   g.fillRect(x - 34 * s, y - 6 * s, 68 * s, 3 * s);
-  g.fillRect(x - 44 * s, y + 6 * s, 88 * s, 2 * s);
   let yy = y - 6 * s;
   for (let i = 0; i < tiers; i++) {
     const w = (44 - i * 7) * s;
     const h = 22 * s;
-    g.fillStyle = body;
+    g.fillStyle = accent && i === 0 ? accent : body;
     g.fillRect(x - w * 0.55, yy - h, w * 1.1, h);
     g.fillStyle = roof;
     g.beginPath();
@@ -364,7 +605,6 @@ function pagoda(g: Ctx, x: number, y: number, s: number, body: string, roof: str
     g.fill();
     yy -= h + 10 * s;
   }
-  g.fillStyle = roof;
   g.fillRect(x - 1.5 * s, yy - 26 * s, 3 * s, 30 * s);
 }
 
@@ -382,256 +622,46 @@ function torii(g: Ctx, x: number, y: number, s: number, color: string) {
   g.fill();
 }
 
-function hillPath(g: Ctx, H: number, base: number, f: (x: number) => number) {
+function stoneLantern(g: Ctx, x: number, y: number, s: number, stone: string, glow: string) {
+  g.fillStyle = stone;
+  g.fillRect(x - 12 * s, y - 8 * s, 24 * s, 8 * s);
+  g.fillRect(x - 4.5 * s, y - 26 * s, 9 * s, 18 * s);
+  g.fillRect(x - 11 * s, y - 37 * s, 22 * s, 11 * s);
   g.beginPath();
-  g.moveTo(0, H);
-  for (let x = 0; x <= TILE_W; x += 8) g.lineTo(x, H - base - f(x));
-  g.lineTo(TILE_W, H);
+  g.moveTo(x - 17 * s, y - 37 * s);
+  g.lineTo(x, y - 50 * s);
+  g.lineTo(x + 17 * s, y - 37 * s);
   g.closePath();
+  g.fill();
+  const gl = g.createRadialGradient(x, y - 32 * s, 0, x, y - 32 * s, 26 * s);
+  gl.addColorStop(0, alpha(glow, 0.55));
+  gl.addColorStop(1, alpha(glow, 0));
+  g.fillStyle = gl;
+  g.beginPath();
+  g.arc(x, y - 32 * s, 26 * s, 0, TAU);
+  g.fill();
+  g.fillStyle = glow;
+  g.fillRect(x - 5 * s, y - 35 * s, 10 * s, 7 * s);
 }
 
-// ───────────────────────────── mid layer (each world's signature)
-export function makeMid(p: Palette, stage: number, seed: number): HTMLCanvasElement {
-  const H = midHeight(stage);
-  const [c, g] = canvas(TILE_W, H);
-  const r = new Rng(seed + 11);
-  const local = stage % 5;
-  if (local === 0) {
-    // rolling hills, terraced rice fields, farmhouses, cherry trees
-    const f = periodic(seed, [[2, 70], [3, 40], [7, 14]]);
-    hillPath(g, H, 190, f);
-    g.fillStyle = p.mid[0];
-    g.fill();
-    g.save();
-    hillPath(g, H, 190, f);
-    g.clip();
-    g.fillStyle = p.mid[1];
-    for (let k = 0; k < 9; k++) {
-      g.beginPath();
-      const off = 30 + k * 34;
-      for (let x = 0; x <= TILE_W; x += 8) {
-        const y = H - 190 - f(x) + off + Math.sin((x / TILE_W) * TAU * 3 + k) * 6;
-        x === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
-      }
-      for (let x = TILE_W; x >= 0; x -= 8) g.lineTo(x, H - 190 - f(x) + off + 12 + Math.sin((x / TILE_W) * TAU * 3 + k) * 6);
-      g.closePath();
-      g.fill();
-    }
-    g.restore();
-    for (let i = 0; i < 5; i++) {
-      const x = r.range(0, TILE_W);
-      wrapped((dx) => {
-        seat(g, x + dx, H - 186 - f(x), 40, p.mid[0]);
-        house(g, x + dx, H - 186 - f(x), 1.1, "#4a3a3a", p.mid[2], "#f6d58a");
-      });
-    }
-    for (let i = 0; i < 4; i++) {
-      const x = r.range(0, TILE_W);
-      const rr = new Rng(seed + i * 7);
-      wrapped((dx) => cherryTree(g, x + dx, H - 186 - f(x), 1.1, p.mid[2], "#f2b6c4", new Rng(rr.int(1, 1e6))));
-    }
-  } else if (local === 1) {
-    // bamboo forest: stalks with nodes, leaf sprays, light shafts
-    g.fillStyle = p.mid[2];
-    g.fillRect(0, H - 120, TILE_W, 120);
-    for (let i = 0; i < 70; i++) {
-      const x = r.range(0, TILE_W);
-      const w = r.range(7, 16);
-      const tone = r.chance(0.35) ? p.mid[1] : p.mid[0];
-      const lean = r.range(-0.03, 0.03);
-      const nodeOff = r.range(0, 60);
-      wrapped((dx) => {
-        g.save();
-        g.translate(x + dx, H);
-        g.rotate(lean);
-        g.fillStyle = tone;
-        g.fillRect(-w / 2, -H, w, H);
-        g.fillStyle = p.mid[2];
-        for (let y = -H + nodeOff; y < 0; y += 70) g.fillRect(-w / 2 - 1, y, w + 2, 3);
-        g.restore();
-      });
-    }
-    for (let i = 0; i < 80; i++) {
-      const x = r.range(0, TILE_W), y = r.range(20, H - 160);
-      wrapped((dx) => {
-        g.fillStyle = p.mid[1];
-        for (let k = 0; k < 5; k++) {
-          g.save();
-          g.translate(x + dx, y);
-          g.rotate(-0.9 + k * 0.42);
-          g.beginPath();
-          g.ellipse(18, 0, 18, 3.2, 0, 0, TAU);
-          g.fill();
-          g.restore();
-        }
-      });
-    }
-    g.globalAlpha = 0.16;
-    g.fillStyle = "#f4fff6";
-    for (let i = 0; i < 5; i++) {
-      const x = r.range(0, TILE_W);
-      wrapped((dx) => {
-        g.beginPath();
-        g.moveTo(x + dx, 0);
-        g.lineTo(x + dx + 90, 0);
-        g.lineTo(x + dx + 260, H);
-        g.lineTo(x + dx + 150, H);
-        g.closePath();
-        g.fill();
-      });
-    }
-    g.globalAlpha = 1;
-  } else if (local === 2) {
-    // mountain pass: rock pillars, pines, a waterfall
-    const f = periodic(seed, [[3, 60], [5, 30], [11, 10]]);
-    hillPath(g, H, 150, f);
-    g.fillStyle = p.mid[0];
-    g.fill();
-    for (let i = 0; i < 6; i++) {
-      const x = r.range(0, TILE_W);
-      const w = r.range(70, 140), h = r.range(180, 330);
-      wrapped((dx) => {
-        g.fillStyle = p.mid[0];
-        g.beginPath();
-        g.moveTo(x + dx - w / 2, H);
-        g.lineTo(x + dx - w * 0.42, H - h);
-        g.lineTo(x + dx + w * 0.1, H - h - 18);
-        g.lineTo(x + dx + w / 2, H - h + 10);
-        g.lineTo(x + dx + w * 0.55, H);
-        g.closePath();
-        g.fill();
-        g.fillStyle = p.mid[2];
-        g.beginPath();
-        g.moveTo(x + dx + w * 0.1, H - h - 18);
-        g.lineTo(x + dx + w / 2, H - h + 10);
-        g.lineTo(x + dx + w * 0.55, H);
-        g.lineTo(x + dx + w * 0.15, H);
-        g.closePath();
-        g.fill();
-        pine(g, x + dx - w * 0.15, H - h - 8, 0.9, p.mid[2]);
-      });
-    }
-    const wx = r.range(260, TILE_W - 260);
-    // the cliff the waterfall pours from
-    g.fillStyle = p.mid[0];
+function grassBlades(g: Ctx, x: number, y: number, n: number, h: number, color: string, r: Rng) {
+  g.fillStyle = color;
+  for (let i = 0; i < n; i++) {
+    const bx = x + r.range(-18, 18), hh = r.range(h * 0.5, h), lean = r.range(-10, 10);
     g.beginPath();
-    g.moveTo(wx - 190, H);
-    g.lineTo(wx - 150, 150);
-    g.lineTo(wx - 70, 96);
-    g.lineTo(wx - 20, 104);
-    g.lineTo(wx + 22, 104);
-    g.lineTo(wx + 90, 80);
-    g.lineTo(wx + 160, 140);
-    g.lineTo(wx + 200, H);
+    g.moveTo(bx - 2, y + 2);
+    g.quadraticCurveTo(bx + lean * 0.3, y - hh * 0.6, bx + lean, y - hh);
+    g.quadraticCurveTo(bx + lean * 0.3 + 2, y - hh * 0.5, bx + 2.5, y + 2);
     g.closePath();
     g.fill();
-    g.fillStyle = p.mid[2];
-    g.beginPath();
-    g.moveTo(wx + 90, 80);
-    g.lineTo(wx + 160, 140);
-    g.lineTo(wx + 200, H);
-    g.lineTo(wx + 60, H);
-    g.lineTo(wx + 40, 260);
-    g.closePath();
-    g.fill();
-    pine(g, wx - 90, 100, 1, p.mid[2]);
-    pine(g, wx + 110, 92, 0.85, p.mid[2]);
-    // falling water with streaks
-    g.fillStyle = "#f1f6fa";
-    g.fillRect(wx - 18, 102, 36, H - 102);
-    g.fillStyle = "#cfe0ec";
-    for (let i = 0; i < 6; i++) g.fillRect(wx - 14 + i * 5.5, 110 + (i % 3) * 30, 1.6, H - 160);
-    g.globalAlpha = 0.5;
-    g.fillStyle = "#f1f6fa";
-    g.fillRect(wx - 30, 130, 8, H - 130);
-    g.globalAlpha = 0.7;
-    for (let i = 0; i < 8; i++) {
-      g.beginPath();
-      g.ellipse(wx + r.range(-50, 50), H - r.range(10, 60), r.range(30, 60), r.range(10, 20), 0, 0, TAU);
-      g.fill();
-    }
-    g.globalAlpha = 1;
-    for (let i = 0; i < 14; i++) {
-      const x = r.range(0, TILE_W);
-      const s = r.range(0.8, 1.3);
-      wrapped((dx) => pine(g, x + dx, H - 140 - f(x), s, p.mid[1]));
-    }
-  } else if (local === 3) {
-    // ancient village: roofs, pagoda, cherry trees in the sunset
-    const f = periodic(seed, [[2, 40], [5, 18]]);
-    hillPath(g, H, 120, f);
-    g.fillStyle = p.mid[0];
-    g.fill();
-    for (let i = 0; i < 16; i++) {
-      const x = (i / 16) * TILE_W + r.range(-30, 30);
-      const s = r.range(0.9, 1.4);
-      const lit = r.chance(0.6) ? "#ffcf7a" : undefined;
-      wrapped((dx) => {
-        seat(g, x + dx, H - 112 - f(x), 40 * s, p.mid[0]);
-        house(g, x + dx, H - 112 - f(x), s, p.mid[1], p.mid[2], lit);
-      });
-    }
-    const px = r.range(300, TILE_W - 300);
-    seat(g, px, H - 118 - f(px), 62, p.mid[0]);
-    pagoda(g, px, H - 118 - f(px), 1.5, p.mid[1], p.mid[2], 5);
-    for (let i = 0; i < 4; i++) {
-      const x = r.range(0, TILE_W);
-      wrapped((dx) => cherryTree(g, x + dx, H - 110 - f(x), 1, p.mid[2], "#e98f8a", new Rng(seed + i)));
-    }
-  } else {
-    // mountain temple: a steep mountain, zig-zag stairs, temple, torii
-    const f = periodic(seed, [[1, 120], [3, 50], [7, 16]]);
-    hillPath(g, H, 160, f);
-    g.fillStyle = p.mid[0];
-    g.fill();
-    let bestX = 0, bestY = 0;
-    for (let x = 0; x < TILE_W; x += 16) if (f(x) > bestY) (bestY = f(x)), (bestX = x);
-    g.strokeStyle = p.mid[1];
-    g.lineWidth = 5;
-    g.beginPath();
-    let sx = bestX - 300, sy = H - 30;
-    g.moveTo(sx, sy);
-    for (let k = 0; k < 6; k++) {
-      sx += k % 2 ? -90 : 140;
-      sy = H - 30 - (k + 1) * ((160 + bestY - 40) / 6);
-      g.lineTo(sx, sy);
-    }
-    g.stroke();
-    seat(g, bestX, H - 160 - bestY + 4, 66, p.mid[0]);
-    pagoda(g, bestX, H - 160 - bestY + 4, 1.6, p.mid[1], p.mid[2], 3);
-    const tx = bestX - 240;
-    seat(g, tx, H - 160 - f(tx), 50, p.mid[0]);
-    torii(g, tx, H - 156 - f(tx), 1.1, p.accent);
-    for (let i = 0; i < 12; i++) {
-      const x = r.range(0, TILE_W);
-      const s = r.range(0.8, 1.2);
-      wrapped((dx) => pine(g, x + dx, H - 158 - f(x), s, p.mid[2]));
-    }
   }
-  g.clearRect(0, H - 2, TILE_W, 2); // no wrap bleed onto the layer's top edge
-  return c;
 }
 
-// ───────────────────────────── near layer (dark silhouettes)
-export function makeNear(p: Palette, stage: number, seed: number): HTMLCanvasElement {
-  const H = nearHeight(stage);
-  const [c, g] = canvas(TILE_W, H);
-  const r = new Rng(seed + 23);
-  const local = stage % 5;
-  const f = periodic(seed + 5, [[3, 26], [6, 12], [13, 5]]);
-  // a hazier band of land between the mid layer and the path
-  const f2 = periodic(seed + 9, [[2, 30], [5, 14]]);
-  hillPath(g, H, 110, f2);
-  g.fillStyle = mix(p.near[0], p.fog, 0.35);
-  g.fill();
-  hillPath(g, H, 70, f);
-  g.fillStyle = p.near[0];
-  g.fill();
-  // grass and small stones along the ridge so it reads as real ground
-  g.fillStyle = p.near[0];
+function ridgeGrass(g: Ctx, top: (x: number) => number, color: string, r: Rng, hMax = 14) {
+  g.fillStyle = color;
   for (let x = 0; x < TILE_W; x += r.range(5, 11)) {
-    const y = H - 70 - f(x);
-    const h = r.range(4, 14);
+    const y = top(x);
+    const h = r.range(3, hMax);
     g.beginPath();
     g.moveTo(x - 2.5, y + 2);
     g.lineTo(x + r.range(-3, 3), y - h);
@@ -639,128 +669,521 @@ export function makeNear(p: Palette, stage: number, seed: number): HTMLCanvasEle
     g.closePath();
     g.fill();
   }
-  g.fillStyle = mix(p.near[0], p.fog, 0.18);
-  for (let i = 0; i < 40; i++) {
-    const x = r.range(0, TILE_W);
-    const y = H - 70 - f(x) + r.range(16, 60);
-    g.beginPath();
-    g.ellipse(x, y, r.range(8, 20), r.range(2, 4), 0, 0, TAU);
+}
+
+// ═════════════════════════════ midground: each world's signature
+export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElement {
+  const { h: H, res } = layerSpec("mid", env);
+  const [c, g] = canvas(TILE_W, H, res);
+  const r = new Rng(seed + 11);
+  const e = env % 5;
+
+  if (e === 0) {
+    // ── Countryside at sunset: terraced rice fields, farmhouses, blossom
+    const f = periodic(seed, [[2, 70], [3, 40], [7, 14]]);
+    const top = (x: number) => H - 200 - f(x);
+    landPath(g, H, top);
+    g.fillStyle = p.mid[0];
     g.fill();
-  }
-  if (local === 1) {
-    for (let i = 0; i < 14; i++) {
-      const x = r.range(0, TILE_W), w = r.range(16, 26);
-      const off = r.range(0, 80);
+    g.save();
+    landPath(g, H, top);
+    g.clip();
+    // terraces: alternating gold bands with thin flooded strips reflecting the sky
+    for (let k = 0; k < 11; k++) {
+      const off = 26 + k * 30;
+      g.beginPath();
+      for (let x = -4; x <= TILE_W + 4; x += 8) {
+        const y = top(x) + off + Math.sin((x / TILE_W) * TAU * 3 + k) * 6;
+        x <= -4 ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      for (let x = TILE_W + 4; x >= -4; x -= 8) g.lineTo(x, top(x) + off + 10 + Math.sin((x / TILE_W) * TAU * 3 + k) * 6);
+      g.closePath();
+      g.fillStyle = k % 3 === 2 ? alpha(p.mid[3], 0.85) : p.mid[1];
+      g.fill();
+    }
+    g.restore();
+    rimLine(g, top, mix(p.mid[3], "#ffffff", 0.3), 2.5, p.celestial.x > 0.5);
+    for (let i = 0; i < 5; i++) {
+      const x = r.range(0, TILE_W), s = r.range(0.9, 1.25), lit = r.chance(0.7) ? "#ffd27a" : undefined;
       wrapped((dx) => {
-        g.fillStyle = p.near[1];
-        g.fillRect(x + dx - w / 2, 0, w, H);
-        g.fillStyle = p.near[0];
-        for (let y = off; y < H; y += 90) g.fillRect(x + dx - w / 2 - 2, y, w + 4, 4);
+        seat(g, x + dx, top(x) + 4, 42 * s, p.mid[0]);
+        farmhouse(g, x + dx, top(x) + 4, s, mix(p.mid[2], p.mid[0], 0.25), p.mid[2], lit);
       });
     }
-  } else if (local === 2) {
-    for (let i = 0; i < 9; i++) {
-      const x = r.range(0, TILE_W);
-      const s = r.range(1.4, 2.1);
-      wrapped((dx) => pine(g, x + dx, H - 64 - f(x), s, p.near[1]));
+    for (let i = 0; i < 5; i++) {
+      const x = r.range(0, TILE_W), seedT = r.int(1, 1e6), s = r.range(0.9, 1.2);
+      wrapped((dx) => blossomTree(g, x + dx, top(x) + 6, s, p.mid[2], ["#f6b8c6", "#f2a3b6", "#fbd3dc"], new Rng(seedT)));
     }
-  } else {
-    // shrubs and small trees rooted on the ridge
-    for (let i = 0; i < 22; i++) {
-      const x = r.range(0, TILE_W);
-      const tree = r.chance(0.35);
-      const blobs = Array.from({ length: tree ? 5 : 4 }, () => ({ ox: r.range(-1, 1), oy: r.range(0, 1), r: r.range(0.55, 1) }));
-      const size = tree ? r.range(18, 26) : r.range(10, 16);
+  } else if (e === 1) {
+    // ── Bamboo at night: two depths of stalks, moonlit edges, moonbeams, mist
+    g.fillStyle = p.mid[2];
+    g.fillRect(0, H - 140, TILE_W, 140);
+    const stalk = (x: number, w: number, tone: string, lit: string, off: number, dx: number) => {
+      g.fillStyle = tone;
+      g.fillRect(x + dx - w / 2, 0, w, H);
+      g.fillStyle = lit;
+      g.fillRect(x + dx + w / 2 - Math.max(1.5, w * 0.22), 0, Math.max(1.5, w * 0.22), H);
+      g.fillStyle = p.mid[2];
+      for (let y = off; y < H; y += 74) g.fillRect(x + dx - w / 2 - 1, y, w + 2, 3);
+    };
+    for (let i = 0; i < 60; i++) {
+      const x = r.range(0, TILE_W), w = r.range(5, 9), off = r.range(0, 70);
+      wrapped((dx) => stalk(x, w, mix(p.mid[0], p.fog, 0.35), mix(p.mid[1], p.fog, 0.3), off, dx));
+    }
+    // mist between the rows
+    const mg = g.createLinearGradient(0, H * 0.35, 0, H);
+    mg.addColorStop(0, alpha(p.fog, 0));
+    mg.addColorStop(1, alpha(p.fog, 0.45));
+    g.fillStyle = mg;
+    g.fillRect(0, H * 0.35, TILE_W, H * 0.65);
+    for (let i = 0; i < 46; i++) {
+      const x = r.range(0, TILE_W), w = r.range(9, 16), off = r.range(0, 70);
+      wrapped((dx) => stalk(x, w, p.mid[0], p.mid[1], off, dx));
+    }
+    // leaf sprays
+    for (let i = 0; i < 90; i++) {
+      const x = r.range(0, TILE_W), y = r.range(20, H - 180), rot = r.range(-1.1, -0.6);
       wrapped((dx) => {
-        const bx = x + dx, by = H - 68 - f(x);
-        g.fillStyle = p.near[1];
-        if (tree) {
-          g.fillRect(bx - 2.5, by - size * 1.6, 5, size * 1.6 + 8);
-          for (const b of blobs) {
-            g.beginPath();
-            g.arc(bx + b.ox * size, by - size * 1.9 - b.oy * size * 0.8, size * b.r, 0, TAU);
-            g.fill();
-          }
-        } else {
-          for (const b of blobs) {
-            g.beginPath();
-            g.arc(bx + b.ox * size * 1.4, by - b.oy * size * 0.5, size * b.r, Math.PI, 0);
-            g.fill();
-          }
-          g.fillRect(bx - size * 2.2, by - 1, size * 4.4, 8);
+        g.fillStyle = p.mid[0];
+        for (let k = 0; k < 5; k++) {
+          g.save();
+          g.translate(x + dx, y);
+          g.rotate(rot + k * 0.38);
+          g.beginPath();
+          g.ellipse(18, 0, 18, 3, 0, 0, TAU);
+          g.fill();
+          g.restore();
         }
       });
     }
-    if (local === 3 || local === 4) {
-      for (let i = 0; i < 5; i++) {
-        const x = r.range(0, TILE_W);
-        wrapped((dx) => {
-          const y = H - 66 - f(x);
-          g.fillStyle = p.near[1];
-          g.fillRect(x + dx - 6, y - 40, 12, 40);
-          g.fillRect(x + dx - 14, y - 52, 28, 12);
-          g.fillStyle = local === 3 ? "#ffcf7a" : "#f3e3b6";
-          g.fillRect(x + dx - 5, y - 50, 10, 8);
-          g.fillStyle = p.near[1];
+    // moonbeams
+    for (let i = 0; i < 4; i++) {
+      const x = r.range(0, TILE_W);
+      wrapped((dx) => {
+        const gr = g.createLinearGradient(x + dx, 0, x + dx + 200, H);
+        gr.addColorStop(0, alpha(p.mid[3], 0.16));
+        gr.addColorStop(1, alpha(p.mid[3], 0));
+        g.fillStyle = gr;
+        g.beginPath();
+        g.moveTo(x + dx, 0);
+        g.lineTo(x + dx + 60, 0);
+        g.lineTo(x + dx + 280, H);
+        g.lineTo(x + dx + 160, H);
+        g.closePath();
+        g.fill();
+      });
+    }
+  } else if (e === 2) {
+    // ── Mountain pass at dawn: cliffs with pines, a waterfall, a rope bridge, a zig-zag path
+    const f = periodic(seed, [[3, 60], [5, 30], [11, 10]]);
+    const top = (x: number) => H - 160 - f(x);
+    landPath(g, H, top);
+    g.fillStyle = p.mid[0];
+    g.fill();
+    const cliff = (x: number, w: number, h: number, seedC: number) => {
+      const rr = new Rng(seedC);
+      // jagged crown and stepped flanks
+      const pts: [number, number][] = [[x - w * 0.55, H]];
+      const n = 7;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const px = x - w * 0.46 + w * 0.9 * t;
+        const crown = Math.sin(t * Math.PI) * 26;
+        pts.push([px + rr.range(-6, 6), H - h - crown + rr.range(-12, 10) + (i === 0 || i === n ? 40 : 0)]);
+      }
+      pts.push([x + w * 0.58, H]);
+      g.fillStyle = p.mid[0];
+      g.beginPath();
+      pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+      g.closePath();
+      g.fill();
+      // shaded face away from the light
+      g.fillStyle = p.mid[2];
+      g.beginPath();
+      g.moveTo(pts[5][0], pts[5][1]);
+      for (let i = 6; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.lineTo(x + w * 0.05, H);
+      g.lineTo(x + w * 0.12, pts[5][1] + 60);
+      g.closePath();
+      g.fill();
+      // vertical joints and a lit crown
+      g.strokeStyle = alpha(p.mid[2], 0.8);
+      g.lineWidth = 1.6;
+      for (let k = 0; k < 4; k++) {
+        const jx = x - w * 0.3 + k * w * 0.16 + rr.range(-6, 6);
+        g.beginPath();
+        g.moveTo(jx, H - h + rr.range(10, 40));
+        g.lineTo(jx + rr.range(-10, 10), H - h + rr.range(90, 200));
+        g.stroke();
+      }
+      g.strokeStyle = alpha(p.rim, 0.7);
+      g.lineWidth = 2.5;
+      g.beginPath();
+      for (let i = 1; i <= 4; i++) (i === 1 ? g.moveTo(pts[i][0], pts[i][1] + 1) : g.lineTo(pts[i][0], pts[i][1] + 1));
+      g.stroke();
+    };
+    const pillars: { x: number; w: number; h: number }[] = [];
+    for (let i = 0; i < 5; i++) pillars.push({ x: r.range(0, TILE_W), w: r.range(130, 210), h: r.range(240, 400) });
+    const cseeds = pillars.map(() => r.int(1, 1e6));
+    pillars.forEach((q, i) => wrapped((dx) => cliff(q.x + dx, q.w, q.h, cseeds[i])));
+    // rope bridge between the two nearest cliffs
+    const sorted = [...pillars].sort((a, b) => a.x - b.x);
+    for (let i = 0; i + 1 < sorted.length; i++) {
+      const a = sorted[i], b = sorted[i + 1];
+      if (b.x - a.x > 200 && b.x - a.x < 600) {
+        const ax = a.x + a.w * 0.3, ay = H - a.h + 6, bx = b.x - b.w * 0.42, by = H - b.h + 24;
+        g.strokeStyle = p.mid[2];
+        g.lineWidth = 2;
+        for (const off of [0, -12]) {
           g.beginPath();
-          g.moveTo(x + dx - 20, y - 52);
-          g.lineTo(x + dx, y - 66);
-          g.lineTo(x + dx + 20, y - 52);
-          g.fill();
-        });
+          g.moveTo(ax, ay + off);
+          g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + 26 + off, bx, by + off);
+          g.stroke();
+        }
+        g.lineWidth = 1;
+        for (let k = 1; k < 16; k++) {
+          const t = k / 16;
+          const px = ax + (bx - ax) * t;
+          const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * ((ay + by) / 2 + 26) + t * t * by;
+          g.beginPath();
+          g.moveTo(px, py);
+          g.lineTo(px, py - 12);
+          g.stroke();
+        }
+        break;
       }
     }
+    // waterfall from a high cliff, with a pool and spray
+    const wx = sorted[sorted.length - 1].x - 30;
+    const wTop = H - sorted[sorted.length - 1].h - 4;
+    g.fillStyle = p.mid[3];
+    g.fillRect(wx - 14, wTop, 28, H - wTop);
+    g.fillStyle = mix(p.mid[3], p.mid[1], 0.3);
+    for (let i = 0; i < 5; i++) g.fillRect(wx - 11 + i * 5.5, wTop + 10 + (i % 3) * 30, 1.5, H - wTop - 40);
+    g.fillStyle = alpha(p.mid[3], 0.7);
+    for (let i = 0; i < 9; i++) {
+      g.beginPath();
+      g.ellipse(wx + r.range(-50, 50), H - r.range(8, 50), r.range(26, 56), r.range(9, 18), 0, 0, TAU);
+      g.fill();
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = r.range(0, TILE_W), s = r.range(0.8, 1.3);
+      wrapped((dx) => pine(g, x + dx, top(x), s, p.mid[2], p.mid[1]));
+    }
+    // a winding path on the slope
+    g.strokeStyle = alpha(p.mid[3], 0.45);
+    g.lineWidth = 3;
+    g.beginPath();
+    const px0 = r.range(200, 800);
+    g.moveTo(px0, H);
+    for (let k = 1; k < 6; k++) g.lineTo(px0 + (k % 2 ? 120 : 20) + k * 30, H - k * 26);
+    g.stroke();
+  } else if (e === 3) {
+    // ── The old village: a street of town houses, stone walls, hanging lanterns, blossom
+    const f = periodic(seed, [[2, 30], [5, 14]]);
+    const top = (x: number) => H - 130 - f(x);
+    landPath(g, H, top);
+    g.fillStyle = p.mid[0];
+    g.fill();
+    // a pagoda above the roofs
+    const px = r.range(300, TILE_W - 300);
+    seat(g, px, top(px) - 6, 62, p.mid[0]);
+    pagoda(g, px, top(px) - 6, 1.35, mix(p.mid[1], p.mid[2], 0.55), p.mid[2], 5);
+    for (let i = 0; i < 15; i++) {
+      const x = (i / 15) * TILE_W + r.range(-24, 24);
+      const s = r.range(0.95, 1.3), two = r.chance(0.45), lantern = r.chance(0.5) ? "#d9443a" : undefined;
+      wrapped((dx) => {
+        seat(g, x + dx, top(x) + 4, 44 * s, p.mid[0]);
+        townhouse(g, x + dx, top(x) + 4, s, p.mid[1], p.mid[3], p.mid[2], two, lantern);
+      });
+    }
+    // stone wall along the street
+    g.fillStyle = mix(p.mid[0], "#7a776c", 0.65);
+    landPath(g, H, (x) => top(x) + 20);
+    g.fill();
+    g.strokeStyle = mix(p.mid[0], "#3a3a34", 0.6);
+    g.lineWidth = 1.2;
+    for (let x = 0; x < TILE_W; x += 18) {
+      for (let k = 0; k < 3; k++) {
+        const y = top(x) + 24 + k * 10;
+        g.strokeRect(x + (k % 2) * 9, y, 18, 10);
+      }
+    }
+    // strings of lanterns between houses
+    for (let i = 0; i < 6; i++) {
+      const x = r.range(0, TILE_W);
+      wrapped((dx) => {
+        const y = top(x) - 40;
+        g.strokeStyle = p.mid[3];
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(x + dx - 70, y);
+        g.quadraticCurveTo(x + dx, y + 18, x + dx + 70, y);
+        g.stroke();
+        g.fillStyle = "#d9443a";
+        for (let k = -2; k <= 2; k++) {
+          const lx = x + dx + k * 26, ly = y + 12 - Math.abs(k) * 4;
+          g.beginPath();
+          g.ellipse(lx, ly + 6, 4, 5.5, 0, 0, TAU);
+          g.fill();
+        }
+      });
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = r.range(0, TILE_W), seedT = r.int(1, 1e6);
+      wrapped((dx) => blossomTree(g, x + dx, top(x) + 22, 1.05, p.mid[3], ["#f6c1cf", "#eea7b9", "#fde0e6"], new Rng(seedT)));
+    }
+  } else {
+    // ── Autumn valley: maples in crimson, orange and gold, a temple and torii
+    const f = periodic(seed, [[1, 110], [3, 46], [7, 16]]);
+    const top = (x: number) => H - 160 - f(x);
+    landPath(g, H, top);
+    g.fillStyle = mix(p.mid[2], p.mid[0], 0.35);
+    g.fill();
+    let bestX = 0, bestY = -1e9;
+    for (let x = 0; x < TILE_W; x += 16) if (f(x) > bestY) (bestY = f(x)), (bestX = x);
+    seat(g, bestX, top(bestX) + 2, 66, mix(p.mid[2], p.mid[0], 0.35));
+    pagoda(g, bestX, top(bestX) + 2, 1.5, mix(p.mid[2], "#000000", 0.2), p.mid[2], 3, p.accent);
+    const tx = bestX - 260;
+    torii(g, tx, top(tx) + 4, 1.1, p.accent);
+    for (let i = 0; i < 16; i++) {
+      const x = r.range(0, TILE_W), seedT = r.int(1, 1e6), s = r.range(0.8, 1.25);
+      const palette = r.chance(0.5) ? [p.mid[0], p.mid[1], mix(p.mid[0], "#000000", 0.35)] : [p.mid[1], p.mid[3], mix(p.mid[1], "#000000", 0.35)];
+      wrapped((dx) => maple(g, x + dx, top(x) + 6, s, p.mid[2], palette, new Rng(seedT)));
+    }
   }
-  g.clearRect(0, H - 2, TILE_W, 2); // no wrap bleed onto the layer's top edge
+  clearEdge(g, H);
   return c;
 }
 
-/** Ink grass blades that pass in front of the action at the very bottom. */
-export function makeForeground(seed: number): HTMLCanvasElement {
-  const H = LAYER_H.fg;
-  const [c, g] = canvas(TILE_W, H);
-  const r = new Rng(seed + 41);
-  g.fillStyle = "#050507";
-  for (let i = 0; i < 18; i++) {
+// ═════════════════════════════ nearground: the land just behind the path
+export function makeNear(p: Palette, env: number, seed: number): HTMLCanvasElement {
+  const { h: H, res } = layerSpec("near", env);
+  const [c, g] = canvas(TILE_W, H, res);
+  const r = new Rng(seed + 23);
+  const e = env % 5;
+  const f = periodic(seed + 5, [[3, 26], [6, 12], [13, 5]]);
+  const f2 = periodic(seed + 9, [[2, 30], [5, 14]]);
+  const back = (x: number) => H - 112 - f2(x);
+  const top = (x: number) => H - 72 - f(x);
+
+  if (e === 1) {
+    // thick foreground bamboo with moonlit edges, rising out of frame
+    for (let i = 0; i < 16; i++) {
+      const x = r.range(0, TILE_W), w = r.range(16, 26), off = r.range(0, 80);
+      wrapped((dx) => {
+        g.fillStyle = p.near[1];
+        g.fillRect(x + dx - w / 2, 0, w, H);
+        g.fillStyle = mix(p.near[1], p.mid[1], 0.45);
+        g.fillRect(x + dx + w / 2 - 3, 0, 3, H);
+        g.fillStyle = p.near[0];
+        for (let y = off; y < H; y += 92) g.fillRect(x + dx - w / 2 - 2, y, w + 4, 4);
+      });
+    }
+  }
+  // a hazier band, then the near land itself
+  landPath(g, H, back);
+  g.fillStyle = mix(p.near[0], p.fog, 0.32);
+  g.fill();
+  landPath(g, H, top);
+  g.fillStyle = p.near[0];
+  g.fill();
+  ridgeGrass(g, top, p.near[0], r);
+
+  const items = 18;
+  for (let i = 0; i < items; i++) {
     const x = r.range(0, TILE_W);
-    const n = r.int(6, 14);
-    const blades = Array.from({ length: n }, () => ({ ox: r.range(-30, 30), h: r.range(40, H - 10), lean: r.range(-30, 30) }));
+    const kind = r.next();
+    const seedI = r.int(1, 1e6);
     wrapped((dx) => {
-      for (const bl of blades) {
-        const bx = x + dx + bl.ox;
-        const h = bl.h;
-        const lean = bl.lean;
+      const bx = x + dx, by = top(x) + 2;
+      const rr = new Rng(seedI);
+      if (e === 0) {
+        if (kind < 0.35) grassBlades(g, bx, by, 14, 34, p.near[1], rr);
+        else if (kind < 0.55) {
+          // wooden fence
+          g.fillStyle = p.near[1];
+          for (let k = 0; k < 4; k++) g.fillRect(bx + k * 16, by - 22, 3, 24);
+          g.fillRect(bx - 2, by - 16, 54, 2.5);
+        } else if (kind < 0.65) {
+          // small roadside shrine
+          g.fillStyle = p.near[1];
+          g.fillRect(bx - 7, by - 16, 14, 16);
+          g.beginPath();
+          g.moveTo(bx - 11, by - 16);
+          g.lineTo(bx, by - 26);
+          g.lineTo(bx + 11, by - 16);
+          g.fill();
+        } else shrub(g, bx, by, p.near[1], rr);
+      } else if (e === 1) {
+        if (kind < 0.25) stoneLantern(g, bx, by, 1, p.near[1], "#ffcf7a");
+        else if (kind < 0.7) fern(g, bx, by, p.near[1], rr);
+        else shrub(g, bx, by, p.near[1], rr);
+      } else if (e === 2) {
+        if (kind < 0.4) pine(g, bx, by, rr.range(1.3, 2), p.near[1]);
+        else if (kind < 0.7) rock(g, bx, by, rr.range(16, 30), p.near[1], mix(p.near[1], p.rim, 0.25), rr);
+        else grassBlades(g, bx, by, 10, 22, p.near[1], rr);
+      } else if (e === 3) {
+        if (kind < 0.25) stoneLantern(g, bx, by, 0.9, p.near[1], "#ffd98a");
+        else if (kind < 0.5) {
+          // bamboo fence
+          g.fillStyle = p.near[1];
+          for (let k = 0; k < 7; k++) g.fillRect(bx + k * 7, by - 26, 3.5, 28);
+          g.fillRect(bx - 3, by - 20, 52, 2);
+          g.fillRect(bx - 3, by - 10, 52, 2);
+        } else shrub(g, bx, by, p.near[1], rr);
+      } else {
+        if (kind < 0.45) maple(g, bx, by, rr.range(0.5, 0.75), p.near[1], [mix(p.mid[0], p.near[1], 0.45), mix(p.mid[1], p.near[1], 0.45), p.near[1]], rr);
+        else if (kind < 0.6) stoneLantern(g, bx, by, 0.85, p.near[1], "#ffcf7a");
+        else shrub(g, bx, by, p.near[1], rr);
+      }
+    });
+  }
+  // fallen leaves / petals lying on the ridge
+  if (e === 4 || e === 0 || e === 3) {
+    const leaf = e === 4 ? [p.mid[0], p.mid[1], p.mid[3]] : ["#f2b0c0", "#f8cbd6"];
+    for (let i = 0; i < 160; i++) {
+      const x = r.range(0, TILE_W);
+      g.fillStyle = alpha(leaf[i % leaf.length], 0.85);
+      g.beginPath();
+      g.ellipse(x, top(x) + r.range(3, 30), r.range(2, 3.5), r.range(1, 1.8), r.range(0, 3), 0, TAU);
+      g.fill();
+    }
+  }
+  // soft stones in the bank
+  g.fillStyle = mix(p.near[0], p.fog, 0.16);
+  for (let i = 0; i < 40; i++) {
+    const x = r.range(0, TILE_W);
+    g.beginPath();
+    g.ellipse(x, top(x) + r.range(16, 60), r.range(8, 20), r.range(2, 4), 0, 0, TAU);
+    g.fill();
+  }
+  clearEdge(g, H);
+  return c;
+}
+
+function shrub(g: Ctx, x: number, y: number, color: string, r: Rng) {
+  g.fillStyle = color;
+  const size = r.range(10, 17);
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.arc(x + r.range(-1, 1) * size * 1.4, y - r.range(0, 1) * size * 0.5, size * r.range(0.6, 1), Math.PI, 0);
+    g.fill();
+  }
+  g.fillRect(x - size * 2.2, y - 1, size * 4.4, 8);
+}
+
+function fern(g: Ctx, x: number, y: number, color: string, r: Rng) {
+  g.strokeStyle = color;
+  g.fillStyle = color;
+  g.lineWidth = 1.6;
+  for (let k = 0; k < 5; k++) {
+    const a = -Math.PI / 2 + (k - 2) * 0.42;
+    const len = r.range(26, 40);
+    const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a) * len * 0.6, y + Math.sin(a) * len * 0.4 - 4, ex, ey);
+    g.stroke();
+    for (let t = 0.25; t < 1; t += 0.15) {
+      const px = x + (ex - x) * t, py = y + (ey - y) * t;
+      g.beginPath();
+      g.ellipse(px, py, 5 * (1 - t) + 1.5, 1.6, a + 1.2, 0, TAU);
+      g.fill();
+    }
+  }
+}
+
+function rock(g: Ctx, x: number, y: number, s: number, color: string, hi: string, r: Rng) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(x - s, y + 2);
+  g.lineTo(x - s * 0.8, y - s * 0.55);
+  g.lineTo(x - s * 0.1, y - s * r.range(0.8, 1.1));
+  g.lineTo(x + s * 0.7, y - s * 0.6);
+  g.lineTo(x + s, y + 2);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = hi;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(x - s * 0.8, y - s * 0.55);
+  g.lineTo(x - s * 0.1, y - s * 0.9);
+  g.stroke();
+}
+
+// ═════════════════════════════ foreground band (in front of the action, at the very bottom)
+export function makeForeground(p: Palette, env: number, seed: number): HTMLCanvasElement {
+  const { h: H, res } = layerSpec("fg", env);
+  const [c, g] = canvas(TILE_W, H, res);
+  const r = new Rng(seed + 41);
+  const e = env % 5;
+  const ink = mix(p.near[1], "#000000", 0.55);
+  const inkHi = mix(p.near[1], "#000000", 0.25);
+  for (let i = 0; i < 22; i++) {
+    const x = r.range(0, TILE_W);
+    const kind = r.next();
+    const seedI = r.int(1, 1e6);
+    wrapped((dx) => {
+      const rr = new Rng(seedI);
+      const bx = x + dx;
+      if (e === 1 && kind < 0.4) {
+        fern(g, bx, H, ink, rr);
+        fern(g, bx + 26, H, inkHi, rr);
+      } else if (e === 2 && kind < 0.35) {
+        rock(g, bx, H, rr.range(26, 46), ink, inkHi, rr);
+      } else if (e === 3 && kind < 0.3) {
+        // flowering weeds
+        grassBlades(g, bx, H, 9, 70, ink, rr);
+        g.fillStyle = alpha("#f2b0c0", 0.9);
+        for (let k = 0; k < 5; k++) {
+          g.beginPath();
+          g.arc(bx + rr.range(-16, 16), H - rr.range(40, 70), 2.6, 0, TAU);
+          g.fill();
+        }
+      } else if (e === 4 && kind < 0.35) {
+        // a low maple branch with leaves
+        g.strokeStyle = ink;
+        g.lineWidth = 3;
         g.beginPath();
-        g.moveTo(bx - 3, H);
-        g.quadraticCurveTo(bx + lean * 0.3, H - h * 0.6, bx + lean, H - h);
-        g.quadraticCurveTo(bx + lean * 0.3 + 3, H - h * 0.5, bx + 4, H);
-        g.closePath();
-        g.fill();
+        g.moveTo(bx - 40, H);
+        g.quadraticCurveTo(bx, H - 70, bx + 60, H - 90);
+        g.stroke();
+        for (let k = 0; k < 9; k++) {
+          const t = k / 9;
+          g.fillStyle = k % 2 ? mix(p.mid[0], ink, 0.45) : mix(p.mid[1], ink, 0.5);
+          leafStar(g, bx - 40 + 100 * t + rr.range(-6, 6), H - 70 * t - 20 + rr.range(-8, 8), rr.range(5, 8), rr.range(0, 6));
+        }
+      } else {
+        grassBlades(g, bx, H, rr.int(8, 16), H - 60, ink, rr);
+        grassBlades(g, bx + 30, H, rr.int(4, 8), H - 110, inkHi, rr);
       }
     });
   }
   return c;
 }
 
-/** Vertical fade used for the abyss below the paths. */
-export function makeFade(color: string): HTMLCanvasElement {
-  const [c, g] = canvas(6, 250);
-  const gr = g.createLinearGradient(0, 0, 0, 250);
-  gr.addColorStop(0, color + "00");
-  gr.addColorStop(0.55, color + "cc");
-  gr.addColorStop(1, color);
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 6, 250);
-  return c;
+/** five-pointed maple leaf */
+export function leafStar(g: Ctx, x: number, y: number, s: number, rot: number) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = rot + (i * Math.PI) / 5;
+    const rr = i % 2 ? s * 0.45 : s;
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+    i ? g.lineTo(px, py) : g.moveTo(px, py);
+  }
+  g.closePath();
+  g.fill();
 }
 
-/** Soft haze: transparent at the top, fog colour at the bottom. */
-export function makeHaze(color: string, alpha: number): HTMLCanvasElement {
+// ═════════════════════════════ utility gradients
+/** Vertical fade to ink, for the lowest part of the screen. */
+export function makeFade(): HTMLCanvasElement {
   const [c, g] = canvas(6, 250);
-  const a = Math.round(alpha * 255).toString(16).padStart(2, "0");
   const gr = g.createLinearGradient(0, 0, 0, 250);
-  gr.addColorStop(0, color + "00");
-  gr.addColorStop(1, color + a);
+  gr.addColorStop(0, "#07080c00");
+  gr.addColorStop(0.6, "#07080c99");
+  gr.addColorStop(1, "#07080ce6");
   g.fillStyle = gr;
   g.fillRect(0, 0, 6, 250);
   return c;
@@ -777,4 +1200,43 @@ export function makeAbyss(p: Palette): HTMLCanvasElement {
   g.fillStyle = gr;
   g.fillRect(0, 0, 6, 250);
   return c;
+}
+
+/** Soft white disc used for glows (fireflies, lantern light). */
+export function makeGlow(): HTMLCanvasElement {
+  const [c, g] = canvas(64, 64);
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "#ffffffff");
+  gr.addColorStop(0.25, "#ffffffaa");
+  gr.addColorStop(1, "#ffffff00");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  return c;
+}
+
+/** Particle sprites: petal, maple leaf, snow flake. */
+export function makeParticleSprites(): Record<string, HTMLCanvasElement> {
+  const petal = canvas(16, 16)[0];
+  {
+    const g = petal.getContext("2d")!;
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.ellipse(8, 8, 7, 3.6, 0, 0, TAU);
+    g.fill();
+  }
+  const mapleC = canvas(20, 20)[0];
+  {
+    const g = mapleC.getContext("2d")!;
+    g.fillStyle = "#fff";
+    leafStar(g, 10, 10, 9, -Math.PI / 2);
+  }
+  const flake = canvas(8, 8)[0];
+  {
+    const g = flake.getContext("2d")!;
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.arc(4, 4, 3, 0, TAU);
+    g.fill();
+  }
+  return { petal, maple: mapleC, snow: flake };
 }

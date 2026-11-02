@@ -12,8 +12,8 @@ import { randomSeed } from "../sim/rng";
 import type { Sim, SimEvent, SimInput } from "../sim/sim";
 import type { Platform } from "../sim/course";
 import { audio } from "../audio/AudioManager";
-import { LAYER_H, TILE_W, midHeight, nearHeight, makeClouds, makeFade, makeFar, makeForeground, makeAbyss, makeHaze, makeMid, makeNear, makeSky, makeSun } from "./backdrops";
-import { ENEMY_FAR, ENEMY_INK, HERO_FAR, HERO_INK, paletteFor, type Palette } from "./palettes";
+import { EnvironmentDirector } from "./environment";
+import { ENEMY_FAR, ENEMY_INK, HERO_FAR, HERO_INK, blendTerrain, lerpColor, paletteFor, type Palette } from "./palettes";
 import { enemyPose, heroPose, type HeroAnim } from "./poses";
 import { bladeSegment, drawGlint, drawRig, type RigStyle } from "./rig";
 import { CanvasPen, drawPlatform, platformBounds } from "./terrainArt";
@@ -38,21 +38,6 @@ interface Particle {
   a?: number;
 }
 
-interface BackdropSet {
-  stage: number;
-  objs: Phaser.GameObjects.GameObject[];
-  sky: Phaser.GameObjects.Image;
-  sun: Phaser.GameObjects.Image;
-  clouds: Phaser.GameObjects.TileSprite;
-  far: Phaser.GameObjects.TileSprite;
-  mid: Phaser.GameObjects.TileSprite;
-  near: Phaser.GameObjects.TileSprite;
-  fogFar: Phaser.GameObjects.Image;
-  fogMid: Phaser.GameObjects.Image;
-  baseNear: Phaser.GameObjects.Image;
-  alpha: number;
-}
-
 const HERO_STYLE: RigStyle = { costume: "ronin", ink: HERO_INK, far: HERO_FAR, accent: 0x8a6b2a, steel: 0x3b414d, edge: 0xeef3fa };
 
 export class KageScene extends Phaser.Scene {
@@ -74,12 +59,10 @@ export class KageScene extends Phaser.Scene {
   private worldCam!: Phaser.Cameras.Scene2D.Camera;
   private fgCam!: Phaser.Cameras.Scene2D.Camera;
 
-  private sets: BackdropSet[] = [];
-  private fg!: Phaser.GameObjects.TileSprite;
-  private fade!: Phaser.GameObjects.Image;
+  private env!: EnvironmentDirector;
   private flash!: Phaser.GameObjects.Rectangle;
-  private drift: { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; rot: number; spin: number }[] = [];
-  private driftStage = -1;
+  /** where each stage's ground begins (for blending terrain colours across a boundary) */
+  private stageStart = new Map<number, number>();
 
   private terrain = new Map<number, { img: Phaser.GameObjects.Image; body: Phaser.GameObjects.Rectangle | null; key: string; x1: number }>();
   private actors!: Phaser.GameObjects.Graphics;
@@ -126,21 +109,9 @@ export class KageScene extends Phaser.Scene {
     this.fx = this.add.graphics();
     this.worldLayer.add([this.actors, this.fx]);
 
-    if (!this.textures.exists("fg")) this.textures.addCanvas("fg", makeForeground(7));
-    if (!this.textures.exists("dot")) {
-      const c = document.createElement("canvas");
-      c.width = c.height = 16;
-      const g = c.getContext("2d")!;
-      g.fillStyle = "#fff";
-      g.beginPath();
-      g.ellipse(8, 8, 7, 3.5, 0, 0, Math.PI * 2);
-      g.fill();
-      this.textures.addCanvas("dot", c);
-    }
-    this.fg = this.add.tileSprite(0, 0, W, LAYER_H.fg, "fg").setOrigin(0, 1);
-    this.fade = this.add.image(0, 0, "__WHITE").setOrigin(0, 0);
-    this.flash = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0);
-    this.fgLayer.add([this.fade, this.fg, this.flash]);
+    this.env = new EnvironmentDirector(this, this.bgLayer, this.fgLayer);
+    this.flash = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0).setDepth(10);
+    this.fgLayer.add(this.flash);
 
     for (let i = 0; i < 6; i++) {
       const tx = this.add.text(0, 0, "", { fontFamily: "'Shippori Mincho', serif", fontStyle: "800", fontSize: "15px", color: "#ffffff", stroke: "#0a0b10", strokeThickness: 4 }).setOrigin(0.5).setAlpha(0);
@@ -177,7 +148,8 @@ export class KageScene extends Phaser.Scene {
     for (const id of [...this.terrain.keys()]) this.dropTerrain(id);
     this.camX = sim.st.player.x;
     this.camY = sim.st.player.y;
-    this.setBackdrop(sim.st.stage, true);
+    this.stageStart.clear();
+    this.env.reset(sim.st.stage);
   }
 
   /** held sprint input (touch or keyboard) */
@@ -201,155 +173,27 @@ export class KageScene extends Phaser.Scene {
     this.worldCam.setSize(W, H).setZoom(this.zoom);
     this.fgCam.setSize(W, H);
     this.flash.setSize(W, H);
-    this.fg.setSize(W / (this.zoom * 0.9), LAYER_H.fg).setScale(this.zoom * 0.9);
-    for (const s of this.sets) this.sizeSet(s);
   }
 
-  // ───────────────────────────── backdrops
-  private stageTex(stage: number) {
-    const key = `st${stage}`;
-    if (!this.textures.exists(`${key}-far`)) {
-      const pal = paletteFor(stage);
-      const seed = 100 + (stage % 5) * 31 + Math.floor(stage / 5) * 7;
-      this.textures.addCanvas(`${key}-sky`, makeSky(pal));
-      this.textures.addCanvas(`${key}-sun`, makeSun(pal));
-      this.textures.addCanvas(`${key}-clouds`, makeClouds(pal, seed));
-      this.textures.addCanvas(`${key}-far`, makeFar(pal, stage % 5, seed));
-      this.textures.addCanvas(`${key}-mid`, makeMid(pal, stage, seed));
-      this.textures.addCanvas(`${key}-near`, makeNear(pal, stage, seed));
-      this.textures.addCanvas(`${key}-fade`, makeFade(pal.near[1]));
-      this.textures.addCanvas(`${key}-haze`, makeHaze(pal.fog, 0.85));
-      this.textures.addCanvas(`${key}-abyss`, makeAbyss(pal));
-    }
-    return key;
-  }
-
-  private setBackdrop(stage: number, instant: boolean) {
-    if (this.sets.length && this.sets[this.sets.length - 1].stage === stage) return;
-    const key = this.stageTex(stage);
-    const pal = paletteFor(stage);
-    const W = this.scale.width;
-    const mk = <T extends Phaser.GameObjects.GameObject>(o: T) => {
-      this.bgLayer.add(o);
-      return o;
-    };
-    const set: BackdropSet = {
-      stage,
-      objs: [],
-      sky: mk(this.add.image(0, 0, `${key}-sky`).setOrigin(0)),
-      sun: mk(this.add.image(0, 0, `${key}-sun`)),
-      clouds: mk(this.add.tileSprite(0, 0, W, 260, `${key}-clouds`).setOrigin(0, 0)),
-      far: mk(this.add.tileSprite(0, 0, W, LAYER_H.far, `${key}-far`).setOrigin(0, 1)),
-      fogFar: mk(this.add.image(0, 0, `${key}-haze`).setOrigin(0, 1)),
-      mid: mk(this.add.tileSprite(0, 0, W, midHeight(stage), `${key}-mid`).setOrigin(0, 1)),
-      fogMid: mk(this.add.image(0, 0, `${key}-haze`).setOrigin(0, 1)),
-      near: mk(this.add.tileSprite(0, 0, W, nearHeight(stage), `${key}-near`).setOrigin(0, 1)),
-      baseNear: mk(this.add.image(0, 0, `${key}-abyss`).setOrigin(0)),
-      alpha: instant ? 1 : 0,
-    };
-    set.objs = [set.sky, set.sun, set.clouds, set.far, set.fogFar, set.mid, set.fogMid, set.near, set.baseNear];
-    this.sets.push(set);
-    this.sizeSet(set);
-    this.fade.setTexture(`${key}-fade`);
-    if (instant) {
-      for (const s of this.sets.slice(0, -1)) s.objs.forEach((o) => o.destroy());
-      this.sets = [set];
-    }
-    this.applyAlpha(set);
-  }
-
+  // ───────────────────────────── environment
   /** Backdrop scale: follows the world zoom, but never taller than the screen allows (landscape). */
   private get bgScale() {
     return Math.min(this.zoom, this.scale.height / 1150);
   }
 
-  private sizeSet(s: BackdropSet) {
-    const W = this.scale.width, H = this.scale.height;
-    s.sky.setDisplaySize(W, H);
-    const z = this.bgScale;
-    for (const ts of [s.far, s.mid, s.near]) ts.setSize(W / z, ts.height).setScale(z);
-    s.clouds.setSize(W / (z * 0.8), 260).setScale(z * 0.8);
-    s.sun.setScale(z * 0.75);
-    s.fogFar.setDisplaySize(W, 260 * z);
-    s.fogMid.setDisplaySize(W, 160 * z);
-    s.baseNear.setDisplaySize(W, Math.max(200, H * 0.55));
-  }
-
-  private applyAlpha(s: BackdropSet) {
-    for (const o of s.objs) (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(s.alpha);
-    s.fogFar.setAlpha(0.55 * s.alpha);
-    s.fogMid.setAlpha(0.4 * s.alpha);
-  }
-
-  private updateBackdrops(dt: number) {
-    const H = this.scale.height;
-    const W = this.scale.width;
-    const z = this.bgScale;
-    const k = this.zoom / z; // texture pixels per world unit of camera travel
-    const ground = this.feetFrac * H;
-    const lift = (this.camY - 0) * this.zoom; // world height relative to the starting level
-    for (const s of this.sets) {
-      if (s.alpha < 1) {
-        s.alpha = Math.min(1, s.alpha + dt / 1.6);
-        this.applyAlpha(s);
-      }
-      const yFar = ground - 40 * z - lift * 0.05;
-      const yMid = ground + 40 * z - lift * 0.15;
-      // the nearest land ends at the path line; below it the chasm opens
-      // (it may sink when the path climbs, but never lifts away from the path line)
-      const yNear = ground + 6 * z + Math.max(0, -lift) * 0.35;
-      s.far.setPosition(0, yFar);
-      s.far.tilePositionX = (this.camX * 0.06 * k) % TILE_W;
-      s.fogFar.setPosition(0, yFar + 2);
-      s.mid.setPosition(0, yMid);
-      s.mid.tilePositionX = (this.camX * 0.2 * k) % TILE_W;
-      s.fogMid.setPosition(0, yMid - 60 * z);
-      s.near.setPosition(0, yNear);
-      s.near.tilePositionX = (this.camX * 0.45 * k) % TILE_W;
-      s.baseNear.setPosition(0, yNear - 3).setDisplaySize(W, Math.max(40, H - yNear + 4));
-      s.clouds.setPosition(0, Math.max(0, yFar - LAYER_H.far * z - 120 * z));
-      s.clouds.tilePositionX = (this.t * 6 + this.camX * 0.02) % TILE_W;
-      s.sun.setPosition(W * 0.72, yFar - LAYER_H.far * z * 0.62);
-    }
-    // drop sets that have been fully covered
-    while (this.sets.length > 1 && this.sets[this.sets.length - 1].alpha >= 1) {
-      const old = this.sets.shift()!;
-      old.objs.forEach((o) => o.destroy());
-    }
-    // foreground + abyss fade
-    this.fg.setPosition(0, H + 6);
-    this.fg.tilePositionX = (this.camX * 1.25) % TILE_W;
-    const fadeTop = ground + 120 * z;
-    this.fade.setPosition(0, fadeTop).setDisplaySize(W, Math.max(1, H - fadeTop + 2));
-  }
-
-  private updateDrift(dt: number) {
-    const stage = this.sim.st.stage;
-    const pal = paletteFor(stage);
-    const W = this.scale.width, H = this.scale.height;
-    if (this.driftStage !== stage) {
-      this.driftStage = stage;
-      this.drift.forEach((d) => d.img.destroy());
-      this.drift = [];
-      const n = pal.drift.kind === "snow" ? 30 : 22;
-      for (let i = 0; i < n; i++) {
-        const img = this.add.image(0, 0, "dot").setTint(Phaser.Display.Color.HexStringToColor(pal.drift.color).color);
-        this.fgLayer.add(img);
-        this.fgLayer.moveDown(img);
-        const snow = pal.drift.kind === "snow";
-        img.setScale((snow ? 0.25 + Math.random() * 0.25 : 0.5 + Math.random() * 0.5) * this.zoom).setAlpha(snow ? 0.9 : 0.85);
-        this.drift.push({ img, x: Math.random() * W, y: Math.random() * H, vx: -(30 + Math.random() * 50), vy: 20 + Math.random() * 30, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 4 });
-      }
-    }
-    const run = this.running && !this.sim.st.over ? this.sim.st.speed * 0.5 : 20;
-    for (const d of this.drift) {
-      d.x += (d.vx - run) * dt * this.zoom * 0.6;
-      d.y += d.vy * dt * this.zoom * 0.6;
-      d.rot += d.spin * dt;
-      if (d.x < -40) d.x = W + 40;
-      if (d.y > H + 20) d.y = -20;
-      d.img.setPosition(d.x, d.y + Math.sin(this.t * 2 + d.rot) * 6).setRotation(d.rot);
-    }
+  private updateEnvironment(dt: number) {
+    const st = this.sim.st;
+    this.env.update(dt, {
+      W: this.scale.width,
+      H: this.scale.height,
+      zoom: this.zoom,
+      z: this.bgScale,
+      ground: this.feetFrac * this.scale.height,
+      camX: this.camX,
+      camY: this.camY,
+      t: this.t,
+      speed: this.running && !st.over && !this.paused ? st.speed : 12,
+    });
   }
 
   // ───────────────────────────── loop
@@ -395,7 +239,7 @@ export class KageScene extends Phaser.Scene {
     if (this.debugRig) {
       this.t += deltaMs / 1000;
       this.updateCamera(0);
-      this.updateBackdrops(0);
+      this.updateEnvironment(0);
       this.rigSheet();
       return;
     }
@@ -429,8 +273,7 @@ export class KageScene extends Phaser.Scene {
     }
 
     this.updateCamera(dt);
-    this.updateBackdrops(dt);
-    this.updateDrift(dt);
+    this.updateEnvironment(this.paused ? 0 : dt);
     this.syncTerrain();
     this.drawActors(dt);
     const fa = Math.max(0, this.flash.alpha - dt * 3);
@@ -477,22 +320,48 @@ export class KageScene extends Phaser.Scene {
       const c = document.createElement("canvas");
       c.width = Math.ceil(w * res);
       c.height = Math.ceil(h * res);
-      const pal = paletteFor(p.stage);
+      // ground colours ease across the platform when it spans a world boundary
+      const k0 = this.terrainK(p, p.x0), k1 = this.terrainK(p, p.x1);
+      const palAt = (k: number) => (k <= 0 || p.stage === 0 ? paletteFor(p.stage - (k <= 0 && p.stage > 0 ? 1 : 0)) : blendTerrain(paletteFor(p.stage - 1), paletteFor(p.stage), k));
+      const pal = palAt(k0);
       const obs = course.obstacles.filter((o) => o.x >= p.x0 && o.x < p.x1);
       drawPlatform(new CanvasPen(c.getContext("2d")!, b.x0, b.y0, res), p, ps[i - 1], ps[i + 1], pal, obs);
+      if (Math.abs(k1 - k0) > 0.01) {
+        const c2 = document.createElement("canvas");
+        c2.width = c.width;
+        c2.height = c.height;
+        const g2 = c2.getContext("2d")!;
+        drawPlatform(new CanvasPen(g2, b.x0, b.y0, res), p, ps[i - 1], ps[i + 1], palAt(k1), obs);
+        const m = g2.createLinearGradient((p.x0 - b.x0) * res, 0, (p.x1 - b.x0) * res, 0);
+        m.addColorStop(0, "rgba(0,0,0,0)");
+        m.addColorStop(1, "rgba(0,0,0,1)");
+        g2.globalCompositeOperation = "destination-in";
+        g2.fillStyle = m;
+        g2.fillRect(0, 0, c2.width, c2.height);
+        c.getContext("2d")!.drawImage(c2, 0, 0);
+      }
       const key = `plat-${p.id}-${this.runId}`;
       this.textures.addCanvas(key, c);
       const img = this.add.image(b.x0, b.y0, key).setOrigin(0).setScale(1 / res);
       let body: Phaser.GameObjects.Rectangle | null = null;
       if (p.kind !== "bridge") {
         const taper = p.kind === "stone" ? 14 : p.kind === "ledge" ? 8 : 0;
-        body = this.add.rectangle(p.x0 + taper * 0.5, b.y1 - 1, p.x1 - p.x0 - taper, 1600, pal.body).setOrigin(0);
+        body = this.add.rectangle(p.x0 + taper * 0.5, b.y1 - 1, p.x1 - p.x0 - taper, 1600, lerpColor(palAt((k0 + k1) / 2).body, 0x07080c, 0.82)).setOrigin(0);
         this.worldLayer.addAt(body, 0);
       }
       this.worldLayer.addAt(img, 0);
       this.terrain.set(p.id, { img, body, key, x1: p.x1 });
     }
     for (const [id, t] of this.terrain) if (t.x1 < left - 400) this.dropTerrain(id);
+  }
+
+  /** How far (0…1) the ground at x has eased into its stage's colours. */
+  private terrainK(p: Platform, x: number) {
+    for (const c of this.sim.course.chunks) if (!this.stageStart.has(c.stage)) this.stageStart.set(c.stage, c.x0);
+    const start = this.stageStart.get(p.stage);
+    if (start === undefined || !isFinite(start) || p.stage === this.startStage) return 1;
+    const k = Math.max(0, Math.min(1, (x - start) / 3400));
+    return k * k * (3 - 2 * k);
   }
 
   private runId = 0;
@@ -535,7 +404,7 @@ export class KageScene extends Phaser.Scene {
         if (e.cause !== "fall") this.cut(p.x, p.y - 40, 0xffffff);
         break;
       case "stage":
-        this.setBackdrop(e.stage, false);
+        this.env.begin(e.stage);
         break;
       case "stuck":
         for (let i = 0; i < 5; i++) this.particles.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 160, life: 0.3, max: 0.3, r: 1.6, color: 0xffffff, g: 600, kind: "dot" });
@@ -594,7 +463,13 @@ export class KageScene extends Phaser.Scene {
         eye: e.phase === "dead" ? undefined : 0xff3b3b,
       };
       const alpha = e.phase === "dead" ? Math.max(0, 1 - Math.max(0, e.deadT - 0.9) / 0.7) : 1;
-      drawRig(g, pose, e.x, e.y, style, { flip: true, t: this.t + e.id, alpha });
+      const held =
+        e.phase === "dead" ? null
+        : e.kind === "knife" ? (e.phase === "recover" && e.t < 0.6 ? null : "knife")
+        : e.kind === "star" ? (e.thrown > 0 ? null : "star")
+        : null;
+      if (this.env.palette.key === "bamboo") drawRig(g, pose, e.x + 1.3, e.y - 1.1, { ...style, ink: 0x9fb7dc, far: 0x9fb7dc, eye: undefined }, { flip: true, t: this.t + e.id, alpha: alpha * 0.5, held: null });
+      drawRig(g, pose, e.x, e.y, style, { flip: true, t: this.t + e.id, alpha, held });
       // wind-up warnings
       if (e.phase === "windup") {
         const k = Math.min(1, e.t / 0.14);
@@ -685,6 +560,8 @@ export class KageScene extends Phaser.Scene {
     if (p.alive || p.deadT < 3) {
       // slash trail samples
       if (p.slashT >= 0 && p.slashT <= SLASH.activeTo + 0.05) this.trail.push({ ...bladeSegment(hp, p.x, p.y, false), t: this.t });
+      const rim = this.env.palette.key === "bamboo" ? 0x9fb7dc : 0;
+      if (rim) drawRig(g, hp, p.x - 1.3, p.y - 1.1, { ...HERO_STYLE, ink: rim, far: rim }, { t: this.t, alpha: 0.55 });
       drawRig(g, hp, p.x, p.y, HERO_STYLE, { t: this.t });
     }
     this.trail = this.trail.filter((s) => this.t - s.t < 0.12);
@@ -694,6 +571,9 @@ export class KageScene extends Phaser.Scene {
       fx.fillStyle(0xffffff, 0.85 * k);
       const mid = (u: { x: number; y: number }, v: { x: number; y: number }, f: number) => ({ x: u.x + (v.x - u.x) * f, y: u.y + (v.y - u.y) * f });
       fx.fillPoints([mid(a.base, a.tip, 0.45), a.tip, b.tip, mid(b.base, b.tip, 0.45)], true);
+      // a razor-thin bright edge along the arc of the tip
+      fx.lineStyle(2.2 * k + 0.4, 0xffffff, Math.min(1, k * 1.3));
+      fx.lineBetween(a.tip.x, a.tip.y, b.tip.x, b.tip.y);
     }
 
     // particles

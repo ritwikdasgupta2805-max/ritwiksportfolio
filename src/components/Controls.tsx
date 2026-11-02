@@ -94,23 +94,23 @@ export default function Controls({ manager, showHints }: { manager: KageManager;
   return (
     <div className="absolute inset-x-0 bottom-0 top-16 z-[5] flex">
       <div ref={slashRef} className="ctl relative flex flex-1 items-end justify-start px-5" style={pad} aria-label="Slash" role="button">
-        <div className="ctl-btn grid h-[88px] w-[88px] place-items-center rounded-full border border-paper/30 bg-ink/45 text-paper backdrop-blur-[2px]">
-          <span className="font-brush text-4xl leading-none text-vermilion">斬</span>
-          <span className="-mt-3 text-[10px] font-extrabold tracking-[0.2em]">SLASH</span>
+        <div className="ctl-btn grid h-[86px] w-[86px] place-items-center rounded-full text-paper">
+          <span className="mt-1 font-brush text-[38px] leading-none text-vermilion">斬</span>
+          <span className="ctl-label -mt-3">SLASH</span>
         </div>
         {showHints && <div className="hint absolute bottom-[132px] left-5 rounded bg-ink/60 px-2 py-1 text-xs font-bold text-paper">Tap left to slash</div>}
       </div>
       <div ref={sprintRef} className="ctl absolute bottom-0 left-1/2 z-[6] flex h-[150px] w-[118px] -translate-x-1/2 items-end justify-center" style={pad} aria-label="Hold to sprint" role="button">
-        <div className="ctl-btn mb-2 grid h-[76px] w-[76px] place-items-center rounded-full border border-gold/50 bg-ink/45 text-paper backdrop-blur-[2px] data-[down=1]:shadow-[0_0_0_4px_rgba(217,180,90,0.35)]">
-          <span className="font-brush text-3xl leading-none text-gold">疾</span>
-          <span className="-mt-3 text-[9px] font-extrabold tracking-[0.15em]">HOLD</span>
+        <div className="ctl-btn gold mb-2 grid h-[72px] w-[72px] place-items-center rounded-full text-paper">
+          <span className="mt-1 font-brush text-[30px] leading-none text-gold">疾</span>
+          <span className="ctl-label -mt-2.5">HOLD</span>
         </div>
         {showHints && <div className="hint absolute bottom-[150px] whitespace-nowrap rounded bg-ink/60 px-2 py-1 text-xs font-bold text-paper">Hold to sprint</div>}
       </div>
       <div ref={jumpRef} className="ctl relative flex flex-1 items-end justify-end px-5" style={pad} aria-label="Jump" role="button">
-        <div className="ctl-btn grid h-[88px] w-[88px] place-items-center rounded-full border border-paper/30 bg-ink/45 text-paper backdrop-blur-[2px]">
-          <span className="font-brush text-4xl leading-none text-gold">跳</span>
-          <span className="-mt-3 text-[10px] font-extrabold tracking-[0.2em]">JUMP</span>
+        <div className="ctl-btn grid h-[86px] w-[86px] place-items-center rounded-full text-paper">
+          <span className="mt-1 font-brush text-[38px] leading-none text-gold">跳</span>
+          <span className="ctl-label -mt-3">JUMP</span>
         </div>
         {showHints && <div className="hint absolute bottom-[132px] right-5 rounded bg-ink/60 px-2 py-1 text-xs font-bold text-paper">Tap right to jump</div>}
       </div>

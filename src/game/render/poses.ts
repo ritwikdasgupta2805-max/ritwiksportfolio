@@ -119,7 +119,7 @@ function heroDeath(p: PlayerState, t: number): Pose {
 export function enemyPose(e: EnemyState, t: number): Pose {
   if (e.phase === "dead") return enemyDeath(e);
   if (e.kind === "sword") {
-    const ready = P({ bob: 4, lean: 0.12, tF: 0.38, kF: 0.55, tB: -0.32, kB: 0.45, aF: 0.95, eF: 0.55, aB: 0.85, eB: 0.75, sword: 2.15, drawn: 1, flow: 0.4 + Math.sin(t * 3 + e.id) * 0.1 });
+    const ready = P({ bob: 6, lean: 0.14, tF: 0.5, kF: 0.75, tB: -0.45, kB: 0.55, aF: 0.95, eF: 0.55, aB: 0.85, eB: 0.75, sword: 2.15, drawn: 1, flow: 0.4 + Math.sin(t * 3 + e.id) * 0.1 });
     if (e.phase === "idle") return { ...ready, bob: ready.bob + Math.sin(t * 2 + e.id) * 0.6 };
     if (e.phase === "advance") {
       const ph = (t * 1.6 + e.id * 0.3) % 1;
