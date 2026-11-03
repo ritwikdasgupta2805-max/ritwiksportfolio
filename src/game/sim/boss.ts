@@ -58,7 +58,7 @@ const A = (o: AttackSpec) => o;
 
 export const BOSS_SCRIPTS: Partial<Record<BossId, BossScript>> = {
   "crimson-ronin": {
-    id: "crimson-ronin", hp: 8, chaseRel: 300, scale: 1.5, finale: "crimson-tempest",
+    id: "crimson-ronin", hp: 9, chaseRel: 300, scale: 1.5, finale: "crimson-tempest",
     attacks: [
       A({
         id: "charge", label: "Katana charge", counter: "slash", phases: [1, 2, 3], weight: 3,
@@ -78,7 +78,7 @@ export const BOSS_SCRIPTS: Partial<Record<BossId, BossScript>> = {
       }),
       A({
         id: "overhead", label: "Heavy overhead", counter: "sprint", phases: [2, 3], weight: 2, minScale: 1,
-        path: [[0, 300], [0.3, 300], [1.25, 0], [1.3, -24]], air: [[0, 0], [0.3, 0], [0.75, 230], [1.25, 0]], strikes: [1.25], window: 0.1,
+        path: [[0, 300], [0.3, 300], [1.25, 0], [1.3, -24]], air: [[0, 0], [0.3, 0], [0.75, 150], [1.25, 0]], strikes: [1.25], window: 0.1,
         zone: { from: 0.3, len: 34, back: 46, look: "slam" }, face: [[0, -1]],
       }),
       A({
@@ -88,7 +88,7 @@ export const BOSS_SCRIPTS: Partial<Record<BossId, BossScript>> = {
     ],
   },
   "silent-kunoichi": {
-    id: "silent-kunoichi", hp: 8, chaseRel: 320, scale: 1.45, finale: "thousand-blades",
+    id: "silent-kunoichi", hp: 9, chaseRel: 320, scale: 1.45, finale: "thousand-blades",
     attacks: [
       A({
         id: "volley", label: "Blade volley", counter: "sprint", phases: [1, 2, 3], weight: 3, minScale: 1,

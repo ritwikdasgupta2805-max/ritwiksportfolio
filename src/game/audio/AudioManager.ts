@@ -173,6 +173,90 @@ class AudioManager {
     this.pluck(587.33, 0.28, 0.12);
   }
 
+  // ───────────────────────────── duels, weapons, campaign
+  /** Each counter has its own cue, so the ear learns the answer as well as the eye. */
+  cue(counter: "slash" | "jump" | "sprint") {
+    if (counter === "slash") {
+      this.tone({ f0: 2900, f1: 2500, dur: 0.22, type: "triangle", gain: 0.06 });
+      this.noiseBurst({ dur: 0.18, type: "highpass", f0: 5000, gain: 0.04 });
+    } else if (counter === "jump") {
+      this.tone({ f0: 330, f1: 880, dur: 0.26, type: "triangle", gain: 0.06 });
+    } else {
+      this.noiseBurst({ dur: 0.45, type: "bandpass", f0: 800, f1: 2600, q: 1.2, gain: 0.07, attack: 0.1 });
+      this.tone({ f0: 196, dur: 0.4, type: "sawtooth", gain: 0.02 });
+    }
+  }
+  zone() {
+    this.tone({ f0: 110, f1: 82, dur: 0.6, type: "sine", gain: 0.12 });
+  }
+  clash() {
+    this.noiseBurst({ dur: 0.25, type: "highpass", f0: 3000, gain: 0.18 });
+    this.tone({ f0: 1568, f1: 1480, dur: 0.6, type: "triangle", gain: 0.08 });
+    this.tone({ f0: 2349, f1: 2200, dur: 0.45, type: "sine", gain: 0.05 });
+  }
+  guard() {
+    this.tone({ f0: 1200, f1: 900, dur: 0.12, type: "square", gain: 0.03 });
+  }
+  bossHit() {
+    this.hit();
+    this.tone({ f0: 90, f1: 45, dur: 0.35, gain: 0.25 });
+  }
+  hurt() {
+    this.noiseBurst({ dur: 0.2, type: "lowpass", f0: 900, gain: 0.16 });
+    this.tone({ f0: 220, f1: 110, dur: 0.3, type: "sawtooth", gain: 0.05 });
+  }
+  /** A taiko roll and a low koto phrase. */
+  bossEnter() {
+    for (let i = 0; i < 5; i++) {
+      this.tone({ f0: 98, f1: 52, dur: 0.45, gain: 0.3 - i * 0.03, when: i * 0.13 });
+      this.noiseBurst({ dur: 0.08, type: "lowpass", f0: 600, gain: 0.08, when: i * 0.13 });
+    }
+    [146.83, 155.56, 196, 146.83].forEach((f, i) => this.pluck(f, 0.7 + i * 0.22, 0.16));
+  }
+  finisher() {
+    this.noiseBurst({ dur: 0.5, type: "bandpass", f0: 5000, f1: 1200, q: 1, gain: 0.2, attack: 0.01 });
+    this.tone({ f0: 65, f1: 40, dur: 1.4, gain: 0.32 });
+    [587.33, 466.16, 392, 293.66].forEach((f, i) => this.pluck(f, 0.4 + i * 0.25, 0.14));
+  }
+  complete() {
+    [293.66, 392, 440, 587.33, 698.46].forEach((f, i) => this.pluck(f, i * 0.14, 0.16));
+    this.tone({ f0: 110, f1: 55, dur: 0.6, gain: 0.25 });
+  }
+  /** Charges restored. */
+  ready() {
+    this.pluck(880, 0, 0.1);
+    this.pluck(1174.66, 0.09, 0.09);
+  }
+  heavy(big: boolean) {
+    this.noiseBurst({ dur: big ? 0.5 : 0.3, type: "bandpass", f0: big ? 600 : 1200, f1: big ? 2200 : 3400, q: 1.2, gain: big ? 0.18 : 0.12, attack: big ? 0.25 : 0.03 });
+    if (big) this.tone({ f0: 70, f1: 40, dur: 0.5, gain: 0.2, when: 0.3 });
+  }
+  chain() {
+    for (let i = 0; i < 6; i++) this.tone({ f0: 2600 + Math.random() * 600, dur: 0.04, type: "square", gain: 0.015, when: i * 0.035 });
+  }
+
+  private duelTimer: number | null = null;
+  /** A taiko pulse under the duels. */
+  duel(on: boolean) {
+    if (!on) {
+      if (this.duelTimer !== null) window.clearInterval(this.duelTimer);
+      this.duelTimer = null;
+      return;
+    }
+    if (this.duelTimer !== null || !this.ctx) return;
+    let beat = 0;
+    const pattern = [1, 0, 0.5, 0, 1, 0.4, 0.6, 0];
+    this.duelTimer = window.setInterval(() => {
+      const v = pattern[beat % pattern.length];
+      if (v) {
+        this.tone({ f0: 82, f1: 48, dur: 0.3, gain: 0.12 * v });
+        this.noiseBurst({ dur: 0.05, type: "lowpass", f0: 500, gain: 0.03 * v });
+      }
+      if (beat % 16 === 0) this.pluck([146.83, 196, 174.61, 220][(beat / 16) % 4], 0, 0.06);
+      beat++;
+    }, 210);
+  }
+
   /** Wind rises while sprinting. */
   setRush(k: number) {
     if (!this.wind || !this.ctx) return;

@@ -1,11 +1,19 @@
 /**
  * The single bridge between React and the game. React subscribes to sparse
- * events (HUD every ~100 ms, stage changes, game over); nothing re-renders per frame.
+ * events (HUD every ~100 ms, stage changes, duels, game over, level complete);
+ * nothing re-renders per frame.
+ *
+ * Two kinds of run: the endless journey (five worlds looping), and campaign
+ * levels (one level, a finish line or a pair of duels). A weapon's charges and
+ * cooldown carry from one attempt or level to the next, so neither a fall nor a
+ * level change can refill them early.
  */
 import * as Phaser from "phaser";
 import { audio } from "./audio/AudioManager";
-import { KageScene, type Checkpoint } from "./render/KageScene";
-import { THROW, overrideStageLength, stageAt } from "./sim/config";
+import { KageScene, type Checkpoint, type RunOpts } from "./render/KageScene";
+import { DUEL, WEAPON, overrideStageLength, stageAt } from "./sim/config";
+import { BOSSES, levelDef, worldDef, type BossId, type LevelDef, type WeaponId } from "./sim/campaign";
+import { endlessSetup, levelSetup } from "./sim/levelPlan";
 import { randomSeed } from "./sim/rng";
 import type { Sim, SimEvent } from "./sim/sim";
 
@@ -18,8 +26,11 @@ export interface Hud {
   stage: number;
   sprinting: boolean;
   lives: number;
-  knives: number;
-  canThrow: boolean;
+  /** campaign level number (0 = endless) */
+  level: number;
+  place: string;
+  weapon: { id: WeaponId; charges: number; cd: number; usable: boolean } | null;
+  duel: { id: BossId; name: string; kanji: string; hp: number; max: number; phase: number; php: number; phpMax: number } | null;
 }
 export interface OverStats {
   score: number;
@@ -33,15 +44,29 @@ export interface OverStats {
   livesLeft: number;
   /** where a continue would resume */
   checkpointStage: number;
+  level: number;
+  resumeLabel: string;
+}
+export interface CompleteStats {
+  level: number;
+  score: number;
+  distance: number;
+  kills: number;
+  bestCombo: number;
+  time: number;
 }
 export type KageEvent =
   | { type: "hud"; hud: Hud }
-  | { type: "stage"; stage: number; name: string; kanji: string; loop: number }
+  | { type: "stage"; stage: number; name: string; kanji: string; loop: number; label?: string }
   | { type: "kill"; combo: number }
   | { type: "whiff" }
   | { type: "over"; stats: OverStats }
+  | { type: "complete"; stats: CompleteStats }
+  | { type: "boss"; id: BossId; order: number }
   | { type: "pause"; paused: boolean }
   | { type: "ready" };
+
+const EMPTY_CP: Checkpoint = { stage: 0, points: 0, kills: 0, bestCombo: 0, sprintBonus: 0, distance: 0, stagesCleared: 0 };
 
 export class KageManager {
   game: Phaser.Game;
@@ -54,7 +79,14 @@ export class KageManager {
   playing = false;
   static LIVES = 3;
   lives = KageManager.LIVES;
-  private checkpoint: Checkpoint = { stage: 0, points: 0, kills: 0, bestCombo: 0, sprintBonus: 0, distance: 0, stagesCleared: 0 };
+  private checkpoint: Checkpoint = { ...EMPTY_CP };
+  /** campaign state for the run in progress */
+  level: LevelDef | null = null;
+  private weapon: WeaponId | null = null;
+  private prevPalette: string | undefined;
+  /** charges / cooldown carried between attempts and levels */
+  private carry: { charges: number; cd: number } = { charges: WEAPON.charges, cd: 0 };
+  private bossStart = 0;
 
   constructor(parent: HTMLElement) {
     this.parent = parent;
@@ -88,6 +120,7 @@ export class KageManager {
           onEvent: (e: SimEvent, sim: Sim) => this.onSimEvent(e, sim),
           onFrame: (sim: Sim) => this.onFrame(sim),
           onOver: (sim: Sim) => this.onOver(sim),
+          onComplete: (sim: Sim) => this.onComplete(sim),
         },
       },
     );
@@ -155,43 +188,85 @@ export class KageManager {
     return !!this.scene;
   }
 
-  /** Begin running from the home screen frame (the samurai simply sets off). */
-  start() {
+  // ───────────────────────────── runs
+  private endlessOpts(weapon: WeaponId | null): RunOpts {
+    // with nothing unlocked yet, knives arrive with the second world as they always did
+    return { setup: endlessSetup(), sim: { weapon: weapon ?? "knives", weaponFromStage: weapon ? 0 : 1, weaponState: this.carry }, endless: true };
+  }
+  private levelOpts(lvl: LevelDef): RunOpts {
+    return {
+      setup: levelSetup(lvl, this.prevPalette),
+      sim: { weapon: this.weapon, weaponFromStage: 0, weaponState: this.carry, bosses: lvl.bosses, bossStart: this.bossStart },
+      level: lvl,
+      endless: false,
+    };
+  }
+
+  /** The endless journey from the home screen (the samurai simply sets off). */
+  start(weapon: WeaponId | null = null) {
     audio.unlock();
     audio.start();
     audio.setWind(true);
     if (!this.scene) return;
-    this.scene.running = true;
+    this.level = null;
+    this.weapon = weapon;
+    this.scene.newRun(randomSeed(), true, false, undefined, this.endlessOpts(weapon));
     this.playing = true;
     this.paused = false;
     this.newJourney();
     this.announceStage();
   }
 
-  private newJourney() {
-    this.lives = KageManager.LIVES;
-    const st = this.scene?.sim.st;
-    this.checkpoint = { stage: st?.stage ?? 0, points: 0, kills: 0, bestCombo: 0, sprintBonus: 0, distance: 0, stagesCleared: 0 };
-  }
-
-  /** Spend a life: carry on from the last milestone crossed. */
-  continueJourney() {
+  /** Begin a campaign level with a chosen secondary weapon (or none). */
+  startLevel(n: number, weapon: WeaponId | null, prevPalette?: string) {
     audio.unlock();
+    audio.start();
     audio.setWind(true);
-    if (!this.scene || this.lives <= 0) return;
+    if (!this.scene) return;
+    const lvl = levelDef(n);
+    this.level = lvl;
+    this.weapon = weapon;
+    this.prevPalette = prevPalette;
+    this.bossStart = 0;
+    this.lives = KageManager.LIVES;
+    this.checkpoint = { ...EMPTY_CP };
     this.scene.sprintHeld = false;
-    this.scene.newRun(randomSeed(), true, false, this.checkpoint);
+    this.scene.newRun(randomSeed(), true, false, undefined, this.levelOpts(lvl));
     this.playing = true;
     this.paused = false;
     this.announceStage();
   }
 
+  private newJourney() {
+    this.lives = KageManager.LIVES;
+    const st = this.scene?.sim.st;
+    this.checkpoint = { ...EMPTY_CP, stage: st?.stage ?? 0 };
+  }
+
+  /** Spend a life: carry on from the last milestone crossed (endless) or the level / second duel (campaign). */
+  continueJourney() {
+    audio.unlock();
+    audio.setWind(true);
+    if (!this.scene || this.lives <= 0) return;
+    this.scene.sprintHeld = false;
+    if (this.level) this.scene.newRun(randomSeed(), true, false, undefined, this.levelOpts(this.level));
+    else this.scene.newRun(randomSeed(), true, false, this.checkpoint, this.endlessOpts(this.weapon));
+    this.playing = true;
+    this.paused = false;
+    this.announceStage();
+  }
+
+  /** Out of lives (or by choice): the journey / level starts over. */
   restart() {
     audio.unlock();
     audio.setWind(true);
     if (!this.scene) return;
     this.scene.sprintHeld = false;
-    this.scene.newRun(randomSeed(), true);
+    if (this.level) {
+      this.startLevel(this.level.n, this.weapon, this.prevPalette);
+      return;
+    }
+    this.scene.newRun(randomSeed(), true, false, undefined, this.endlessOpts(this.weapon));
     this.playing = true;
     this.paused = false;
     this.newJourney();
@@ -200,14 +275,24 @@ export class KageManager {
 
   home() {
     audio.setWind(false);
+    audio.duel(false);
     this.playing = false;
     this.paused = false;
-    this.scene?.newRun(randomSeed(), false);
+    this.level = null;
+    this.scene?.newRun(randomSeed(), false, false, undefined, this.endlessOpts(null));
   }
 
-  /** Attract mode: the autopilot plays (used for tests / ?demo=1). */
+  /** Attract mode: the autopilot plays (tests / ?demo=1; ?level=N plays a campaign level). */
   demo() {
-    this.scene?.newRun(randomSeed(), true, true);
+    const q = new URLSearchParams(window.location.search);
+    const lv = Number(q.get("level"));
+    const w = q.get("weapon") as WeaponId | null;
+    if (lv > 0 && this.scene) {
+      this.level = levelDef(lv);
+      this.weapon = w;
+      this.bossStart = Number(q.get("boss")) || 0;
+      this.scene.newRun(randomSeed(), true, true, undefined, this.levelOpts(this.level));
+    } else this.scene?.newRun(randomSeed(), true, true, undefined, this.endlessOpts(w));
     this.playing = true;
     this.announceStage();
   }
@@ -224,6 +309,7 @@ export class KageManager {
     this.scene.paused = true;
     this.scene.sprintHeld = false;
     audio.setWind(false);
+    audio.duel(false);
     this.emit({ type: "pause", paused: true });
   }
   resume() {
@@ -231,6 +317,7 @@ export class KageManager {
     this.paused = false;
     this.scene.paused = false;
     audio.setWind(true);
+    if (this.scene.sim.st.duel?.boss) audio.duel(true);
     this.emit({ type: "pause", paused: false });
   }
   togglePause() {
@@ -246,6 +333,14 @@ export class KageManager {
 
   private announceStage() {
     if (!this.scene) return;
+    if (this.level) {
+      const w = worldDef(this.level.world);
+      this.emit({
+        type: "stage", stage: this.level.n - 1, name: this.level.kind === "boss" ? this.level.title : w.name, kanji: this.level.kind === "boss" ? "決闘" : w.kanji, loop: 0,
+        label: `LEVEL ${this.level.n}`,
+      });
+      return;
+    }
     const s = this.scene.stageInfo();
     this.emit({ type: "stage", stage: s.index, name: s.name, kanji: s.kanji, loop: s.loop });
   }
@@ -267,7 +362,13 @@ export class KageManager {
       case "pthrow":
         audio.knife();
         break;
-      case "knives":
+      case "weapon":
+        if (e.kind === "naginata" || e.kind === "odachi") audio.heavy(e.kind === "odachi");
+        else if (e.kind === "kusarigama") audio.chain();
+        this.pushHud(sim, true);
+        break;
+      case "weaponReady":
+        audio.ready();
         this.pushHud(sim, true);
         break;
       case "whiff":
@@ -291,11 +392,62 @@ export class KageManager {
       case "dodge":
         audio.dodge();
         break;
+      case "deflect":
+        audio.guard();
+        break;
       case "death":
         audio.death(e.cause === "fall");
         audio.setWind(false);
+        audio.duel(false);
+        break;
+      case "bossEnter":
+        audio.bossEnter();
+        audio.duel(true);
+        this.bossStart = e.order;
+        this.emit({ type: "boss", id: e.id, order: e.order });
+        this.pushHud(sim, true);
+        break;
+      case "bossTele":
+        audio.cue(e.counter);
+        break;
+      case "bossZone":
+        audio.zone();
+        break;
+      case "clash":
+        audio.clash();
+        break;
+      case "evade":
+        audio.dodge();
+        break;
+      case "early":
+        audio.whiff();
+        break;
+      case "guard":
+        audio.guard();
+        break;
+      case "bossHit":
+        audio.bossHit();
+        this.pushHud(sim, true);
+        break;
+      case "bossPhase":
+        audio.bossEnter();
+        this.pushHud(sim, true);
+        break;
+      case "finisher":
+        audio.finisher();
+        if (e.last) audio.duel(false);
+        this.pushHud(sim, true);
+        break;
+      case "phurt":
+        audio.hurt();
+        this.pushHud(sim, true);
         break;
       case "stage": {
+        if (this.level) {
+          // the prologue gives way to the level's own world
+          audio.stage();
+          break;
+        }
         // a milestone: remember the journey so far so a fall can resume here
         this.checkpoint = {
           stage: e.stage, points: sim.st.points, kills: sim.st.kills, bestCombo: sim.st.bestCombo,
@@ -313,10 +465,17 @@ export class KageManager {
     const now = performance.now();
     if (!force && now - this.lastHud < 100) return;
     this.lastHud = now;
+    const w = sim.st.wpn;
+    const b = sim.st.duel?.boss;
+    const place = this.level ? (this.level.kind === "boss" ? this.level.title : worldDef(this.level.world).name) : stageAt(sim.st.stage).name;
     this.emit({
       type: "hud",
-      hud: { score: sim.score, distance: Math.floor(sim.distance), combo: sim.st.combo, multiplier: sim.multiplier, kills: sim.st.kills, stage: sim.st.stage, sprinting: sim.st.boost > 0.5,
-        lives: this.lives, knives: sim.st.player.knives, canThrow: sim.st.stage >= THROW.unlockStage },
+      hud: {
+        score: sim.score, distance: Math.floor(sim.distance), combo: sim.st.combo, multiplier: sim.multiplier, kills: sim.st.kills, stage: sim.st.stage,
+        sprinting: sim.st.boost > 0.5, lives: this.lives, level: this.level?.n ?? 0, place,
+        weapon: w.id && sim.st.stage >= w.fromStage ? { id: w.id, charges: w.charges, cd: w.cd, usable: sim.weaponReady } : null,
+        duel: b && b.mode !== "gone" ? { id: b.id, name: BOSSES[b.id].name, kanji: BOSSES[b.id].kanji, hp: b.hp, max: b.max, phase: b.phase, php: sim.st.php, phpMax: DUEL.playerHp } : null,
+      },
     });
   }
 
@@ -335,9 +494,18 @@ export class KageManager {
     }
   }
 
+  private keepWeapon(sim: Sim) {
+    this.carry = { charges: sim.st.wpn.charges, cd: sim.st.wpn.cd };
+  }
+
   private onOver(sim: Sim) {
     this.playing = false;
+    this.keepWeapon(sim);
     this.lives = Math.max(0, this.lives - 1);
+    audio.duel(false);
+    const resume = this.level
+      ? this.level.kind === "boss" && this.bossStart > 0 ? `the ${BOSSES[this.level.bosses![1]].name}` : `the start of Level ${this.level.n}`
+      : stageAt(this.checkpoint.stage).name;
     this.emit({
       type: "over",
       stats: {
@@ -350,8 +518,20 @@ export class KageManager {
         cause: sim.st.player.cause,
         livesLeft: this.lives,
         checkpointStage: this.checkpoint.stage,
+        level: this.level?.n ?? 0,
+        resumeLabel: resume,
       },
     });
+  }
+
+  private onComplete(sim: Sim) {
+    if (!this.level) return;
+    this.playing = false;
+    this.keepWeapon(sim);
+    audio.duel(false);
+    audio.complete();
+    this.prevPalette = undefined;
+    this.emit({ type: "complete", stats: { level: this.level.n, score: sim.score, distance: Math.floor(sim.distance), kills: sim.st.kills, bestCombo: sim.st.bestCombo, time: sim.st.t } });
   }
 
   destroy() {
@@ -360,6 +540,7 @@ export class KageManager {
     window.removeEventListener("keydown", this.onKey);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.releaseSprint);
+    audio.duel(false);
     this.listeners.clear();
     this.game.destroy(true);
   }
