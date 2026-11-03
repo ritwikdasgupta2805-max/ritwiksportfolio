@@ -101,3 +101,49 @@ export const SPRINT = { bonus: 0.45, rampUp: 5, rampDown: 7 };
 
 /** The samurai's own throwing knives, from the second world onward. */
 export const THROW = { unlockStage: 1, max: 3, speed: 980, cooldown: 0.35, handY: -46, range: 760, halfW: 12, halfH: 4 };
+
+/**
+ * Secondary weapons. Every weapon shares the same charge rules: three uses,
+ * then a fifteen-second cooldown (simulation time, so it pauses with the game
+ * and is identical at any frame rate) after which all three charges return.
+ */
+export const WEAPON = {
+  charges: 3,
+  cooldown: 15,
+  /** minimum seconds between two activations (rapid taps never spend two charges) */
+  lockout: 0.3,
+  knives: { speed: 980, range: 760, halfW: 12, halfH: 4, handY: -46 },
+  shuriken: { speed: 820, range: 640, r: 10, handY: -50, spread: [-175, 0, 120] as const },
+  naginata: { activeFrom: 0.06, activeTo: 0.26, duration: 0.44, x0: -40, x1: 236, yTop: -178, yBottom: 46, yBottomAir: 130 },
+  odachi: { activeFrom: 0.3, activeTo: 0.42, duration: 0.72, x0: -10, x1: 182, yTop: -205, yBottom: 64 },
+  kusarigama: { out: 1500, back: 1900, reach: 340, handY: -50, r: 16 },
+  /** damage to a boss (bosses are measured in clean hits) */
+  bossDamage: { slash: 1, knives: 1, shuriken: 0.5, naginata: 1.5, odachi: 3, kusarigama: 1 },
+};
+
+/** Moving duels: shared tuning (each boss's attack scripts live in sim/boss.ts). */
+export const DUEL = {
+  /** the samurai's health in a duel; each failed counter costs one */
+  playerHp: 4,
+  invulnerable: 1.2,
+  /** attack timing scale per phase (phase 1 generous → phase 3 tight) */
+  phaseScale: [1, 0.88, 0.78],
+  /** pause between attacks per phase */
+  gap: [1.6, 1.15, 0.85],
+  /** how long the boss stays open after a successful counter, per phase */
+  vuln: [1.3, 1.15, 1.0],
+  /** a slash this long before a strike is an over-commitment: the blade can't come back in time */
+  earlyLead: 0.26,
+  earlyLock: 0.62,
+  /** health ratios at which phases 2 and 3 begin */
+  phases: [0.65, 0.3],
+  /** where a reeling boss stands (rel. to the samurai): inside the katana's reach */
+  openRel: 88,
+  /** the boss's own body, for the samurai's attacks */
+  body: { halfW: 26, height: 112 },
+  /** seconds between the first duel's finisher and the second boss's entrance */
+  interlude: 3.2,
+  /** seconds after the last finisher before the level is complete */
+  outro: 3.4,
+  enterDelay: 2.4,
+};

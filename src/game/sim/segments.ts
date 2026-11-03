@@ -249,6 +249,45 @@ export const SEGMENTS: Segment[] = [
     b.flat(b.r(180, 220)).gap(b.r(120, 160), b.r(110, 160)).flat(b.r(360, 420));
     b.rock(b.x - b.r(120, 180), "lantern");
   }, 1),
+
+  // ── Campaign-only designs (stages: [] keeps them out of the endless journey)
+  // Autumn Valley: rolling ground and wooden bridges
+  S("leaf-bridge", [], 2, (b) => {
+    b.flat(b.r(160, 200)).bridge(b.r(200, 240)).gap(b.r(80, 100)).bridge(b.r(220, 260)).flat(b.r(380, 430));
+    b.enemy("sword", b.x - b.r(80, 130));
+  }),
+  S("valley-rise", [], 2, (b) => {
+    const h = b.r(45, 65);
+    b.flat(100).ramp(b.r(240, 280), -h).flat(b.r(120, 160)).gap(b.r(80, 100)).flat(b.r(160, 200)).ramp(b.r(240, 280), h).flat(b.r(140, 180));
+  }),
+  // Old Village: up onto the rooftops, across, and down again
+  S("rooftops", [], 3, (b) => {
+    b.flat(b.r(180, 220));
+    b.gap(b.r(80, 100), -b.r(60, 75)).flat(b.r(230, 270), "roof");
+    b.gap(b.r(85, 110), b.r(-20, 20)).flat(b.r(220, 260), "roof");
+    b.gap(b.r(85, 110), b.r(-20, 20)).flat(b.r(220, 260), "roof");
+    b.gap(b.r(100, 130), b.r(70, 90)).flat(b.r(300, 340));
+  }),
+  S("roof-knife", [], 4, (b) => {
+    b.flat(b.r(180, 220));
+    b.gap(b.r(80, 100), -b.r(55, 70)).flat(b.r(260, 300), "roof");
+    b.gap(b.r(85, 105), b.r(-15, 15)).flat(b.r(560, 620), "roof");
+    b.enemy("knife", b.x - b.r(60, 100));
+    b.gap(b.r(100, 120), b.r(60, 80)).flat(b.r(280, 320));
+  }),
+  S("watchtower-lane", [], 3, (b) => {
+    b.flat(b.r(220, 260));
+    b.rock(b.x, "lantern");
+    b.flat(b.r(360, 420));
+    b.enemy("sword", b.x - b.r(80, 120));
+    b.flat(b.r(160, 200));
+  }),
+  // Moving duels: long, readable ground with gentle rises, never a gap
+  S("duel-road", [], 0, (b) => {
+    b.flat(b.r(500, 700));
+    const h = b.r(-30, 30);
+    b.ramp(b.r(420, 520), h).flat(b.r(400, 600)).ramp(b.r(420, 520), -h);
+  }),
 ];
 
 /** A breather used when nothing else validates (should be rare). */

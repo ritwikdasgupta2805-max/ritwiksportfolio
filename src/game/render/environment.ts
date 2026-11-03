@@ -128,16 +128,18 @@ export class EnvironmentDirector {
   }
 
   // ───────────────────────────── textures
+  /** maps a run's stage index to the world it shows (endless: the five-world loop; campaign: the level's worlds) */
+  resolve: (stage: number) => Palette = paletteFor;
   private key(env: number, layer: string) {
-    return `env${env % 5}-${layer}`;
+    return `env-${this.resolve(env).key}-${layer}`;
   }
   private build(env: number, layer: LayerName | "celestial" | "abyss") {
     const key = this.key(env, layer);
     const tx = this.scene.textures;
     if (tx.exists(key)) return;
-    const p = paletteFor(env);
-    const seed = SEED(env % 5);
-    const e = env % 5;
+    const p = this.resolve(env);
+    const e = p.art;
+    const seed = SEED(e) + (p.key.length * 7) % 13;
     const c =
       layer === "far" ? makeFar(p, e, seed)
       : layer === "mid" ? makeMid(p, e, seed)
@@ -162,17 +164,15 @@ export class EnvironmentDirector {
   }
   private ensure(stage: number) {
     for (const l of EnvironmentDirector.LAYERS) this.build(stage, l);
-    this.queue = this.queue.filter((q) => q.env % 5 !== stage % 5);
+    const key = this.resolve(stage).key;
+    this.queue = this.queue.filter((q) => this.resolve(q.env).key !== key);
   }
   /** Free textures of worlds that are neither on screen nor coming next. */
   private release(keep: number[]) {
-    const ks = new Set(keep.map((s) => s % 5));
-    for (let e = 0; e < 5; e++) {
-      if (ks.has(e)) continue;
-      for (const l of EnvironmentDirector.LAYERS) {
-        const k = `env${e}-${l}`;
-        if (this.scene.textures.exists(k)) this.scene.textures.remove(k);
-      }
+    const ks = new Set(keep.map((s) => this.resolve(s).key));
+    for (const k of this.scene.textures.getTextureKeys()) {
+      const m = /^env-(.+)-(far|mid|near|fg|clouds|mist|celestial|abyss)$/.exec(k);
+      if (m && !ks.has(m[1])) this.scene.textures.remove(k);
     }
   }
 
@@ -180,14 +180,14 @@ export class EnvironmentDirector {
   private makeSet(stage: number, depthOffset: number): EnvSet {
     this.ensure(stage);
     const s = this.scene;
-    const pal = paletteFor(stage);
+    const pal = this.resolve(stage);
     const k = (l: string) => this.key(stage, l);
     const add = <T extends Phaser.GameObjects.GameObject & { setDepth: (d: number) => T }>(o: T, d: string) => {
       o.setDepth(DEPTH[d] + depthOffset);
       this.bg.add(o);
       return o;
     };
-    const ts = (l: LayerName) => s.add.tileSprite(0, 0, 16, layerSpec(l, stage).h * layerSpec(l, stage).res, k(l));
+    const ts = (l: LayerName) => s.add.tileSprite(0, 0, 16, layerSpec(l, pal.art).h * layerSpec(l, pal.art).res, k(l));
     const set: EnvSet = {
       stage,
       pal,
@@ -200,7 +200,7 @@ export class EnvironmentDirector {
       hazeMid: add(s.add.image(0, 0, "ink-fade").setOrigin(0, 1), "hazeMid"),
       near: add(ts("near").setOrigin(0, 1), "near"),
       abyss: add(s.add.image(0, 0, k("abyss")).setOrigin(0), "abyss"),
-      fg: s.add.tileSprite(0, 0, 16, layerSpec("fg", stage).h * layerSpec("fg", stage).res, k("fg")).setOrigin(0, 1),
+      fg: s.add.tileSprite(0, 0, 16, layerSpec("fg", pal.art).h * layerSpec("fg", pal.art).res, k("fg")).setOrigin(0, 1),
       motes: [],
     };
     // haze bands use the world's fog colour
@@ -256,7 +256,7 @@ export class EnvironmentDirector {
   /** Begin the journey into another world. */
   begin(stage: number) {
     if (this.next) this.finish();
-    if (stage === this.cur.stage) return;
+    if (stage === this.cur.stage || this.resolve(stage).key === this.cur.pal.key) return;
     this.next = this.makeSet(stage, 0.5);
     this.u = 0;
     this.dur = this.next.pal.transition.duration;
@@ -333,7 +333,7 @@ export class EnvironmentDirector {
     };
     const tintOf = (l: string) => (role === "old" ? lerpColor(0xffffff, otherLight, kOf(l)) : lerpColor(otherLight, 0xffffff, kOf(l)));
     const scroll = (ts: Phaser.GameObjects.TileSprite, l: LayerName, factor: number, extra = 0) => {
-      const { res } = layerSpec(l, s.stage);
+      const { res } = layerSpec(l, s.pal.art);
       const sc = z / res;
       ts.setScale(sc);
       ts.setSize(Math.ceil(W / sc) + 2, ts.height);
@@ -354,7 +354,7 @@ export class EnvironmentDirector {
     const yNear = ground + 6 * z + Math.max(0, -lift) * 0.35;
 
     scroll(s.clouds, "clouds", PARALLAX.clouds, (f.t * 7) / z);
-    s.clouds.setPosition(0, Math.max(0, yFar - layerSpec("far", s.stage).h * z - 90 * z)).setAlpha(alphaOf("clouds")).setTint(tintOf("clouds"));
+    s.clouds.setPosition(0, Math.max(0, yFar - layerSpec("far", s.pal.art).h * z - 90 * z)).setAlpha(alphaOf("clouds")).setTint(tintOf("clouds"));
 
     scroll(s.far, "far", PARALLAX.far);
     s.far.setPosition(0, yFar).setAlpha(alphaOf("far")).setTint(tintOf("far"));
@@ -363,21 +363,21 @@ export class EnvironmentDirector {
     s.hazeFar.setPosition(0, yFar + 2).setDisplaySize(W, 120 * z).setAlpha((role === "new" ? kOf("far") : 1) * (0.0 + swell));
 
     scroll(s.mist, "mist", PARALLAX.mist, (f.t * 14) / z);
-    s.mist.setPosition(0, yMid - 70 * z).setAlpha(alphaOf("mist") * (s.pal.key === "bamboo" ? 1 : 0.75)).setTint(tintOf("mist"));
+    s.mist.setPosition(0, yMid - 70 * z).setAlpha(alphaOf("mist") * (s.pal.art === 1 ? 1 : 0.75)).setTint(tintOf("mist"));
 
     scroll(s.mid, "mid", PARALLAX.mid);
     s.mid.setPosition(0, yMid).setAlpha(alphaOf("mid")).setTint(tintOf("mid"));
     const swellMid = this.next ? Math.sin(Math.PI * this.k("mid")) * 0.28 : 0;
-    s.hazeMid.setPosition(0, yMid - 10 * z).setDisplaySize(W, (layerSpec("mid", s.stage).h * 0.6) * z).setAlpha((role === "new" ? kOf("mid") : 1) * swellMid);
+    s.hazeMid.setPosition(0, yMid - 10 * z).setDisplaySize(W, (layerSpec("mid", s.pal.art).h * 0.6) * z).setAlpha((role === "new" ? kOf("mid") : 1) * swellMid);
 
     scroll(s.near, "near", PARALLAX.near);
     s.near.setPosition(0, yNear).setAlpha(alphaOf("near")).setTint(tintOf("near"));
     s.abyss.setPosition(0, yNear - 3).setDisplaySize(W, Math.max(40, H - yNear + 4)).setAlpha(alphaOf("near"));
 
     // foreground band, in front of the action at the bottom of the screen
-    const fgSc = zoom * 0.9 / layerSpec("fg", s.stage).res;
+    const fgSc = zoom * 0.9 / layerSpec("fg", s.pal.art).res;
     s.fg.setScale(fgSc).setSize(Math.ceil(W / fgSc) + 2, s.fg.height);
-    s.fg.tilePositionX = ((((f.camX * PARALLAX.fg * zoom) / fgSc) % (TILE_W * layerSpec("fg", s.stage).res)) + TILE_W) % (TILE_W * layerSpec("fg", s.stage).res);
+    s.fg.tilePositionX = ((((f.camX * PARALLAX.fg * zoom) / fgSc) % (TILE_W * layerSpec("fg", s.pal.art).res)) + TILE_W) % (TILE_W * layerSpec("fg", s.pal.art).res);
     s.fg.setPosition(0, H + 4).setAlpha(alphaOf("fg")).setTint(tintOf("fg"));
 
     this.moveMotes(s, f, role === "new" ? kOf("particles") : 1 - kOf("particles"));

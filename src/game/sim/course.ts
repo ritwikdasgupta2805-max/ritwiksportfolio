@@ -4,7 +4,7 @@
  * x ranges with no platform. Everything here is static data; moving things live
  * in the simulation state.
  */
-export type PlatKind = "ground" | "bridge" | "stone" | "ledge" | "stair";
+export type PlatKind = "ground" | "bridge" | "stone" | "ledge" | "stair" | "roof";
 export type ObstacleKind = "rock" | "stump" | "lantern";
 export type EnemyKind = "sword" | "knife" | "star";
 
@@ -57,6 +57,8 @@ export class Course {
   enemies: EnemySpec[] = [];
   chunks: Chunk[] = [];
   nextId = 1;
+  /** where the finish line is, once the generator has laid it (campaign levels) */
+  finishX: number | undefined = undefined;
 
   get endX() {
     const p = this.platforms[this.platforms.length - 1];

@@ -154,7 +154,7 @@ export class KageScene extends Phaser.Scene {
         baseDistance: cp.distance, stagesCleared: cp.stagesCleared, combo: 0,
       });
     }
-    if (stage >= THROW.unlockStage) sim.st.player.knives = THROW.max;
+    if (stage >= THROW.unlockStage) void 0;
     this.runId++;
     this.sim = sim;
     this.gen = gen;

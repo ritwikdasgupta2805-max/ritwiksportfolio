@@ -31,25 +31,64 @@ export interface GenStats {
   bySegment: Record<string, number>;
 }
 
+/** One stretch of a run: its pace, the designs it may use and how hard they may get. */
+export interface StagePlan {
+  index: number;
+  loop: number;
+  speed: number;
+  aggression: number;
+  /** metres */
+  length: number;
+  allow: (s: Segment) => boolean;
+  weight: (s: Segment, progress: number) => number;
+  maxDiff: (progress: number) => number;
+}
+/** What a run is made of. `stage(i)` returns null past the finish (a calm run-out follows). */
+export interface RunPlan {
+  stage(i: number): StagePlan | null;
+  /** metres to the finish line, if the run has one */
+  finish?: number;
+}
+
+/** The endless journey: the five worlds in a loop, exactly as before the campaign existed. */
+export function endlessPlan(): RunPlan {
+  return {
+    stage(i) {
+      const st = stageAt(i);
+      const local = i % 5;
+      const baseMax = [2, 3, 3, 4, 5][local];
+      return {
+        index: i, loop: st.loop, speed: st.speed, aggression: st.aggression, length: st.length,
+        allow: (s) => (st.loop === 0 ? s.stages.includes(local) : s.difficulty >= 2 && s.stages.length > 0),
+        weight: (s, progress) => (s.stages[0] === local ? 2 : 1) * (1 + progress * (s.difficulty / 3)),
+        maxDiff: (progress) => (st.loop > 0 ? 5 : Math.min(5, baseMax - (progress < 0.35 ? 1 : 0))),
+      };
+    },
+  };
+}
+
 export class TerrainGenerator implements Extender {
   rng: Rng;
   y = 0;
   startX = 0;
   private recent: string[] = [];
   stats: GenStats = { chunks: 0, rejected: 0, fallbacks: 0, sims: 0, bySegment: {} };
-  /** stage boundaries in metres, extended lazily */
-  private stageEnds: number[] = [];
   /** skip validation (only for measuring how often designs would fail) */
   validate = true;
+  plan: RunPlan;
 
-  constructor(seed: number, public startStage = 0) {
+  constructor(seed: number, public startStage = 0, plan?: RunPlan) {
     this.rng = new Rng(seed);
+    this.plan = plan ?? endlessPlan();
   }
 
+  /** stage index at a distance (metres), or -1 beyond the finish */
   stageForMetres(m: number) {
     let acc = 0;
     for (let i = this.startStage; ; i++) {
-      acc += stageAt(i).length;
+      const st = this.plan.stage(i);
+      if (!st) return -1;
+      acc += st.length;
       if (m < acc) return i;
     }
   }
@@ -81,28 +120,39 @@ export class TerrainGenerator implements Extender {
 
   /** A calm opening stretch so the run never begins under pressure. */
   private opening(course: Course) {
-    const st = stageAt(this.startStage);
+    const st = this.plan.stage(this.startStage)!;
     const id = course.nextId++;
     course.platforms.push({ id, x0: this.startX - 600, x1: this.startX + 700, y0: 0, y1: 0, kind: "ground", stage: this.startStage });
     course.chunks.push({ id: course.nextId++, x0: -Infinity, x1: this.startX + 700, stage: this.startStage, speed: st.speed, segment: "opening", plan: [] });
   }
 
+  private lastStage = 0;
+
   private *nextChunk(course: Course): Generator<void, void, void> {
     const x0 = course.endX;
     const metres = (x0 - this.startX) / UNITS_PER_METRE;
     const stageIndex = this.stageForMetres(metres);
-    const stage = stageAt(stageIndex);
-    const local = stageIndex % 5;
+
+    // past the finish line: a calm run-out in the last world
+    if (stageIndex < 0) {
+      if (course.finishX === undefined) course.finishX = x0;
+      const last = this.plan.stage(this.lastStage)!;
+      const b = new Builder(this.rng, this.y, last.speed);
+      b.flat(900);
+      yield* this.tryCommit(course, x0, b.layout(), "run-out", this.lastStage, last, true);
+      return;
+    }
+    const stage = this.plan.stage(stageIndex)!;
+    this.lastStage = stageIndex;
 
     // progress through the current stage raises the allowed difficulty
     let acc = 0;
-    for (let i = this.startStage; i < stageIndex; i++) acc += stageAt(i).length;
+    for (let i = this.startStage; i < stageIndex; i++) acc += this.plan.stage(i)!.length;
     const progress = Math.max(0, Math.min(1, (metres - acc) / stage.length));
-    const baseMax = [2, 3, 3, 4, 5][local];
-    const maxDiff = stage.loop > 0 ? 5 : Math.min(5, baseMax - (progress < 0.35 ? 1 : 0));
+    const maxDiff = stage.maxDiff(progress);
 
     const pool = SEGMENTS.filter((s) => {
-      if (stage.loop === 0 ? !s.stages.includes(local) : s.difficulty < 2) return false;
+      if (!stage.allow(s)) return false;
       if (s.difficulty > maxDiff) return false;
       if (this.recent.includes(s.id)) return false;
       if (this.y < -Y_LIMIT + 60 && s.drift === -1) return false;
@@ -110,11 +160,7 @@ export class TerrainGenerator implements Extender {
       return true;
     });
     const candidates: Segment[] = [];
-    const weighted = pool.map((s) => ({
-      item: s,
-      // favour this stage's signature designs and harder ones as the stage goes on
-      w: (s.stages[0] === local ? 2 : 1) * (1 + progress * (s.difficulty / 3)),
-    }));
+    const weighted = pool.map((s) => ({ item: s, w: stage.weight(s, progress) }));
     for (let i = 0; i < 6 && weighted.length; i++) {
       const pick = this.rng.weighted(weighted);
       candidates.push(pick);
@@ -127,7 +173,7 @@ export class TerrainGenerator implements Extender {
         seg.build(b);
         const lay = b.layout();
         if (Math.abs(lay.endY) > Y_LIMIT) continue;
-        const chunk = yield* this.tryCommit(course, x0, lay, seg.id, stageIndex);
+        const chunk = yield* this.tryCommit(course, x0, lay, seg.id, stageIndex, stage);
         if (chunk) return;
         this.stats.rejected++;
       }
@@ -135,11 +181,10 @@ export class TerrainGenerator implements Extender {
     this.stats.fallbacks++;
     const b = new Builder(this.rng, this.y, stage.speed);
     SAFE_SEGMENT.build(b);
-    yield* this.tryCommit(course, x0, b.layout(), SAFE_SEGMENT.id, stageIndex, true);
+    yield* this.tryCommit(course, x0, b.layout(), SAFE_SEGMENT.id, stageIndex, stage, true);
   }
 
-  private *tryCommit(course: Course, x0: number, lay: Layout, segId: string, stageIndex: number, force = false): Generator<void, Chunk | null, void> {
-    const stage = stageAt(stageIndex);
+  private *tryCommit(course: Course, x0: number, lay: Layout, segId: string, stageIndex: number, stage: StagePlan, force = false): Generator<void, Chunk | null, void> {
     const minEnemy = lay.enemies.reduce((m, e) => Math.min(m, e.x), Infinity);
     const entry = Math.max(ENTRY_MIN, ENEMY_MIN_OFFSET - minEnemy);
     const startY = this.y;
@@ -209,8 +254,8 @@ export class TerrainGenerator implements Extender {
 }
 
 /** Convenience: a fresh course + sim for a seed. */
-export function createRun(seed: number, startStage = 0) {
-  const gen = new TerrainGenerator(seed, startStage);
+export function createRun(seed: number, startStage = 0, plan?: RunPlan) {
+  const gen = new TerrainGenerator(seed, startStage, plan);
   const course = new Course();
   const sim = new Sim(course, 0, 0, gen);
   return { gen, course, sim };

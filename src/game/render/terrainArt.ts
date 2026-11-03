@@ -120,6 +120,10 @@ export function drawPlatform(g: Pen, p: Platform, prev: Platform | undefined, ne
   const nextTop = next && !rightOpen ? topAt(next, next.x0) : Infinity;
 
   if (p.kind === "bridge") return drawBridge(g, p, pal, r, leftOpen, rightOpen);
+  if (p.kind === "roof") {
+    drawRoof(g, p, pal, r);
+    return drawObstacles(g, obstacles, pal);
+  }
 
   const isStone = p.kind === "stone";
   const isLedge = p.kind === "ledge";
@@ -275,6 +279,69 @@ export function drawPlatform(g: Pen, p: Platform, prev: Platform | undefined, ne
     }
   }
   drawObstacles(g, obstacles, pal);
+}
+
+/** A village house seen from the street, its tiled ridge the path the samurai runs along. */
+function drawRoof(g: Pen, p: Platform, pal: Palette, r: Rng) {
+  const y = p.y0, x0 = p.x0, x1 = p.x1;
+  const tile = shade(pal.stone, 0.5);
+  const tileDark = shade(pal.stone, 0.3);
+  const tileHi = shade(pal.stone, 0.85);
+  const wood = shade(pal.wood, 0.7);
+  const plaster = 0xe6dcc6;
+  // wall, beams and lit shōji
+  const wy0 = y + 54, wy1 = y + 300;
+  g.fillStyle(plaster, 1).fillRect(x0 + 4, wy0, x1 - x0 - 8, wy1 - wy0);
+  g.wash(x0 + 4, wy0, x1 - 4, wy0 + 40, 0x000000, 0.35, 0);
+  g.fillStyle(wood, 1);
+  g.fillRect(x0 + 4, wy0 + 64, x1 - x0 - 8, 6);
+  g.fillRect(x0 + 4, wy0 + 150, x1 - x0 - 8, 6);
+  g.fillStyle(shade(pal.wood, 0.45), 1).fillRect(x0 + 4, wy0 + 156, x1 - x0 - 8, wy1 - wy0 - 156);
+  const bays: number[] = [];
+  for (let x = x0 + 8; x < x1 - 8; x += 64 + r.range(-6, 6)) bays.push(x);
+  bays.push(x1 - 12);
+  for (let i = 0; i < bays.length; i++) {
+    g.fillStyle(wood, 1).fillRect(bays[i], wy0, 6, wy1 - wy0);
+    if (i + 1 < bays.length && r.next() < 0.7) {
+      const a = bays[i] + 12, b = bays[i + 1] - 6;
+      if (b - a > 20) {
+        g.glow((a + b) / 2, wy0 + 108, 46, 0xffc870, 0.35);
+        g.fillStyle(0xf6dfa8, 1).fillRect(a, wy0 + 82, b - a, 56);
+        g.lineStyle(1.4, wood, 1);
+        for (let lx = a + 7; lx < b; lx += 8) g.lineBetween(lx, wy0 + 82, lx, wy0 + 138);
+        for (let ly = wy0 + 90; ly < wy0 + 138; ly += 12) g.lineBetween(a, ly, b, ly);
+      }
+    }
+  }
+  g.wash(x0, wy1 - 120, x1, wy1 + 20, 0x07080c, 0, 0.9);
+  // eaves shadow on the wall
+  g.fillStyle(0x000000, 0.4).fillRect(x0 + 4, wy0, x1 - x0 - 8, 8);
+  // tiled slope falling away from the ridge (the near side of the roof)
+  const slope = [{ x: x0 - 2, y: y + 5 }, { x: x1 + 2, y: y + 5 }, { x: x1 + 30, y: y + 50 }, { x: x0 - 30, y: y + 50 }];
+  g.fillStyle(tile, 1).fillPoints(slope, true);
+  g.wash(x0 - 30, y + 5, x1 + 30, y + 50, tileHi, 0.45, 0);
+  g.lineStyle(2, tileDark, 1);
+  for (let x = x0 + 4; x < x1; x += 9) {
+    const k = (x - x0) / (x1 - x0) - 0.5;
+    g.lineBetween(x, y + 6, x + k * 56, y + 49);
+  }
+  g.lineStyle(1.2, tileHi, 0.7);
+  for (let x = x0 + 8; x < x1; x += 9) {
+    const k = (x - x0) / (x1 - x0) - 0.5;
+    g.lineBetween(x, y + 7, x + k * 56, y + 47);
+  }
+  // eave line with upturned corners
+  g.fillStyle(tileDark, 1).fillPoints([{ x: x0 - 34, y: y + 46 }, { x: x1 + 34, y: y + 46 }, { x: x1 + 40, y: y + 40 }, { x: x1 + 36, y: y + 54 }, { x: x0 - 36, y: y + 54 }, { x: x0 - 40, y: y + 40 }], true);
+  // ridge cap: the running surface, rounded tiles with a sunlit top
+  g.fillStyle(tileDark, 1).fillRect(x0 - 2, y - 1, x1 - x0 + 4, 8);
+  g.fillStyle(tileHi, 1).fillRect(x0 - 2, y - 1, x1 - x0 + 4, 2);
+  g.lineStyle(1.2, shade(pal.stone, 0.2), 1);
+  for (let x = x0 + 6; x < x1 - 2; x += 12) g.lineBetween(x, y + 1, x, y + 7);
+  // onigawara end tiles
+  for (const ex of [x0 - 2, x1 + 2]) {
+    g.fillStyle(tileDark, 1).fillPoints([{ x: ex - 6, y: y + 7 }, { x: ex - 5, y: y - 9 }, { x: ex, y: y - 13 }, { x: ex + 5, y: y - 9 }, { x: ex + 6, y: y + 7 }], true);
+    g.fillStyle(tileHi, 1).fillRect(ex - 1, y - 10, 2, 4);
+  }
 }
 
 function drawBridge(g: Pen, p: Platform, pal: Palette, r: Rng, leftOpen: boolean, rightOpen: boolean) {
