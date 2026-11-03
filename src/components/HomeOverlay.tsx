@@ -63,8 +63,9 @@ export default function HomeOverlay({ save, muted, onPlay, onToggleSound }: Prop
           </div>
         </div>
         <p className="mt-3 rounded-lg bg-ink/60 px-4 py-2 text-center text-[13px] font-bold leading-relaxed text-paper/85">
-          Left <span className="font-brush text-vermilion">斬</span> slash · Right <span className="font-brush text-gold">跳</span> jump · Hold <span className="font-brush text-gold">疾</span> to sprint
-          <span className="block text-[11px] font-medium text-paper/55">Keyboard: X slash · Space jump · hold Shift sprint · P pause</span>
+          Left <span className="font-brush text-vermilion">斬</span> slash · Right <span className="font-brush text-gold">跳</span> jump · Hold <span className="font-brush text-gold">駆</span> to sprint
+          <span className="block text-[11px] font-medium text-paper/70">From the Bamboo Forest: <span className="font-brush text-paper">投</span> throw knives · 3 lives, continue from each new world</span>
+          <span className="block text-[11px] font-medium text-paper/55">Keyboard: X slash · C throw · Space jump · hold Shift sprint · P pause</span>
         </p>
       </div>
     </div>

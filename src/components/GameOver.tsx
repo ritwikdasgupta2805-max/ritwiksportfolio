@@ -20,10 +20,14 @@ interface Props {
   prevBest: number;
   save: SaveData;
   onRestart: () => void;
+  onContinue: () => void;
   onHome: () => void;
 }
 
-export default function GameOver({ stats, newBest, prevBest, save, onRestart, onHome }: Props) {
+/** A fall: continue from the last milestone while lives remain, otherwise the journey ends. */
+export default function GameOver({ stats, newBest, prevBest, save, onRestart, onContinue, onHome }: Props) {
+  const canContinue = stats.livesLeft > 0;
+  const resume = stageAt(stats.checkpointStage);
   const armed = useRef(false);
   useEffect(() => {
     const t = setTimeout(() => (armed.current = true), 250);
@@ -31,7 +35,8 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
       if ((e.code === "Space" || e.code === "Enter") && armed.current) {
         e.preventDefault();
         e.stopPropagation();
-        onRestart();
+        if (canContinue) onContinue();
+        else onRestart();
       } else if (e.code === "Escape") onHome();
     };
     window.addEventListener("keydown", onKey, { capture: true });
@@ -39,7 +44,7 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
       clearTimeout(t);
       window.removeEventListener("keydown", onKey, { capture: true });
     };
-  }, [onRestart, onHome]);
+  }, [onRestart, onContinue, onHome, canContinue]);
 
   const st = stageAt(stats.stage);
   const cells = [
@@ -52,7 +57,7 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
     <div className="fade-in absolute inset-0 z-30 flex items-center justify-center bg-ink/55 px-5" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="rise-in w-full max-w-sm rounded-2xl bg-paper p-5 text-center text-ink shadow-2xl">
         <div className="flex items-center justify-center gap-3">
-          <span className="seal grid h-10 w-10 place-items-center font-brush text-2xl">終</span>
+          <span className="seal grid h-10 w-10 place-items-center font-brush text-2xl">{canContinue ? "倒" : "終"}</span>
           <div className="text-left">
             <div className="text-[11px] font-extrabold tracking-[0.3em] text-ink/55">{st.name.toUpperCase()}</div>
             <div className="text-[15px] font-bold text-ink/80">{CAUSE[stats.cause] ?? "Fallen"}</div>
@@ -71,12 +76,33 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
             </div>
           ))}
         </div>
-        <button onClick={onRestart} className="btn-ink mt-5 flex h-14 w-full items-center justify-center gap-2 text-xl font-extrabold tracking-[0.25em]" autoFocus>
-          <span className="font-brush text-2xl text-vermilion">再</span> RESTART
-        </button>
-        <button onClick={onHome} className="mt-2 h-11 w-full rounded-lg text-sm font-extrabold tracking-[0.25em] text-ink/70">
-          HOME
-        </button>
+        <div className="mt-4 flex items-center justify-center gap-2" aria-label={`${stats.livesLeft} lives left`}>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`font-brush text-2xl leading-none ${i < stats.livesLeft ? "text-vermilion" : "text-ink/20"}`}>命</span>
+          ))}
+          <span className="ml-1 text-[11px] font-extrabold tracking-[0.2em] text-ink/60">{canContinue ? `${stats.livesLeft} ${stats.livesLeft === 1 ? "LIFE" : "LIVES"} LEFT` : "NO LIVES LEFT"}</span>
+        </div>
+        {canContinue ? (
+          <>
+            <button onClick={onContinue} className="btn-ink mt-3 flex h-14 w-full flex-col items-center justify-center text-lg font-extrabold tracking-[0.2em]" autoFocus>
+              <span className="flex items-center gap-2"><span className="font-brush text-2xl text-vermilion">続</span> CONTINUE</span>
+              <span className="-mt-0.5 text-[10px] font-bold tracking-[0.2em] text-paper/60">FROM {resume.name.toUpperCase()}</span>
+            </button>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button onClick={onRestart} className="h-11 rounded-lg text-xs font-extrabold tracking-[0.2em] text-ink/70">NEW JOURNEY</button>
+              <button onClick={onHome} className="h-11 rounded-lg text-xs font-extrabold tracking-[0.2em] text-ink/70">HOME</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <button onClick={onRestart} className="btn-ink mt-3 flex h-14 w-full items-center justify-center gap-2 text-xl font-extrabold tracking-[0.2em]" autoFocus>
+              <span className="font-brush text-2xl text-vermilion">再</span> NEW JOURNEY
+            </button>
+            <button onClick={onHome} className="mt-2 h-11 w-full rounded-lg text-sm font-extrabold tracking-[0.25em] text-ink/70">
+              HOME
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

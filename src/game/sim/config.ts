@@ -72,8 +72,8 @@ export const STAGES: StageDef[] = [
   { key: "countryside", name: "Countryside", kanji: "田園", length: 320, speed: 300, aggression: 1 },
   { key: "bamboo", name: "The Bamboo Forest", kanji: "竹林", length: 380, speed: 312, aggression: 1 },
   { key: "pass", name: "Mountain Pass", kanji: "峠", length: 420, speed: 325, aggression: 1 },
-  { key: "village", name: "The Old Village", kanji: "古里", length: 440, speed: 338, aggression: 0.95 },
-  { key: "autumn", name: "Autumn Valley", kanji: "紅葉", length: 480, speed: 350, aggression: 0.85 },
+  { key: "village", name: "The Old Village", kanji: "古き里", length: 440, speed: 338, aggression: 0.95 },
+  { key: "autumn", name: "Autumn Valley", kanji: "紅葉谷", length: 480, speed: 350, aggression: 0.85 },
 ];
 
 let lengthOverride = 0;
@@ -98,3 +98,6 @@ export function stageAt(index: number): StageDef & { loop: number; index: number
 
 /** Hold to sprint: faster, scores distance double, but every reaction window shrinks. */
 export const SPRINT = { bonus: 0.45, rampUp: 5, rampDown: 7 };
+
+/** The samurai's own throwing knives, from the second world onward. */
+export const THROW = { unlockStage: 1, max: 3, speed: 980, cooldown: 0.35, handY: -46, range: 760, halfW: 12, halfH: 4 };

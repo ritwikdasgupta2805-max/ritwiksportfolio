@@ -18,7 +18,7 @@ export default function KageApp() {
   const [save, setSave] = useState<SaveData | null>(null);
   const [screen, setScreen] = useState<Screen>("home");
   const [paused, setPaused] = useState(false);
-  const [hud, setHud] = useState<Hud>({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false });
+  const [hud, setHud] = useState<Hud>({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false, lives: 3, knives: 0, canThrow: false });
   const [title, setTitle] = useState<{ key: number; stage: number; name: string; kanji: string; loop: number } | null>(null);
   const [over, setOver] = useState<{ stats: OverStats; newBest: boolean; prevBest: number } | null>(null);
   const saveRef = useRef<SaveData | null>(null);
@@ -65,7 +65,7 @@ export default function KageApp() {
 
   const play = useCallback(() => {
     if (!mgr) return;
-    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false });
+    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false, lives: 3, knives: 0, canThrow: false });
     setOver(null);
     setScreen("play");
     mgr.start();
@@ -73,11 +73,19 @@ export default function KageApp() {
 
   const restart = useCallback(() => {
     if (!mgr) return;
-    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false });
+    setHud({ score: 0, distance: 0, combo: 0, multiplier: 1, kills: 0, stage: 0, sprinting: false, lives: 3, knives: 0, canThrow: false });
     setOver(null);
     setPaused(false);
     setScreen("play");
     mgr.restart();
+  }, [mgr]);
+
+  const cont = useCallback(() => {
+    if (!mgr) return;
+    setOver(null);
+    setPaused(false);
+    setScreen("play");
+    mgr.continueJourney();
   }, [mgr]);
 
   const home = useCallback(() => {
@@ -116,7 +124,7 @@ export default function KageApp() {
       {ready && screen === "play" && mgr && (
         <>
           <HudOverlay hud={hud} onPause={() => mgr.pause()} />
-          <Controls manager={mgr} showHints={!save?.seenTutorial || (save?.runs ?? 0) < 2} />
+          <Controls manager={mgr} showHints={!save?.seenTutorial || (save?.runs ?? 0) < 2} canThrow={hud.canThrow} knives={hud.knives} />
           {paused && save && (
             <PauseOverlay
               volume={save.volume}
@@ -130,7 +138,7 @@ export default function KageApp() {
         </>
       )}
       {title && screen === "play" && <StageTitle key={title.key} stage={title.stage} name={title.name} kanji={title.kanji} loop={title.loop} onDone={() => setTitle(null)} />}
-      {screen === "over" && over && save && <GameOver stats={over.stats} newBest={over.newBest} prevBest={over.prevBest} save={save} onRestart={restart} onHome={home} />}
+      {screen === "over" && over && save && <GameOver stats={over.stats} newBest={over.newBest} prevBest={over.prevBest} save={save} onRestart={restart} onContinue={cont} onHome={home} />}
     </div>
   );
 }

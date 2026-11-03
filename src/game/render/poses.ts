@@ -9,6 +9,7 @@ import { BASE, lerpPose, type Pose } from "./rig";
 const TAU = Math.PI * 2;
 const P = (o: Partial<Pose>): Pose => ({ ...BASE, ...o });
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 const easeOut = (k: number) => 1 - (1 - k) * (1 - k);
 
@@ -89,6 +90,11 @@ export function heroPose(p: PlayerState, anim: HeroAnim, t: number, running: boo
     const k = clamp01((p.vy + 300) / 900);
     pose = lerpPose(AIR_UP, AIR_DOWN, ease(k));
   }
+  if (p.throwT >= 0 && p.slashT < 0) {
+    // a flat, snapping throw from the shoulder
+    const k = Math.min(1, p.throwT / 0.12);
+    pose = { ...pose, aF: lerpN(-1.4, 1.75, ease(k)), eF: lerpN(1.6, 0.05, k), lean: pose.lean + 0.1 * k };
+  }
   if (p.slashT >= 0) {
     pose = slashUpper(pose, p.slashT / (SLASH.activeTo + 0.02), p.slashN);
   } else if (anim.swordOut > 0) {
@@ -135,7 +141,7 @@ export function enemyPose(e: EnemyState, t: number): Pose {
   if (e.kind === "knife") {
     const crouch = P({ bob: 9, lean: 0.32, head: -0.1, tF: 0.75, kF: 1.35, tB: -0.45, kB: 1.1, aF: 0.6, eF: 0.8, aB: -0.4, eB: 0.6, flow: 0.6 + Math.sin(t * 4 + e.id) * 0.2 });
     if (e.phase === "windup") {
-      const back = { ...crouch, aF: -2.5, eF: 0.7, lean: 0.12, bob: 6 };
+      const back = { ...crouch, aF: -2.75, eF: 0.55, aB: 1.3, eB: 0.2, lean: -0.08, bob: 4, tF: 0.9, kF: 1.1 };
       return lerpPose(crouch, back, ease(clamp01(e.t / 0.2)));
     }
     if (e.phase === "recover") {
@@ -147,8 +153,8 @@ export function enemyPose(e: EnemyState, t: number): Pose {
   // shuriken thrower (cloaked)
   const stand = P({ bob: 2, lean: 0.04, tF: 0.22, kF: 0.2, tB: -0.2, kB: 0.15, aF: 0.4, eF: 1.0, aB: -0.1, eB: 0.4, flow: 0.5 + Math.sin(t * 3 + e.id) * 0.2 });
   if (e.phase === "windup") {
-    const back = { ...stand, aF: 3.25, eF: 1.0, lean: -0.15, bob: 0 };
-    return lerpPose(stand, back, ease(clamp01(e.t / 0.25)));
+    const back = { ...stand, aF: 3.25 + Math.sin(e.t * 18) * 0.35, eF: 0.9, aB: 1.1, eB: 0.3, lean: -0.2, bob: 0 };
+    return lerpPose(stand, back, ease(clamp01(e.t / 0.2)));
   }
   if (e.phase === "done" && e.thrown > 0 && e.t < 0.6) {
     const thrown = { ...stand, aF: 1.25, eF: 0.15, lean: 0.35 };

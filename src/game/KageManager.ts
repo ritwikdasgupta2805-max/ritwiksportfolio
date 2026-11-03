@@ -4,8 +4,8 @@
  */
 import * as Phaser from "phaser";
 import { audio } from "./audio/AudioManager";
-import { KageScene } from "./render/KageScene";
-import { overrideStageLength, stageAt } from "./sim/config";
+import { KageScene, type Checkpoint } from "./render/KageScene";
+import { THROW, overrideStageLength, stageAt } from "./sim/config";
 import { randomSeed } from "./sim/rng";
 import type { Sim, SimEvent } from "./sim/sim";
 
@@ -17,6 +17,9 @@ export interface Hud {
   kills: number;
   stage: number;
   sprinting: boolean;
+  lives: number;
+  knives: number;
+  canThrow: boolean;
 }
 export interface OverStats {
   score: number;
@@ -26,6 +29,10 @@ export interface OverStats {
   stagesCleared: number;
   stage: number;
   cause: string;
+  /** lives remaining after this fall (0 = the journey is over) */
+  livesLeft: number;
+  /** where a continue would resume */
+  checkpointStage: number;
 }
 export type KageEvent =
   | { type: "hud"; hud: Hud }
@@ -45,6 +52,9 @@ export class KageManager {
   private parent: HTMLElement;
   paused = false;
   playing = false;
+  static LIVES = 3;
+  lives = KageManager.LIVES;
+  private checkpoint: Checkpoint = { stage: 0, points: 0, kills: 0, bestCombo: 0, sprintBonus: 0, distance: 0, stagesCleared: 0 };
 
   constructor(parent: HTMLElement) {
     this.parent = parent;
@@ -122,6 +132,9 @@ export class KageManager {
     } else if (["ShiftLeft", "ShiftRight", "ArrowRight", "KeyD"].includes(k)) {
       e.preventDefault();
       this.setSprint(true);
+    } else if (["KeyC", "KeyL", "ArrowLeft"].includes(k)) {
+      e.preventDefault();
+      this.press("throw");
     } else if (["KeyX", "ArrowDown", "KeyJ", "KeyK"].includes(k)) {
       e.preventDefault();
       this.press("slash");
@@ -151,6 +164,25 @@ export class KageManager {
     this.scene.running = true;
     this.playing = true;
     this.paused = false;
+    this.newJourney();
+    this.announceStage();
+  }
+
+  private newJourney() {
+    this.lives = KageManager.LIVES;
+    const st = this.scene?.sim.st;
+    this.checkpoint = { stage: st?.stage ?? 0, points: 0, kills: 0, bestCombo: 0, sprintBonus: 0, distance: 0, stagesCleared: 0 };
+  }
+
+  /** Spend a life: carry on from the last milestone crossed. */
+  continueJourney() {
+    audio.unlock();
+    audio.setWind(true);
+    if (!this.scene || this.lives <= 0) return;
+    this.scene.sprintHeld = false;
+    this.scene.newRun(randomSeed(), true, false, this.checkpoint);
+    this.playing = true;
+    this.paused = false;
     this.announceStage();
   }
 
@@ -162,6 +194,7 @@ export class KageManager {
     this.scene.newRun(randomSeed(), true);
     this.playing = true;
     this.paused = false;
+    this.newJourney();
     this.announceStage();
   }
 
@@ -179,7 +212,7 @@ export class KageManager {
     this.announceStage();
   }
 
-  press(action: "jump" | "slash") {
+  press(action: "jump" | "slash" | "throw") {
     if (!this.scene || !this.playing || this.paused) return;
     audio.unlock();
     this.scene.press(action);
@@ -231,6 +264,12 @@ export class KageManager {
       case "slash":
         audio.swish();
         break;
+      case "pthrow":
+        audio.knife();
+        break;
+      case "knives":
+        this.pushHud(sim, true);
+        break;
       case "whiff":
         audio.whiff();
         this.emit({ type: "whiff" });
@@ -257,6 +296,11 @@ export class KageManager {
         audio.setWind(false);
         break;
       case "stage": {
+        // a milestone: remember the journey so far so a fall can resume here
+        this.checkpoint = {
+          stage: e.stage, points: sim.st.points, kills: sim.st.kills, bestCombo: sim.st.bestCombo,
+          sprintBonus: sim.st.sprintBonus, distance: sim.distance, stagesCleared: sim.st.stagesCleared,
+        };
         audio.stage();
         const s = stageAt(e.stage);
         this.emit({ type: "stage", stage: e.stage, name: s.name, kanji: s.kanji, loop: s.loop });
@@ -271,7 +315,8 @@ export class KageManager {
     this.lastHud = now;
     this.emit({
       type: "hud",
-      hud: { score: sim.score, distance: Math.floor(sim.distance), combo: sim.st.combo, multiplier: sim.multiplier, kills: sim.st.kills, stage: sim.st.stage, sprinting: sim.st.boost > 0.5 },
+      hud: { score: sim.score, distance: Math.floor(sim.distance), combo: sim.st.combo, multiplier: sim.multiplier, kills: sim.st.kills, stage: sim.st.stage, sprinting: sim.st.boost > 0.5,
+        lives: this.lives, knives: sim.st.player.knives, canThrow: sim.st.stage >= THROW.unlockStage },
     });
   }
 
@@ -292,6 +337,7 @@ export class KageManager {
 
   private onOver(sim: Sim) {
     this.playing = false;
+    this.lives = Math.max(0, this.lives - 1);
     this.emit({
       type: "over",
       stats: {
@@ -302,6 +348,8 @@ export class KageManager {
         stagesCleared: sim.st.stagesCleared,
         stage: sim.st.stage,
         cause: sim.st.player.cause,
+        livesLeft: this.lives,
+        checkpointStage: this.checkpoint.stage,
       },
     });
   }

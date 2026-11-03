@@ -268,21 +268,21 @@ export function drawRig(
   // ── a throwing weapon held ready, so the enemy type reads before it attacks
   if (opts.held === "knife") {
     const d = dir(pose.aF + pose.eF + 0.4);
-    const tip = add(j.handF, d, 13);
-    line(j.handF, tip, 2.4, style.steel);
-    line(add(j.handF, d, 3), tip, 0.8, style.edge, a * 0.9);
-    line(j.handF, add(j.handF, d, -4), 3, ink);
+    const tip = add(j.handF, d, 17);
+    line(j.handF, tip, 3.2, style.steel);
+    line(add(j.handF, d, 3), tip, 1.1, style.edge, a);
+    line(j.handF, add(j.handF, d, -5), 3.6, ink);
   } else if (opts.held === "star") {
     const c = add(j.handF, dir(pose.aF + pose.eF), 3);
     const rot = t * 9;
     const pts: V[] = [];
     for (let i = 0; i < 8; i++) {
       const ang = rot + (i * Math.PI) / 4;
-      const rr = i % 2 ? 2.4 : 6.5;
+      const rr = i % 2 ? 3 : 8.5;
       pts.push({ x: c.x + Math.cos(ang) * rr, y: c.y + Math.sin(ang) * rr });
     }
     poly(pts, style.steel);
-    circle(c, 1.4, style.edge);
+    circle(c, 1.8, style.edge);
   }
   // spare blades on the belt (knife thrower) / a short sword at the hip (swordsman)
   if (style.costume === "shinobi") {

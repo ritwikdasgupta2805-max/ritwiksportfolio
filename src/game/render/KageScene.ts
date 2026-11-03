@@ -5,7 +5,7 @@
  *   fg    – grass in front of the action, depth fade, petals, flashes
  */
 import * as Phaser from "phaser";
-import { ENEMY, SLASH, STEP, stageAt } from "../sim/config";
+import { ENEMY, SLASH, STEP, THROW, stageAt } from "../sim/config";
 import { createRun, type TerrainGenerator } from "../sim/generator";
 import { AutoPilot } from "../sim/autopilot";
 import { randomSeed } from "../sim/rng";
@@ -17,6 +17,17 @@ import { ENEMY_FAR, ENEMY_INK, HERO_FAR, HERO_INK, blendTerrain, lerpColor, pale
 import { enemyPose, heroPose, type HeroAnim } from "./poses";
 import { bladeSegment, drawGlint, drawRig, type RigStyle } from "./rig";
 import { CanvasPen, drawPlatform, platformBounds } from "./terrainArt";
+
+/** Progress saved when a milestone (the start of a world) is crossed. */
+export interface Checkpoint {
+  stage: number;
+  points: number;
+  kills: number;
+  bestCombo: number;
+  sprintBonus: number;
+  distance: number;
+  stagesCleared: number;
+}
 
 export interface SceneHooks {
   onEvent: (e: SimEvent, sim: Sim) => void;
@@ -130,8 +141,20 @@ export class KageScene extends Phaser.Scene {
   /** test hook: begin at a later stage (?stage=N) */
   startStage = 0;
 
-  newRun(seed: number, run: boolean, demo = false) {
-    const { sim, gen } = createRun(seed, this.startStage);
+  /** the stage this run's course began at (a milestone when continuing) */
+  private runStage = 0;
+
+  newRun(seed: number, run: boolean, demo = false, cp?: Checkpoint) {
+    const stage = cp?.stage ?? this.startStage;
+    this.runStage = stage;
+    const { sim, gen } = createRun(seed, stage);
+    if (cp) {
+      Object.assign(sim.st, {
+        points: cp.points, kills: cp.kills, bestCombo: cp.bestCombo, sprintBonus: cp.sprintBonus,
+        baseDistance: cp.distance, stagesCleared: cp.stagesCleared, combo: 0,
+      });
+    }
+    if (stage >= THROW.unlockStage) sim.st.player.knives = THROW.max;
     this.runId++;
     this.sim = sim;
     this.gen = gen;
@@ -155,8 +178,9 @@ export class KageScene extends Phaser.Scene {
   /** held sprint input (touch or keyboard) */
   sprintHeld = false;
 
-  press(action: "jump" | "slash") {
+  press(action: "jump" | "slash" | "throw") {
     if (action === "jump") this.input0.jump = true;
+    else if (action === "throw") this.input0.throw = true;
     else this.input0.slash = true;
   }
 
@@ -257,7 +281,7 @@ export class KageScene extends Phaser.Scene {
       while (this.acc >= STEP && n++ < (this.fastTest ? 40 : 14)) {
         const inp = this.pilot ? this.pilot.input(sim) : { ...this.input0, sprint: this.sprintHeld };
         sim.step(inp);
-        this.input0 = { jump: false, slash: false };
+        this.input0 = { jump: false, slash: false, throw: false };
         this.acc -= STEP;
         for (const e of sim.events) this.onSimEvent(e);
         sim.events.length = 0;
@@ -359,7 +383,7 @@ export class KageScene extends Phaser.Scene {
   private terrainK(p: Platform, x: number) {
     for (const c of this.sim.course.chunks) if (!this.stageStart.has(c.stage)) this.stageStart.set(c.stage, c.x0);
     const start = this.stageStart.get(p.stage);
-    if (start === undefined || !isFinite(start) || p.stage === this.startStage) return 1;
+    if (start === undefined || !isFinite(start) || p.stage === this.runStage) return 1;
     const k = Math.max(0, Math.min(1, (x - start) / 3400));
     return k * k * (3 - 2 * k);
   }
@@ -394,7 +418,7 @@ export class KageScene extends Phaser.Scene {
         this.cut(e.x, e.y - 36);
         this.shake = 0.08;
         this.flash.setFillStyle(0xffffff).setAlpha(0.12);
-        this.popup(e.x, e.y - 92, e.combo > 1 ? `+${e.points}  ${e.combo}連` : `+${e.points}`);
+        this.popup(e.x, e.y - 92, e.combo > 1 ? `+${e.points}  ${e.combo}連撃` : `+${e.points}`);
         break;
       }
       case "death":
@@ -470,50 +494,96 @@ export class KageScene extends Phaser.Scene {
         : null;
       if (this.env.palette.key === "bamboo") drawRig(g, pose, e.x + 1.3, e.y - 1.1, { ...style, ink: 0x9fb7dc, far: 0x9fb7dc, eye: undefined }, { flip: true, t: this.t + e.id, alpha: alpha * 0.5, held: null });
       drawRig(g, pose, e.x, e.y, style, { flip: true, t: this.t + e.id, alpha, held });
-      // wind-up warnings
+      // wind-up warnings: an alarm mark over the head, a glint on the weapon,
+      // and for throwers the line the weapon will travel
       if (e.phase === "windup") {
-        const k = Math.min(1, e.t / 0.14);
-        const pulse = 0.65 + 0.35 * Math.sin(this.t * 30);
+        const k = Math.min(1, e.t / 0.12);
+        const pulse = 0.7 + 0.3 * Math.sin(this.t * 28);
+        const dur = e.kind === "knife" ? ENEMY.knife.windup * e.aggression : e.kind === "star" ? ENEMY.star.windup * e.aggression : 0.35;
+        const left = Math.max(0, 1 - e.t / dur);
+        // "!" above the head, with a ring that closes as the attack nears
+        const ax = e.x, ay = e.y - 104 - Math.sin(this.t * 10) * 2;
+        fx.fillStyle(0x0a0b10, 0.55 * k);
+        fx.fillCircle(ax, ay, 11);
+        fx.lineStyle(2.2, pal.enemyAccent, 0.95 * k);
+        fx.beginPath();
+        fx.arc(ax, ay, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left, false);
+        fx.strokePath();
+        fx.fillStyle(0xffffff, k);
+        fx.fillRect(ax - 1.6, ay - 7, 3.2, 8.5);
+        fx.fillCircle(ax, ay + 5, 1.8);
         if (e.kind === "sword") {
           const tip = bladeSegment(pose, e.x, e.y, true).tip;
-          drawGlint(fx, tip.x, tip.y, 9 * k, 0xffffff, pulse);
+          drawGlint(fx, tip.x, tip.y, 12 * k, 0xffffff, pulse);
         } else {
-          const hx = e.x + 8, hy = e.y + (e.kind === "knife" ? ENEMY.knife.handY - 18 : ENEMY.star.handY - 14);
-          drawGlint(fx, hx, hy, 8 * k, pal.enemyAccent, pulse);
-          drawGlint(fx, hx, hy, 4 * k, 0xffffff, pulse);
+          const hx = e.x + 8, hy = e.y + (e.kind === "knife" ? ENEMY.knife.handY - 18 : ENEMY.star.handY - 16);
+          drawGlint(fx, hx, hy, 13 * k, pal.enemyAccent, pulse);
+          drawGlint(fx, hx, hy, 6 * k, 0xffffff, pulse);
+        }
+        if (e.kind === "knife") {
+          // the knife's line: a dashed streak at its exact height, sweeping towards the samurai
+          const y = e.y + ENEMY.knife.handY;
+          const len = 360 * Math.min(1, e.t / 0.3);
+          for (let d = 20; d < len; d += 22) {
+            const fade = 1 - d / 380;
+            fx.lineStyle(2.2, pal.enemyAccent, 0.75 * k * fade);
+            fx.lineBetween(e.x - d, y, e.x - d - 12, y);
+          }
+          fx.lineStyle(1.2, 0xffffff, 0.6 * k);
+          fx.lineBetween(e.x - 20, y, e.x - 20 - len * 0.35, y);
         }
       }
-      // shuriken arc preview
+      // shuriken arc preview: a bold dotted path and a pulsing landing ring
       if (e.kind === "star" && e.phase === "windup" && e.aim) {
         const a = e.aim;
         const T = ENEMY.star.flight;
         const gr = ENEMY.star.gravity;
-        const fadeIn = Math.min(1, e.t / 0.2);
-        for (let i = 2; i <= 22; i++) {
-          const tt = (i / 22) * T;
+        const fadeIn = Math.min(1, e.t / 0.18);
+        for (let i = 1; i <= 26; i++) {
+          const tt = (i / 26) * T;
           const x = a.x0 + a.vx * tt, y = a.y0 + a.vy * tt + 0.5 * gr * tt * tt;
-          fx.fillStyle(0xffffff, 0.55 * fadeIn);
-          fx.fillCircle(x, y, i === 22 ? 0 : 1.8);
+          fx.fillStyle(0x0a0b10, 0.35 * fadeIn);
+          fx.fillCircle(x, y + 1, 3.2);
+          fx.fillStyle(i % 2 ? 0xffffff : pal.enemyAccent, 0.9 * fadeIn);
+          fx.fillCircle(x, y, 2.4);
         }
         const lx = a.x0 + a.vx * T, ly = a.y0 + a.vy * T + 0.5 * gr * T * T;
-        fx.lineStyle(2.4, pal.enemyAccent, 0.9 * fadeIn);
-        fx.lineBetween(lx - 6, ly - 6, lx + 6, ly + 2);
-        fx.lineBetween(lx - 6, ly + 2, lx + 6, ly - 6);
+        const ring = 10 + 4 * Math.sin(this.t * 14);
+        fx.lineStyle(2.6, pal.enemyAccent, 0.95 * fadeIn);
+        fx.strokeEllipse(lx, ly, ring * 2.4, ring * 0.9);
+        fx.lineStyle(2.8, 0xffffff, 0.95 * fadeIn);
+        fx.lineBetween(lx - 7, ly - 10, lx + 7, ly - 2);
+        fx.lineBetween(lx - 7, ly - 2, lx + 7, ly - 10);
       }
     }
 
     // projectiles
     for (const q of st.projs) {
+      if (q.kind === "pknife") {
+        if (q.stuck) continue;
+        fx.lineStyle(1.4, 0xffffff, 0.55);
+        fx.lineBetween(q.x - 20, q.y - 2, q.x - 70, q.y - 2);
+        fx.lineBetween(q.x - 24, q.y + 2, q.x - 54, q.y + 2);
+        fx.fillStyle(0x3b414d, 1);
+        fx.fillPoints([{ x: q.x + 16, y: q.y }, { x: q.x - 2, y: q.y - 3.6 }, { x: q.x - 4, y: q.y + 3.6 }], true);
+        fx.fillStyle(0xeef3fa, 1);
+        fx.fillPoints([{ x: q.x + 15, y: q.y }, { x: q.x - 2, y: q.y - 3 }, { x: q.x - 2, y: q.y - 0.8 }], true);
+        fx.fillStyle(0x0a0b10, 1);
+        fx.fillRect(q.x - 14, q.y - 2.2, 12, 4.4);
+        continue;
+      }
       if (q.kind === "knife") {
         fx.lineStyle(1.2, 0xffffff, 0.45);
         fx.lineBetween(q.x + 18, q.y - 2, q.x + 60, q.y - 2);
         fx.lineBetween(q.x + 22, q.y + 2, q.x + 48, q.y + 2);
-        fx.fillStyle(0xfff6e0, 0.28);
-        fx.fillEllipse(q.x, q.y, 44, 16);
+        fx.fillStyle(0xfff6e0, 0.35);
+        fx.fillEllipse(q.x, q.y, 54, 20);
+        fx.fillStyle(0x0a0b10, 0.9);
+        fx.fillPoints([{ x: q.x - 19, y: q.y }, { x: q.x + 3, y: q.y - 5 }, { x: q.x + 5, y: q.y + 5 }], true);
         fx.fillStyle(0x3b414d, 1);
-        fx.fillPoints([{ x: q.x - 14, y: q.y }, { x: q.x + 2, y: q.y - 3.2 }, { x: q.x + 4, y: q.y + 3.2 }], true);
+        fx.fillPoints([{ x: q.x - 17, y: q.y }, { x: q.x + 2, y: q.y - 3.8 }, { x: q.x + 4, y: q.y + 3.8 }], true);
         fx.fillStyle(0xeef3fa, 1);
-        fx.fillPoints([{ x: q.x - 13, y: q.y }, { x: q.x + 2, y: q.y - 2.6 }, { x: q.x + 2, y: q.y - 0.6 }], true);
+        fx.fillPoints([{ x: q.x - 16, y: q.y }, { x: q.x + 2, y: q.y - 3.1 }, { x: q.x + 2, y: q.y - 0.8 }], true);
         fx.fillStyle(0x0a0b10, 1);
         fx.fillRect(q.x + 3, q.y - 2, 10, 4);
         fx.fillStyle(pal.enemyAccent, 1);
@@ -522,12 +592,14 @@ export class KageScene extends Phaser.Scene {
         const rot = q.stuck ? 0.6 : q.rot;
         const cy = q.stuck ? q.y - 6 : q.y;
         // pale backlight so steel reads against any world
-        fx.fillStyle(0xfff6e0, 0.28);
-        fx.fillCircle(q.x, cy, 17);
+        fx.fillStyle(0xfff6e0, 0.35);
+        fx.fillCircle(q.x, cy, 20);
+        fx.lineStyle(2, pal.enemyAccent, 0.8);
+        fx.strokeCircle(q.x, cy, 16);
         const pts: { x: number; y: number }[] = [];
         for (let i = 0; i < 8; i++) {
           const a = rot + (i * Math.PI) / 4;
-          const r = i % 2 ? 3.4 : 10;
+          const r = i % 2 ? 4 : 12.5;
           pts.push({ x: q.x + Math.cos(a) * r, y: cy + Math.sin(a) * r });
         }
         if (!q.stuck) {

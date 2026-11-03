@@ -409,6 +409,70 @@ export function makeFar(p: Palette, env: number, seed: number): HTMLCanvasElemen
 }
 
 // ═════════════════════════════ motifs
+/**
+ * Cut a level terrace into the hillside for a building: an earthen mound that
+ * rises from the slope on both sides to a flat pad, with a dry-stone retaining
+ * wall where the hill falls away. Returns the pad height the building stands on.
+ */
+function terrace(g: Ctx, top: (x: number) => number, H: number, x: number, halfW: number, land: string, stone: string) {
+  let base = Infinity, low = -Infinity;
+  for (let xx = x - halfW * 1.15; xx <= x + halfW * 1.15; xx += 4) {
+    base = Math.min(base, top(xx));
+    low = Math.max(low, top(xx));
+  }
+  base -= 3;
+  const L = x - halfW * 2.3, R = x + halfW * 2.3;
+  g.fillStyle = land;
+  g.beginPath();
+  g.moveTo(L, top(L) + 3);
+  g.quadraticCurveTo(x - halfW * 1.55, base + 2, x - halfW * 1.15, base);
+  g.lineTo(x + halfW * 1.15, base);
+  g.quadraticCurveTo(x + halfW * 1.55, base + 2, R, top(R) + 3);
+  g.lineTo(R, H + 4);
+  g.lineTo(L, H + 4);
+  g.closePath();
+  g.fill();
+  // retaining wall of fitted stones beneath the front of the pad
+  const drop = low - base;
+  if (drop > 6) {
+    const wy0 = base + 4, wy1 = base + Math.min(60, drop + 14);
+    g.fillStyle = stone;
+    g.beginPath();
+    g.moveTo(x - halfW * 1.12, wy0);
+    g.lineTo(x + halfW * 1.12, wy0);
+    g.lineTo(x + halfW * 1.25, wy1);
+    g.lineTo(x - halfW * 1.25, wy1);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = mix(stone, "#000000", 0.35);
+    g.lineWidth = 1;
+    for (let y = wy0 + 6, row = 0; y < wy1; y += 7, row++) {
+      g.beginPath();
+      g.moveTo(x - halfW * 1.15, y);
+      g.lineTo(x + halfW * 1.15, y);
+      g.stroke();
+      for (let xx = x - halfW * 1.1 + (row % 2) * 6; xx < x + halfW * 1.1; xx += 12) {
+        g.beginPath();
+        g.moveTo(xx, y - 7);
+        g.lineTo(xx, y);
+        g.stroke();
+      }
+    }
+  }
+  // tufts where the pad meets the slope
+  g.fillStyle = mix(land, "#000000", 0.2);
+  for (const ex of [x - halfW * 1.2, x + halfW * 1.2]) {
+    for (let k = -2; k <= 2; k++) {
+      g.beginPath();
+      g.moveTo(ex + k * 4 - 1.5, base + 2);
+      g.lineTo(ex + k * 4, base - 6 - Math.abs(k) * -1);
+      g.lineTo(ex + k * 4 + 1.5, base + 2);
+      g.fill();
+    }
+  }
+  return base;
+}
+
 function seat(g: Ctx, x: number, y: number, halfW: number, land: string) {
   g.fillStyle = land;
   g.beginPath();
@@ -706,8 +770,8 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
     for (let i = 0; i < 5; i++) {
       const x = r.range(0, TILE_W), s = r.range(0.9, 1.25), lit = r.chance(0.7) ? "#ffd27a" : undefined;
       wrapped((dx) => {
-        seat(g, x + dx, top(x) + 4, 42 * s, p.mid[0]);
-        farmhouse(g, x + dx, top(x) + 4, s, mix(p.mid[2], p.mid[0], 0.25), p.mid[2], lit);
+        const base = terrace(g, (xx) => top(xx - dx), H, x + dx, 36 * s, p.mid[0], mix(p.mid[1], "#5a4a3a", 0.5));
+        farmhouse(g, x + dx, base, s, mix(p.mid[2], p.mid[0], 0.25), p.mid[2], lit);
       });
     }
     for (let i = 0; i < 5; i++) {
@@ -887,14 +951,14 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
     g.fill();
     // a pagoda above the roofs
     const px = r.range(300, TILE_W - 300);
-    seat(g, px, top(px) - 6, 62, p.mid[0]);
-    pagoda(g, px, top(px) - 6, 1.35, mix(p.mid[1], p.mid[2], 0.55), p.mid[2], 5);
+    const pb = terrace(g, top, H, px, 52, p.mid[0], "#8a877c");
+    pagoda(g, px, pb, 1.35, mix(p.mid[1], p.mid[2], 0.55), p.mid[2], 5);
     for (let i = 0; i < 15; i++) {
       const x = (i / 15) * TILE_W + r.range(-24, 24);
       const s = r.range(0.95, 1.3), two = r.chance(0.45), lantern = r.chance(0.5) ? "#d9443a" : undefined;
       wrapped((dx) => {
-        seat(g, x + dx, top(x) + 4, 44 * s, p.mid[0]);
-        townhouse(g, x + dx, top(x) + 4, s, p.mid[1], p.mid[3], p.mid[2], two, lantern);
+        const base = terrace(g, (xx) => top(xx - dx), H, x + dx, 34 * s, p.mid[0], "#8a877c");
+        townhouse(g, x + dx, base, s, p.mid[1], p.mid[3], p.mid[2], two, lantern);
       });
     }
     // stone wall along the street
@@ -942,10 +1006,12 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
     g.fill();
     let bestX = 0, bestY = -1e9;
     for (let x = 0; x < TILE_W; x += 16) if (f(x) > bestY) (bestY = f(x)), (bestX = x);
-    seat(g, bestX, top(bestX) + 2, 66, mix(p.mid[2], p.mid[0], 0.35));
-    pagoda(g, bestX, top(bestX) + 2, 1.5, mix(p.mid[2], "#000000", 0.2), p.mid[2], 3, p.accent);
+    const land = mix(p.mid[2], p.mid[0], 0.35);
+    const pb = terrace(g, top, H, bestX, 58, land, "#7c6a60");
+    pagoda(g, bestX, pb, 1.5, mix(p.mid[2], "#000000", 0.2), p.mid[2], 3, p.accent);
     const tx = bestX - 260;
-    torii(g, tx, top(tx) + 4, 1.1, p.accent);
+    const tb = terrace(g, top, H, tx, 30, land, "#7c6a60");
+    torii(g, tx, tb + 3, 1.1, p.accent);
     for (let i = 0; i < 16; i++) {
       const x = r.range(0, TILE_W), seedT = r.int(1, 1e6), s = r.range(0.8, 1.25);
       const palette = r.chance(0.5) ? [p.mid[0], p.mid[1], mix(p.mid[0], "#000000", 0.35)] : [p.mid[1], p.mid[3], mix(p.mid[1], "#000000", 0.35)];

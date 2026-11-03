@@ -7,7 +7,8 @@ import type { KageManager } from "@/game/KageManager";
  * bottom centre is held to sprint. Each is its own element, so thumbs work at once
  * (hold sprint with one thumb, jump with the other).
  */
-export default function Controls({ manager, showHints }: { manager: KageManager; showHints: boolean }) {
+export default function Controls({ manager, showHints, canThrow, knives }: { manager: KageManager; showHints: boolean; canThrow: boolean; knives: number }) {
+  const throwRef = useRef<HTMLDivElement>(null);
   const slashRef = useRef<HTMLDivElement>(null);
   const jumpRef = useRef<HTMLDivElement>(null);
   const sprintRef = useRef<HTMLDivElement>(null);
@@ -46,6 +47,19 @@ export default function Controls({ manager, showHints }: { manager: KageManager;
     };
     const a = bind(slashRef.current, "slash");
     const b = bind(jumpRef.current, "jump");
+    const tEl = throwRef.current;
+    const tBtn = tEl?.querySelector<HTMLElement>(".ctl-btn");
+    const tDown = (e: PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      manager.press("throw");
+      tBtn?.setAttribute("data-down", "1");
+    };
+    const tUp = () => tBtn?.removeAttribute("data-down");
+    tEl?.addEventListener("pointerdown", tDown);
+    tEl?.addEventListener("pointerup", tUp);
+    tEl?.addEventListener("pointercancel", tUp);
+    tEl?.addEventListener("pointerleave", tUp);
 
     // sprint: held. Pointer capture keeps it held even if the thumb slides off.
     const el = sprintRef.current;
@@ -80,6 +94,10 @@ export default function Controls({ manager, showHints }: { manager: KageManager;
     return () => {
       a();
       b();
+      tEl?.removeEventListener("pointerdown", tDown);
+      tEl?.removeEventListener("pointerup", tUp);
+      tEl?.removeEventListener("pointercancel", tUp);
+      tEl?.removeEventListener("pointerleave", tUp);
       el?.removeEventListener("pointerdown", down);
       el?.removeEventListener("pointerup", up);
       el?.removeEventListener("pointercancel", up);
@@ -88,7 +106,7 @@ export default function Controls({ manager, showHints }: { manager: KageManager;
       el?.removeEventListener("contextmenu", block);
       manager.setSprint(false);
     };
-  }, [manager]);
+  }, [manager, canThrow]);
 
   const pad = { paddingBottom: "max(22px, env(safe-area-inset-bottom))" };
   return (
@@ -102,11 +120,19 @@ export default function Controls({ manager, showHints }: { manager: KageManager;
       </div>
       <div ref={sprintRef} className="ctl absolute bottom-0 left-1/2 z-[6] flex h-[150px] w-[118px] -translate-x-1/2 items-end justify-center" style={pad} aria-label="Hold to sprint" role="button">
         <div className="ctl-btn gold mb-2 grid h-[72px] w-[72px] place-items-center rounded-full text-paper">
-          <span className="mt-1 font-brush text-[30px] leading-none text-gold">疾</span>
-          <span className="ctl-label -mt-2.5">HOLD</span>
+          <span className="mt-1 font-brush text-[30px] leading-none text-gold">駆</span>
+          <span className="ctl-label -mt-2.5 !tracking-[0.12em]">SPRINT</span>
         </div>
         {showHints && <div className="hint absolute bottom-[150px] whitespace-nowrap rounded bg-ink/60 px-2 py-1 text-xs font-bold text-paper">Hold to sprint</div>}
       </div>
+      {canThrow && (
+        <div ref={throwRef} className="ctl absolute left-[118px] z-[6] grid h-[72px] w-[72px] place-items-center" style={{ bottom: "calc(max(22px, env(safe-area-inset-bottom)) + 70px)" }} aria-label="Throw knife" role="button">
+          <div className={`ctl-btn grid h-[60px] w-[60px] place-items-center rounded-full text-paper ${knives ? "" : "opacity-45"}`}>
+            <span className="mt-0.5 font-brush text-[24px] leading-none text-paper">投</span>
+            <span className="ctl-label -mt-2 !text-[8px]">THROW {knives}</span>
+          </div>
+        </div>
+      )}
       <div ref={jumpRef} className="ctl relative flex flex-1 items-end justify-end px-5" style={pad} aria-label="Jump" role="button">
         <div className="ctl-btn grid h-[86px] w-[86px] place-items-center rounded-full text-paper">
           <span className="mt-1 font-brush text-[38px] leading-none text-gold">跳</span>

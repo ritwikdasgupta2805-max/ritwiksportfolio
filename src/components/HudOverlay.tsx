@@ -15,12 +15,26 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
           {hud.distance} M · {st.name.toUpperCase()}
           {st.loop > 0 ? " · AGAIN" : ""}
         </div>
-        {hud.sprinting && <div className="hud-score mt-1 text-[10.5px] font-extrabold tracking-[0.2em] text-gold">疾 SPRINT · DISTANCE ×2</div>}
+        <div className="hud-score mt-1.5 flex items-center gap-3">
+          <span className="flex gap-0.5" aria-label={`${hud.lives} lives`}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={`font-brush text-[15px] leading-none ${i < hud.lives ? "text-vermilion" : "text-paper/25"}`}>命</span>
+            ))}
+          </span>
+          {hud.canThrow && (
+            <span className="flex items-center gap-1" aria-label={`${hud.knives} knives`}>
+              {[0, 1, 2].map((i) => (
+                <span key={i} className={`inline-block h-[3px] w-3.5 rounded-full ${i < hud.knives ? "bg-paper" : "bg-paper/25"}`} style={{ transform: "rotate(-20deg)" }} />
+              ))}
+            </span>
+          )}
+        </div>
+        {hud.sprinting && <div className="hud-score mt-1 text-[10.5px] font-extrabold tracking-[0.2em] text-gold">駆 SPRINT · DISTANCE ×2</div>}
       </div>
       {hud.combo >= 2 && (
         <div key={hud.combo} className="combo-pop hud-score mt-1 flex items-baseline gap-1">
           <span className="tabular font-display text-[26px] font-extrabold text-paper">{hud.combo}</span>
-          <span className="font-brush text-xl text-vermilion">連</span>
+          <span className="font-brush text-lg text-vermilion">連撃</span>
           {hud.multiplier > 1 && <span className="tabular ml-1 text-sm font-extrabold text-gold">×{hud.multiplier}</span>}
         </div>
       )}

@@ -3,7 +3,7 @@
  * solver, the autopilot and the tests all drive this same code, so what the
  * player sees is exactly what collides.
  */
-import { BODY, ENEMY, ENEMY_BODY, PHYS, PROJ, SCORE, SLASH, SPRINT, STEP, UNITS_PER_METRE } from "./config";
+import { BODY, ENEMY, ENEMY_BODY, PHYS, PROJ, SCORE, SLASH, SPRINT, STEP, THROW, UNITS_PER_METRE } from "./config";
 import { Course, topAt, type EnemyKind } from "./course";
 
 export type DeathCause = "cut" | "knife" | "star" | "rock" | "fall" | "wall" | "contact";
@@ -23,6 +23,10 @@ export interface PlayerState {
   slashCd: number;
   /** alternates so consecutive slashes swing differently */
   slashN: number;
+  /** throwing knives carried, throw cooldown, seconds since the last throw */
+  knives: number;
+  throwCd: number;
+  throwT: number;
   airT: number;
   groundT: number;
   landImpact: number;
@@ -52,7 +56,8 @@ export interface EnemyState {
 
 export interface ProjState {
   id: number;
-  kind: "knife" | "star";
+  /** pknife = the samurai's own knife */
+  kind: "knife" | "star" | "pknife";
   x: number;
   y: number;
   vx: number;
@@ -84,6 +89,8 @@ export interface SimState {
   boost: number;
   /** extra distance points earned while sprinting */
   sprintBonus: number;
+  /** metres already travelled before this course began (continuing from a milestone) */
+  baseDistance: number;
 }
 
 export type SimEvent =
@@ -95,6 +102,8 @@ export type SimEvent =
   | { type: "kill"; x: number; y: number; kind: EnemyKind; points: number; combo: number }
   | { type: "windup"; kind: EnemyKind; x: number; y: number }
   | { type: "throw"; kind: "knife" | "star"; x: number; y: number }
+  | { type: "pthrow"; x: number; y: number }
+  | { type: "knives"; count: number }
   | { type: "stuck"; x: number; y: number }
   | { type: "dodge"; kind: "knife" | "star"; points: number }
   | { type: "death"; cause: DeathCause; x: number; y: number }
@@ -105,6 +114,8 @@ export interface SimInput {
   slash: boolean;
   /** held, not tapped */
   sprint?: boolean;
+  /** throw a knife (unlocked from the second world) */
+  throw?: boolean;
 }
 export const NO_INPUT: SimInput = { jump: false, slash: false };
 
@@ -116,7 +127,7 @@ export interface Extender {
 export function newPlayer(x: number, y: number): PlayerState {
   return {
     x, y, vy: 0, grounded: true, groundId: -1, takeoffId: -1, coyote: 0, jumpBuf: 0,
-    slashT: -1, slashHit: false, slashCd: 0, slashN: 0, airT: 0, groundT: 1, landImpact: 0,
+    slashT: -1, slashHit: false, slashCd: 0, slashN: 0, knives: 0, throwCd: 0, throwT: -1, airT: 0, groundT: 1, landImpact: 0,
     alive: true, cause: "", deadT: 0, deadVx: 0, lastGroundY: y,
   };
 }
@@ -149,7 +160,7 @@ export class Sim {
       player: newPlayer(startX, startY),
       enemies: [], projs: [], spawnedTo: 0, projId: 1,
       points: 0, kills: 0, combo: 0, bestCombo: 0,
-      startX, stage: chunk?.stage ?? 0, stagesCleared: 0, over: false, boost: 0, sprintBonus: 0,
+      startX, stage: chunk?.stage ?? 0, stagesCleared: 0, over: false, boost: 0, sprintBonus: 0, baseDistance: 0,
     };
     const s = course.support(startX, BODY.halfW);
     if (s && !state) {
@@ -165,7 +176,7 @@ export class Sim {
   }
 
   get distance() {
-    return Math.max(0, (this.st.player.x - this.st.startX) / UNITS_PER_METRE);
+    return this.st.baseDistance + Math.max(0, (this.st.player.x - this.st.startX) / UNITS_PER_METRE);
   }
   get score() {
     return Math.floor(this.distance + this.st.sprintBonus) + this.st.points;
@@ -193,6 +204,14 @@ export class Sim {
       p.slashN++;
       this.emit({ type: "slash", n: p.slashN });
     }
+    if (inp.throw && p.throwCd <= 0 && p.knives > 0 && st.stage >= THROW.unlockStage) {
+      p.knives--;
+      p.throwCd = THROW.cooldown;
+      p.throwT = 0;
+      st.projs.push({ id: st.projId++, kind: "pknife", x: p.x + 14, y: p.y + THROW.handY, vx: THROW.speed, vy: 0, stuck: false, passed: true, rot: 0, t: 0 });
+      this.emit({ type: "pthrow", x: p.x, y: p.y + THROW.handY });
+      this.emit({ type: "knives", count: p.knives });
+    }
     if (st.hitstop > 0) {
       st.hitstop -= STEP;
       return;
@@ -215,6 +234,10 @@ export class Sim {
         st.stage = chunk.stage;
         st.stagesCleared++;
         this.emit({ type: "stage", stage: chunk.stage });
+        if (st.stage >= THROW.unlockStage && p.knives < THROW.max) {
+          p.knives = THROW.max;
+          this.emit({ type: "knives", count: p.knives });
+        }
       }
     }
 
@@ -236,6 +259,11 @@ export class Sim {
     p.jumpBuf -= dt;
     p.coyote -= dt;
     p.slashCd -= dt;
+    p.throwCd -= dt;
+    if (p.throwT >= 0) {
+      p.throwT += dt;
+      if (p.throwT > 0.3) p.throwT = -1;
+    }
 
     if (p.jumpBuf > 0 && (p.grounded || p.coyote > 0)) {
       p.vy = -PHYS.jumpV;
@@ -339,12 +367,16 @@ export class Sim {
     if (p.slashT >= SLASH.duration) p.slashT = -1;
   }
 
-  private kill(e: EnemyState) {
+  private kill(e: EnemyState, byKnife = false) {
     const st = this.st;
+    if (!byKnife && st.stage >= THROW.unlockStage && st.player.knives < THROW.max) {
+      st.player.knives++;
+      this.emit({ type: "knives", count: st.player.knives });
+    }
     e.phase = "dead";
     e.deadT = 0;
     e.aim = null;
-    st.player.slashHit = true;
+    if (!byKnife) st.player.slashHit = true;
     st.kills++;
     st.combo++;
     st.bestCombo = Math.max(st.bestCombo, st.combo);
@@ -482,6 +514,20 @@ export class Sim {
     const by0 = p.y - BODY.height + 2, by1 = p.y - 1;
     for (const q of st.projs) {
       q.t += dt;
+      if (q.kind === "pknife") {
+        if (q.stuck) continue;
+        q.x += q.vx * dt;
+        for (const e of st.enemies) {
+          if (e.phase === "dead") continue;
+          if (Math.abs(e.x - q.x) < ENEMY_BODY.halfW + THROW.halfW && q.y + THROW.halfH > e.y - ENEMY_BODY.height && q.y - THROW.halfH < e.y) {
+            this.kill(e, true);
+            q.stuck = true; // spent
+            break;
+          }
+        }
+        if (q.x > p.x + THROW.range) q.stuck = true;
+        continue;
+      }
       if (q.kind === "knife") {
         q.x += q.vx * dt;
         const K = PROJ.knife;
@@ -509,7 +555,8 @@ export class Sim {
         this.emit({ type: "dodge", kind: q.kind, points: SCORE.dodge });
       }
     }
-    if (st.projs.length && st.projs[0].x < p.x - 900) st.projs = st.projs.filter((q) => q.x > p.x - 900 && q.y < p.y + 2000);
+    if (st.projs.length && (st.projs[0].x < p.x - 900 || st.projs.some((q) => q.kind === "pknife" && q.stuck)))
+      st.projs = st.projs.filter((q) => q.x > p.x - 900 && q.y < p.y + 2000 && !(q.kind === "pknife" && q.stuck));
   }
 
   private checkObstacles() {
