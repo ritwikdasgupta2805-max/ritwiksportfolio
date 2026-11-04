@@ -47,7 +47,7 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
             </span>
           )}
         </div>
-        {hud.sprinting && <div className="hud-score mt-1 text-[10.5px] font-extrabold tracking-[0.2em] text-gold">駆 SPRINT · DISTANCE ×2</div>}
+        {hud.sprinting && <div className="hud-score mt-1 text-[10.5px] font-extrabold tracking-[0.2em] text-gold">SPRINT · DISTANCE ×2</div>}
       </div>
       {hud.duel ? (
         <div className="mt-0.5 w-full min-w-0 max-w-[360px] max-sm:order-last max-sm:mt-3 max-sm:max-w-none max-sm:basis-full">

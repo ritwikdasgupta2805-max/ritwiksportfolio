@@ -128,3 +128,5 @@ button { font-family: inherit; cursor: pointer; }
 .hud-rule { height: 1px; background: linear-gradient(to right, rgba(243, 234, 216, 0.7), rgba(243, 234, 216, 0)); }
 
 input[type="range"] { accent-color: #c8402f; }
+
+.ctl-word { font-size: 15px; font-weight: 800; letter-spacing: 0.14em; line-height: 1; }

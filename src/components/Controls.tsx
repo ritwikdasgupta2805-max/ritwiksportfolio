@@ -117,15 +117,13 @@ export default function Controls({ manager, showHints, weapon }: { manager: Kage
     <div className="absolute inset-x-0 bottom-0 top-16 z-[5] flex">
       <div ref={slashRef} className="ctl relative flex flex-1 items-end justify-start px-5" style={pad} aria-label="Slash" role="button">
         <div className="ctl-btn grid h-[86px] w-[86px] place-items-center rounded-full text-paper">
-          <span className="mt-1 font-brush text-[38px] leading-none text-vermilion">斬</span>
-          <span className="ctl-label -mt-3">SLASH</span>
+          <span className="ctl-word text-vermilion">SLASH</span>
         </div>
         {showHints && <div className="hint absolute bottom-[132px] left-5 rounded bg-ink/60 px-2 py-1 text-xs font-bold text-paper">Tap left to slash</div>}
       </div>
       <div ref={sprintRef} className="ctl absolute bottom-0 left-1/2 z-[6] flex h-[150px] w-[118px] -translate-x-1/2 items-end justify-center" style={pad} aria-label="Hold to sprint" role="button">
         <div className="ctl-btn gold mb-2 grid h-[72px] w-[72px] place-items-center rounded-full text-paper">
-          <span className="mt-1 font-brush text-[30px] leading-none text-gold">駆</span>
-          <span className="ctl-label -mt-2.5 !tracking-[0.12em]">SPRINT</span>
+          <span className="ctl-word !text-[12px] !tracking-[0.1em] text-gold">SPRINT</span>
         </div>
         {showHints && <div className="hint absolute bottom-[150px] whitespace-nowrap rounded bg-ink/60 px-2 py-1 text-xs font-bold text-paper">Hold to sprint</div>}
       </div>
@@ -133,7 +131,7 @@ export default function Controls({ manager, showHints, weapon }: { manager: Kage
         <div ref={throwRef} className="ctl absolute left-[118px] z-[6] grid h-[76px] w-[76px] place-items-center" style={{ bottom: "calc(max(22px, env(safe-area-inset-bottom)) + 68px)" }} aria-label={`Use ${weaponDef(weapon.id).name}`} role="button">
           <div className={`ctl-btn relative grid h-[62px] w-[62px] place-items-center rounded-full text-paper ${weapon.cd > 0 ? "opacity-70" : ""}`}>
             {weapon.cd > 0 && (
-              <svg className="pointer-events-none absolute -inset-[3px]" viewBox="0 0 68 68" aria-hidden>
+              <svg className="pointer-events-none absolute left-1/2 top-1/2 h-[68px] w-[68px] -translate-x-1/2 -translate-y-1/2" viewBox="0 0 68 68" aria-hidden>
                 <circle cx="34" cy="34" r="32" fill="none" stroke="rgba(217,180,90,0.9)" strokeWidth="3" strokeDasharray={`${(1 - weapon.cd / WEAPON.cooldown) * 201} 201`} transform="rotate(-90 34 34)" strokeLinecap="round" />
               </svg>
             )}
@@ -152,8 +150,7 @@ export default function Controls({ manager, showHints, weapon }: { manager: Kage
       )}
       <div ref={jumpRef} className="ctl relative flex flex-1 items-end justify-end px-5" style={pad} aria-label="Jump" role="button">
         <div className="ctl-btn grid h-[86px] w-[86px] place-items-center rounded-full text-paper">
-          <span className="mt-1 font-brush text-[38px] leading-none text-gold">跳</span>
-          <span className="ctl-label -mt-3">JUMP</span>
+          <span className="ctl-word text-gold">JUMP</span>
         </div>
         {showHints && <div className="hint absolute bottom-[132px] right-5 rounded bg-ink/60 px-2 py-1 text-xs font-bold text-paper">Tap right to jump</div>}
       </div>

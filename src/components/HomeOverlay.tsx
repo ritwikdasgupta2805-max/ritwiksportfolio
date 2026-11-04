@@ -70,7 +70,7 @@ export default function HomeOverlay({ save, muted, onPlay, onCampaign, onToggleS
           </div>
         </div>
         <p className="mt-3 rounded-lg bg-ink/60 px-4 py-2 text-center text-[13px] font-bold leading-relaxed text-paper/85 [@media(max-height:500px)]:hidden">
-          Left <span className="font-brush text-vermilion">斬</span> slash · Right <span className="font-brush text-gold">跳</span> jump · Hold <span className="font-brush text-gold">駆</span> to sprint
+          Left <span className="text-vermilion">SLASH</span> · Right <span className="text-gold">JUMP</span> · Hold <span className="text-gold">SPRINT</span>
           <span className="block text-[11px] font-medium text-paper/70">One secondary weapon: 3 uses, then 15 s to recharge · 3 lives per level</span>
           <span className="block text-[11px] font-medium text-paper/55">Keyboard: X slash · C throw · Space jump · hold Shift sprint · P pause</span>
         </p>

@@ -159,8 +159,8 @@ export class KageScene extends Phaser.Scene {
       this.popups.push({ text: tx, life: 0, x: 0, y: 0 });
     }
 
-    for (const [k, ch] of Object.entries({ slash: "斬", jump: "跳", sprint: "駆", open: "斬" })) {
-      const tx = this.add.text(0, 0, ch, { fontFamily: "'Shippori Mincho', serif", fontStyle: "800", fontSize: "30px", color: "#ffffff", stroke: "#0a0b10", strokeThickness: 5 }).setOrigin(0.5).setVisible(false);
+    for (const [k, ch] of Object.entries({ slash: "SLASH", jump: "JUMP", sprint: "SPRINT", open: "STRIKE" })) {
+      const tx = this.add.text(0, 0, ch, { fontFamily: "'Shippori Mincho', serif", fontStyle: "800", fontSize: "20px", color: "#ffffff", stroke: "#0a0b10", strokeThickness: 4 }).setOrigin(0.5).setVisible(false);
       this.worldLayer.add(tx);
       this.badges[k] = tx;
     }
@@ -700,16 +700,17 @@ export class KageScene extends Phaser.Scene {
       fx.fillEllipse(f.x, gy + 1, 70 * (1 - Math.min(0.5, b.air / 400)), 9);
     }
     const head = f.y - DUEL.body.height - 34;
+    // telegraph: the button to press, in a pill, with a bar that empties as the moment nears
     const badge = (k: "slash" | "jump" | "sprint" | "open", x: number, y: number, frac: number, color: number, pulse = 0) => {
-      const r = 19 + pulse * 3;
-      fx.fillStyle(0x0a0b10, 0.75).fillCircle(x, y, r);
-      fx.lineStyle(3.2, 0x0a0b10, 0.7).strokeCircle(x, y, r + 3);
-      fx.lineStyle(3.6, color, 1);
-      fx.beginPath();
-      fx.arc(x, y, r + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, frac)), false);
-      fx.strokePath();
       const tx = this.badges[k];
-      tx.setVisible(true).setPosition(x, y + 1).setColor(`#${color.toString(16).padStart(6, "0")}`).setScale(0.82 * (1 + pulse * 0.12));
+      const sc = 0.9 * (1 + pulse * 0.1);
+      tx.setVisible(true).setPosition(x, y).setColor(`#${color.toString(16).padStart(6, "0")}`).setScale(sc);
+      const w = tx.width * sc + 22, h = 30;
+      fx.fillStyle(0x0a0b10, 0.8).fillRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+      fx.lineStyle(2, color, 0.9).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+      const f = Math.max(0, Math.min(1, frac));
+      fx.fillStyle(0x0a0b10, 0.8).fillRect(x - w / 2, y + h / 2 + 4, w, 5);
+      fx.fillStyle(color, 1).fillRect(x - w / 2, y + h / 2 + 4, w * f, 5);
     };
     const COLOR = { slash: 0xff5a46, jump: 0xffc94a, sprint: 0x6ec3ff };
 
