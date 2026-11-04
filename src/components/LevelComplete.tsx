@@ -43,7 +43,7 @@ export default function LevelComplete({ stats, gained, newBest, best, onNext, on
   const ability = gained.ability ? ABILITIES.find((a) => a.id === gained.ability) : null;
   return (
     <div className="fade-in absolute inset-0 z-30 flex overflow-y-auto bg-ink/55 px-5 py-3" style={{ touchAction: "pan-y" }}>
-      <div className="rise-in m-auto w-full max-w-sm rounded-2xl bg-paper p-5 text-center text-ink shadow-2xl [@media(max-height:500px)]:max-w-xl [@media(max-height:500px)]:p-3">
+      <div className="rise-in comic-panel m-auto w-full max-w-sm p-5 text-center text-ink [@media(max-height:500px)]:max-w-xl [@media(max-height:500px)]:p-3">
         <div className="flex items-center justify-center gap-3">
           <span className="seal stamp grid h-10 w-10 place-items-center font-brush text-2xl">{lvl.kind === "boss" ? "勝" : "了"}</span>
           <div className="text-left">
@@ -52,7 +52,7 @@ export default function LevelComplete({ stats, gained, newBest, best, onNext, on
           </div>
         </div>
         {newBest && <div className="stamp mx-auto mt-3 w-fit rounded bg-vermilion px-3 py-1 text-xs font-extrabold tracking-[0.3em] text-paper">NEW BEST</div>}
-        <div className="tabular mt-2 font-display text-5xl font-extrabold leading-none [@media(max-height:500px)]:text-4xl">{stats.score.toLocaleString()}</div>
+        <div className="tabular plates mt-2 font-comic text-6xl leading-none [@media(max-height:500px)]:text-4xl">{stats.score.toLocaleString()}</div>
         <div className="mt-1 text-xs font-bold tracking-[0.2em] text-ink/55">BEST {Math.max(best, stats.score).toLocaleString()}</div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-left [@media(max-height:500px)]:grid-cols-4">
           {cells.map(([k, v]) => (

@@ -52,11 +52,11 @@ export default function HomeOverlay({ save, muted, onPlay, onCampaign, onToggleS
       <div className="rise-in flex w-full max-w-sm flex-col items-center px-6 [@media(max-height:500px)]:max-w-2xl" style={{ animationDelay: "0.8s" }}>
         <div className="flex w-full flex-col [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-2 [@media(max-height:500px)]:items-stretch [@media(max-height:500px)]:gap-2">
         <button onClick={onCampaign} className="btn-ink flex h-16 w-full flex-col items-center justify-center text-2xl font-extrabold tracking-[0.25em]">
-          <span className="flex items-center gap-3"><span className="font-brush text-3xl text-vermilion">道</span> CAMPAIGN</span>
+          <span className="flex items-center gap-3 text-[30px]">CAMPAIGN</span>
           <span className="-mt-1 text-[10px] font-bold tracking-[0.22em] text-paper/60">{save.campaign.cleared ? `${save.campaign.cleared} / 15 CLEARED · CONTINUE` : "15 LEVELS · 10 BOSSES"}</span>
         </button>
         <button onClick={onPlay} className="btn-paper mt-2 flex h-11 w-full items-center [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:h-16 justify-center gap-2 text-[15px] font-extrabold tracking-[0.25em]">
-          <span className="font-brush text-xl text-vermilion">走</span> ENDLESS JOURNEY
+          <span className="text-[20px]">ENDLESS JOURNEY</span>
         </button>
         </div>
         <div className="mt-3 grid w-full grid-cols-2 gap-2 text-center [@media(max-height:500px)]:mt-2">

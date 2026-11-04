@@ -185,7 +185,7 @@ export default function KageApp() {
     [mgr],
   );
 
-  const debugView = typeof window !== "undefined" && /rig=1|bossart=/.test(window.location.search);
+  const debugView = typeof window !== "undefined" && /rig=1|bossart=|cast=1/.test(window.location.search);
   const inCampaign = levelRef.current > 0;
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">

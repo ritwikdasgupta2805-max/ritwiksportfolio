@@ -31,7 +31,7 @@ export default function WeaponSelect({ save, level, onBegin, onBack }: { save: S
           ‹
         </button>
         <div className="min-w-0">
-          <div className="font-display text-[18px] font-extrabold tracking-[0.25em] text-paper"><span className="font-brush text-vermilion">武</span> CHOOSE YOUR ARMS</div>
+          <div className="plates font-comic text-[28px] tracking-[0.08em] text-paper">CHOOSE YOUR ARMS</div>
           <div className="truncate text-[10.5px] font-bold tracking-[0.2em] text-paper/55">
             {lvl ? `LEVEL ${lvl.n} · ${lvl.kind === "boss" ? lvl.title.toUpperCase() : worldDef(lvl.world).name.toUpperCase()}` : "THE ENDLESS JOURNEY"} · KATANA + ONE WEAPON · {WEAPON.charges} USES, THEN {WEAPON.cooldown}s TO RECHARGE
           </div>

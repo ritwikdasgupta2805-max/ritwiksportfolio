@@ -130,3 +130,36 @@ button { font-family: inherit; cursor: pointer; }
 input[type="range"] { accent-color: #c8402f; }
 
 .ctl-word { font-size: 15px; font-weight: 800; letter-spacing: 0.14em; line-height: 1; }
+
+/* ───────────── graphic-novel interface ───────────── */
+.font-comic { font-family: "Bangers", "Shippori Mincho", sans-serif; letter-spacing: 0.05em; font-weight: 400; }
+/* print plates: magenta and cyan offsets under ink type */
+.plates { text-shadow: 2px 2px 0 #ff2a8a, -1.5px -1px 0 #2ae6ff, 0 0 14px rgba(0, 0, 0, 0.35); }
+.halftone-bg {
+  background-image: radial-gradient(rgba(10, 11, 16, 0.16) 1.3px, transparent 1.6px);
+  background-size: 7px 7px;
+}
+.halftone-hot {
+  background-image: radial-gradient(rgba(255, 42, 138, 0.35) 1.6px, transparent 1.9px), linear-gradient(135deg, #ffe62a, #ff8a2a);
+  background-size: 8px 8px, 100% 100%;
+}
+/* a comic panel: paper, a heavy ink border and a hard offset shadow */
+.comic-panel {
+  background-color: #fff6dc;
+  background-image: radial-gradient(rgba(10, 11, 16, 0.09) 1.2px, transparent 1.5px);
+  background-size: 7px 7px;
+  border: 3px solid #0a0b10;
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 #0a0b10, 6px 6px 0 3px #ff2a8a;
+}
+.comic-card { border: 2.5px solid #0a0b10; box-shadow: 4px 4px 0 #0a0b10; border-radius: 4px !important; }
+.btn-ink { border: 3px solid #0a0b10; box-shadow: 4px 4px 0 #ff2a8a, 4px 4px 0 3px #0a0b10; border-radius: 4px; font-family: "Bangers", "Shippori Mincho", sans-serif; letter-spacing: 0.12em !important; font-weight: 400 !important; }
+.btn-ink::after { border-color: rgba(42, 230, 255, 0.35); border-radius: 2px; }
+.btn-paper { border: 3px solid #0a0b10; box-shadow: 4px 4px 0 #2ae6ff, 4px 4px 0 3px #0a0b10; border-radius: 4px; font-family: "Bangers", "Shippori Mincho", sans-serif; letter-spacing: 0.12em !important; font-weight: 400 !important; }
+.hud-score { text-shadow: 1px 1px 0 rgba(10, 11, 16, 0.9), 0 0 12px rgba(0, 0, 0, 0.45); }
+.ctl-word { font-family: "Bangers", "Shippori Mincho", sans-serif; font-weight: 400; font-size: 21px; letter-spacing: 0.08em; text-shadow: 2px 2px 0 #0a0b10; }
+.ctl-btn { border: 2.5px solid rgba(10, 11, 16, 0.95); box-shadow: inset 0 0 0 3px rgba(243, 234, 216, 0.55), 3px 3px 0 rgba(10, 11, 16, 0.9); }
+.ctl-btn.gold { box-shadow: inset 0 0 0 3px rgba(255, 214, 90, 0.75), 3px 3px 0 rgba(10, 11, 16, 0.9); }
+.caption-box { background: #ffe62a; color: #0a0b10; border: 2.5px solid #0a0b10; padding: 2px 9px; box-shadow: 3px 3px 0 #0a0b10; }
+@keyframes panel-slam { 0% { opacity: 0; transform: translateX(-30px) rotate(-6deg) scale(1.15); } 60% { opacity: 1; } 100% { opacity: 1; } }
+.panel-slam { animation: panel-slam 0.28s cubic-bezier(.2,.9,.2,1.2) both; }

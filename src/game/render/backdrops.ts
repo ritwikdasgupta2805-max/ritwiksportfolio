@@ -98,14 +98,17 @@ function clearEdge(g: Ctx, H: number) {
 }
 
 // ═════════════════════════════ sky (drawn live so it can interpolate)
+/** The sky as flat printed colour fields: hard bands stepping from zenith to horizon. */
 export function paintSky(g: Ctx, w: number, h: number, stops: string[]) {
-  const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, stops[0]);
-  gr.addColorStop(0.38, stops[1]);
-  gr.addColorStop(0.68, stops[2]);
-  gr.addColorStop(1, stops[3]);
-  g.fillStyle = gr;
-  g.fillRect(0, 0, w, h);
+  const bands = [
+    [0, stops[0]], [0.2, mix(stops[0], stops[1], 0.5)], [0.34, stops[1]], [0.5, mix(stops[1], stops[2], 0.5)],
+    [0.62, stops[2]], [0.78, mix(stops[2], stops[3], 0.55)], [0.88, stops[3]],
+  ] as const;
+  for (let i = 0; i < bands.length; i++) {
+    const y0 = bands[i][0] * h, y1 = (i + 1 < bands.length ? bands[i + 1][0] : 1) * h;
+    g.fillStyle = bands[i][1];
+    g.fillRect(0, Math.floor(y0), w, Math.ceil(y1 - y0) + 1);
+  }
 }
 
 export function makeCelestial(p: Palette): HTMLCanvasElement {

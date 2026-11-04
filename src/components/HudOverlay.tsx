@@ -17,7 +17,7 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
   return (
     <div className="hud-veil pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-start justify-between gap-x-3 px-5 pb-10" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
       <div className="min-w-0 shrink-0">
-        <div className="hud-score tabular font-display text-[30px] font-extrabold leading-none text-paper">{hud.score.toLocaleString()}</div>
+        <div className="plates tabular font-comic text-[38px] leading-none text-paper">{hud.score.toLocaleString()}</div>
         <div className="hud-rule mt-1.5 w-40" />
         <div className="hud-score mt-1 whitespace-nowrap text-[10.5px] font-bold tracking-[0.22em] text-paper/85">
           {hud.level ? `LV ${hud.level} · ` : ""}
@@ -52,13 +52,13 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
       {hud.duel ? (
         <div className="mt-0.5 w-full min-w-0 max-w-[360px] max-sm:order-last max-sm:mt-3 max-sm:max-w-none max-sm:basis-full">
           <div className="hud-score flex items-baseline justify-between gap-2">
-            <span className="truncate text-[11px] font-extrabold tracking-[0.24em] text-paper">
+            <span className="truncate font-comic text-[17px] tracking-[0.1em] text-paper">
               <span className="font-brush text-[15px] text-vermilion">{hud.duel.kanji}</span> {hud.duel.name.toUpperCase()}
             </span>
             <span className="shrink-0 text-[10px] font-bold tracking-[0.2em] text-paper/70">{["I", "II", "III"][hud.duel.phase - 1]}</span>
           </div>
-          <div className="relative mt-1 h-[7px] overflow-hidden rounded-sm bg-ink/70 ring-1 ring-paper/30">
-            <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#7a0c14] to-vermilion transition-[width] duration-200" style={{ width: `${(hud.duel.hp / hud.duel.max) * 100}%` }} />
+          <div className="relative mt-1 h-[11px] -skew-x-12 overflow-hidden border-2 border-ink bg-ink/80 shadow-[3px_3px_0_#0a0b10]">
+            <div className="absolute inset-y-0 left-0 bg-[#ff2a5a] transition-[width] duration-200"  style={{ width: `${(hud.duel.hp / hud.duel.max) * 100}%` }} />
             {[0.65, 0.3].map((k) => (
               <span key={k} className="absolute inset-y-0 w-px bg-paper/70" style={{ left: `${k * 100}%` }} />
             ))}
@@ -72,9 +72,9 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
         </div>
       ) : (
         hud.combo >= 2 && (
-          <div key={hud.combo} className="combo-pop hud-score mt-1 flex items-baseline gap-1">
-            <span className="tabular font-display text-[26px] font-extrabold text-paper">{hud.combo}</span>
-            <span className="font-brush text-lg text-vermilion">連撃</span>
+          <div key={hud.combo} className="combo-pop plates mt-1 flex items-baseline gap-1">
+            <span className="tabular font-comic text-[34px] text-paper">{hud.combo}</span>
+            <span className="font-comic text-xl text-[#ffe62a]">COMBO</span>
             {hud.multiplier > 1 && <span className="tabular ml-1 text-sm font-extrabold text-gold">×{hud.multiplier}</span>}
           </div>
         )

@@ -19,12 +19,12 @@ export interface PartTex {
 }
 export type Parts = Record<string, PartTex>;
 
-type G = CanvasRenderingContext2D;
-type Pt = [number, number];
+export type G = CanvasRenderingContext2D;
+export type Pt = [number, number];
 
-const INK = "#120a0d";
+export const INK = "#120a0d";
 
-function part(w: number, h: number, pivotX: number, pivotY: number, draw: (g: G) => void): PartTex {
+export function part(w: number, h: number, pivotX: number, pivotY: number, draw: (g: G) => void): PartTex {
   const c = document.createElement("canvas");
   c.width = Math.ceil(w * PX);
   c.height = Math.ceil(h * PX);
@@ -37,14 +37,14 @@ function part(w: number, h: number, pivotX: number, pivotY: number, draw: (g: G)
   return { canvas: c, px: pivotX * PX, py: pivotY * PX };
 }
 
-function path(g: G, pts: Pt[], close = true) {
+export function path(g: G, pts: Pt[], close = true) {
   g.beginPath();
   g.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
   if (close) g.closePath();
 }
 /** smooth closed shape through points (quadratic midpoints) */
-function blob(g: G, pts: Pt[]) {
+export function blob(g: G, pts: Pt[]) {
   g.beginPath();
   const n = pts.length;
   const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -56,29 +56,29 @@ function blob(g: G, pts: Pt[]) {
   }
   g.closePath();
 }
-function lin(g: G, x0: number, y0: number, x1: number, y1: number, stops: [number, string][]) {
+export function lin(g: G, x0: number, y0: number, x1: number, y1: number, stops: [number, string][]) {
   const gr = g.createLinearGradient(x0, y0, x1, y1);
   for (const [k, c] of stops) gr.addColorStop(k, c);
   return gr;
 }
-function rad(g: G, x: number, y: number, r: number, stops: [number, string][]) {
+export function rad(g: G, x: number, y: number, r: number, stops: [number, string][]) {
   const gr = g.createRadialGradient(x, y, 0, x, y, r);
   for (const [k, c] of stops) gr.addColorStop(k, c);
   return gr;
 }
-function ink(g: G, w = 0.9, c = INK) {
+export function ink(g: G, w = 0.9, c = INK) {
   g.lineWidth = w;
   g.strokeStyle = c;
   g.stroke();
 }
 /** fill then outline the current path */
-function fo(g: G, fill: string | CanvasGradient, w = 0.9) {
+export function fo(g: G, fill: string | CanvasGradient, w = 0.9) {
   g.fillStyle = fill;
   g.fill();
   ink(g, w);
 }
 /** clip subsequent drawing to the current path */
-function clipTo(g: G, f: () => void) {
+export function clipTo(g: G, f: () => void) {
   g.save();
   g.clip();
   f();
@@ -86,13 +86,13 @@ function clipTo(g: G, f: () => void) {
 }
 
 // ───────────────────────────── palettes
-const CRIMSON = { base: "#a8161f", dark: "#5c0a12", deep: "#3a0509", hi: "#e2464a", spec: "rgba(255,190,170,0.55)" };
-const GOLD = { base: "#c9973a", hi: "#ffe9a6", dark: "#7a5418" };
-const STEEL = { base: "#8e98a4", hi: "#f2f6fb", dark: "#39404b" };
-const LACE = "#1b1116";
+export const CRIMSON = { base: "#a8161f", dark: "#5c0a12", deep: "#3a0509", hi: "#e2464a", spec: "rgba(255,190,170,0.55)" };
+export const GOLD = { base: "#c9973a", hi: "#ffe9a6", dark: "#7a5418" };
+export const STEEL = { base: "#8e98a4", hi: "#f2f6fb", dark: "#39404b" };
+export const LACE = "#1b1116";
 
 /** A lacquered plate band with silk lacing (odoshi) running through it. */
-function lames(g: G, x0: number, x1: number, y0: number, y1: number, rows: number, opts: { lace?: string; taper?: number; c?: typeof CRIMSON } = {}) {
+export function lames(g: G, x0: number, x1: number, y0: number, y1: number, rows: number, opts: { lace?: string; taper?: number; c?: typeof CRIMSON } = {}) {
   const c = opts.c ?? CRIMSON;
   const h = (y1 - y0) / rows;
   const taper = opts.taper ?? 0;
@@ -120,7 +120,7 @@ function lames(g: G, x0: number, x1: number, y0: number, y1: number, rows: numbe
   }
 }
 
-function rivets(g: G, pts: Pt[], r = 0.55) {
+export function rivets(g: G, pts: Pt[], r = 0.55) {
   for (const [x, y] of pts) {
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
@@ -130,7 +130,7 @@ function rivets(g: G, pts: Pt[], r = 0.55) {
 }
 
 /** Cloth fold lines (shaded strokes) inside a clipped garment. */
-function folds(g: G, lines: Pt[][], dark = "rgba(0,0,0,0.45)", light = "rgba(255,255,255,0.12)") {
+export function folds(g: G, lines: Pt[][], dark = "rgba(0,0,0,0.45)", light = "rgba(255,255,255,0.12)") {
   for (const l of lines) {
     g.beginPath();
     g.moveTo(l[0][0], l[0][1]);
@@ -533,11 +533,21 @@ export function paintRonin(): Parts {
 // ───────────────────────────── Silent Kunoichi
 export const KUNOICHI = { hip: 45, torso: 29, thigh: 23, shin: 22, upper: 14, fore: 13 };
 
-const NAVY = { base: "#26304a", dark: "#121828", deep: "#0a0e18", hi: "#45557a" };
-const VIOLET = { base: "#6a2a7a", dark: "#38143f", hi: "#a556b8" };
-const SKIN = { base: "#e2b38f", shade: "#a8735a", hi: "#f6d6bc" };
+export const NAVY_DEF = { base: "#26304a", dark: "#121828", deep: "#0a0e18", hi: "#45557a" };
+export const VIOLET_DEF = { base: "#6a2a7a", dark: "#38143f", hi: "#a556b8" };
+export const SKIN = { base: "#e2b38f", shade: "#a8735a", hi: "#f6d6bc" };
 
-export function paintKunoichi(): Parts {
+export interface NinjaLook {
+  cloth: typeof NAVY_DEF;
+  accent: typeof VIOLET_DEF;
+  /** a wide straw kasa over the hood */
+  hat?: boolean;
+  /** loose strands of hair at the brow */
+  strands?: boolean;
+  eye?: string;
+}
+export function paintKunoichi(look: NinjaLook = { cloth: NAVY_DEF, accent: VIOLET_DEF, strands: true }): Parts {
+  const NAVY = look.cloth, VIOLET = look.accent;
   const P: Parts = {};
   const K = KUNOICHI;
 
@@ -654,7 +664,7 @@ export function paintKunoichi(): Parts {
   P.foreF = fore(false);
 
   // head: hooded, masked to the nose, a steel forehead plate, sharp eyes, a high ponytail root
-  P.head = part(30, 26, 13, 19, (g) => {
+  P.head = part(36, 34, 16, 27, (g) => {
     // hood/back of head
     blob(g, [[-7.5, -4], [-8.5, -12], [-4, -17.5], [3.5, -17.5], [7.4, -12.5], [7.6, -6], [4.2, -1.2], [-4, -1]]);
     fo(g, lin(g, -8, -17, 8, -2, [[0, NAVY.deep], [0.5, NAVY.base], [1, NAVY.dark]]), 0.9);
@@ -707,6 +717,36 @@ export function paintKunoichi(): Parts {
     g.beginPath();
     g.arc(3.7, -14.6, 0.9, 0, Math.PI * 2);
     g.stroke();
+    if (look.eye) {
+      g.beginPath();
+      g.arc(5.6, -12.1, 1.6, 0, Math.PI * 2);
+      g.fillStyle = rad(g, 5.6, -12.1, 2.4, [[0, look.eye], [1, "rgba(0,0,0,0)"]]);
+      g.fill();
+    }
+    if (look.hat) {
+      // kasa: a wide conical straw hat, its brim shading the eyes
+      g.beginPath();
+      g.moveTo(-14, -12.5);
+      g.quadraticCurveTo(0, -26, 16, -13);
+      g.quadraticCurveTo(1, -10.4, -14, -12.5);
+      g.closePath();
+      fo(g, lin(g, 0, -26, 0, -11, [[0, "#e8cf8a"], [0.5, "#c49a4e"], [1, "#6a4a22"]]), 0.8);
+      g.strokeStyle = "rgba(80,50,20,0.6)";
+      g.lineWidth = 0.4;
+      for (let k = -5; k <= 5; k++) {
+        g.beginPath();
+        g.moveTo(1, -24.5);
+        g.lineTo(1 + k * 2.9, -12.2 + Math.abs(k) * 0.15);
+        g.stroke();
+      }
+      g.fillStyle = "rgba(0,0,0,0.5)";
+      g.beginPath();
+      g.ellipse(2, -11.6, 13, 1.6, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (!look.strands) {
+      // (no loose hair)
+    } else {
     // loose strands of hair falling from under the hood across the brow
     g.strokeStyle = "#0c0b12";
     g.lineWidth = 0.7;
@@ -715,6 +755,7 @@ export function paintKunoichi(): Parts {
       g.moveTo(x0, -15.4);
       g.quadraticCurveTo(x0 - 1.2, -13, x1, y1);
       g.stroke();
+    }
     }
     // ponytail root (the tail itself is drawn as moving cloth)
     blob(g, [[-6, -17], [-2, -19.5], [0, -17], [-4, -15]]);

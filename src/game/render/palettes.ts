@@ -317,3 +317,134 @@ export const HERO_INK = 0x0a0b10;
 export const HERO_FAR = 0x24262f;
 export const ENEMY_INK = 0x1b0d10;
 export const ENEMY_FAR = 0x3a2226;
+
+// ───────────────────────────── graphic-novel colour direction
+// Each world is composed from a few hard contrasts set side by side (complements
+// in adjacent fields) rather than one blended mood. Values override the base
+// palettes above; the structure and art families are unchanged.
+type Over = Partial<Omit<Palette, "body" | "side" | "top" | "topHi" | "earth" | "wood" | "stone" | "enemyAccent" | "lightOver">> & {
+  body?: string; side?: string; top?: string; topHi?: string; earth?: string; wood?: string; stone?: string; enemyAccent?: string; lightOver?: number;
+};
+function art(p: Palette, o: Over) {
+  const nums = ["body", "side", "top", "topHi", "earth", "wood", "stone", "enemyAccent"] as const;
+  const out: Record<string, unknown> = { ...o };
+  for (const k of nums) if (typeof o[k] === "string") out[k] = hex(o[k] as string);
+  Object.assign(p, out);
+}
+const byKey = (k: string) => paletteByKey(k);
+
+// Autumn Valley — orange and gold against magenta, violet and indigo
+art(byKey("autumn"), {
+  sky: ["#2e1a66", "#a8307a", "#f2643a", "#ffd25e"],
+  celestial: { kind: "sun", color: "#fff4c2", halo: "#ffb347", x: 0.26, y: 0.4, r: 62 },
+  farBack: "#c2487a", far: ["#5a2a7a", "#3a1d5c"], rim: "#ffd25e",
+  mid: ["#e8302e", "#ff8a2a", "#2a1240", "#ffd25e"], near: ["#4a1a4a", "#2a0f2e"], fog: "#ff9a6a",
+  cloud: ["#ffe0a0", "#c24a7a"], lightOver: 0xffc8a0,
+  body: "#3a1438", side: "#240a24", top: "#f07a2a", topHi: "#ffd25e", earth: "#7a2a4a", wood: "#6a3a2a", stone: "#9a6a9a",
+  drift: { color: "#ff5a2a", kind: "maple", count: 22 }, enemyAccent: "#ff3d6a",
+});
+// Old Village — vermilion and pink against turquoise, cream and deep blue
+art(byKey("village"), {
+  sky: ["#163a7a", "#2a9ab8", "#9fe3d6", "#fff0d8"],
+  celestial: { kind: "sun", color: "#fff8e0", halo: "#ffc8d8", x: 0.78, y: 0.22, r: 48 },
+  farBack: "#6ab8c8", far: ["#1e4a8a", "#16346a"], rim: "#fff0d8",
+  mid: ["#2fa88a", "#fff0d8", "#1a2a5a", "#e0402a"], near: ["#1e4a6a", "#10284a"], fog: "#d8f4ec",
+  cloud: ["#ffffff", "#ffb0c8"], lightOver: 0xf0fff8,
+  body: "#16284a", side: "#0c1830", top: "#3ac0a0", topHi: "#d8fff0", earth: "#2a4a7a", wood: "#c8402a", stone: "#9ab0c8",
+  drift: { color: "#ff9ac0", kind: "petal", count: 20 }, enemyAccent: "#e0402a",
+});
+// Boss Encounter 1 — the village at dusk: hot magenta and orange over turquoise roofs
+art(byKey("village-dusk"), {
+  sky: ["#2a1a6a", "#c02a7a", "#ff6a3a", "#ffc86a"],
+  celestial: { kind: "sun", color: "#fff0c8", halo: "#ff8a5a", x: 0.78, y: 0.46, r: 66 },
+  farBack: "#d0507a", far: ["#4a2a8a", "#32206a"], rim: "#ffc86a",
+  mid: ["#1a8a8a", "#ffe0c0", "#1a1a4a", "#ff4a3a"], near: ["#2a1a4a", "#180e30"], fog: "#ff9a8a",
+  cloud: ["#ffd0a0", "#a03a8a"], lightOver: 0xffb8c0,
+  body: "#20143a", side: "#120a24", top: "#2ab8a8", topHi: "#a8fff0", earth: "#4a2a5a", wood: "#d0402a", stone: "#a08ab0",
+  drift: { color: "#ffd0e0", kind: "petal", count: 18 }, enemyAccent: "#ff3d6a",
+});
+// Bamboo Forest — electric green and cyan in deep blue, with magenta sparks
+art(byKey("bamboo"), {
+  sky: ["#06102e", "#0e2a5a", "#0f6a8a", "#2ad0c8"],
+  celestial: { kind: "moon", color: "#e8fff8", halo: "#4ae0ff", x: 0.68, y: 0.24, r: 42 },
+  farBack: "#123a6a", far: ["#0c2650", "#081a3a"], rim: "#4ae0ff",
+  mid: ["#0a3a4a", "#4aff9a", "#041a24", "#c0ffe0"], near: ["#082a32", "#04141a"], fog: "#2a8aa8",
+  cloud: ["#1e4a7a", "#0a1a3a"], lightOver: 0x6ac8ff,
+  body: "#06161e", side: "#030c10", top: "#2ae08a", topHi: "#c0ffe0", earth: "#0a2a30", stone: "#4a6a8a",
+  drift: { color: "#ff4ad0", kind: "firefly", count: 26 }, enemyAccent: "#ff3db0",
+});
+// Mountain Pass / Snow Mountains — icy cyan and electric blue, violet shadow, pink light
+for (const k of ["pass", "snow"]) {
+  art(byKey(k), {
+    sky: ["#2a2a8a", "#5a6aff", "#9ad8ff", "#ffd0e8"],
+    celestial: { kind: "sun", color: "#ffffff", halo: "#ffb0d8", x: k === "pass" ? 0.3 : 0.74, y: k === "pass" ? 0.6 : 0.3, r: 54 },
+    farBack: "#a0b8ff", far: ["#4a3ab0", "#2e2680"], rim: "#ffd0f0", snow: "#f0fbff",
+    mid: ["#2a5a9a", "#4a8ad0", "#141e50", "#eaf8ff"], near: ["#2a2a6a", "#16164a"], fog: "#d8e8ff",
+    cloud: ["#ffffff", "#c8a8ff"], lightOver: 0xe0e8ff,
+    body: "#20205a", side: "#121238", top: "#9ae8ff", topHi: "#ffffff", earth: "#3a3a8a", stone: "#8aa0d0",
+    enemyAccent: "#ff3d8b",
+  });
+}
+// Countryside (the endless journey's first world) — gold terraces under a magenta-violet sunset
+art(byKey("countryside"), {
+  sky: ["#4a1e7a", "#d0407a", "#ff8a4a", "#ffd86a"],
+  farBack: "#e07aa0", far: ["#7a3a9a", "#5a2a7a"], rim: "#ffd86a",
+  mid: ["#ffb83a", "#e88a2a", "#3a1a4a", "#fff0a0"], near: ["#6a2a5a", "#3a1438"], fog: "#ffb08a",
+  cloud: ["#ffe8b0", "#e070a0"], lightOver: 0xffd0b0,
+  body: "#3a1438", side: "#240a24", top: "#e8b03a", topHi: "#fff0a0", earth: "#7a3a4a", stone: "#9a7aa0",
+  enemyAccent: "#ff3d6a",
+});
+// Ancient Temple — warm yellow and cream against crimson and indigo
+art(byKey("temple"), {
+  sky: ["#1e1e5a", "#3a3a8a", "#e8b85a", "#fff0c8"],
+  farBack: "#8a7ab0", far: ["#2a2a6a", "#1e1e4a"], rim: "#ffe08a",
+  mid: ["#c0302a", "#ffcc4a", "#1a1a3a", "#fff0c8"], near: ["#2a1a3a", "#160e22"], fog: "#f0d8a8",
+  cloud: ["#fff0c8", "#7a6ab0"], lightOver: 0xfff0c8,
+  body: "#1e1830", side: "#120e1e", top: "#e8b84a", topHi: "#fff0c8", earth: "#5a2a3a", stone: "#c8b890",
+  enemyAccent: "#d0302a",
+});
+// Dark Castle — deep violet and black, magenta and cyan edges
+art(byKey("castle"), {
+  sky: ["#0a0618", "#2a0e4a", "#6a1a7a", "#d02a8a"],
+  farBack: "#4a1a6a", far: ["#1e0a34", "#140624"], rim: "#2ae6ff",
+  mid: ["#2a1a40", "#c8a0d8", "#0a0612", "#ff2a8a"], near: ["#1a0a28", "#0c0414"], fog: "#5a2a7a",
+  cloud: ["#6a2a8a", "#1a0a2a"], lightOver: 0xc080ff,
+  body: "#140a20", side: "#0a0412", top: "#6a2a8a", topHi: "#2ae6ff", earth: "#2a1040", stone: "#6a5a8a",
+  drift: { color: "#2ae6ff", kind: "firefly", count: 16 }, enemyAccent: "#ff2a8a",
+});
+// Volcanic Lands — orange and crimson against violet and black, pink heat
+art(byKey("volcano"), {
+  sky: ["#12061a", "#4a0e3a", "#d02a3a", "#ff8a2a"],
+  farBack: "#6a1a4a", far: ["#2a0a2a", "#1a061a"], rim: "#ff8ab0",
+  mid: ["#3a0e2a", "#ff5a2a", "#120610", "#ffb04a"], near: ["#2a0a1e", "#140510"], fog: "#c02a4a",
+  cloud: ["#8a2a4a", "#2a0a1a"], lightOver: 0xff9a8a,
+  body: "#1e0812", side: "#12040a", top: "#ff5a2a", topHi: "#ffd04a", earth: "#4a0e2a", stone: "#6a3a5a",
+  drift: { color: "#ffb04a", kind: "firefly", count: 30 }, enemyAccent: "#ff8ab0",
+});
+// Coastal Japan — turquoise and cyan water light, coral and yellow, deep blue
+art(byKey("coast"), {
+  sky: ["#0e2a7a", "#1ab0d0", "#8af0e8", "#fff4a8"],
+  farBack: "#4ac8d8", far: ["#1a4aa0", "#123a80"], rim: "#fff4a8",
+  mid: ["#1ab8b0", "#ff7a6a", "#0e2050", "#fff0b0"], near: ["#164a7a", "#0c2a50"], fog: "#c8fff4",
+  cloud: ["#ffffff", "#ff9a8a"], lightOver: 0xf0fffa,
+  body: "#12285a", side: "#0a1838", top: "#ffd46a", topHi: "#fffad0", earth: "#2a5a8a", stone: "#9ac8d8",
+  enemyAccent: "#ff5a4a",
+});
+// Countryside at Night — indigo and electric blue, magenta shadows, lantern orange
+art(byKey("night"), {
+  sky: ["#04061e", "#0c1650", "#1e3aa0", "#5a2a8a"],
+  farBack: "#1e2a7a", far: ["#0e1450", "#080c36"], rim: "#4a8aff",
+  mid: ["#16206a", "#3a5ad0", "#06082a", "#ff9a2a"], near: ["#0e1240", "#060826"], fog: "#3a2a8a",
+  cloud: ["#2a3a8a", "#0a0e30"], lightOver: 0x7a8aff,
+  body: "#080c2a", side: "#04061a", top: "#2a4ac0", topHi: "#8ab0ff", earth: "#1a1650", stone: "#4a4a9a",
+  drift: { color: "#ffb04a", kind: "firefly", count: 24 }, enemyAccent: "#ff3db0",
+});
+// Otherworldly Realm — cyan, magenta, yellow and violet in combinations that should not sit together
+art(byKey("otherworld"), {
+  sky: ["#14002a", "#6a00a0", "#ff2ab0", "#ffe62a"],
+  farBack: "#2ae6ff", far: ["#3a0a6a", "#24064a"], rim: "#ffe62a",
+  mid: ["#2a0a4a", "#2ae6ff", "#10021e", "#ffe62a"], near: ["#1e0640", "#100224"], fog: "#a02ad0",
+  cloud: ["#ff7ad8", "#2a0a5a"], lightOver: 0xe0a0ff,
+  body: "#14062a", side: "#0a0218", top: "#ff2ab0", topHi: "#ffe62a", earth: "#2a0a4a", stone: "#6a4ab0",
+  drift: { color: "#2ae6ff", kind: "firefly", count: 30 }, enemyAccent: "#ffe62a",
+});

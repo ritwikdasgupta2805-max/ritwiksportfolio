@@ -480,6 +480,7 @@ export class KageManager {
   }
 
   private slowFrames = 0;
+  private comicOff = false;
   private onFrame(sim: Sim) {
     this.pushHud(sim);
     audio.setRush(sim.st.over ? 0 : sim.st.boost);
@@ -490,6 +491,13 @@ export class KageManager {
         this.slowFrames = 0;
         this.dpr = Math.max(1, this.dpr - 0.5);
         this.onResize();
+      }
+    } else if (this.dpr <= 1 && sim.st.t > 6 && !this.comicOff) {
+      // still struggling at the lowest resolution: drop the print pass
+      this.slowFrames = this.game.loop.actualFps < 34 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
+      if (this.slowFrames > 180 && !/demo=1|cast=1/.test(window.location.search)) {
+        this.comicOff = true;
+        this.scene?.disableComic();
       }
     }
   }

@@ -59,7 +59,7 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
   ];
   return (
     <div className="fade-in absolute inset-0 z-30 flex overflow-y-auto bg-ink/55 px-5 py-3" style={{ paddingTop: "max(12px, env(safe-area-inset-top))", paddingBottom: "max(12px, env(safe-area-inset-bottom))", touchAction: "pan-y" }}>
-      <div className="rise-in m-auto w-full max-w-sm rounded-2xl bg-paper p-5 text-center text-ink shadow-2xl [@media(max-height:500px)]:max-w-xl [@media(max-height:500px)]:p-3">
+      <div className="rise-in comic-panel m-auto w-full max-w-sm p-5 text-center text-ink [@media(max-height:500px)]:max-w-xl [@media(max-height:500px)]:p-3">
         <div className="flex items-center justify-center gap-3">
           <span className="seal grid h-10 w-10 place-items-center font-brush text-2xl">{canContinue ? "倒" : "終"}</span>
           <div className="text-left">
@@ -68,7 +68,7 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
           </div>
         </div>
         {newBest && !campaign && <div className="stamp mx-auto mt-4 w-fit rounded bg-vermilion px-3 py-1 text-xs font-extrabold tracking-[0.3em] text-paper">NEW BEST</div>}
-        <div className="tabular mt-3 font-display text-6xl font-extrabold leading-none [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-5xl">{stats.score.toLocaleString()}</div>
+        <div className="tabular plates mt-3 font-comic text-7xl leading-none [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-5xl">{stats.score.toLocaleString()}</div>
         <div className="mt-1 text-xs font-bold tracking-[0.2em] text-ink/55">
           {campaign ? `LEVEL BEST ${(save.campaign.levelBest[stats.level] ?? 0).toLocaleString()}` : newBest ? (prevBest > 0 ? `PREVIOUS BEST ${prevBest.toLocaleString()}` : "YOUR FIRST RECORD") : `BEST ${save.bestScore.toLocaleString()}`}
         </div>

@@ -34,7 +34,7 @@ writeFileSync(
 <title>KAGE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Yuji+Syuku&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Shippori+Mincho:wght@500;700;800&family=Yuji+Syuku&display=swap">
 <link rel="stylesheet" href="kage.css?v=${BUILD}">
 <style>
   html, body { height: 100%; background: #0a0b10; color: #f3ead8; margin: 0; overflow: hidden; }

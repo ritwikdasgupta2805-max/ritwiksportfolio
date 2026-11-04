@@ -36,7 +36,7 @@ export default function CampaignMap({ save, onSelect, onBack }: { save: SaveData
           ‹
         </button>
         <div>
-          <div className="font-display text-[19px] font-extrabold tracking-[0.25em] text-paper"><span className="font-brush text-vermilion">道</span> THE CAMPAIGN</div>
+          <div className="plates font-comic text-[30px] tracking-[0.08em] text-paper">THE CAMPAIGN</div>
           <div className="text-[10.5px] font-bold tracking-[0.2em] text-paper/55">{c.cleared} / 15 LEVELS CLEARED</div>
         </div>
       </div>
@@ -59,12 +59,12 @@ export default function CampaignMap({ save, onSelect, onBack }: { save: SaveData
                     data-current={st === "open" ? "1" : undefined}
                     disabled={!can}
                     onClick={() => can && onSelect(l.n)}
-                    className={`relative flex max-h-[320px] w-[150px] snap-center flex-col overflow-hidden rounded-xl p-3 text-left transition-transform active:scale-[0.97] ${
+                    className={`comic-card relative flex max-h-[320px] w-[150px] snap-center flex-col overflow-hidden p-3 text-left transition-transform active:scale-[0.97] ${
                       st === "open" ? "bg-paper text-ink ring-2 ring-vermilion" : st === "cleared" ? "bg-paper/90 text-ink" : "bg-paper/[0.07] text-paper/45"
                     }`}
                   >
                     <div className="flex items-start justify-between">
-                      <span className="tabular font-display text-[26px] font-extrabold leading-none">{l.n}</span>
+                      <span className="tabular font-comic text-[34px] leading-none">{l.n}</span>
                       <span className={`font-brush leading-none ${(boss ? 1 : w.kanji.length) > 2 ? "text-[19px]" : "text-[26px]"} ${can ? (boss ? "text-vermilion" : "text-ink/80") : "text-paper/25"}`}>{boss ? "決" : w.kanji}</span>
                     </div>
                     <div className="mt-2 text-[12.5px] font-extrabold leading-tight">{boss ? l.title : w.name}</div>

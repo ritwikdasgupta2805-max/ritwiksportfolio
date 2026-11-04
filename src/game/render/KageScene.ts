@@ -23,6 +23,9 @@ import { enemyPose, heroPose, type HeroAnim } from "./poses";
 import { bladeSegment, drawGlint, drawRig, type RigStyle } from "./rig";
 import { CanvasPen, drawPlatform, platformBounds } from "./terrainArt";
 import { BossView } from "./bossView";
+import { ComicFX, hexToRgb } from "./comicFx";
+import { BASE_POSE, CharacterView, type CastId } from "./character";
+import { enemyFrame, heroFrame } from "./charPoses";
 import { newBoss, type BossState } from "../sim/boss";
 import type { BossId } from "../sim/campaign";
 
@@ -62,7 +65,7 @@ interface Particle {
   r: number;
   color: number;
   g: number;
-  kind: "dot" | "puff" | "cut" | "streak";
+  kind: "dot" | "puff" | "cut" | "streak" | "burst";
   a?: number;
 }
 
@@ -104,12 +107,107 @@ export class KageScene extends Phaser.Scene {
   private completeSent = false;
   private completeT = 0;
   private bossView: BossView | null = null;
+  private heroView: CharacterView | null = null;
+  private enemyViews = new Map<number, CharacterView>();
+  private enemyView(id: number, cast: CastId) {
+    let v = this.enemyViews.get(id);
+    if (!v) {
+      v = new CharacterView(this, this.worldLayer, cast, this.worldLayer.getIndex(this.actors));
+      this.enemyViews.set(id, v);
+    }
+    return v;
+  }
   private bossFlash = 0;
   private bossHidden = false;
   private duelK = 0;
   private badges: Record<string, Phaser.GameObjects.Text> = {};
   private letterbox: Phaser.GameObjects.Rectangle[] = [];
   private letterK = 0;
+  private reveal: { view: BossView; t: number; bg: Phaser.GameObjects.Graphics; maskG: Phaser.GameObjects.Graphics; b: BossState } | null = null;
+  private showReveal(id: BossId) {
+    this.hideReveal();
+    const W = this.scale.width, H = this.scale.height;
+    const bg = this.add.graphics().setDepth(13);
+    this.fgLayer.add(bg);
+    const view = new BossView(this, null, id);
+    view.container.setDepth(14);
+    this.fgLayer.add(view.container);
+    const maskG = this.make.graphics({}, false);
+    const pts = [{ x: W * 0.52, y: H * 0.1 }, { x: W * 0.97, y: H * 0.06 }, { x: W * 0.95, y: H * 0.6 }, { x: W * 0.5, y: H * 0.64 }];
+    maskG.fillStyle(0xffffff).fillPoints(pts, true);
+    view.container.setMask(maskG.createGeometryMask());
+    const b = newBoss(id, 0);
+    b.mode = "chase";
+    b.facing = -1;
+    this.reveal = { view, t: 0, bg, maskG, b };
+  }
+  private hideReveal() {
+    if (!this.reveal) return;
+    this.reveal.view.destroy();
+    this.reveal.bg.destroy();
+    this.reveal.maskG.destroy();
+    this.reveal = null;
+  }
+  private drawReveal(dt: number) {
+    const r = this.reveal;
+    if (!r) return;
+    r.t += dt;
+    if (r.t > 2.5) return this.hideReveal();
+    const W = this.scale.width, H = this.scale.height;
+    const k = Math.min(1, r.t / 0.22) * (r.t > 2.2 ? Math.max(0, 1 - (r.t - 2.2) / 0.3) : 1);
+    const off = (1 - k) * W * 0.5;
+    const pts = [{ x: W * 0.52 + off, y: H * 0.1 }, { x: W * 0.97 + off, y: H * 0.06 }, { x: W * 0.95 + off, y: H * 0.6 }, { x: W * 0.5 + off, y: H * 0.64 }];
+    r.maskG.clear().fillStyle(0xffffff).fillPoints(pts, true);
+    const pal = this.env.palette;
+    const c1 = Phaser.Display.Color.HexStringToColor(pal.sky[1]).color, c2 = Phaser.Display.Color.HexStringToColor(pal.sky[3]).color;
+    r.bg.clear();
+    r.bg.fillStyle(c1, 1).fillPoints(pts, true);
+    // speed rays behind the boss, in the world's light colour
+    const cx = W * 0.74 + off, cy = H * 0.34;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + r.t * 0.4;
+      r.bg.fillStyle(c2, 0.55).fillTriangle(cx, cy, cx + Math.cos(a) * W, cy + Math.sin(a) * W, cx + Math.cos(a + 0.09) * W, cy + Math.sin(a + 0.09) * W);
+    }
+    r.bg.setMask(r.maskG.createGeometryMask());
+    // the boss, close up: stepping in, weapon levelled
+    const z = (H * 0.6) / 110;
+    r.view.zoom = z;
+    r.view.update2(r.b, W * 0.8 + off, H * 0.66 + z * 18, this.t, dt, 0xffffff, 0, () => H * 0.66 + z * 18);
+    this.uiG.lineStyle(4 * this.dpr, 0x0a0b10, k).strokePoints(pts, true);
+  }
+  /** screen-space overlay for telegraphs and popups: always crisp, never under the print pass */
+  private uiG!: Phaser.GameObjects.Graphics;
+  /** world → screen (device pixels) through the gameplay camera */
+  private toScreen(x: number, y: number) {
+    const v = this.worldCam.worldView;
+    return { x: (x - v.x) * this.zoom, y: (y - v.y) * this.zoom };
+  }
+  private comic: ComicFX[] = [];
+  private impact = 0;
+  /** an impact frame: the picture snaps to ink and paper for a beat */
+  impactFrame(sec = 0.07) {
+    this.impact = Math.max(this.impact, sec);
+  }
+  /** weak GPUs: drop the print pass (keeps colour, loses dots and ink) */
+  disableComic() {
+    if (!this.comic.length) return;
+    this.cameras.main.resetPostPipeline();
+    this.worldCam.resetPostPipeline();
+    this.comic = [];
+  }
+  private updateComic(dt: number) {
+    if (!this.comic.length) return;
+    this.impact = Math.max(0, this.impact - dt);
+    const d = this.dpr;
+    const pal = this.env.palette;
+    const shadow = hexToRgb(Phaser.Display.Color.HexStringToColor(pal.far[1]).color);
+    const [bg, world] = this.comic;
+    bg.dot = 5.5 * d; bg.halftone = 0.5; bg.ink = 0.75; bg.inkW = 1.4 * d; bg.mis = 1.2 * d; bg.grain = 0.035; bg.shadow = shadow;
+    world.dot = 4 * d; world.halftone = 0.32; world.ink = 0.9; world.inkW = 1.1 * d; world.mis = 0.8 * d; world.grain = 0.02; world.shadow = shadow;
+    const imp = this.impact > 0 ? 1 : 0;
+    bg.impact = imp;
+    world.impact = imp;
+  }
   private bigSlash = 0;
   private t = 0;
   private camX = 0;
@@ -142,6 +240,14 @@ export class KageScene extends Phaser.Scene {
     this.worldCam = this.cameras.add(0, 0, W, H);
     this.fgCam = this.cameras.add(0, 0, W, H);
     bgCam.ignore([this.worldLayer, this.fgLayer]);
+    // the print pass (WebGL only; the canvas renderer simply shows clean colour)
+    if (this.renderer.type === Phaser.WEBGL && new URLSearchParams(window.location.search).get("flat") !== "1") {
+      const r = this.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+      if (!r.pipelines.getPostPipeline("ComicFX")) r.pipelines.addPostPipeline("ComicFX", ComicFX);
+      bgCam.setPostPipeline(ComicFX);
+      this.worldCam.setPostPipeline(ComicFX);
+      this.comic = [bgCam.getPostPipeline(ComicFX) as ComicFX, this.worldCam.getPostPipeline(ComicFX) as ComicFX];
+    }
     this.worldCam.ignore([this.bgLayer, this.fgLayer]);
     this.fgCam.ignore([this.bgLayer, this.worldLayer]);
 
@@ -150,18 +256,21 @@ export class KageScene extends Phaser.Scene {
     this.worldLayer.add([this.actors, this.fx]);
 
     this.env = new EnvironmentDirector(this, this.bgLayer, this.fgLayer);
+    this.heroView = new CharacterView(this, this.worldLayer, "hero", this.worldLayer.getIndex(this.fx));
     this.flash = this.add.rectangle(0, 0, W, H, 0xffffff, 0).setOrigin(0).setDepth(10);
+    this.uiG = this.add.graphics().setDepth(15);
+    this.fgLayer.add(this.uiG);
     this.fgLayer.add(this.flash);
 
     for (let i = 0; i < 6; i++) {
-      const tx = this.add.text(0, 0, "", { fontFamily: "'Shippori Mincho', serif", fontStyle: "800", fontSize: "15px", color: "#ffffff", stroke: "#0a0b10", strokeThickness: 4 }).setOrigin(0.5).setAlpha(0);
-      this.worldLayer.add(tx);
+      const tx = this.add.text(0, 0, "", { fontFamily: "Bangers, 'Shippori Mincho', sans-serif", fontSize: "20px", color: "#fff6dc", stroke: "#0a0b10", strokeThickness: 5, shadow: { offsetX: 2, offsetY: 2, color: "#ff2a8a", fill: true } }).setOrigin(0.5).setAlpha(0);
+      this.fgLayer.add(tx.setDepth(16));
       this.popups.push({ text: tx, life: 0, x: 0, y: 0 });
     }
 
     for (const [k, ch] of Object.entries({ slash: "SLASH", jump: "JUMP", sprint: "SPRINT", open: "STRIKE" })) {
-      const tx = this.add.text(0, 0, ch, { fontFamily: "'Shippori Mincho', serif", fontStyle: "800", fontSize: "20px", color: "#ffffff", stroke: "#0a0b10", strokeThickness: 4 }).setOrigin(0.5).setVisible(false);
-      this.worldLayer.add(tx);
+      const tx = this.add.text(0, 0, ch, { fontFamily: "Bangers, 'Shippori Mincho', sans-serif", fontSize: "21px", color: "#ffffff", stroke: "#0a0b10", strokeThickness: 4 }).setOrigin(0.5).setVisible(false);
+      this.fgLayer.add(tx.setDepth(16));
       this.badges[k] = tx;
     }
     for (let i = 0; i < 2; i++) {
@@ -214,6 +323,10 @@ export class KageScene extends Phaser.Scene {
     this.completeSent = false;
     this.completeT = 0;
     this.dropBoss();
+    this.hideReveal();
+    for (const v of this.enemyViews.values()) v.destroy();
+    this.enemyViews.clear();
+    this.heroView?.teleport(sim.st.player.x);
     this.paused = false;
     this.acc = 0;
     this.slowmo = 0;
@@ -362,7 +475,7 @@ export class KageScene extends Phaser.Scene {
       const cx = big ? baseX + W * 0.83 : baseX + 60 + (W * 0.62 / cols) * (i % cols) + 30;
       const cy = big ? top + 470 : top + 200 + Math.floor(i / cols) * 200;
       it.view.scale = it.scale;
-      it.view.update(it.b, cx, cy, this.t, dt, 0xffffff, 0);
+      it.view.update2(it.b, cx, cy, this.t, dt, 0xffffff, 0);
       it.label.setPosition(cx, cy + 6).setScale(1 / Math.max(0.6, this.zoom / this.dpr));
       if (!big && i === 0) {
         // the samurai at the same scale, for reference
@@ -372,7 +485,58 @@ export class KageScene extends Phaser.Scene {
     });
   }
 
+  /** ?cast=1: every character at gameplay scale and 3× (running), plus a Ronin and a Kunoichi running both ways and turning */
+  private castViews: { v: CharacterView; kind: string; big: boolean; i: number }[] = [];
+  private castMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cast") === "1";
+  private castTime = 0;
+  private castSheet(dt: number) {
+    const z = this.zoom;
+    const W = this.scale.width / z;
+    this.camX += dt * 300;
+    const baseX = this.camX - this.viewW * this.playerFrac;
+    const top = this.camY - this.feetFrac * (this.scale.height / z);
+    this.castTime += dt;
+    const kinds: CastId[] = ["hero", "bandit", "shinobi", "monk"];
+    if (!this.castViews.length) {
+      kinds.forEach((k, i) => this.castViews.push({ v: new CharacterView(this, this.worldLayer, k), kind: k, big: false, i }));
+      kinds.forEach((k, i) => this.castViews.push({ v: new CharacterView(this, this.worldLayer, k), kind: k, big: true, i }));
+      this.castViews.push({ v: new CharacterView(this, this.worldLayer, "crimson-ronin"), kind: "ronin-turns", big: false, i: 0 });
+      this.castViews.push({ v: new CharacterView(this, this.worldLayer, "silent-kunoichi"), kind: "kunoichi-turns", big: false, i: 1 });
+      for (const c of this.castViews) if (c.big) c.v.zoom = 2.6;
+    }
+    this.actors.clear();
+    this.fx.clear();
+    const T = this.castTime;
+    for (const c of this.castViews) {
+      const light = 0xffffff;
+      if (c.kind.endsWith("turns")) {
+        // run right ahead, brake, turn, charge left (toward the camera's left), turn back: velocity-true
+        const cyc = T % 4;
+        const rel = cyc < 1.6 ? -200 + cyc * 250 : cyc < 2.0 ? 200 - (cyc - 1.6) * 300 : cyc < 3.2 ? 80 - (cyc - 2) * 520 : -544 + (cyc - 3.2) * 430;
+        const facing: -1 | 1 = cyc < 1.75 || cyc >= 3.25 ? 1 : -1;
+        const x = baseX + W * 0.55 + rel - 120 + c.i * 40, y = top + 250 + c.i * 130;
+        const pose = c.kind.startsWith("ronin") ? { ...BASE_POSE, lean: 0.3, armSwing: 26, upperF: 0, foreF: 60, weapon: Math.PI - 0.5, twoHand: 0 } : { ...BASE_POSE, lean: 0.55, upperF: -55, foreF: -70, upperB: -60, foreB: -75, weapon: Math.PI - 0.25, weaponB: Math.PI - 0.15, twoHand: 0, armSwing: 8 };
+        c.v.update({ x, y, facing, pose, legs: "gait", grounded: true, dt, t: this.t, light, groundAt: () => y });
+        continue;
+      }
+      const x = c.big ? baseX + 120 + c.i * 230 : baseX + 70 + c.i * 70;
+      const y = c.big ? top + 380 : top + 150;
+      const fake = { ...this.sim.st.player, x, y, alive: true, grounded: true, slashT: -1, throwT: -1, act: null, groundT: 1, landImpact: 0 };
+      const o = c.kind === "hero" ? heroFrame(fake, { guard: 0 }, this.t, true) : enemyFrame({ id: c.i, kind: c.kind === "bandit" ? "sword" : c.kind === "shinobi" ? "knife" : "star", x, y, minX: 0, phase: "advance", t: 0.2, thrown: 0, aggression: 1, deadT: 0, aim: null }, this.t);
+      if (c.kind !== "hero") o.pose.armSwing = 24;
+      c.v.update({ x, y, facing: 1, pose: o.pose, legs: "gait", grounded: true, dt, t: this.t, light, groundAt: () => y });
+    }
+  }
+
   update(_time: number, deltaMs: number) {
+    if (this.castMode) {
+      const d = Math.min(0.05, deltaMs / 1000);
+      this.t += d;
+      this.updateCamera(0);
+      this.updateEnvironment(0);
+      this.castSheet(d);
+      return;
+    }
     if (this.galleryId) {
       this.t += deltaMs / 1000;
       this.updateCamera(0);
@@ -436,6 +600,8 @@ export class KageScene extends Phaser.Scene {
     this.syncTerrain();
     this.drawActors(this.paused ? 0 : dt);
     this.drawLetterbox(dt);
+    this.drawReveal(dt);
+    this.updateComic(dt);
     const fa = Math.max(0, this.flash.alpha - dt * 3);
     this.flash.setAlpha(fa).setVisible(fa > 0.001);
   }
@@ -551,10 +717,11 @@ export class KageScene extends Phaser.Scene {
         this.anim.swordOut = 0.42;
         break;
       case "kill": {
+        this.burst(e.x, e.y - 40, 30);
         this.cut(e.x, e.y - 36);
         this.shake = 0.08;
         this.flash.setFillStyle(0xffffff).setAlpha(0.12);
-        this.popup(e.x, e.y - 92, e.combo > 1 ? `+${e.points}  ${e.combo}連撃` : `+${e.points}`);
+        this.popup(e.x, e.y - 92, e.combo > 1 ? `+${e.points}  COMBO ×${e.combo}` : `+${e.points}`);
         break;
       }
       case "death":
@@ -568,16 +735,18 @@ export class KageScene extends Phaser.Scene {
         break;
       case "clash": {
         this.sparks(e.x, e.y, 22, 0xfff3c4);
+        this.burst(e.x, e.y, 46, 0xffffff);
         this.flash.setFillStyle(0xffffff).setAlpha(0.28);
         this.shake = 0.12;
-        this.popup(e.x, e.y - 50, "弾 PARRY");
+        this.popup(e.x, e.y - 50, "PARRY!");
+        this.impactFrame(0.06);
         break;
       }
       case "evade":
-        this.popup(p.x + 30, p.y - 110, "見切り");
+        this.popup(p.x + 30, p.y - 110, "DODGED!");
         break;
       case "early":
-        this.popup(p.x + 20, p.y - 100, "早 TOO EARLY");
+        this.popup(p.x + 20, p.y - 100, "TOO EARLY!");
         break;
       case "guard":
         this.sparks(e.x, e.y, 6, 0xffffff);
@@ -588,6 +757,7 @@ export class KageScene extends Phaser.Scene {
         break;
       case "bossHit": {
         this.cut(e.x, e.y, 0xffffff);
+        this.burst(e.x, e.y, 40, 0xff3d6a);
         this.sparks(e.x, e.y, 14, 0xff5a4a);
         this.bossFlash = 0.16;
         this.shake = 0.1;
@@ -596,24 +766,29 @@ export class KageScene extends Phaser.Scene {
         break;
       }
       case "bossBreak":
-        this.popup(p.x + 120, p.y - 140, e.how === "odachi" ? "破 GUARD BROKEN" : "鎖 DRAGGED IN");
+        this.popup(p.x + 120, p.y - 140, e.how === "odachi" ? "GUARD BROKEN!" : "DRAGGED IN!");
         this.shake = 0.14;
         break;
       case "bossPhase":
         this.shake = 0.22;
         this.flash.setFillStyle(0xd03a2a).setAlpha(0.22);
-        this.popup(p.x + 150, p.y - 150, e.phase === 2 ? "怒 PHASE II" : "狂 PHASE III");
+        this.popup(p.x + 150, p.y - 150, e.phase === 2 ? "PHASE II!" : "PHASE III!");
         break;
       case "finisher": {
+        this.popup(e.x, e.y - 150, "FINISH!");
         this.slowmo = 1.5;
         this.letterK = 1;
         this.bigSlash = 1;
         this.shake = 0.3;
         this.flash.setFillStyle(0xffffff).setAlpha(0.7);
+        this.impactFrame(0.16);
         this.cut(e.x, e.y - 60, 0xffffff);
         this.sparks(e.x, e.y - 60, 30, 0xffe2b0);
         break;
       }
+      case "bossEnter":
+        this.showReveal(e.id);
+        break;
       case "phurt":
         this.flash.setFillStyle(0xb01818).setAlpha(0.38);
         this.shake = 0.16;
@@ -634,6 +809,10 @@ export class KageScene extends Phaser.Scene {
     for (let i = 0; i < n; i++) {
       this.particles.push({ x: x + (Math.random() - 0.5) * 14, y: y - 2, vx: (Math.random() - 0.6) * 90, vy: -Math.random() * 40, life: 0.45, max: 0.45, r: 4 + Math.random() * 5, color: c, g: 0, kind: "puff" });
     }
+  }
+
+  private burst(x: number, y: number, r: number, color = 0xffe62a) {
+    this.particles.push({ x, y, vx: 0, vy: 0, life: 0.32, max: 0.32, r, color, g: 0, kind: "burst", a: Math.random() * 6 });
   }
 
   private cut(x: number, y: number, color = 0xffffff) {
@@ -692,7 +871,7 @@ export class KageScene extends Phaser.Scene {
       this.bossHidden = b.hidden;
       this.puffAt(f.x, f.y - 40, 14, 0x2a2436);
     }
-    this.bossView.update(b, f.x, f.y, this.t, sdt, light, this.bossFlash > 0 ? this.bossFlash * 5 : 0);
+    this.bossView.update2(b, f.x, f.y, this.t, sdt, 0xffffff, this.bossFlash > 0 ? 1 : 0, (x) => this.groundY(x));
     // ground shadow
     const gy = f.y + b.air;
     if (!b.hidden) {
@@ -701,16 +880,20 @@ export class KageScene extends Phaser.Scene {
     }
     const head = f.y - DUEL.body.height - 34;
     // telegraph: the button to press, in a pill, with a bar that empties as the moment nears
-    const badge = (k: "slash" | "jump" | "sprint" | "open", x: number, y: number, frac: number, color: number, pulse = 0) => {
+    const badge = (k: "slash" | "jump" | "sprint" | "open", wx: number, wy: number, frac: number, color: number, pulse = 0) => {
+      // drawn in screen space so the print pass never touches it
+      const ui = this.uiG;
+      const { x, y } = this.toScreen(wx, wy);
+      const d = this.dpr;
       const tx = this.badges[k];
-      const sc = 0.9 * (1 + pulse * 0.1);
+      const sc = d * (1 + pulse * 0.1);
       tx.setVisible(true).setPosition(x, y).setColor(`#${color.toString(16).padStart(6, "0")}`).setScale(sc);
-      const w = tx.width * sc + 22, h = 30;
-      fx.fillStyle(0x0a0b10, 0.8).fillRoundedRect(x - w / 2, y - h / 2, w, h, 9);
-      fx.lineStyle(2, color, 0.9).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 9);
+      const w = tx.width * sc + 22 * d, h = 30 * d;
+      ui.fillStyle(0x0a0b10, 0.88).fillRoundedRect(x - w / 2, y - h / 2, w, h, 8 * d);
+      ui.lineStyle(2.5 * d, color, 1).strokeRoundedRect(x - w / 2, y - h / 2, w, h, 8 * d);
       const f = Math.max(0, Math.min(1, frac));
-      fx.fillStyle(0x0a0b10, 0.8).fillRect(x - w / 2, y + h / 2 + 4, w, 5);
-      fx.fillStyle(color, 1).fillRect(x - w / 2, y + h / 2 + 4, w * f, 5);
+      ui.fillStyle(0x0a0b10, 0.88).fillRect(x - w / 2, y + h / 2 + 4 * d, w, 5 * d);
+      ui.fillStyle(color, 1).fillRect(x - w / 2, y + h / 2 + 4 * d, w * f, 5 * d);
     };
     const COLOR = { slash: 0xff5a46, jump: 0xffc94a, sprint: 0x6ec3ff };
 
@@ -910,31 +1093,23 @@ export class KageScene extends Phaser.Scene {
     const fx = this.fx;
     g.clear();
     fx.clear();
+    this.uiG.clear();
     const pal = this.palOf(st.stage);
     this.drawDuel(dt);
 
-    // enemies
+    // enemies: each an illustrated character on the shared rig
+    const light = lerpColor(0xffffff, this.env.palette.lightOver, 0.25);
+    const cdt = dt * (this.slowmo > 0 ? 0.35 : 1);
+    const gAt = (x: number) => this.groundY(x);
+    const seen = new Set<number>();
     for (const e of st.enemies) {
       if (e.x < this.camX - 600 || e.x > this.camX + this.viewW + 200) continue;
       if (e.phase === "dead" && e.deadT > 1.6) continue;
-      const pose = enemyPose(e, this.t);
-      const style: RigStyle = {
-        costume: e.kind === "sword" ? "bandit" : e.kind === "knife" ? "shinobi" : "cloak",
-        ink: ENEMY_INK,
-        far: ENEMY_FAR,
-        accent: pal.enemyAccent,
-        steel: 0x40434d,
-        edge: 0xdfe5ee,
-        eye: e.phase === "dead" ? undefined : 0xff3b3b,
-      };
       const alpha = e.phase === "dead" ? Math.max(0, 1 - Math.max(0, e.deadT - 0.9) / 0.7) : 1;
-      const held =
-        e.phase === "dead" ? null
-        : e.kind === "knife" ? (e.phase === "recover" && e.t < 0.6 ? null : "knife")
-        : e.kind === "star" ? (e.thrown > 0 ? null : "star")
-        : null;
-      if (this.env.palette.key === "bamboo") drawRig(g, pose, e.x + 1.3, e.y - 1.1, { ...style, ink: 0x9fb7dc, far: 0x9fb7dc, eye: undefined }, { flip: true, t: this.t + e.id, alpha: alpha * 0.5, held: null });
-      drawRig(g, pose, e.x, e.y, style, { flip: true, t: this.t + e.id, alpha, held });
+      const view = this.enemyView(e.id, e.kind === "sword" ? "bandit" : e.kind === "knife" ? "shinobi" : "monk");
+      seen.add(e.id);
+      const o = enemyFrame(e, this.t);
+      view.update({ x: e.x, y: e.y, facing: -1, pose: o.pose, legs: o.legs, grounded: true, dt: cdt, t: this.t, light, rate: o.rate, ones: o.ones, alpha, groundAt: gAt });
       // wind-up warnings: an alarm mark over the head, a glint on the weapon,
       // and for throwers the line the weapon will travel
       if (e.phase === "windup") {
@@ -954,7 +1129,7 @@ export class KageScene extends Phaser.Scene {
         fx.fillRect(ax - 1.6, ay - 7, 3.2, 8.5);
         fx.fillCircle(ax, ay + 5, 1.8);
         if (e.kind === "sword") {
-          const tip = bladeSegment(pose, e.x, e.y, true).tip;
+          const tip = view.blade.tip;
           drawGlint(fx, tip.x, tip.y, 12 * k, 0xffffff, pulse);
         } else {
           const hx = e.x + 8, hy = e.y + (e.kind === "knife" ? ENEMY.knife.handY - 18 : ENEMY.star.handY - 16);
@@ -996,6 +1171,11 @@ export class KageScene extends Phaser.Scene {
         fx.lineBetween(lx - 7, ly - 10, lx + 7, ly - 2);
         fx.lineBetween(lx - 7, ly - 2, lx + 7, ly - 10);
       }
+    }
+
+    for (const [id, v] of this.enemyViews) if (!seen.has(id)) {
+      v.destroy();
+      this.enemyViews.delete(id);
     }
 
     // projectiles
@@ -1056,38 +1236,43 @@ export class KageScene extends Phaser.Scene {
 
     // hero
     const running = this.running;
-    if (running && p.alive && p.grounded) this.anim.phase = (this.anim.phase + (dt * (this.slowmo > 0 ? 0.35 : 1) * st.speed) / 190) % 1;
     if (p.slashT < 0) this.anim.swordOut = Math.max(0, this.anim.swordOut - dt);
-    let hp = heroPose(p, this.anim, this.t, running);
+    const ho = heroFrame(p, { guard: this.anim.swordOut }, this.t, running);
     const boost = st.boost;
     if (p.alive && boost > 0.05) {
-      hp = { ...hp, lean: hp.lean + 0.14 * boost, flow: hp.flow + 0.6 * boost, head: hp.head - 0.08 * boost };
-      // afterimages
-      for (let i = 2; i >= 1; i--) drawRig(g, hp, p.x - i * 16 * boost, p.y, { ...HERO_STYLE, ink: 0x1d2030, far: 0x2a2e40 }, { t: this.t - i * 0.03, alpha: 0.16 * boost * (3 - i) });
-      // wind streaks
+      ho.pose.lean += 0.16 * boost;
+      ho.pose.head -= 0.08 * boost;
+      // speed lines
       if (Math.random() < boost * 0.9) {
         const y = p.y - 8 - Math.random() * 90;
         this.particles.push({ x: p.x + 120 + Math.random() * 260, y, vx: -st.speed * 1.6, vy: 0, life: 0.25, max: 0.25, r: 30 + Math.random() * 50, color: 0xffffff, g: 0, kind: "streak" });
       }
     }
+    const hv = this.heroView!;
+    hv.setVisible(p.alive || p.deadT < 3);
     if (p.alive || p.deadT < 3) {
-      // slash trail samples
-      if (p.slashT >= 0 && p.slashT <= SLASH.activeTo + 0.05) this.trail.push({ ...bladeSegment(hp, p.x, p.y, false), t: this.t });
-      const rim = this.env.palette.key === "bamboo" ? 0x9fb7dc : 0;
-      if (rim) drawRig(g, hp, p.x - 1.3, p.y - 1.1, { ...HERO_STYLE, ink: rim, far: rim }, { t: this.t, alpha: 0.55 });
       const flick = st.pinv > 0 && Math.floor(this.t * 20) % 2 === 0 ? 0.35 : 1;
-      drawRig(g, hp, p.x, p.y, HERO_STYLE, { t: this.t, alpha: flick });
+      hv.update({ x: p.x, y: p.y, facing: 1, pose: ho.pose, legs: ho.legs, grounded: ho.grounded, dt: cdt, t: this.t, light: 0xffffff, rate: ho.rate, ones: ho.ones, alpha: flick, groundAt: gAt });
+      if (p.slashT >= 0 && p.slashT <= SLASH.activeTo + 0.05) this.trail.push({ base: { ...hv.blade.base }, tip: { ...hv.blade.tip }, t: this.t });
       this.drawWeapons();
+    }
+    if (this.bossView?.footfall) {
+      const ff = this.bossView.footfall;
+      this.bossView.footfall = null;
+      this.puff(ff.x, ff.y, 3, this.env.palette);
+      this.shake = Math.max(this.shake, 0.03);
     }
     this.trail = this.trail.filter((s) => this.t - s.t < 0.12);
     for (let i = 1; i < this.trail.length; i++) {
       const a = this.trail[i - 1], b = this.trail[i];
       const k = 1 - (this.t - b.t) / 0.12;
-      fx.fillStyle(0xffffff, 0.85 * k);
       const mid = (u: { x: number; y: number }, v: { x: number; y: number }, f: number) => ({ x: u.x + (v.x - u.x) * f, y: u.y + (v.y - u.y) * f });
-      fx.fillPoints([mid(a.base, a.tip, 0.45), a.tip, b.tip, mid(b.base, b.tip, 0.45)], true);
-      // a razor-thin bright edge along the arc of the tip
-      fx.lineStyle(2.2 * k + 0.4, 0xffffff, Math.min(1, k * 1.3));
+      const quad = [mid(a.base, a.tip, 0.4), a.tip, b.tip, mid(b.base, b.tip, 0.4)];
+      // a drawn smear: misregistered magenta and cyan plates behind a cream blade-shape, edged in ink
+      fx.fillStyle(0xff3d8b, 0.55 * k).fillPoints(quad.map((q) => ({ x: q.x + 3, y: q.y + 2 })), true);
+      fx.fillStyle(0x2ee6ff, 0.45 * k).fillPoints(quad.map((q) => ({ x: q.x - 2, y: q.y - 2 })), true);
+      fx.fillStyle(0xfff6dc, 0.95 * k).fillPoints(quad, true);
+      fx.lineStyle(2.4 * k + 0.6, 0x0a0b10, Math.min(1, k * 1.4));
       fx.lineBetween(a.tip.x, a.tip.y, b.tip.x, b.tip.y);
     }
 
@@ -1099,6 +1284,27 @@ export class KageScene extends Phaser.Scene {
       q.x += q.vx * pdt;
       q.y += q.vy * pdt;
       const k = q.life / q.max;
+      if (q.kind === "burst") {
+        // a jagged comic impact star: misregistered plates under a yellow star, edged in ink
+        const grow = 1 - k;
+        const R = q.r * (0.55 + 0.6 * Math.min(1, grow * 3));
+        const pts = (r: number, ox: number, oy: number) => {
+          const o: { x: number; y: number }[] = [];
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2 + (q.a ?? 0);
+            const rr = i % 2 ? r * 0.48 : r * (0.9 + 0.2 * Math.sin(i * 7.3));
+            o.push({ x: q.x + ox + Math.cos(a) * rr, y: q.y + oy + Math.sin(a) * rr });
+          }
+          return o;
+        };
+        const al = Math.min(1, k * 2.2);
+        fx.fillStyle(0xff2a8a, 0.8 * al).fillPoints(pts(R * 1.06, 3, 2), true);
+        fx.fillStyle(0x2ae6ff, 0.7 * al).fillPoints(pts(R * 1.02, -2, -2), true);
+        fx.fillStyle(q.color, al).fillPoints(pts(R, 0, 0), true);
+        fx.lineStyle(2.4, 0x0a0b10, al).strokePoints(pts(R, 0, 0), true);
+        fx.fillStyle(0xffffff, al).fillPoints(pts(R * 0.42, 0, 0), true);
+        continue;
+      }
       if (q.kind === "cut") {
         const len = 110 * (1 - k * 0.4);
         const w = 4 * k;
@@ -1106,8 +1312,10 @@ export class KageScene extends Phaser.Scene {
         fx.fillStyle(q.color, Math.min(1, k * 1.6));
         fx.fillPoints([{ x: q.x - ca * len / 2, y: q.y - sa * len / 2 }, { x: q.x - sa * w, y: q.y + ca * w }, { x: q.x + ca * len / 2, y: q.y + sa * len / 2 }, { x: q.x + sa * w, y: q.y - ca * w }], true);
       } else if (q.kind === "streak") {
-        fx.lineStyle(1.6, q.color, 0.5 * k);
+        fx.lineStyle(3, 0x0a0b10, 0.55 * k);
         fx.lineBetween(q.x, q.y, q.x + q.r, q.y);
+        fx.lineStyle(1.4, q.color, 0.85 * k);
+        fx.lineBetween(q.x + 2, q.y, q.x + q.r - 2, q.y);
       } else if (q.kind === "puff") {
         fx.fillStyle(q.color, 0.6 * k);
         fx.fillCircle(q.x, q.y, q.r * (1.6 - k * 0.6));
@@ -1121,7 +1329,8 @@ export class KageScene extends Phaser.Scene {
       if (pp.life <= 0) continue;
       pp.life -= dt;
       pp.y -= dt * 40;
-      pp.text.setPosition(pp.x, pp.y).setAlpha(Math.min(1, pp.life * 3)).setScale(1 / Math.max(0.6, this.zoom / this.dpr) * 1.0);
+      const sp = this.toScreen(pp.x, pp.y);
+      pp.text.setPosition(sp.x, sp.y).setAlpha(Math.min(1, pp.life * 3)).setScale(this.dpr * 1.05);
     }
   }
 
