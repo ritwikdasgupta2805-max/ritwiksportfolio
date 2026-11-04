@@ -962,7 +962,7 @@ export class Sim {
     switch (b.mode) {
       case "enter": {
         b.rel = 900 + (sc.chaseRel - 900) * ease(b.t / 2.1);
-        b.facing = b.t < 1.6 ? 1 : -1;
+        b.facing = 1;
         if (b.t >= 2.4) {
           this.setBossMode(b, "chase");
           b.gap = 0.6;
@@ -972,7 +972,7 @@ export class Sim {
       case "chase": {
         toward(sc.chaseRel + Math.sin(st.t * 1.3) * 14, 0.6);
         b.gap -= dt;
-        b.facing = b.gap > 0.35 ? 1 : -1;
+        b.facing = 1; // running ahead: he turns inside each attack, never while chasing
         if (b.gap <= 0) this.startAttack(b, this.chooseAttack(b));
         break;
       }
@@ -1032,7 +1032,7 @@ export class Sim {
       if (b.resolved === 0) rel = wx - p.x;
     }
     b.rel = rel;
-    b.air = a.air ? keyAt(a.air, T) : 0;
+    b.air = a.air ? keyAt(a.air, T, true) : 0;
     b.facing = faceAt(a.face, T);
     b.hidden = !!a.hide && T >= a.hide[0] && T < a.hide[1];
 

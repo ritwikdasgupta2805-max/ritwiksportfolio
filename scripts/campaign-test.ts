@@ -9,7 +9,7 @@ import { STEP, WEAPON, DUEL, UNITS_PER_METRE, ENEMY } from "../src/game/sim/conf
 import { createRun } from "../src/game/sim/generator";
 import { levelSetup } from "../src/game/sim/levelPlan";
 import { LEVELS, levelDef, type WeaponId } from "../src/game/sim/campaign";
-import { BOSS_SCRIPTS, reactionTime } from "../src/game/sim/boss";
+import { BOSS_SCRIPTS, attackOf, reactionTime } from "../src/game/sim/boss";
 import { DuelPilot } from "../src/game/sim/duelpilot";
 import { AutoPilot } from "../src/game/sim/autopilot";
 import { Rng } from "../src/game/sim/rng";
@@ -139,6 +139,46 @@ function duel(pilot: { input: (s: Sim) => SimInput }, maxSecs = 400, weapon: Wea
 {
   const r = duel(new DuelPilot(0, true), 400, "odachi");
   check("odachi in openings shortens the duels", r.sim.st.complete && r.times.every((t) => t < 45), r.times.map((t) => t.toFixed(1) + "s").join(", "));
+}
+{
+  // direction: every strike lands with the boss facing the samurai, and a boss facing him
+  // only drifts backwards through the world while reeling (open / hurt) or between rapid cuts
+  const lvl = levelDef(3);
+  const { sim } = createRun(11, 0, levelSetup(lvl).plan);
+  sim.configure({ bosses: lvl.bosses });
+  const pilot = new DuelPilot(0);
+  let wrong = 0, strikes = 0, moon = 0, faced = 0;
+  let lastX = 0;
+  const byAtk: Record<string, [number, number]> = {};
+  for (let i = 0; i < 200 / STEP && !sim.st.complete && !sim.st.over; i++) {
+    sim.step(pilot.input(sim));
+    const b = sim.st.duel?.boss;
+    for (const e of sim.events) {
+      if ((e.type === "clash" || e.type === "evade" || e.type === "phurt") && b) {
+        const a = attackOf(b);
+        // zone attacks strike the ground, not the samurai; a slide passing right under him has no "towards"
+        if ((a && a.counter === "sprint") || (e.type === "evade" && e.counter === "sprint") || Math.abs(b.rel) < 12) continue;
+        strikes++;
+        if (b.facing !== (b.rel > 0 ? -1 : 1)) { wrong++; console.log(`  facing away: ${b.attack} rel ${b.rel.toFixed(0)} facing ${b.facing} ${e.type}`); }
+      }
+    }
+    sim.events.length = 0;
+    if (!b) { lastX = 0; continue; }
+    const wx = sim.st.player.x + b.rel;
+    const v = lastX ? (wx - lastX) / STEP : 0;
+    lastX = wx;
+    // the double slash deliberately steps back between its two cuts
+    if (b.mode === "attack" && b.attack !== "double" && !b.hidden && b.air < 2 && b.facing === -1) {
+      faced++;
+      const k = b.attack ?? "";
+      byAtk[k] = byAtk[k] ?? [0, 0];
+      byAtk[k][0]++;
+      if (v > 180) { moon++; byAtk[k][1]++; }
+    }
+  }
+  console.log("  back-stepping by attack:", Object.entries(byAtk).map(([k, [n, m]]) => `${k} ${Math.round((m / n) * 100)}%`).join(", "));
+  check("every strike faces the samurai", strikes >= 8 && wrong === 0, `${strikes} strikes, ${wrong} facing away`);
+  check("attacking bosses rarely back-step fast while facing him", moon / Math.max(1, faced) < 0.12, `${((moon / Math.max(1, faced)) * 100).toFixed(0)}% of facing frames`);
 }
 for (const sc of Object.values(BOSS_SCRIPTS)) {
   for (const a of sc!.attacks) {

@@ -58,28 +58,30 @@ const A = (o: AttackSpec) => o;
 
 export const BOSS_SCRIPTS: Partial<Record<BossId, BossScript>> = {
   "crimson-ronin": {
-    id: "crimson-ronin", hp: 9, chaseRel: 300, scale: 1.5, finale: "crimson-tempest",
+    id: "crimson-ronin", hp: 9, chaseRel: 340, scale: 1.5, finale: "crimson-tempest",
     attacks: [
       A({
         id: "charge", label: "Katana charge", counter: "slash", phases: [1, 2, 3], weight: 3,
-        path: [[0, 300], [0.78, 300], [1.0, 62], [1.16, 62]], strikes: [1.0], window: 0.15,
-        face: [[0, -1]],
+        // brakes and turns, plants his feet as the samurai closes, then lunges into the cut
+        path: [[0, 340], [0.3, 310], [0.72, 184], [1.0, 62], [1.16, 58]], strikes: [1.0], window: 0.15,
+        face: [[0, 1], [0.3, -1]],
       }),
       A({
         id: "reverse", label: "Reversing strike", counter: "jump", phases: [1, 2, 3], weight: 2,
         // drops back to run alongside, surges ahead, turns, and sweeps low on the way back
-        path: [[0, 300], [0.45, 40], [0.7, 40], [1.05, 250], [1.25, 250], [1.55, 52], [1.7, 52]], strikes: [1.52], window: 0.14,
-        face: [[0, 1], [1.2, -1]],
+        // slows to let the samurai come alongside, surges ahead, turns, and sweeps low on the way back
+        path: [[0, 340], [0.8, 100], [0.95, 40], [1.35, 240], [1.5, 225], [1.85, 52], [2.0, 50]], strikes: [1.82], window: 0.14,
+        face: [[0, 1], [1.45, -1]],
       }),
       A({
         id: "double", label: "Rapid double slash", counter: "slash", phases: [2, 3], weight: 2,
-        path: [[0, 300], [0.7, 300], [0.9, 66], [1.5, 60]], strikes: [0.92, 1.36], window: 0.14,
-        face: [[0, -1]],
+        path: [[0, 340], [0.3, 310], [0.7, 190], [0.92, 66], [1.5, 60]], strikes: [0.92, 1.36], window: 0.14,
+        face: [[0, 1], [0.3, -1]],
       }),
       A({
         id: "overhead", label: "Heavy overhead", counter: "sprint", phases: [2, 3], weight: 2, minScale: 1,
-        path: [[0, 300], [0.3, 300], [1.25, 0], [1.3, -24]], air: [[0, 0], [0.3, 0], [0.75, 150], [1.25, 0]], strikes: [1.25], window: 0.1,
-        zone: { from: 0.3, len: 34, back: 46, look: "slam" }, face: [[0, -1]],
+        path: [[0, 340], [0.3, 330], [1.25, 0], [1.3, -24]], air: [[0, 0], [0.3, 0], [0.75, 150], [1.25, 0]], strikes: [1.25], window: 0.1,
+        zone: { from: 0.3, len: 34, back: 46, look: "slam" }, face: [[0, 1], [0.3, -1]],
       }),
       A({
         id: "crimson-tempest", label: "Crimson Tempest", counter: "slash", phases: [], weight: 0,
@@ -93,18 +95,19 @@ export const BOSS_SCRIPTS: Partial<Record<BossId, BossScript>> = {
       A({
         id: "volley", label: "Blade volley", counter: "sprint", phases: [1, 2, 3], weight: 3, minScale: 1,
         path: [[0, 320], [1.25, 330]], air: [[0, 0], [0.2, 0], [0.5, 120], [0.95, 120], [1.25, 0]], strikes: [1.22], window: 0.1,
-        zone: { from: 0.3, len: 30, back: 40, look: "kunai" }, face: [[0, -1]],
+        zone: { from: 0.3, len: 30, back: 40, look: "kunai" }, face: [[0, 1], [0.22, -1]],
       }),
       A({
         id: "slide", label: "Low slide", counter: "jump", phases: [1, 2, 3], weight: 3,
-        path: [[0, 320], [0.55, 320], [1.05, 20], [1.25, -60]], strikes: [1.02], window: 0.14,
-        face: [[0, -1]],
+        // turns, drops into a crouch with her feet set, then slides in low
+        path: [[0, 320], [0.35, 312], [0.55, 252], [1.05, 20], [1.25, -60]], strikes: [1.02], window: 0.14,
+        face: [[0, 1], [0.3, -1]],
       }),
       A({
         id: "shadow", label: "Shadow step", counter: "sprint", phases: [2, 3], weight: 2, minScale: 1,
         // vanishes ahead, reappears behind and lunges along the path
         path: [[0, 320], [0.25, 320], [0.26, -150], [0.6, -150], [1.2, 30], [1.35, 80]], hide: [0.22, 0.42], strikes: [1.18], window: 0.1,
-        zone: { from: 0.42, len: 28, back: 160, look: "lunge" }, face: [[0, -1], [0.3, 1]],
+        zone: { from: 0.42, len: 28, back: 160, look: "lunge" }, face: [[0, 1]],
       }),
       A({
         id: "thousand-blades", label: "Thousand Blades", counter: "sprint", phases: [], weight: 0,
@@ -163,13 +166,14 @@ export const scriptOf = (b: BossState) => BOSS_SCRIPTS[b.id]!;
 export const attackOf = (b: BossState, id = b.attack) => scriptOf(b).attacks.find((a) => a.id === id) ?? null;
 
 /** Linear keyframe interpolation. */
-export function keyAt(keys: [number, number][], t: number) {
+/** Keyframe interpolation: linear for paths (steady speeds between keys, so feet can match), eased for heights. */
+export function keyAt(keys: [number, number][], t: number, smooth = false) {
   if (t <= keys[0][0]) return keys[0][1];
   for (let i = 1; i < keys.length; i++) {
     if (t <= keys[i][0]) {
       const [t0, v0] = keys[i - 1], [t1, v1] = keys[i];
       const k = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
-      const e = k * k * (3 - 2 * k);
+      const e = smooth ? k * k * (3 - 2 * k) : k;
       return v0 + (v1 - v0) * e;
     }
   }
