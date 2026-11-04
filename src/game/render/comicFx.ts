@@ -25,6 +25,8 @@ uniform float uGrain;
 uniform float uImpact;
 uniform float uTime;
 uniform vec3 uShadow;
+uniform float uFade;
+uniform vec3 uFadeCol;
 varying vec2 outTexCoord;
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 void main() {
@@ -48,6 +50,8 @@ void main() {
     float edge = max(smoothstep(0.09, 0.26, e), smoothstep(0.25, 0.7, ea) * step(0.5, a));
     col = mix(col, vec3(0.035, 0.03, 0.07), edge * uInk);
   }
+  // push a layer back (atmospheric depth) so the characters read in front of it
+  col = mix(col, uFadeCol * a, uFade);
   float L = lum(col);
   vec2 p = gl_FragCoord.xy;
   vec2 q = mat2(0.7071, -0.7071, 0.7071, 0.7071) * p / uDot;
@@ -81,6 +85,8 @@ export class ComicFX extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
   grain = 0.03;
   impact = 0;
   shadow: [number, number, number] = [0.2, 0.1, 0.35];
+  fade = 0;
+  fadeCol: [number, number, number] = [0.5, 0.5, 0.6];
   constructor(game: Phaser.Game) {
     super({ game, name: "ComicFX", fragShader: FRAG });
   }
@@ -95,6 +101,8 @@ export class ComicFX extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
     this.set1f("uImpact", this.impact);
     this.set1f("uTime", this.game.loop.time / 1000);
     this.set3f("uShadow", this.shadow[0], this.shadow[1], this.shadow[2]);
+    this.set1f("uFade", this.fade);
+    this.set3f("uFadeCol", this.fadeCol[0], this.fadeCol[1], this.fadeCol[2]);
   }
 }
 

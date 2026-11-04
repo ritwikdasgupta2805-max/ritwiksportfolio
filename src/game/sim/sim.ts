@@ -102,6 +102,11 @@ export interface SimState {
   pinv: number;
   /** the level's finish line has been crossed (or its last boss has fallen) */
   complete: boolean;
+  /** sim time of the last slash press and of the last moment airborne (duel counters read these) */
+  lastSlash: number;
+  lastAir: number;
+  /** the slash press already spent on a parry */
+  duelParryUsed?: number;
 }
 
 export interface WeaponState {
@@ -226,7 +231,7 @@ export class Sim {
       enemies: [], projs: [], spawnedTo: 0, projId: 1,
       points: 0, kills: 0, combo: 0, bestCombo: 0,
       startX, stage: chunk?.stage ?? 0, stagesCleared: 0, over: false, boost: 0, sprintBonus: 0, baseDistance: 0,
-      wpn: newWeapon(), duel: null, php: DUEL.playerHp, pinv: 0, complete: false,
+      wpn: newWeapon(), duel: null, php: DUEL.playerHp, pinv: 0, complete: false, lastSlash: -9, lastAir: -9,
     };
     const s = course.support(startX, BODY.halfW);
     if (s && !state) {
@@ -295,6 +300,7 @@ export class Sim {
       p.slashCd = SLASH.cooldown;
       p.slashN++;
       this.slashedNow = true;
+      st.lastSlash = st.t;
       this.emit({ type: "slash", n: p.slashN });
     }
     if (inp.throw && this.weaponReady) this.useWeapon();
@@ -330,6 +336,7 @@ export class Sim {
       this.emit({ type: "complete" });
     }
     if (st.pinv > 0) st.pinv -= dt;
+    if (!p.grounded && this.groundAt(p.x) - p.y > 22) st.lastAir = st.t;
     this.stepSlash(dt);
     this.stepAction(dt);
     if (st.duel) this.stepDuel(dt);
@@ -448,7 +455,8 @@ export class Sim {
         this.kill(e);
       }
       const b = this.targetBoss();
-      if (b && this.boxHitsBoss(b, hx0, hx1, hy0, hy1) && !this.parryWindow(b)) {
+      const reachOpen = b && b.mode === "open" && b.openHits === 0 && b.rel > -30 && b.rel < DUEL.openReach && !p.slashHit;
+      if (b && (reachOpen || (this.boxHitsBoss(b, hx0, hx1, hy0, hy1) && !this.parryWindow(b) && !p.slashHit))) {
         p.slashHit = true;
         this.strikeBoss(b, "slash");
       }
@@ -815,7 +823,7 @@ export class Sim {
     const a = attackOf(b);
     if (!a || a.counter !== "slash" || b.resolved >= a.strikes.length) return false;
     const ts = a.strikes[b.resolved] * b.scale;
-    return b.t >= ts - 0.2 && b.t <= ts + a.window * b.scale + 0.05;
+    return b.t >= ts - DUEL.parryLead && b.t <= ts + a.window * b.scale + 0.05;
   }
 
   /** The samurai's blow lands on the boss: damage in an opening, a guard otherwise. */
@@ -980,7 +988,7 @@ export class Sim {
         this.stepAttack(b, dt);
         break;
       case "open": {
-        toward(DUEL.openRel, 0.28);
+        toward(DUEL.openRel, 0.16);
         b.facing = -1;
         if (b.t >= DUEL.vuln[b.phase - 1]) this.setBossMode(b, "retreat");
         break;
@@ -1046,7 +1054,7 @@ export class Sim {
     // over-committing: a slash thrown long before a parryable strike leaves the samurai open
     if (a.counter === "slash" && this.slashedNow && b.resolved < a.strikes.length) {
       const lead = (a.strikes[b.resolved] - T) * b.scale;
-      if (lead > DUEL.earlyLead) {
+      if (lead > DUEL.earlyLead && !this.parryWindow(b)) {
         p.slashCd = DUEL.earlyLock;
         this.emit({ type: "early" });
       }
@@ -1057,8 +1065,10 @@ export class Sim {
       const win = a.window;
       const f = this.bossFeet(b);
       if (a.counter === "slash") {
-        const live = p.slashT >= SLASH.activeFrom && p.slashT <= SLASH.activeTo + 0.04;
-        if (T >= ts && live && b.rel < 175) {
+        const recent = st.t - st.lastSlash <= DUEL.parryLead + (T - ts) * b.scale;
+        if (T >= ts && recent && st.lastSlash > (st.duelParryUsed ?? -9) && b.rel < 200) {
+          st.duelParryUsed = st.lastSlash;
+          p.slashHit = true; // that cut was the parry, not a hit
           b.resolved++;
           b.countered++;
           st.hitstop = 0.06;
@@ -1072,7 +1082,7 @@ export class Sim {
         if (T >= ts + win / 2) {
           b.resolved++;
           const h = this.groundAt(p.x) - p.y;
-          if (h > 30) {
+          if (h > 22 || st.t - st.lastAir <= DUEL.jumpGrace) {
             b.countered++;
             this.emit({ type: "evade", counter: "jump" });
           } else {

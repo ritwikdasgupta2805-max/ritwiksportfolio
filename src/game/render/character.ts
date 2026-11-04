@@ -172,6 +172,9 @@ interface Cloth {
 export class CharacterView {
   container: Phaser.GameObjects.Container;
   private imgs = new Map<string, Phaser.GameObjects.Image>();
+  private twins = new Map<string, [Phaser.GameObjects.Image, Phaser.GameObjects.Image]>();
+  private glow: Phaser.GameObjects.Image | null = null;
+  private glowColor = 0xffffff;
   readonly def: CastDef;
   private pose: RigPose = { ...BASE_POSE };
   private shown: RigPose = { ...BASE_POSE };
@@ -200,15 +203,30 @@ export class CharacterView {
     this.clothG = scene.add.graphics();
     this.fxG = scene.add.graphics();
     this.container = scene.add.container(0, 0);
+    // separation from the world: a coloured rim light on the lit side and an ink shadow edge on the other,
+    // both silhouettes of the same parts drawn behind the character
+    const rim = id === "hero" ? 0x5af4ff : 0xffe066;
+    this.glowColor = id === "hero" ? 0xbff8ff : 0xffe2b0;
+    const twinsRim: Phaser.GameObjects.Image[] = [], twinsInk: Phaser.GameObjects.Image[] = [];
     for (const name of ORDER) {
       const key = name === "weapon" ? this.def.weapon : name === "weaponB" ? this.def.weaponB : name;
       if (!key || !parts[key]) continue;
       if (name === "handB" && !this.def.handB) continue;
-      const img = scene.add.image(0, 0, `cast-${id}-${key}`);
       const pt = parts[key];
-      img.setOrigin(pt.px / pt.canvas.width, pt.py / pt.canvas.height).setScale(1 / PX);
-      this.container.add(img);
+      const mk = () => scene.add.image(0, 0, `cast-${id}-${key}`).setOrigin(pt.px / pt.canvas.width, pt.py / pt.canvas.height).setScale(1 / PX);
+      const img = mk();
+      const r = mk().setTintFill(rim);
+      const k = mk().setTintFill(0x07040e);
+      twinsRim.push(r);
+      twinsInk.push(k);
+      this.twins.set(name, [r, k]);
       this.imgs.set(name, img);
+    }
+    this.container.add([...twinsInk, ...twinsRim, ...this.imgs.values()]);
+    if (scene.textures.exists("glow")) {
+      this.glow = scene.add.image(0, 0, "glow").setTint(this.glowColor).setAlpha(0.5);
+      this.glow.setBlendMode(Phaser.BlendModes.SCREEN);
+      this.container.addAt(this.glow, 0);
     }
     if (layer) {
       if (at >= 0) {
@@ -400,6 +418,17 @@ export class CharacterView {
     const bladeLen = this.id === "crimson-ronin" ? 52 : this.def.weapon === "sword" ? 42 : 13;
     this.blade = { base: toW(handTip), tip: toW({ x: handTip.x + Math.cos(p.weapon) * bladeLen, y: handTip.y + Math.sin(p.weapon) * bladeLen }) };
 
+    // keep the rim and ink silhouettes on their parts, offset towards and away from the light (upper left of the screen)
+    const ox = (2.3 / S) * (sx >= 0 ? -1 : 1), oy = -1.9 / S;
+    for (const [name, [r, k]] of this.twins) {
+      const img = this.imgs.get(name)!;
+      r.setPosition(img.x + ox, img.y + oy).setRotation(img.rotation).setVisible(img.visible && flash <= 0);
+      k.setPosition(img.x - ox * 1.1, img.y - oy * 1.1).setRotation(img.rotation).setVisible(img.visible);
+    }
+    if (this.glow) {
+      const hgt = sk.hip + sk.torso;
+      this.glow.setPosition(0, -hgt * 0.55).setScale((hgt * 1.25) / this.glow.width, (hgt * 1.6) / this.glow.height).setAlpha(0.42 * (f.alpha ?? p.alpha));
+    }
     this.stepCloth(f.x, f.y, sx, S, tor, neck, lean * 0.7 + p.head, dt);
     this.drawTurn(f, turning, S);
   }

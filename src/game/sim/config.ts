@@ -124,17 +124,23 @@ export const WEAPON = {
 /** Moving duels: shared tuning (each boss's attack scripts live in sim/boss.ts). */
 export const DUEL = {
   /** the samurai's health in a duel; each failed counter costs one */
-  playerHp: 4,
+  playerHp: 6,
   invulnerable: 1.2,
   /** attack timing scale per phase (phase 1 generous → phase 3 tight) */
-  phaseScale: [1, 0.88, 0.78],
+  phaseScale: [1, 0.94, 0.88],
   /** pause between attacks per phase */
-  gap: [1.6, 1.15, 0.85],
+  gap: [1.8, 1.4, 1.1],
   /** how long the boss stays open after a successful counter, per phase */
-  vuln: [1.3, 1.15, 1.0],
-  /** a slash this long before a strike is an over-commitment: the blade can't come back in time */
-  earlyLead: 0.26,
-  earlyLock: 0.62,
+  vuln: [1.7, 1.5, 1.35],
+  /** a slash pressed up to this long before a strike (or during it) parries it */
+  parryLead: 0.4,
+  /** a jump this recent still clears a low strike */
+  jumpGrace: 0.3,
+  /** a slash thrown well before that window is an over-commitment: a short lock */
+  earlyLead: 0.44,
+  earlyLock: 0.45,
+  /** in an opening, a slash reaches the boss from this far (the samurai steps into it) */
+  openReach: 240,
   /** health ratios at which phases 2 and 3 begin */
   phases: [0.65, 0.3],
   /** where a reeling boss stands (rel. to the samurai): inside the katana's reach */

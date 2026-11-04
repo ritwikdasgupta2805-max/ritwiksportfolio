@@ -127,6 +127,35 @@ function duel(pilot: { input: (s: Sim) => SimInput }, maxSecs = 400, weapon: Wea
   check("late-but-human counters (+0.12 s) still win", r.sim.st.complete, `hurt ${r.hurt}`);
 }
 {
+  // a person: waits for the prompt to light up, then reacts a quarter of a second later
+  const react = 0.25;
+  const pressed = new Set<string>();
+  const human = {
+    input(sim: Sim): SimInput {
+      const b = sim.st.duel?.boss;
+      const inp: SimInput = { jump: false, slash: false, sprint: false };
+      if (!b) return inp;
+      if (b.mode === "attack" && b.attack) {
+        const a = attackOf(b)!;
+        if (b.resolved >= a.strikes.length) return inp;
+        const T = b.t / b.scale, ts = a.strikes[b.resolved];
+        const lead = (ts - T) * b.scale;
+        const key = `${b.order}-${(sim.st.t - b.t).toFixed(3)}-${b.resolved}`;
+        const lit = a.counter === "slash" ? DUEL.parryLead : 0.55;
+        if (a.counter === "sprint") inp.sprint = !!b.zone && (T - a.zone!.from) * b.scale >= react;
+        else if (lead <= lit - react && !pressed.has(key)) {
+          pressed.add(key);
+          if (a.counter === "slash") inp.slash = true;
+          else inp.jump = true;
+        }
+      } else if (b.mode === "open" && b.t > react) inp.slash = sim.st.player.slashCd <= 0;
+      return inp;
+    },
+  };
+  const r = duel(human);
+  check("reacting 0.25 s after the prompt lights still wins both duels", r.sim.st.complete, `hurt ${r.hurt}, ${r.times.map((t) => t.toFixed(0) + "s").join(", ")}`);
+}
+{
   const r = duel({ input: () => idle });
   check("doing nothing loses the duel", r.sim.st.over && r.sim.st.player.cause === "boss", `cause ${r.sim.st.player.cause}`);
 }

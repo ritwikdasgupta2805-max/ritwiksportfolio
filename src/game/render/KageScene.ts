@@ -203,7 +203,8 @@ export class KageScene extends Phaser.Scene {
     const shadow = hexToRgb(Phaser.Display.Color.HexStringToColor(pal.far[1]).color);
     const [bg, world] = this.comic;
     bg.dot = 5.5 * d; bg.halftone = 0.5; bg.ink = 0.75; bg.inkW = 1.4 * d; bg.mis = 1.2 * d; bg.grain = 0.035; bg.shadow = shadow;
-    world.dot = 4 * d; world.halftone = 0.32; world.ink = 0.9; world.inkW = 1.1 * d; world.mis = 0.8 * d; world.grain = 0.02; world.shadow = shadow;
+    bg.fade = 0.3; bg.fadeCol = hexToRgb(Phaser.Display.Color.HexStringToColor(pal.fog).color);
+    world.dot = 4 * d; world.halftone = 0.16; world.ink = 0.9; world.inkW = 1.1 * d; world.mis = 0.8 * d; world.grain = 0.02; world.shadow = shadow;
     const imp = this.impact > 0 ? 1 : 0;
     bg.impact = imp;
     world.impact = imp;
@@ -268,7 +269,7 @@ export class KageScene extends Phaser.Scene {
       this.popups.push({ text: tx, life: 0, x: 0, y: 0 });
     }
 
-    for (const [k, ch] of Object.entries({ slash: "SLASH", jump: "JUMP", sprint: "SPRINT", open: "STRIKE" })) {
+    for (const [k, ch] of Object.entries({ slash: "SLASH!", jump: "JUMP!", sprint: "SPRINT!", open: "STRIKE!", ready: "READY" })) {
       const tx = this.add.text(0, 0, ch, { fontFamily: "Bangers, 'Shippori Mincho', sans-serif", fontSize: "21px", color: "#ffffff", stroke: "#0a0b10", strokeThickness: 4 }).setOrigin(0.5).setVisible(false);
       this.fgLayer.add(tx.setDepth(16));
       this.badges[k] = tx;
@@ -880,7 +881,7 @@ export class KageScene extends Phaser.Scene {
     }
     const head = f.y - DUEL.body.height - 34;
     // telegraph: the button to press, in a pill, with a bar that empties as the moment nears
-    const badge = (k: "slash" | "jump" | "sprint" | "open", wx: number, wy: number, frac: number, color: number, pulse = 0) => {
+    const badge = (k: "slash" | "jump" | "sprint" | "open" | "ready", wx: number, wy: number, frac: number, color: number, pulse = 0) => {
       // drawn in screen space so the print pass never touches it
       const ui = this.uiG;
       const { x, y } = this.toScreen(wx, wy);
@@ -904,9 +905,12 @@ export class KageScene extends Phaser.Scene {
         const ts = a.strikes[b.resolved];
         const lead = (ts - T) * b.scale;
         const total = (ts - (b.resolved ? a.strikes[b.resolved - 1] : 0)) * b.scale;
-        const pulse = lead < 0.25 ? 0.5 + 0.5 * Math.sin(this.t * 40) : 0;
+        // READY while the attack winds up; the action word lights up exactly when pressing it will count
+        const goAt = a.counter === "slash" ? DUEL.parryLead : a.counter === "jump" ? 0.55 : 99;
+        const live = a.counter === "sprint" ? !!b.zone : lead <= goAt;
+        const pulse = live ? 0.5 + 0.5 * Math.sin(this.t * 30) : 0;
         const bx = b.hidden ? st.player.x + 60 : f.x;
-        badge(a.counter, bx, b.hidden ? st.player.y - 150 : head, lead / Math.max(0.01, total), COLOR[a.counter], pulse);
+        badge(live ? a.counter : "ready", bx, b.hidden ? st.player.y - 150 : head, lead / Math.max(0.01, total), live ? COLOR[a.counter] : 0x9a9ab0, pulse);
         if (a.counter === "jump" && lead < 0.45) {
           // the low blade's path at shin height
           const y = this.groundY(st.player.x) - 14;
