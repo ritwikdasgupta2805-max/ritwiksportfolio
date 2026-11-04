@@ -15,7 +15,7 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
   const place = hud.level ? hud.place : st.name;
   const w = hud.weapon;
   return (
-    <div className="hud-veil pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 px-5 pb-10" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
+    <div className="hud-veil pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-start justify-between gap-x-3 px-5 pb-10" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
       <div className="min-w-0 shrink-0">
         <div className="hud-score tabular font-display text-[30px] font-extrabold leading-none text-paper">{hud.score.toLocaleString()}</div>
         <div className="hud-rule mt-1.5 w-40" />
@@ -50,7 +50,7 @@ export default function HudOverlay({ hud, onPause }: { hud: Hud; onPause: () => 
         {hud.sprinting && <div className="hud-score mt-1 text-[10.5px] font-extrabold tracking-[0.2em] text-gold">駆 SPRINT · DISTANCE ×2</div>}
       </div>
       {hud.duel ? (
-        <div className="mt-0.5 w-full max-w-[360px] min-w-0">
+        <div className="mt-0.5 w-full min-w-0 max-w-[360px] max-sm:order-last max-sm:mt-3 max-sm:max-w-none max-sm:basis-full">
           <div className="hud-score flex items-baseline justify-between gap-2">
             <span className="truncate text-[11px] font-extrabold tracking-[0.24em] text-paper">
               <span className="font-brush text-[15px] text-vermilion">{hud.duel.kanji}</span> {hud.duel.name.toUpperCase()}

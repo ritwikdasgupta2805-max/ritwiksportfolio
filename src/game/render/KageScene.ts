@@ -709,7 +709,7 @@ export class KageScene extends Phaser.Scene {
       fx.arc(x, y, r + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, frac)), false);
       fx.strokePath();
       const tx = this.badges[k];
-      tx.setVisible(true).setPosition(x, y + 1).setColor(`#${color.toString(16).padStart(6, "0")}`).setScale(1 / Math.max(0.6, this.zoom / this.dpr) * (1 + pulse * 0.12));
+      tx.setVisible(true).setPosition(x, y + 1).setColor(`#${color.toString(16).padStart(6, "0")}`).setScale(0.82 * (1 + pulse * 0.12));
     };
     const COLOR = { slash: 0xff5a46, jump: 0xffc94a, sprint: 0x6ec3ff };
 

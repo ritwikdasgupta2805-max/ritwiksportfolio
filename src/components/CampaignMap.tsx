@@ -59,7 +59,7 @@ export default function CampaignMap({ save, onSelect, onBack }: { save: SaveData
                     data-current={st === "open" ? "1" : undefined}
                     disabled={!can}
                     onClick={() => can && onSelect(l.n)}
-                    className={`relative flex w-[150px] snap-center flex-col overflow-hidden rounded-xl p-3 text-left transition-transform active:scale-[0.97] ${
+                    className={`relative flex max-h-[320px] w-[150px] snap-center flex-col overflow-hidden rounded-xl p-3 text-left transition-transform active:scale-[0.97] ${
                       st === "open" ? "bg-paper text-ink ring-2 ring-vermilion" : st === "cleared" ? "bg-paper/90 text-ink" : "bg-paper/[0.07] text-paper/45"
                     }`}
                   >
