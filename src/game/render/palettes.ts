@@ -3,7 +3,7 @@
  * celestial body, layer colours, light, terrain, particles and the transition
  * that leads into it. The renderer interpolates between any two of them.
  */
-export type ParticleKind = "petal" | "firefly" | "snow" | "maple";
+export type ParticleKind = "petal" | "firefly" | "snow" | "maple" | "ember";
 export type Ease = "inOutSine" | "inOutCubic" | "outQuad";
 
 export interface Palette {
@@ -212,8 +212,19 @@ export const WORLD_PALETTES: Palette[] = [
     top: hex("#4c4a40"), topHi: hex("#8a8670"), body: hex("#1c1b18"), side: hex("#111110"), earth: hex("#35322b"),
     drift: { color: "#e88a4a", kind: "firefly", count: 14 }, enemyAccent: hex("#d24a2c"),
   }),
+  P(VILLAGE, {
+    // Level 9, under the Thousand Eyes: its painting fills the sky; these tint the ground and what is drawn
+    key: "eyes", art: 3,
+    sky: ["#0c0710", "#1e0c16", "#3a1018", "#7a1a1e"],
+    celestial: { kind: "moon", color: "#ff3a2a", halo: "#7a1010", x: 0.3, y: 0.12, r: 1 },
+    farBack: "#2a1018", far: ["#1a0a12", "#12070c"], rim: "#2ae6ff",
+    mid: ["#1e0e18", "#4a2a3a", "#0a0508", "#ff3a2a"], near: ["#140a10", "#0a0508"], fog: "#3a1420",
+    cloud: ["#3a1a24", "#140a10"], lightOver: 0xb8a0c8,
+    top: hex("#2e2232"), topHi: hex("#5ae6ff"), body: hex("#120c14"), side: hex("#0a070c"), earth: hex("#1e1420"),
+    drift: { color: "#2ae6ff", kind: "firefly", count: 18 }, enemyAccent: hex("#2ae6ff"),
+  }),
   P(PASS, {
-    key: "volcano", art: 2,
+    key: "volcano", art: 7,
     sky: ["#1e0f12", "#4a1a16", "#8f3318", "#e06a24"],
     celestial: { kind: "sun", color: "#ffd27a", halo: "#ff7a2a", x: 0.36, y: 0.5, r: 60 },
     farBack: "#5a2a22", far: ["#2e1512", "#200d0b"], rim: "#ff8a3a", snow: "#3a1a14",
@@ -243,6 +254,17 @@ export const WORLD_PALETTES: Palette[] = [
     drift: { color: "#f0e08a", kind: "firefly", count: 24 }, enemyAccent: hex("#e0473a"),
   }),
   P(BAMBOO, {
+    // the Spirit Realm (Level 7): its painting covers all of this; these colours only tint what is still drawn
+    key: "spirit", art: 1,
+    sky: ["#9aa8b4", "#bcc8d0", "#dfe4e6", "#f2efe8"],
+    celestial: { kind: "moon", color: "#f4f2ec", halo: "#c8d0d8", x: 0.6, y: 0.3, r: 40 },
+    farBack: "#9aa6b0", far: ["#6a7682", "#56626e"], rim: "#f2f6fa",
+    mid: ["#4a5560", "#7a8690", "#1a2028", "#e8e0d0"], near: ["#2a3038", "#161a20"], fog: "#c8d0d6",
+    cloud: ["#ffffff", "#aab6c0"], lightOver: 0xe8eef2,
+    top: hex("#4a4e56"), topHi: hex("#9aa0a8"), body: hex("#1c1f26"), side: hex("#12141a"), earth: hex("#2a2e36"),
+    drift: { color: "#d8322a", kind: "petal", count: 14 }, enemyAccent: hex("#c8402f"),
+  }),
+  P(BAMBOO, {
     key: "otherworld", art: 1,
     sky: ["#14081f", "#2e1240", "#5a2a6a", "#b0608a"],
     celestial: { kind: "moon", color: "#ffd6f0", halo: "#c070c0", x: 0.4, y: 0.3, r: 56 },
@@ -251,6 +273,48 @@ export const WORLD_PALETTES: Palette[] = [
     cloud: ["#5a2a6a", "#200e30"], lightOver: 0xc090d0,
     top: hex("#4a2a5a"), topHi: hex("#d090e0"), body: hex("#140c1e"), side: hex("#0c0614"), earth: hex("#2a1838"),
     drift: { color: "#f0a0ff", kind: "firefly", count: 30 }, enemyAccent: hex("#ff5ad0"),
+  }),
+  // Level 1: the clan's village burning in the night — black-violet sky, fire glow on the horizon,
+  // houses alight, smoke rolling over, embers on the wind
+  P(VILLAGE, {
+    key: "village-fire", art: 3,
+    // a teal-slate night over the burning village; the blood moon; firelight on the road
+    // after the references: a deep teal-green night, the fire's red low down
+    sky: ["#0e2e28", "#17463c", "#1f5246", "#7a1a10"],
+    // no moon: the only light is the red of the fire
+    celestial: { kind: "sun", color: "#0a2a24", halo: "#0a2a24", x: 0.8, y: 0.27, r: 1 },
+    farBack: "#16363a", far: ["#0e2a2c", "#081a1c"], rim: "#ff8a2a",
+    mid: ["#0a1a1c", "#ff9a3a", "#040c0d", "#ffcc4a"], near: ["#0a1a1a", "#050e0f"], fog: "#1e4a48",
+    cloud: ["#1a3e40", "#0b2328"], lightOver: 0xc0d8c8,
+    // the road: cream paving lit by the fire, over a dark green stone wall
+    // the road: dark stone catching only the red of the fire
+    // (darker: the ground recedes under the fire, the fighters read over it)
+    top: hex("#271817"), topHi: hex("#e83a20"), body: hex("#081612"), side: hex("#040c09"), earth: hex("#0b1f1b"), wood: hex("#1d120e"), stone: hex("#1b2b25"),
+    drift: { color: "#ff3a1a", kind: "ember", count: 34 }, enemyAccent: hex("#ff2a14"),
+  }),
+  // twilight on the road out of the village: a soft evening blue, the horizon already warming (Level 4's start)
+  P(VILLAGE, {
+    key: "village-twilight", art: 3,
+    sky: ["#6a86c0", "#8aa0cc", "#d8b0b0", "#f8c890"],
+    celestial: { kind: "sun", color: "#fff6e0", halo: "#ffd8a0", x: 0.3, y: 0.62, r: 60 },
+    farBack: "#7a86b0", far: ["#5a6690", "#4a5478"], rim: "#ffd8a0",
+    mid: ["#3a4468", "#e8d0b8", "#2a3050", "#c8503a"], near: ["#2e3654", "#1e2440"], fog: "#c8a8b0",
+    cloud: ["#f0d0c0", "#8a8ab0"], lightOver: 0xf0d8c8,
+    top: hex("#7a7c98"), topHi: hex("#f0d8c0"), body: hex("#565c80"), side: hex("#464c70"), earth: hex("#666c90"), wood: hex("#5a3a2a"), stone: hex("#6a7090"),
+    drift: { color: "#f8c8b0", kind: "petal", count: 14 }, enemyAccent: hex("#e0402a"),
+    transition: { duration: 12, ease: "inOutSine" },
+  }),
+  // Level 4: the abandoned temple road at sunset — the sky does the colour, all else is ink
+  P(COUNTRY, {
+    key: "temple-sun", art: 0,
+    sky: ["#f8e8a8", "#f6c25a", "#ef8a34", "#d8502a"],
+    celestial: { kind: "sun", color: "#fff8e8", halo: "#ffe0a0", x: 0.3, y: 0.3, r: 70 },
+    farBack: "#3a0e0a", far: ["#3a0e0a", "#1e0606"], rim: "#050304",
+    mid: ["#0c0506", "#0c0506", "#050304", "#0c0506"], near: ["#050304", "#050304"], fog: "#2a0a08",
+    cloud: ["#3a0e0a", "#1e0606"], lightOver: 0xffffff,
+    top: hex("#050304"), topHi: hex("#120808"), body: hex("#050304"), side: hex("#050304"), earth: hex("#050304"), wood: hex("#050304"), stone: hex("#0a0506"),
+    drift: { color: "#a8140e", kind: "maple", count: 16 }, enemyAccent: hex("#ff2a1a"),
+    transition: { duration: 9, ease: "inOutSine" },
   }),
   // Boss Encounter 1: the old village at dusk, lanterns lit
   P(VILLAGE, {
@@ -344,13 +408,16 @@ art(byKey("autumn"), {
   drift: { color: "#ff5a2a", kind: "maple", count: 22 }, enemyAccent: "#ff3d6a",
 });
 // Old Village — vermilion and pink against turquoise, cream and deep blue
+// (Level 2, matched to the user's chosen frame: a deep blue night going violet, a red glow on the horizon,
+// cyan and cobalt ranges, salmon-pink clouds, black houses with red windows, teal ground)
 art(byKey("village"), {
-  sky: ["#163a7a", "#2a9ab8", "#9fe3d6", "#fff0d8"],
-  celestial: { kind: "sun", color: "#fff8e0", halo: "#ffc8d8", x: 0.78, y: 0.22, r: 48 },
-  farBack: "#6ab8c8", far: ["#1e4a8a", "#16346a"], rim: "#fff0d8",
-  mid: ["#2fa88a", "#fff0d8", "#1a2a5a", "#e0402a"], near: ["#1e4a6a", "#10284a"], fog: "#d8f4ec",
-  cloud: ["#ffffff", "#ffb0c8"], lightOver: 0xf0fff8,
-  body: "#16284a", side: "#0c1830", top: "#3ac0a0", topHi: "#d8fff0", earth: "#2a4a7a", wood: "#c8402a", stone: "#9ab0c8",
+  sky: ["#1a2a8c", "#3438ae", "#7438a0", "#e0302a"],
+  celestial: { kind: "sun", color: "#5a5ad0", halo: "#5a5ad0", x: 0.78, y: 0.3, r: 54 },
+  farBack: "#3ab8cc", far: ["#2a48b0", "#1e3490"], rim: "#f08a7a",
+  // the houses belong to the dusk: blue-violet, a shade darker than the ranges behind, warm pink in the windows
+  mid: ["#26307e", "#3a3c98", "#1a2066", "#f08a7a"], near: ["#1c2a6a", "#121c4e"], fog: "#5a4aa8",
+  cloud: ["#f08a7a", "#d86a6a"], lightOver: 0xf0fff8,
+  body: "#16284a", side: "#0c1830", top: "#3ac0a0", topHi: "#d8fff0", earth: "#2a4a7a", wood: "#2a2a6a", stone: "#9ab0c8",
   drift: { color: "#ff9ac0", kind: "petal", count: 20 }, enemyAccent: "#e0402a",
 });
 // Boss Encounter 1 — the village at dusk: hot magenta and orange over turquoise roofs
@@ -373,8 +440,22 @@ art(byKey("bamboo"), {
   body: "#06161e", side: "#030c10", top: "#2ae08a", topHi: "#c0ffe0", earth: "#0a2a30", stone: "#4a6a8a",
   drift: { color: "#ff4ad0", kind: "firefly", count: 26 }, enemyAccent: "#ff3db0",
 });
-// Mountain Pass / Snow Mountains — icy cyan and electric blue, violet shadow, pink light
-for (const k of ["pass", "snow"]) {
+// Snow Mountains (Level 5) — a hostile cold: slate and navy ranges going pale with distance, charcoal rock,
+// desaturated white snow, icy cyan light on the edges, heavy snowfall. Never all white: the path is dark
+// rock under snow so KAGE, the archers and the platforms always read.
+art(byKey("snow"), {
+  // painted like an ink landscape (see inkArt.ts): cold paper, a red sun, fog the colour of the paper
+  sky: ["#b9c3cc", "#d3d9de", "#e6e8e8", "#eeeeea"],
+  celestial: { kind: "sun", color: "#c8402a", halo: "#e8b8a8", x: 0.66, y: 0.2, r: 30 },
+  farBack: "#aab6c2", far: ["#7f8d9b", "#3b4652"], rim: "#ffffff", snow: "#f6f8fa",
+  mid: ["#3b4652", "#7f8d9b", "#161b20", "#f6f8fa"], near: ["#161b20", "#0c1014"], fog: "#e8ecef",
+  cloud: ["#ffffff", "#c8d0d8"], lightOver: 0xeef2f5,
+  body: "#1a222c", side: "#0e141b", top: "#d2dde7", topHi: "#f4f8fb", earth: "#2e3a48", stone: "#7d8ea3", wood: "#5a4030",
+  drift: { color: "#f2f6fa", kind: "snow", count: 78 },
+  enemyAccent: "#7fe0ff",
+});
+// Mountain Pass — icy cyan and electric blue, violet shadow, pink light
+for (const k of ["pass"]) {
   art(byKey(k), {
     sky: ["#2a2a8a", "#5a6aff", "#9ad8ff", "#ffd0e8"],
     celestial: { kind: "sun", color: "#ffffff", halo: "#ffb0d8", x: k === "pass" ? 0.3 : 0.74, y: k === "pass" ? 0.6 : 0.3, r: 54 },
@@ -412,14 +493,18 @@ art(byKey("castle"), {
   body: "#140a20", side: "#0a0412", top: "#6a2a8a", topHi: "#2ae6ff", earth: "#2a1040", stone: "#6a5a8a",
   drift: { color: "#2ae6ff", kind: "firefly", count: 16 }, enemyAccent: "#ff2a8a",
 });
-// Volcanic Lands — orange and crimson against violet and black, pink heat
+// Volcanic Lands (Level 6, the foothills): charcoal, black, dark brown and desaturated maroon; crimson only
+// for the lava, the glowing cracks and what burns (so KAGE's yellow cloak stays the warmest thing on screen
+// after the lava)
 art(byKey("volcano"), {
-  sky: ["#12061a", "#4a0e3a", "#d02a3a", "#ff8a2a"],
-  farBack: "#6a1a4a", far: ["#2a0a2a", "#1a061a"], rim: "#ff8ab0",
-  mid: ["#3a0e2a", "#ff5a2a", "#120610", "#ffb04a"], near: ["#2a0a1e", "#140510"], fog: "#c02a4a",
-  cloud: ["#8a2a4a", "#2a0a1a"], lightOver: 0xff9a8a,
-  body: "#1e0812", side: "#12040a", top: "#ff5a2a", topHi: "#ffd04a", earth: "#4a0e2a", stone: "#6a3a5a",
-  drift: { color: "#ffb04a", kind: "firefly", count: 30 }, enemyAccent: "#ff8ab0",
+  // a smoke-thick canyon sky: charcoal-teal high up, grey-green haze lower, a little warmth at the bottom
+  sky: ["#121616", "#222828", "#3e2c2c", "#7a2222"],
+  celestial: { kind: "sun", color: "#262e2e", halo: "#262e2e", x: 0.7, y: 0.4, r: 1 },
+  farBack: "#3b2826", far: ["#2c1c1a", "#201412"], rim: "#ff4a1e",
+  mid: ["#1d1311", "#ff3a14", "#0d0909", "#ffb04a"], near: ["#0d0909", "#070505"], fog: "#4a2a26",
+  cloud: ["#3a2420", "#1a1210"], lightOver: 0xe0b8a8,
+  body: "#141010", side: "#0b0808", top: "#3a3230", topHi: "#7a6a64", earth: "#1e1614", stone: "#2a2222", wood: "#2a1612",
+  drift: { color: "#ff5a1e", kind: "ember", count: 34 }, enemyAccent: "#ff3a14",
 });
 // Coastal Japan — turquoise and cyan water light, coral and yellow, deep blue
 art(byKey("coast"), {
@@ -448,3 +533,102 @@ art(byKey("otherworld"), {
   body: "#14062a", side: "#0a0218", top: "#ff2ab0", topHi: "#ffe62a", earth: "#2a0a4a", stone: "#6a4ab0",
   drift: { color: "#2ae6ff", kind: "firefly", count: 30 }, enemyAccent: "#ffe62a",
 });
+
+// ───────────────────────────── colour scripts v2: one dominant hue, one opposite, clean shadows
+// Autumn Valley — banded yellow-orange-pink sky, orange-red ranges dissolving into it, teal shadow land
+art(byKey("autumn"), {
+  sky: ["#ff2a6a", "#ff5a3a", "#ff9a2a", "#ffe04a"],
+  celestial: { kind: "sun", color: "#fffbe0", halo: "#ffd04a", x: 0.26, y: 0.42, r: 64 },
+  farBack: "#ff7a5a", far: ["#e0402a", "#b02040"], rim: "#ffe04a",
+  mid: ["#ff2a2a", "#ffa01a", "#0a4a5a", "#ffe04a"], near: ["#0e6a72", "#063a48"], fog: "#ffb06a",
+  cloud: ["#fff0b0", "#ff6a7a"], lightOver: 0xffd0a0,
+  body: "#0a3a4a", side: "#062630", top: "#ff8a1a", topHi: "#ffe04a", earth: "#0e5a6a", wood: "#7a2a1a", stone: "#5aa0a8",
+  drift: { color: "#ff3a1a", kind: "maple", count: 24 }, enemyAccent: "#ff2a8a",
+});
+// Countryside — the same gold sun, but magenta sky bands and violet-blue land
+art(byKey("countryside"), {
+  sky: ["#8a1ab0", "#ff2a8a", "#ff7a3a", "#ffd84a"],
+  farBack: "#ff6aa0", far: ["#c02a8a", "#8a1a7a"], rim: "#ffd84a",
+  mid: ["#ffc01e", "#ff8a1a", "#1a1a7a", "#fff0a0"], near: ["#2a2a9a", "#16166a"], fog: "#ff9aa0",
+  cloud: ["#fff0b0", "#ff70b0"], body: "#1a1a6a", side: "#0e0e44", top: "#ffb01e", topHi: "#fff08a", earth: "#3a2aa0", stone: "#8a8ad0",
+});
+// Boss Encounter 1 — the village by night: deep indigo, cyan moonlight rims, red lanterns as the only warmth
+art(byKey("village-dusk"), {
+  sky: ["#04061e", "#0a1450", "#123a8a", "#1ea0c0"],
+  celestial: { kind: "moon", color: "#eaffff", halo: "#4af0ff", x: 0.76, y: 0.26, r: 46 },
+  farBack: "#1a3a8a", far: ["#0e1e5e", "#08123e"], rim: "#4af0ff",
+  mid: ["#0a6a8a", "#fff0d8", "#050820", "#ff2a3a"], near: ["#0a1448", "#050a2a"], fog: "#1a5a9a",
+  cloud: ["#2a5ab0", "#0a1448"], lightOver: 0x9ad8ff,
+  body: "#0a1238", side: "#050a24", top: "#2ae6d0", topHi: "#c8fff4", earth: "#1a2a7a", wood: "#ff3a2a", stone: "#6a8ac8",
+  drift: { color: "#ff6a8a", kind: "petal", count: 18 }, enemyAccent: "#ff2a3a",
+});
+
+// terrain cross-sections take each world's own earth, so the lower third tells you where you are
+art(byKey("countryside"), { body: "#6a1a5a", side: "#3a0a34", earth: "#b02a5a", stone: "#d08ab0" });
+art(byKey("village"), { body: "#1e6a5a", side: "#0e3a32", earth: "#1a2630", stone: "#9ad0c0" });
+art(byKey("pass"), { body: "#3a4ab0", side: "#1e2a7a", earth: "#6a7ae0", stone: "#b0c0ff" });
+// (Snow Mountains keeps its own cold charcoal ground: see the Level 5 palette above)
+art(byKey("bamboo"), { body: "#0a4a32", side: "#04261a", earth: "#0e6a44", stone: "#4aa08a" });
+
+// ───────────────────────────── colour scripts
+/**
+ * How each world prints: the colour its shadows turn to (opposite its light),
+ * the ink its halftone dots are printed in, the hot band where light meets
+ * shadow, the hue distance takes on, the two colours a flood frame uses, and
+ * the print style of its scenery (0 comic, 1 ink wash, 2 woodblock, 3 watercolour).
+ */
+export interface ColorScript {
+  shadow: string;
+  dot: string;
+  hot: string;
+  distance: string;
+  flood: [string, string];
+  style: 0 | 1 | 2 | 3;
+  styleAmt: number;
+  /** scales the scenery's ink outlines (flat fire reads best without lines between its layers) */
+  ink?: number;
+  /** scales how strongly distance melts into the sky (a night of fire needs its contrast) */
+  haze?: number;
+  /** night worlds: how much the scenery is dulled (darker, less saturated) so the fighters stand out */
+  dim?: number;
+  /** painterly worlds: scales the halftone and hatching down */
+  soft?: number;
+  /** silhouette worlds: no dots, hatching or coloured bands on the fighters' plate */
+  flat?: boolean;
+  /** vivid worlds: the backdrop keeps its full painted colour (0 … 1) */
+  vivid?: number;
+}
+const CS = (shadow: string, dot: string, hot: string, distance: string, flood: [string, string], style: ColorScript["style"] = 0, styleAmt = 0): ColorScript =>
+  ({ shadow, dot, hot, distance, flood, style, styleAmt });
+export const COLOR_SCRIPTS: Record<string, ColorScript> = {
+  // warm gold light → violet shadow, magenta dots
+  countryside: CS("#2a1aaa", "#1a0a8a", "#ff2a5a", "#ff7a9a", ["#ff2a8a", "#ffd21e"]),
+  // neon green light → deep blue shadow; sumi ink wash on the scenery
+  bamboo: { ...CS("#0a1a7a", "#04106a", "#ff2ad0", "#1ec8d0", ["#04106a", "#4aff9a"], 1, 0.3), dim: 0.32 },
+  // pink dawn light → electric blue shadow; watercolour peaks
+  pass: CS("#1a2aaa", "#2a1a9a", "#ff4aa0", "#b0c8ff", ["#2a2aff", "#ffd0ec"], 3, 0.75),
+  // cold: navy shadow, slate dots, icy cyan light where it turns; a light watercolour on the far ranges
+  snow: { ...CS("#222a37", "#1e2633", "#7fe0ff", "#9fb2c8", ["#0e1c3a", "#e6f2ff"], 3, 0.45), haze: 0.8 },
+  // the Spirit Realm: pale mist and slate; the rocks and the painting keep their own colour
+  spirit: { ...CS("#2a3444", "#1e2836", "#f2e6c8", "#c8d2dc", ["#1e2836", "#f2f0ea"], 3, 0.2), haze: 0.6 },
+  // spring morning: turquoise and cream → deep blue shadow; woodblock print
+  // full, saturated colour (no pale haze over the distance)
+  village: { ...CS("#1a3a9a", "#0a2a8a", "#ff3a2a", "#a0f0e8", ["#e0302a", "#fff0d8"], 2, 0.7), haze: 0, vivid: 0.8 },
+  // orange afternoon → teal and indigo shadow, blue dots
+  autumn: CS("#0a6a8a", "#0a2a8a", "#ff1a4a", "#ff8a4a", ["#ff3a1a", "#ffe04a"]),
+  // dusk village (boss): magenta and orange → teal shadow; woodblock
+  // the smoke must burn as hot as in the references: almost no haze over the distance
+  "village-fire": { ...CS("#0a2a2a", "#061a1a", "#ff2a14", "#1e4a48", ["#ff2a14", "#050f12"]), ink: 0.6, haze: 0, dim: 0, vivid: 1 },
+  "temple-sun": { ...CS("#5a1a10", "#7a1a0e", "#ff2a1a", "#e8703a", ["#ff3a1a", "#050304"]), ink: 0.9, haze: 0.12 },
+  "village-twilight": CS("#4a5a9a", "#5a6aa8", "#ff7a4a", "#c8a8b8", ["#ff7a4a", "#2a3a7a"]),
+  "village-dusk": { ...CS("#0a1a7a", "#0a0a50", "#ff2a3a", "#2a6ab0", ["#ff2a3a", "#050820"], 2, 0.55), dim: 0.38 },
+  temple: CS("#1a1a7a", "#2a0a5a", "#ff3a2a", "#ffcc6a", ["#c0302a", "#ffe08a"], 1, 0.3),
+  castle: { ...CS("#2a0a6a", "#4a0a6a", "#2ae6ff", "#8a2aa0", ["#140624", "#ff2a8a"]), dim: 0.32 },
+  // under the Thousand Eyes: the painting keeps its own red; cold cyan where the light turns
+  eyes: { ...CS("#1a0a1e", "#2a0a24", "#2ae6ff", "#5a2a3a", ["#120610", "#ff3a2a"]), haze: 0, vivid: 0.9, ink: 0.4 },
+  volcano: { ...CS("#0e1212", "#1a2222", "#ff3414", "#55605b", ["#ff3414", "#0b0c0d"]), haze: 0.32, dim: 0.03, soft: 0.6, vivid: 0.72, ink: 0.22 },
+  coast: CS("#0a2a9a", "#0a3a8a", "#ff5a4a", "#6ad8f0", ["#1ab0d0", "#fff4a8"], 3, 0.55),
+  night: { ...CS("#1a0a6a", "#2a0a7a", "#ff9a2a", "#3a4aaa", ["#06082a", "#ff9a2a"]), dim: 0.38 },
+  otherworld: CS("#004a8a", "#3a0080", "#ffe62a", "#c02ad0", ["#2ae6ff", "#ff2ab0"]),
+};
+export const colorScript = (key: string) => COLOR_SCRIPTS[key] ?? COLOR_SCRIPTS.countryside;

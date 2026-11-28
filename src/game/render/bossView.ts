@@ -10,7 +10,8 @@ import { bossFrame } from "./charPoses";
 
 export class BossView extends CharacterView {
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer | null, id: BossId, at = -1) {
-    super(scene, layer, id as "crimson-ronin" | "silent-kunoichi", at);
+    // (the Gravekeeper has no coded rig: the Ronin's runs hidden under his painted sprite)
+    super(scene, layer, (id === "silent-kunoichi" ? id : "crimson-ronin") as "crimson-ronin" | "silent-kunoichi", at);
   }
   /** scale on top of the boss's own (close-ups) */
   set scale(v: number) {

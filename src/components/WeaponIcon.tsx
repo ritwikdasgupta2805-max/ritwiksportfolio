@@ -55,6 +55,31 @@ export default function WeaponIcon({ id, size = 32, dim = false }: { id: WeaponI
           <rect x="-8" y="22.6" width="16" height="3.6" rx="1" fill={red} />
         </g>
       )}
+      {id === "obsidian-shards" && (
+        <g>
+          {/* black volcanic glass: three jagged blades with fine red cracks */}
+          <path d="M8 40 L18 8 L22 22 L16 42 Z" fill="#0a090d" stroke="#5a5468" strokeWidth="0.8" />
+          <path d="M20 42 L30 4 L34 18 L27 44 Z" fill="#0a090d" stroke="#5a5468" strokeWidth="0.8" />
+          <path d="M31 40 L42 14 L44 26 L36 42 Z" fill="#0a090d" stroke="#5a5468" strokeWidth="0.8" />
+          <path d="M17 34 L19 20 M27 36 L30 16 M37 36 L41 24" stroke="#ff3a14" strokeWidth="1.1" />
+        </g>
+      )}
+      {id === "chain-kunai" && (
+        <g>
+          {/* a kunai with its ring, the chain trailing back in a loose loop */}
+          <g transform="translate(30 17) rotate(-38)">
+            <path d="M0 -3.4 L16 0 L0 3.4 Z" fill={steel} />
+            <path d="M1 -2.2 L15 0" stroke={edge} strokeWidth="0.7" />
+            <rect x="-8" y="-1.6" width="8" height="3.2" rx="0.8" fill={red} />
+            <circle cx="-10.4" cy="0" r="2.2" fill="none" stroke={steel} strokeWidth="1.1" />
+          </g>
+          {Array.from({ length: 10 }, (_, i) => {
+            const t = i / 9;
+            return <ellipse key={i} cx={21 - t * 15 + Math.sin(t * Math.PI) * 4} cy={25 + t * 17 - Math.sin(t * Math.PI * 1.6) * 6} rx="1.6" ry="1.1" fill="none" stroke={steel} strokeWidth="0.9" transform={`rotate(${30 + i * 25} ${21 - t * 15} ${25 + t * 17})`} />;
+          })}
+          <circle cx="7" cy="43" r="1.6" fill={gold} />
+        </g>
+      )}
       {id === "kusarigama" && (
         <g>
           <rect x="6" y="28" width="3" height="14" rx="1" fill={wood} transform="rotate(-15 7 35)" />

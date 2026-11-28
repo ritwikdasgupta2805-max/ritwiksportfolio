@@ -17,12 +17,17 @@ export const PHYS = {
   stepUp: 8,
   /** forgiving ledge catch while airborne: feet this far below a lip still land */
   ledgeCatch: 14,
+  /** coming down just short of a ledge (feet this far below its lip, falling): he scrambles up onto it
+   *  instead of dying against its face (a near miss, not a missed jump) */
+  mantle: 30,
   /** stay glued to descending ground */
   snapDown: 14,
 };
 
 export const BODY = { halfW: 11, height: 68 };
 export const ENEMY_BODY = { halfW: 14, height: 72 };
+/** bodies that aren't a person's: the Stone Colossus (huge), the Rock Crawler (low) */
+export const ROCK_BODY = { colossus: { halfW: 38, height: 170 }, crawler: { halfW: 18, height: 30 } };
 
 export const SLASH = {
   /** hitbox relative to the samurai's feet */
@@ -43,11 +48,54 @@ export const ENEMY = {
   sword: { notice: 470, walk: 70, windupAt: 180, reach: 55, guardHeight: 168 },
   knife: { triggerAt: 430, windup: 0.55, speed: 430, handY: -46, recover: 1.2 },
   star: { triggerAt: 500, windup: 0.5, flight: 0.6, lead: 50, gravity: 1300, handY: -60 },
+  /** archers: notice him on screen, draw (0.55–0.8 s, varies per archer) and loose a burning arrow straight along
+   *  the ground at chest height, like the thrown knives (jump it or cut it); a second arrow while he is still coming.
+   *  (flight/gravity: only for the old arcing aim preview, unused now) */
+  archer: {
+    /** from above he starts drawing at triggerAt; on the samurai's level earlier (three arrows to fit in) */
+    triggerAt: 760, triggerLevel: 1000, draw: [0.55, 0.8] as const, speed: 520, handY: -46, again: 0.3, shots: 3, minDx: 140, releaseDx: 300,
+    /** on his level: the first arrow this far over the hand line, the second this high off the ground (both miss) */
+    missHigh: 44, missLow: 6, lowIf: 480,
+    /** from above: flight time, gravity, how far past where he will be the arrow lands, seconds it burns there */
+    flight: 0.7, gravity: 900, ahead: 110, burn: 2.4,
+    /** a gust's pull on an arrow in flight */
+    blowX: 900,
+  },
+};
+
+/** Mountain wind (Level 5): a warning, then a gust that pushes against him while he is in the air. A gust only bites
+ *  over safe ground (no gap, rock or opponent just ahead), so it can never turn a jump the course was built around into a fall. */
+export const WIND = { every: [9, 14] as const, warn: 1.4, gust: 2.2, push: 95, clear: 720 };
+
+/**
+ * Level 6's volcanic rock creatures.
+ * STONE COLOSSUS: rooted where it stands; two katana cuts bring it down (each knocks it back and breaks off
+ * whatever it was preparing); the obsidian shards do both at once. From range it tears a boulder from its
+ * shoulder and throws it (jump it or cut it), slams the ground to send a shockwave along it (jump it),
+ * or raises a barrage of rocks around it and looses them one after another (jump or cut each).
+ * ROCK CRAWLER: low, fast; rushes along the ground, leaps at him, or flings small stones first.
+ */
+export const ROCKS = {
+  colossus: {
+    notice: 660, hp: 1, knock: 130, stagger: 0.6, recover: 0.55, closeIn: 230,
+    throw: { windup: 0.8, flight: 0.8, gravity: 700, handY: -165, r: 17, chestY: -40 },
+    slam: { windup: 0.8, from: 230, to: 560, speed: 330, h: 22, w: 16, range: 560 },
+    barrage: { windup: 0.85, n: 3, gap: 0.3, speed: 470, r: 11, heights: [-46, -18, -46] as const },
+  },
+  crawler: {
+    notice: 560, rush: 230, leapAt: 170, leapFar: 260, leapVx: 270, leapVy: 420, gravity: 1500,
+    pebble: { windup: 0.45, speed: 430, r: 7, handY: -22, shots: 2, again: 0.6 },
+  },
 };
 
 export const PROJ = {
   knife: { halfW: 14, halfH: 3 },
+  arrow: { halfW: 18, halfH: 3 },
+  /** a burning arrow stuck in the path */
+  spike: { halfW: 5, h: 26 },
   star: { r: 9 },
+  /** the colossus's shockwave along the ground */
+  wave: { halfW: 16, h: 22 },
 };
 
 export const SCORE = {
@@ -107,9 +155,15 @@ export const THROW = { unlockStage: 1, max: 3, speed: 980, cooldown: 0.35, handY
  * then a fifteen-second cooldown (simulation time, so it pauses with the game
  * and is identical at any frame rate) after which all three charges return.
  */
+/**
+ * The obsidian shards: no charges, no cooldown. A press: the orbit stops, the shards line up, then fly
+ * (unnaturally fast) at the nearest opponent ahead, strike, and come back together over his head.
+ */
+export const SHARDS = { align: 0.09, speed: 2300, reach: 760, back: 0.42, miss: 520, headY: -150, dmg: 2 } // headY: the ring above his head (was -104 at his original size; he is now drawn ×1.49);
+
 export const WEAPON = {
   charges: 3,
-  cooldown: 15,
+  cooldown: 7,
   /** minimum seconds between two activations (rapid taps never spend two charges) */
   lockout: 0.3,
   knives: { speed: 980, range: 760, halfW: 12, halfH: 4, handY: -46 },
@@ -117,8 +171,10 @@ export const WEAPON = {
   naginata: { activeFrom: 0.06, activeTo: 0.26, duration: 0.44, x0: -40, x1: 236, yTop: -178, yBottom: 46, yBottomAir: 130 },
   odachi: { activeFrom: 0.3, activeTo: 0.42, duration: 0.72, x0: -10, x1: 182, yTop: -205, yBottom: 64 },
   kusarigama: { out: 1500, back: 1900, reach: 340, handY: -50, r: 16 },
+  /** kunai on a chain: flies straight at the nearest opponent in front (up to a tower top), bites, and is hauled back */
+  chainKunai: { out: 1750, back: 2100, reach: 470, handY: -48, r: 15 },
   /** damage to a boss (bosses are measured in clean hits) */
-  bossDamage: { slash: 1, knives: 1, shuriken: 0.5, naginata: 1.5, odachi: 3, kusarigama: 1 },
+  bossDamage: { slash: 1, knives: 1, shuriken: 0.5, naginata: 1.5, odachi: 3, kusarigama: 1, "chain-kunai": 1 } as Record<string, number>,
 };
 
 /** Moving duels: shared tuning (each boss's attack scripts live in sim/boss.ts). */
@@ -153,3 +209,9 @@ export const DUEL = {
   outro: 3.4,
   enterDelay: 2.4,
 };
+
+/** walking pace (units/s) through a quiet stretch, while a thought or memory is up */
+export const REST_WALK = 82;
+
+/** an ad the player chose to watch before a level: the carried weapon's load and recharge for that attempt */
+export const ARMS_BOOST = { charges: 6, cooldown: 5 };

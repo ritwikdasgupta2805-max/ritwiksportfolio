@@ -44,6 +44,9 @@ export interface GaitOut {
   speed: number;
   /** a foot landed this frame (for dust / footfall sound) */
   footfall: number | null;
+  /** which drawn feet are in the air (a held drawing may freeze these; planted feet never move) */
+  frontSwing: boolean;
+  backSwing: boolean;
 }
 
 export class Gait {
@@ -51,6 +54,11 @@ export class Gait {
   private vx = 0;
   private lastX: number | null = null;
   private lead = 0;
+  private wasGrounded = true;
+  /** stride clock (0…1 per two steps), advanced by distance: foot 0 lifts at 0, foot 1 at 0.5 */
+  private phase = 0;
+  private phased = false;
+  private phasedDir = 1;
 
   constructor(public spec: GaitSpec, x = 0) {
     this.feet = [
@@ -64,6 +72,7 @@ export class Gait {
     this.feet[1] = { x: x - 4, from: x, to: x - 4, swing: 0, lift: 0 };
     this.lastX = x;
     this.vx = 0;
+    this.phased = false;
   }
 
   /**
@@ -74,6 +83,7 @@ export class Gait {
   update(hipX: number, dt: number, facing: number, grounded = true): GaitOut {
     const s = this.spec;
     if (this.lastX === null) this.reset(hipX);
+    const prevHip = this.lastX!;
     if (dt > 0) {
       const v = (hipX - this.lastX!) / dt;
       // a teleport (vanish, respawn) is not a step
@@ -85,6 +95,19 @@ export class Gait {
     const dir = this.vx >= 0 ? 1 : -1;
     let footfall: number | null = null;
 
+    if (grounded && !this.wasGrounded) {
+      // touch down in a scissor, one foot ahead and one behind, so the stride resumes alternating
+      const [a, b] = this.feet;
+      const aAhead = (a.x - b.x) * dir >= 0;
+      const ahead = aAhead ? a : b, behindF = aAhead ? b : a;
+      const st = s.walkStride + (s.stride - s.walkStride) * Math.min(1, Math.max(0, (speed - s.standSpeed) / 220));
+      ahead.x = ahead.to = hipX + dir * st * 0.3;
+      behindF.x = behindF.to = hipX - dir * st * 0.2;
+      ahead.swing = behindF.swing = 0;
+      ahead.lift = behindF.lift = 0;
+      this.phased = false;
+    }
+    this.wasGrounded = grounded;
     if (!grounded) {
       // in the air both feet travel with the body; they re-plant on landing
       for (const f of this.feet) {
@@ -93,7 +116,11 @@ export class Gait {
         f.to = f.x;
       }
       this.lead = 0;
+      this.phased = false;
+    } else if (speed > s.standSpeed) {
+      footfall = this.phasedStep(hipX, Math.abs(hipX - prevHip), dir, speed);
     } else {
+      this.phased = false;
       const run = Math.min(1, Math.max(0, (speed - s.standSpeed) / 220));
       const stride = s.walkStride + (s.stride - s.walkStride) * run;
       // swing time shortens as speed rises so the stance foot never has to slide
@@ -125,8 +152,10 @@ export class Gait {
         if (f.swing > 0) continue;
         const behind = (hipX - f.x) * dir;
         const otherBehind = (hipX - other(i).x) * dir;
-        // the foot further behind goes first; at speed both may be airborne (a run's flight phase)
-        if (behind > reach && (other(i).swing > 0 ? behind > reach * 1.15 : behind >= otherBehind)) {
+        // the foot further behind goes first. At speed both may be in the air (a run's flight
+        // phase), but only half a swing apart, so the legs always alternate and never lock in step
+        const o = other(i);
+        if (behind > reach && behind >= otherBehind - 0.5 && (o.swing === 0 || o.swing >= 0.5)) {
           f.swing = 0.001;
           f.from = f.x;
         }
@@ -159,7 +188,59 @@ export class Gait {
       backward: speed > s.standSpeed ? (dir === facing ? 0 : 1) : 0,
       speed,
       footfall,
+      frontSwing: fr.swing > 0 || !grounded,
+      backSwing: bk.swing > 0 || !grounded,
     };
+  }
+
+  /**
+   * Moving on the ground: a fixed rhythm. One stride clock, advanced by the distance the hips travel,
+   * lifts each foot at the same point of the cycle, exactly half a cycle apart, so steps are always
+   * even (no limp) and a planted foot never slides. Each step lands where the foot will sit centred
+   * under the hips for its stance.
+   */
+  private phasedStep(hipX: number, dist: number, dir: number, speed: number): number | null {
+    const s = this.spec;
+    const run = Math.min(1, Math.max(0, (speed - s.standSpeed) / 220));
+    const stride = s.walkStride + (s.stride - s.walkStride) * run;
+    const L = 2 * stride;
+    // swing share of the cycle: a walk keeps both feet down for a moment, a run has a flight phase
+    const sw = 0.44 + 0.18 * run;
+    const frac = (v: number) => v - Math.floor(v);
+    if (!this.phased || dir !== this.phasedDir) {
+      // start the clock with the foot that is further ahead just planted; the other one lifts next
+      const [a, b] = this.feet;
+      const aheadI = (a.x - b.x) * dir >= 0 ? 0 : 1;
+      // pick up its stance where it really is under the hips (lands ahead, leaves behind)
+      const d = (hipX - this.feet[aheadI].x) * dir;
+      const u = Math.max(sw, Math.min(0.999, sw + (d + ((1 - sw) * L) / 2) / L));
+      this.phase = aheadI * 0.5 + u;
+      for (const f of this.feet) { f.swing = 0; f.lift = 0; f.to = f.x; }
+      this.phased = true;
+      this.phasedDir = dir;
+      dist = 0;
+    }
+    this.phase = frac(this.phase + dist / L);
+    let footfall: number | null = null;
+    for (let i = 0; i < 2; i++) {
+      const f = this.feet[i];
+      const u = frac(this.phase - i * 0.5);
+      if (u < sw) {
+        if (f.swing === 0) f.from = f.x;
+        const w = u / sw;
+        f.to = hipX + dir * ((sw - u) * L + ((1 - sw) * L) / 2);
+        const k = w * w * (3 - 2 * w);
+        f.x = f.from + (f.to - f.from) * k;
+        f.lift = Math.sin(w * Math.PI) * s.lift * (0.5 + 0.5 * run);
+        f.swing = Math.max(0.001, w);
+      } else if (f.swing > 0) {
+        f.x = f.to;
+        f.swing = 0;
+        f.lift = 0;
+        footfall = i;
+      }
+    }
+    return footfall;
   }
 
   /** world velocity the gait currently sees */

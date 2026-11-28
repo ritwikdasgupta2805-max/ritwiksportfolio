@@ -15,3 +15,10 @@ export function PauseIcon() {
     </svg>
   );
 }
+
+/** the painted round buttons (black lacquer, gold rim): play, pause, sound on, sound off */
+export type ArtIcon = "play" | "pause" | "sound" | "mute" | "close";
+export function ArtIconImg({ icon, size }: { icon: ArtIcon; size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`art/ui/btn-${icon}-v1.webp`} alt="" width={size} height={size} draggable={false} decoding="async" style={{ width: size, height: size, display: "block", filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.45))" }} />;
+}

@@ -7,7 +7,9 @@
   --color-paper2: #e6d9bd;
   --color-vermilion: #c8402f;
   --color-gold: #d9b45a;
-  --font-display: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-display: "Barlow Semi Condensed", "Shippori Mincho", "Hiragino Sans", "Yu Gothic", sans-serif;
+  /* points and title headers */
+  --font-title: "Titan One", "Shippori Mincho", sans-serif;
   --font-brush: "Yuji Syuku", "Shippori Mincho", serif;
 }
 
@@ -132,7 +134,9 @@ input[type="range"] { accent-color: #c8402f; }
 .ctl-word { font-size: 15px; font-weight: 800; letter-spacing: 0.14em; line-height: 1; }
 
 /* ───────────── graphic-novel interface ───────────── */
-.font-comic { font-family: "Bangers", "Shippori Mincho", sans-serif; letter-spacing: 0.05em; font-weight: 400; }
+/* everything that is not a score or a title: Barlow Semi Condensed, bold */
+.font-ui { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.02em; }
+.font-comic { font-family: "Titan One", "Shippori Mincho", sans-serif; letter-spacing: 0.02em; font-weight: 400; }
 /* print plates: magenta and cyan offsets under ink type */
 .plates { text-shadow: 2px 2px 0 #ff2a8a, -1.5px -1px 0 #2ae6ff, 0 0 14px rgba(0, 0, 0, 0.35); }
 .halftone-bg {
@@ -153,13 +157,262 @@ input[type="range"] { accent-color: #c8402f; }
   box-shadow: 6px 6px 0 #0a0b10, 6px 6px 0 3px #ff2a8a;
 }
 .comic-card { border: 2.5px solid #0a0b10; box-shadow: 4px 4px 0 #0a0b10; border-radius: 4px !important; }
-.btn-ink { border: 3px solid #0a0b10; box-shadow: 4px 4px 0 #ff2a8a, 4px 4px 0 3px #0a0b10; border-radius: 4px; font-family: "Bangers", "Shippori Mincho", sans-serif; letter-spacing: 0.12em !important; font-weight: 400 !important; }
+.btn-ink { border: 3px solid #0a0b10; box-shadow: 4px 4px 0 #ff2a8a, 4px 4px 0 3px #0a0b10; border-radius: 4px; font-family: "Barlow Semi Condensed", "Shippori Mincho", sans-serif; letter-spacing: 0.14em !important; font-weight: 800 !important; }
 .btn-ink::after { border-color: rgba(42, 230, 255, 0.35); border-radius: 2px; }
-.btn-paper { border: 3px solid #0a0b10; box-shadow: 4px 4px 0 #2ae6ff, 4px 4px 0 3px #0a0b10; border-radius: 4px; font-family: "Bangers", "Shippori Mincho", sans-serif; letter-spacing: 0.12em !important; font-weight: 400 !important; }
+.btn-paper { border: 3px solid #0a0b10; box-shadow: 4px 4px 0 #2ae6ff, 4px 4px 0 3px #0a0b10; border-radius: 4px; font-family: "Barlow Semi Condensed", "Shippori Mincho", sans-serif; letter-spacing: 0.14em !important; font-weight: 800 !important; }
 .hud-score { text-shadow: 1px 1px 0 rgba(10, 11, 16, 0.9), 0 0 12px rgba(0, 0, 0, 0.45); }
-.ctl-word { font-family: "Bangers", "Shippori Mincho", sans-serif; font-weight: 400; font-size: 21px; letter-spacing: 0.08em; text-shadow: 2px 2px 0 #0a0b10; }
+.ctl-word { font-family: "Barlow Semi Condensed", "Shippori Mincho", sans-serif; font-weight: 800; font-size: 21px; letter-spacing: 0.08em; text-shadow: 2px 2px 0 #0a0b10; }
 .ctl-btn { border: 2.5px solid rgba(10, 11, 16, 0.95); box-shadow: inset 0 0 0 3px rgba(243, 234, 216, 0.55), 3px 3px 0 rgba(10, 11, 16, 0.9); }
 .ctl-btn.gold { box-shadow: inset 0 0 0 3px rgba(255, 214, 90, 0.75), 3px 3px 0 rgba(10, 11, 16, 0.9); }
 .caption-box { background: #ffe62a; color: #0a0b10; border: 2.5px solid #0a0b10; padding: 2px 9px; box-shadow: 3px 3px 0 #0a0b10; }
 @keyframes panel-slam { 0% { opacity: 0; transform: translateX(-30px) rotate(-6deg) scale(1.15); } 60% { opacity: 1; } 100% { opacity: 1; } }
 .panel-slam { animation: panel-slam 0.28s cubic-bezier(.2,.9,.2,1.2) both; }
+
+/* the duel splash */
+@keyframes duel-from-right { from { transform: translateX(110%) rotate(4deg); } to { transform: none; } }
+@keyframes duel-from-left { from { transform: translateX(-110%) rotate(-4deg); } to { transform: none; } }
+@keyframes duel-card { 0% { opacity: 0; transform: scale(1.6) rotate(-6deg); } 100% { opacity: 1; transform: none; } }
+@keyframes duel-life { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
+
+/* the impact panel */
+@keyframes slash-panel {
+  0% { opacity: 0; transform: scale(1.6) rotate(-9deg); }
+  9% { opacity: 1; transform: scale(0.96) rotate(-3deg); }
+  13% { transform: scale(1.02) rotate(-3.6deg) translate(6px, -4px); }
+  17% { transform: scale(1) rotate(-3deg) translate(-4px, 3px); }
+  21% { transform: scale(1) rotate(-3deg); }
+  86% { opacity: 1; transform: scale(1.02) rotate(-3deg); }
+  100% { opacity: 0; transform: scale(1.1) rotate(-1deg) translateX(30%); }
+}
+@keyframes slash-dim { 0% { opacity: 0; } 8% { opacity: 0.55; } 86% { opacity: 0.55; } 100% { opacity: 0; } }
+
+/* ── story panels (StoryPanels.tsx): a slow push in while each panel holds; the doors do the transitions ── */
+@keyframes story-drift { 0% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+/* ───────────── painted controls: each disc is its artwork, the glow spilling past the button's own size ───────────── */
+.ctl-btn.ctl-art { background: none; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
+.ctl-btn.ctl-art::after { display: none; }
+.ctl-art > .ctl-img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; transition: filter 0.1s ease; }
+.ctl-btn.ctl-art[data-down="1"] { transform: scale(0.9); }
+.ctl-btn.ctl-art[data-down="1"] > .ctl-img { filter: brightness(1.3) saturate(1.15); }
+.ctl-dodge { position: absolute; left: 0; right: 0; top: 63%; text-align: center; font-family: "Shippori Mincho", serif; font-style: italic; font-weight: 800; font-size: 11.5px; letter-spacing: 0.03em; color: #f6e8c4; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); pointer-events: none; }
+.ctl-badge { position: absolute; display: grid; place-items: center; border-radius: 9999px; background: radial-gradient(circle at 50% 40%, #2a2016, #0d0a07 75%); box-shadow: inset 0 0 0 1.5px #e3b54a, inset 0 0 0 2.5px rgba(0, 0, 0, 0.6), 0 0 6px rgba(240, 190, 80, 0.45); font-family: "Shippori Mincho", serif; font-weight: 800; color: #f6e8c4; line-height: 1; pointer-events: none; }
+
+/* the loading screen between levels: a katana drawn slowly from its scabbard, a glint down the blade */
+.kl-blade { animation: kl-draw 2.4s cubic-bezier(.55,.05,.25,1) infinite; }
+.kl-saya { animation: kl-saya 2.4s cubic-bezier(.55,.05,.25,1) infinite; }
+.kl-glint { animation: kl-glint 2.4s ease-in-out infinite; }
+.kl-line { width: 120px; height: 2px; background: linear-gradient(90deg, transparent, #e0344e, transparent); background-size: 60px 2px; background-repeat: no-repeat; animation: kl-line 1.2s ease-in-out infinite; opacity: .8; }
+@keyframes kl-draw { 0% { transform: translateX(0); } 45%, 70% { transform: translateX(-46px); } 100% { transform: translateX(0); } }
+@keyframes kl-saya { 0% { transform: translateX(0); } 45%, 70% { transform: translateX(22px); } 100% { transform: translateX(0); } }
+@keyframes kl-glint { 0%, 38% { transform: translateX(60px); } 66% { transform: translateX(330px); } 100% { transform: translateX(330px); } }
+@keyframes kl-line { 0% { background-position: -60px 0; } 100% { background-position: 120px 0; } }
+@media (prefers-reduced-motion: reduce) { .kl-blade, .kl-saya, .kl-glint, .kl-line { animation: none; } }
+
+/* the campaign map: the open level's ring pulses, its tag bobs; the level card rises */
+.cm-pulse { animation: cm-pulse 1.6s ease-out infinite; }
+.cm-bob { animation: cm-bob 1.8s ease-in-out infinite; }
+.cm-rise { animation: cm-rise 0.28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes cm-pulse { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes cm-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes cm-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .cm-pulse, .cm-bob, .cm-rise { animation: none; } }
+/* the level he has come from: its name plate glows gold */
+.cm-glow { box-shadow: 0 0 0 2px rgba(255, 210, 30, 0.95), 0 0 18px 6px rgba(255, 190, 40, 0.65); animation: cm-glow 1.8s ease-in-out infinite; }
+@keyframes cm-glow { 0%, 100% { box-shadow: 0 0 0 2px rgba(255, 210, 30, 0.95), 0 0 14px 4px rgba(255, 190, 40, 0.5); } 50% { box-shadow: 0 0 0 2px rgba(255, 225, 90, 1), 0 0 26px 10px rgba(255, 190, 40, 0.8); } }
+@media (prefers-reduced-motion: reduce) { .cm-glow { animation: none; } }
+/* the chapter strip: no scrollbar */
+.cc-strip { scrollbar-width: none; }
+.cc-strip::-webkit-scrollbar { display: none; }
+
+/* home: the cover poster melts into the page where the choices begin (below it; in landscape, to its right) */
+.home-poster { -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent); mask-image: linear-gradient(to bottom, #000 76%, transparent); }
+@media (max-height: 500px) {
+  .home-poster { -webkit-mask-image: linear-gradient(to right, #000 80%, transparent); mask-image: linear-gradient(to right, #000 80%, transparent); }
+}
+
+/* the game's button: a rounded red pill (the chapter cards' PLAY). .pill-red: inline, inside cards;
+   .btn-ink: a full-size call to action; .btn-ink-2: the quieter one beside it (the same pill, outlined) */
+.pill-red { display: inline-flex; align-items: center; gap: 0.4em; border-radius: 9999px; background: #c8402f; color: #f3ead8; padding: 0.3em 1.05em; font-family: var(--font-display); font-weight: 800; font-size: 13px; letter-spacing: 0.18em; }
+.btn-ink { border: 0 !important; border-radius: 9999px !important; background: #c8402f !important; color: #f3ead8 !important; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45) !important; font-family: var(--font-display) !important; font-weight: 800 !important; letter-spacing: 0.18em !important; transition: transform 0.12s ease; }
+.btn-ink:active { transform: scale(0.97); }
+.btn-ink-2 { border-radius: 9999px !important; box-shadow: inset 0 0 0 2px #c8402f; color: #c8402f !important; font-family: var(--font-display); font-weight: 800; letter-spacing: 0.18em; transition: transform 0.12s ease; }
+.btn-ink-2:active { transform: scale(0.97); }
+
+/* buttons never show the browser's tap / focus outline (keyboard focus still gets a clear ring) */
+.btn-ink, .btn-ink-2, .pill-red, button { -webkit-tap-highlight-color: transparent; }
+.btn-ink:focus, .btn-ink-2:focus, button:focus { outline: none; }
+.btn-ink:focus-visible, .btn-ink-2:focus-visible, button:focus-visible { outline: 2px solid #f2c14e; outline-offset: 3px; }
+/* (the old comic frame drawn inside the button: gone with the pill) */
+.btn-ink::after { display: none !important; content: none !important; }
+
+/* pause: the resume button's warm glow, breathing */
+.pause-glow { background: radial-gradient(closest-side, rgba(242, 193, 78, 0.28), rgba(200, 64, 47, 0.12) 60%, transparent); animation: pause-breathe 2.4s ease-in-out infinite; }
+@keyframes pause-breathe { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.06); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pause-glow { animation: none; } }
+
+/* the opening cover: rises out of the dark with a slow push in; a glint across the title; embers drifting up */
+.cover-in { animation: cover-in 3.2s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 40%; }
+@keyframes cover-in { 0% { opacity: 0; transform: scale(1.07); filter: brightness(0.4); } 25% { opacity: 1; } 100% { opacity: 1; transform: scale(1); filter: brightness(1); } }
+.cover-shine { pointer-events: none; mix-blend-mode: overlay; background: linear-gradient(105deg, transparent 38%, rgba(255,250,235,0.9) 48%, rgba(255,250,235,0.9) 52%, transparent 62%) no-repeat; background-size: 260% 100%; animation: cover-shine 1.5s 0.7s cubic-bezier(.4,0,.2,1) both; }
+@keyframes cover-shine { from { background-position: 130% 0; } to { background-position: -40% 0; } }
+.cover-ember { opacity: 0; filter: blur(0.6px); box-shadow: 0 0 6px 1px currentColor; animation: cover-ember linear infinite; }
+@keyframes cover-ember { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 0.9; } 80% { opacity: 0.6; } 100% { opacity: 0; transform: translate(var(--dx), -55vh); } }
+@media (prefers-reduced-motion: reduce) { .cover-in, .cover-shine, .cover-ember { animation: none !important; } .cover-ember { opacity: 0 !important; } }
+
+.cover-glow { animation: cover-glow 4s ease-in-out infinite; }
+@keyframes cover-glow { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cover-glow { animation: none; } }
+
+/* fight cues: the warning pops in; the button to press pulses with a ring */
+.cue-pop { animation: cue-pop 220ms cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes cue-pop { 0% { opacity: 0; transform: translateY(-6px) scale(0.85); } 100% { opacity: 1; transform: none; } }
+.ctl-cue { animation: ctl-cue 520ms ease-in-out infinite; }
+.ctl-cue::before { content: ""; position: absolute; inset: -9px; border-radius: 9999px; border: 3px solid #ffd27a; box-shadow: 0 0 18px 4px rgba(255, 196, 90, 0.75); animation: ctl-cue-ring 520ms ease-out infinite; pointer-events: none; }
+@keyframes ctl-cue { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes ctl-cue-ring { 0% { opacity: 1; transform: scale(0.92); } 100% { opacity: 0.25; transform: scale(1.12); } }
+
+/* the fight's announcer: the band opens from the middle, the word lands, a streak cuts across */
+.ann-band { animation: ann-band 320ms cubic-bezier(.2,.9,.2,1) both; }
+@keyframes ann-band { 0% { opacity: 0; transform: scaleY(0.2) scaleX(0.6); } 100% { opacity: 1; transform: none; } }
+.ann-word { animation: ann-word 420ms cubic-bezier(.2,1.4,.3,1) 90ms both; }
+@keyframes ann-word { 0% { opacity: 0; transform: scale(1.35); letter-spacing: 0.18em; filter: blur(6px); } 100% { opacity: 1; transform: none; letter-spacing: 0.02em; filter: none; } }
+.ann-streak { background: linear-gradient(90deg, transparent, #fff3e6 45%, #ff4a36 55%, transparent); box-shadow: 0 0 14px rgba(255, 74, 54, 0.8); animation: ann-streak 420ms ease-out 60ms both; }
+@keyframes ann-streak { 0% { opacity: 0; transform: translate(-100%, -50%) scaleX(0.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(100%, -50%) scaleX(1); } }
+
+/* the victory painting: torn in with a jolt, a slow push while it holds, then everything fades */
+.victory-tear { animation: victory-tear 520ms cubic-bezier(.2,1.3,.3,1) both, victory-push 4.6s linear both; }
+@keyframes victory-tear { 0% { opacity: 0; transform: translateX(-14%) rotate(-5deg) scale(1.2); filter: brightness(2.2); } 60% { opacity: 1; filter: brightness(1.2); } 100% { opacity: 1; transform: rotate(-1.5deg); filter: none; } }
+@keyframes victory-push { 0% { scale: 1; } 100% { scale: 1.05; } }
+.victory-word { animation: victory-word 1ms linear 1600ms both; }
+@keyframes victory-word { 0% { visibility: hidden; } 100% { visibility: visible; } }
+.victory-word .ann-band, .victory-word .ann-word, .victory-word .ann-streak { animation-delay: 1600ms; }
+.victory-out { animation: victory-out 420ms ease-in calc(4600ms - 420ms) both; }
+@keyframes victory-out { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* the level sheet going away: back down, the dark lifting */
+.cm-fall { animation: cm-fall 0.24s cubic-bezier(.4,0,.9,.6) both; }
+@keyframes cm-fall { from { transform: translateY(0); } to { transform: translateY(100%); } }
+.cm-fade-out { animation: cm-fade-out 0.24s ease-in both; }
+@keyframes cm-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cm-fall, .cm-fade-out { animation: none; } }
+
+/* the cinematic bands (level titles, the fight's announcer, a weapon found): dark ink by default; on a daylit
+   level (html[data-day="1"]) washed paper with ink letters, so they sit in the bright scene instead of on it */
+.band-bg { background: linear-gradient(to right, transparent, rgba(10, 11, 16, 0.84) 16%, rgba(10, 11, 16, 0.84) 84%, transparent); }
+.band-word { color: #f3ead8; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 28px rgba(200, 64, 47, 0.35); }
+.band-sub { color: rgba(243, 234, 216, 0.72); }
+.band-rule { background: rgba(243, 234, 216, 0.35); }
+.band-gold { color: #f2c14e; }
+.band-red { color: #ff4a36; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 74, 54, 0.4); }
+.band-gold.ann-word { text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 28px rgba(242, 193, 78, 0.4); }
+html[data-day="1"] .band-bg { background: linear-gradient(to right, transparent, rgba(250, 245, 233, 0.84) 16%, rgba(250, 245, 233, 0.84) 84%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+html[data-day="1"] .band-word { color: #15161d; text-shadow: 0 3px 0 rgba(200, 64, 47, 0.18); }
+html[data-day="1"] .band-sub { color: rgba(21, 22, 29, 0.66); }
+html[data-day="1"] .band-rule { background: rgba(21, 22, 29, 0.3); }
+html[data-day="1"] .band-gold { color: #a8741a; }
+html[data-day="1"] .band-gold.ann-word { text-shadow: 0 3px 0 rgba(120, 80, 10, 0.2); }
+html[data-day="1"] .band-red { color: #c8402f; text-shadow: 0 3px 0 rgba(120, 30, 20, 0.18); }
+
+/* a small indeterminate bar (waiting on the network) */
+@keyframes loadbar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(310%); }
+}
+
+/* the first run's lesson: rings going out from the finger, and the finger pressing */
+@keyframes teach-ring {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.teach-ring { animation: teach-ring 1.2s ease-out infinite; }
+@keyframes teach-tap {
+  0%, 60%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(3px) scale(0.92); }
+}
+.teach-tap { animation: teach-tap 1.2s ease-in-out infinite; }
+
+/* achievements: a sheen sweeping across an earned medal, and the unlock toast dropping in */
+@keyframes ach-shine {
+  0% { background-position: -150% 0; }
+  60%, 100% { background-position: 250% 0; }
+}
+.ach-shine {
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%) no-repeat;
+  background-size: 60% 100%;
+  mix-blend-mode: overlay;
+  animation: ach-shine 2.8s ease-in-out infinite;
+}
+@keyframes ach-toast {
+  0% { transform: translateY(-140%); opacity: 0; }
+  12% { transform: translateY(0); opacity: 1; }
+  88% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-140%); opacity: 0; }
+}
+.ach-toast { animation: ach-toast 3.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+
+/* the latest medal: a slow wheel of light behind it, and the medal itself gently floating */
+@keyframes ach-rays { to { transform: rotate(360deg); } }
+.ach-rays {
+  background: repeating-conic-gradient(from 0deg, var(--ray, rgba(242, 182, 50, 0.4)) 0deg 6deg, transparent 6deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  opacity: 0.55;
+  animation: ach-rays 40s linear infinite;
+}
+@keyframes ach-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.ach-float { animation: ach-float 4s ease-in-out infinite; }
+
+/* the earned stars: cut gold, glowing, a glint sweeping across now and then, a sparkle on the top point */
+.star-gold { position: relative; display: inline-grid; place-items: center; }
+.star-gold > svg { animation: star-glow 2.8s ease-in-out infinite; }
+@keyframes star-glow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 196, 64, 0.6)) drop-shadow(0 1px 1px rgba(60, 30, 0, 0.6)); } 50% { filter: drop-shadow(0 0 6px rgba(255, 210, 90, 0.95)) drop-shadow(0 1px 1px rgba(60, 30, 0, 0.6)); } }
+.star-sweep { animation: star-sweep 3.6s ease-in-out infinite; }
+@keyframes star-sweep { 0%, 62% { transform: translateX(0); } 86%, 100% { transform: translateX(38px); } }
+.star-spark { transform-box: fill-box; transform-origin: center; animation: star-spark 3.6s ease-in-out infinite; }
+@keyframes star-spark { 0%, 70% { opacity: 0; transform: scale(0.2) rotate(0deg); } 80% { opacity: 1; transform: scale(1.15) rotate(45deg); } 92%, 100% { opacity: 0; transform: scale(0.3) rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .star-gold > svg, .star-sweep, .star-spark { animation: none; } .star-spark { opacity: 0; } }
+
+/* ── celebrations ── */
+.sunburst {
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 110, 0.55) 0deg 7deg, rgba(255, 214, 110, 0) 7deg 22.5deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, rgba(0, 0, 0, 0.6) 36%, transparent 68%);
+  mask: radial-gradient(circle, #000 8%, rgba(0, 0, 0, 0.6) 36%, transparent 68%);
+  animation: sunburst-spin 18s linear infinite, sunburst-in 0.9s ease-out both;
+}
+@keyframes sunburst-spin { to { transform: rotate(360deg); } }
+@keyframes sunburst-in { from { opacity: 0; scale: 0.4; } }
+/* an in-run banner: a brush band sweeping across, its word punching in, held, then away */
+.run-banner { animation: run-banner 1.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes run-banner {
+  0% { opacity: 0; transform: scale(1.5); }
+  12% { opacity: 1; transform: scale(0.96); }
+  20% { transform: scale(1); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(0.98); }
+}
+.run-banner-band {
+  -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  transform: skewX(-12deg);
+  animation: band-sweep 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  transform-origin: left center;
+}
+.band-gold { background: linear-gradient(180deg, rgba(20, 16, 10, 0.88), rgba(8, 6, 10, 0.92)); box-shadow: inset 0 2px 0 rgba(255, 213, 106, 0.85), inset 0 -2px 0 rgba(255, 213, 106, 0.85), 0 0 30px rgba(255, 196, 64, 0.35); }
+.band-red { background: linear-gradient(180deg, #c8402f, #8f2216); box-shadow: inset 0 2px 0 rgba(255, 213, 106, 0.95), inset 0 -2px 0 rgba(255, 213, 106, 0.95), 0 0 34px rgba(200, 64, 47, 0.55); }
+@keyframes band-sweep { from { transform: skewX(-12deg) scaleX(0); } to { transform: skewX(-12deg) scaleX(1); } }
+/* a shine sweeping across a badge, now and then */
+.shine { position: relative; overflow: hidden; }
+.shine::after { content: ""; position: absolute; inset: -20% auto -20% -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent); transform: skewX(-18deg); animation: shine 2.6s ease-in-out 0.9s infinite; }
+@keyframes shine { 0% { left: -60%; } 55%, 100% { left: 130%; } }
+/* the score, glowing as it lands */
+@keyframes score-land { 0% { text-shadow: 0 0 0 rgba(255, 210, 90, 0); } 30% { text-shadow: 0 0 28px rgba(255, 214, 110, 0.95), 0 4px 24px rgba(200, 64, 47, 0.5); transform: scale(1.06); } 100% { text-shadow: 0 4px 24px rgba(200, 64, 47, 0.35); transform: scale(1); } }
+.score-land { animation: score-land 0.7s ease-out both; }
+/* a medal's halo, pulsing */
+@keyframes halo { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 213, 106, 0.0), 0 0 14px rgba(255, 196, 64, 0.35); } 50% { box-shadow: 0 0 0 6px rgba(255, 213, 106, 0.12), 0 0 26px rgba(255, 196, 64, 0.6); } }
+.halo { animation: halo 1.6s ease-in-out infinite; border-radius: 9999px; }
+@media (prefers-reduced-motion: reduce) { .sunburst, .run-banner, .run-banner-band, .shine::after, .score-land, .halo { animation: none !important; } }
+/* the way on, inviting: a slow gold breath around the NEXT button */
+.next-pulse { animation: next-pulse 1.8s ease-in-out 1.6s infinite; }
+@keyframes next-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 213, 106, 0), 0 6px 18px rgba(0, 0, 0, 0.4); } 50% { box-shadow: 0 0 0 5px rgba(255, 213, 106, 0.18), 0 0 26px rgba(255, 196, 64, 0.55); } }
+@media (prefers-reduced-motion: reduce) { .next-pulse { animation: none; } }

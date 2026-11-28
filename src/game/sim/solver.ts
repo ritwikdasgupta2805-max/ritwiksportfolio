@@ -23,11 +23,19 @@ export function wantsSlash(sim: Sim): boolean {
   if (p.slashCd > 0 || p.slashT >= 0) return false;
   for (const e of st.enemies) {
     if (e.phase === "dead") continue;
+    const B = Sim.bodyOf(e);
+    const ey = e.y - (e.air ?? 0);
     const dx = e.x - p.x;
     // strike so the enemy is inside the reach during the active frames
-    if (dx > SLASH.x1 - 6 + ENEMY_BODY.halfW || dx < -ENEMY_BODY.halfW) continue;
-    if (e.y < p.y + SLASH.yTop || e.y - ENEMY_BODY.height > p.y + (p.grounded ? SLASH.yBottom : SLASH.yBottomAir)) continue;
+    if (dx > SLASH.x1 - 6 + B.halfW || dx < -B.halfW) continue;
+    if (ey < p.y + SLASH.yTop || ey - B.height > p.y + (p.grounded ? SLASH.yBottom : SLASH.yBottomAir)) continue;
     return true;
+  }
+  // thrown stone coming at him: cut it out of the air
+  for (const q of st.projs) {
+    if ((q.kind !== "boulder" && q.kind !== "pebble" && q.kind !== "rock") || q.t < 0) continue;
+    const dx = q.x - p.x;
+    if (dx > 40 && dx < SLASH.x1 + 30 && q.y > p.y + SLASH.yTop && q.y < p.y + 20) return true;
   }
   return false;
 }

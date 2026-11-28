@@ -20,6 +20,8 @@ await build({
 });
 const css = readdirSync("out/_next/static/css").find((f) => f.endsWith(".css"));
 cpSync(`out/_next/static/css/${css}`, "standalone/kage.css");
+cpSync("public/art", "standalone/art", { recursive: true });
+cpSync("public/audio", "standalone/audio", { recursive: true });
 writeFileSync(
   "standalone/index.html",
   `<!doctype html>
@@ -34,8 +36,19 @@ writeFileSync(
 <title>KAGE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Shippori+Mincho:wght@500;700;800&family=Yuji+Syuku&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Shippori+Mincho:wght@500;700;800&family=Yuji+Syuku&display=swap">
 <link rel="stylesheet" href="kage.css?v=${BUILD}">
+<link rel="preload" as="image" href="art/intro-cover-v2.webp" fetchpriority="high">
+<link rel="preload" as="image" href="art/intro-raid-v1.webp">
+<link rel="preload" as="image" href="art/intro-aki-c.webp">
+<link rel="preload" as="image" href="art/ui/ctl-slash.webp">
+<link rel="preload" as="image" href="art/ui/ctl-jump.webp">
+<link rel="preload" as="image" href="art/ui/ctl-sprint.webp">
+<link rel="preload" as="image" href="art/ui/ctl-sprint-blank.webp">
+<link rel="preload" as="image" href="art/ui/ctl-weapon-v2.webp">
+<link rel="preload" as="image" href="art/ui/btn-pause-v1.webp">
+<link rel="preload" as="image" href="art/ui/btn-sound-v1.webp">
+<link rel="preload" as="image" href="art/ui/btn-mute-v1.webp">
 <style>
   html, body { height: 100%; background: #0a0b10; color: #f3ead8; margin: 0; overflow: hidden; }
   #root { height: 100%; }

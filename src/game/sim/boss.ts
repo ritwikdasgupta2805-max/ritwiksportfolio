@@ -117,7 +117,77 @@ export const BOSS_SCRIPTS: Partial<Record<BossId, BossScript>> = {
   },
 };
 
+/**
+ * Standing duels (Level 5 onward): the samurai has stopped and holds his ground; she moves around him.
+ * Paths are written for her on his RIGHT (rel > 0, facing -1 = towards him) and mirrored when she is on
+ * his left. Attacks that carry her past him (the slide, the leap, the dive) leave her on the other side,
+ * and he turns to face her. The sprint button is a dodge here.
+ */
+export const STAND_SCRIPTS: Partial<Record<BossId, BossScript>> = {
+  // the Crimson Ronin, fought standing: he waits on the road, squares up, and the fight takes it from there
+  "crimson-ronin": { ...BOSS_SCRIPTS["crimson-ronin"]!, chaseRel: 235 },
+  // the Gravekeeper waits floating in the road: the fight engine takes over as soon as KAGE is in front of him
+  gravekeeper: { ...BOSS_SCRIPTS["crimson-ronin"]!, id: "gravekeeper", chaseRel: 300 },
+  // the sensei: the fight engine takes over at once (Level 10)
+  sensei: { ...BOSS_SCRIPTS["crimson-ronin"]!, id: "sensei", chaseRel: 300 },
+  "silent-kunoichi": {
+    id: "silent-kunoichi", hp: 8, chaseRel: 235, scale: 1.45, finale: "thousand-blades",
+    attacks: [
+      A({
+        id: "dash", label: "Katana dash", counter: "slash", phases: [1, 2, 3], weight: 3,
+        // settles back on her heels, then darts in and cuts
+        path: [[0, 235], [0.3, 262], [0.7, 160], [0.98, 60], [1.2, 62]], strikes: [0.98], window: 0.15,
+        face: [[0, -1]],
+      }),
+      A({
+        id: "slide", label: "Low slide", counter: "jump", phases: [1, 2, 3], weight: 3,
+        // drops low and slides under him and out the other side, then turns
+        path: [[0, 235], [0.35, 258], [0.55, 214], [1.0, 12], [1.3, -170], [1.55, -205]], strikes: [0.99], window: 0.14,
+        face: [[0, -1], [1.42, 1]],
+      }),
+      A({
+        id: "leap", label: "High leap", counter: "slash", phases: [1, 2, 3], weight: 2,
+        // springs very high, over his head, turns in the air and comes down on him from behind
+        path: [[0, 235], [0.3, 226], [0.72, 50], [0.92, -70], [1.1, -46], [1.27, -62], [1.5, -70]],
+        air: [[0, 0], [0.3, 0], [0.66, 290], [0.9, 300], [1.15, 90], [1.28, 0]], strikes: [1.25], window: 0.14,
+        face: [[0, -1], [0.82, 1]],
+      }),
+      A({
+        id: "kunai", label: "Kunai", counter: "sprint", phases: [1, 2, 3], weight: 3, minScale: 1,
+        // hops back out of reach and throws a fan of kunai at him: dodge
+        path: [[0, 235], [0.3, 300], [0.55, 330], [1.35, 330]], air: [[0, 0], [0.3, 70], [0.55, 0]], strikes: [1.12], window: 0.1,
+        face: [[0, -1]],
+      }),
+      A({
+        id: "double", label: "Twin cut", counter: "slash", phases: [2, 3], weight: 2,
+        path: [[0, 235], [0.3, 262], [0.68, 160], [0.92, 62], [1.5, 58]], strikes: [0.92, 1.36], window: 0.14,
+        face: [[0, -1]],
+      }),
+      A({
+        id: "dive", label: "Falling strike", counter: "sprint", phases: [2, 3], weight: 2, minScale: 1,
+        // a towering leap from where she stands, dropping blade-first onto him: dodge
+        path: [[0, 235], [0.3, 250], [0.8, 120], [1.1, 18], [1.3, -44], [1.5, -52]],
+        air: [[0, 0], [0.3, 0], [0.7, 330], [1.08, 26], [1.15, 0]], strikes: [1.1], window: 0.1,
+        face: [[0, -1]],
+      }),
+      A({
+        id: "thousand-blades", label: "Thousand Blades", counter: "slash", phases: [], weight: 0,
+        path: [[0, 235]], strikes: [], window: 0, chain: ["leap", "slide", "kunai", "dash"],
+      }),
+    ],
+  },
+};
+
 export interface BossState {
+  /** a standing duel (STAND_SCRIPTS) */
+  stand?: boolean;
+  /** which side of him she is on (standing duels) */
+  side?: 1 | -1;
+  /** standing duels: where she waits before she drops in (world x), and whether she has landed */
+  wx?: number;
+  landed?: boolean;
+  /** this retreat is a backflip away from his blade */
+  evade?: boolean;
   id: BossId;
   order: number;
   hp: number;
@@ -153,16 +223,17 @@ export interface BossState {
   scale: number;
 }
 
-export function newBoss(id: BossId, order: number): BossState {
-  const sc = BOSS_SCRIPTS[id]!;
+export function newBoss(id: BossId, order: number, stand = false): BossState {
+  const sc = (stand ? STAND_SCRIPTS[id] : undefined) ?? BOSS_SCRIPTS[id]!;
   return {
+    stand: stand && !!STAND_SCRIPTS[id], side: 1,
     id, order, hp: sc.hp, max: sc.hp, phase: 1, rel: 900, air: 0, facing: -1, hidden: false, mode: "enter", t: 0,
     attack: null, chain: [], resolved: 0, countered: 0, zone: null, gap: 1.2, since: 0, finaleUsed: false,
     seed: 0x9e3779b1 ^ (order * 7919 + id.length * 104729), openHits: 0, fromRel: 900, fromAir: 0, scale: 1,
   };
 }
 
-export const scriptOf = (b: BossState) => BOSS_SCRIPTS[b.id]!;
+export const scriptOf = (b: BossState) => (b.stand ? STAND_SCRIPTS[b.id] : undefined) ?? BOSS_SCRIPTS[b.id]!;
 export const attackOf = (b: BossState, id = b.attack) => scriptOf(b).attacks.find((a) => a.id === id) ?? null;
 
 /** Linear keyframe interpolation. */

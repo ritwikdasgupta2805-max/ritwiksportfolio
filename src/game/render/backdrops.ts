@@ -6,13 +6,32 @@
  * midground, nearground and a foreground band that passes in front of the action.
  */
 import { Rng } from "../sim/rng";
-import type { Palette } from "./palettes";
+import { colorScript, type Palette } from "./palettes";
+import * as Burn from "./burningArt";
+import * as Temple from "./templeArt";
+import * as Ink from "./inkArt";
+import * as Volc from "./volcanoArt";
+/** Level 5's Snow Mountains: a Japanese ink landscape */
+const INK = (p: Palette) => p.key === "snow";
+const VOLC = (p: Palette) => p.key === "volcano";
+/** a placeholder texture for a layer that is never shown (costs nothing) */
+const tinyCanvas = () => { const c = document.createElement("canvas"); c.width = 4; c.height = 4; return c; };
+const TEMPLE = (p: Palette) => p.key === "temple-sun";
+const BURNING = (p: Palette) => p.key === "village-fire";
 
 export const TILE_W = 2048;
 export type LayerName = "far" | "mid" | "near" | "fg" | "clouds" | "mist";
 
 /** logical height and texture resolution of each layer (distant layers are softer) */
 export function layerSpec(layer: LayerName, env: number): { h: number; res: number } {
+  // the volcanic foothills (art 7): rock on a giant's scale, rising past the top of the frame
+  if (env === 7) {
+    if (layer === "far") return { h: 960, res: 0.55 };
+    if (layer === "mid") return { h: 1300, res: 0.7 };
+    if (layer === "near") return { h: 1240, res: 0.7 };
+    // the background canyon walls live in the mist layer (slow parallax)
+    if (layer === "mist") return { h: 820, res: 0.5 };
+  }
   const e = env % 5;
   switch (layer) {
     case "far":
@@ -31,13 +50,14 @@ export function layerSpec(layer: LayerName, env: number): { h: number; res: numb
 }
 
 type Ctx = CanvasRenderingContext2D;
+type Pt2 = [number, number];
 const TAU = Math.PI * 2;
 
 function canvas(w: number, h: number, res = 1): [HTMLCanvasElement, Ctx] {
   const c = document.createElement("canvas");
   c.width = Math.round(w * res);
   c.height = Math.round(h * res);
-  const g = c.getContext("2d")!;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
   g.scale(res, res);
   g.lineCap = "round";
   g.lineJoin = "round";
@@ -155,6 +175,11 @@ export function makeCelestial(p: Palette): HTMLCanvasElement {
 // ═════════════════════════════ clouds and drifting mist
 export function makeClouds(p: Palette, env: number, seed: number): HTMLCanvasElement {
   const { h: H, res } = layerSpec("clouds", env);
+  if (TEMPLE(p)) return Temple.paintClouds(H, res, seed);
+  // (Level 6 normally shows its painted panorama instead: see panoStrip.ts — this is its coded backdrop)
+  if (VOLC(p)) return Volc.paintClouds(H, res, seed);
+  if (INK(p)) return Ink.paintClouds(H, res, seed);
+  if (BURNING(p)) return Burn.paintClouds(H, res, seed);
   const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed);
   const [body, under] = p.cloud;
@@ -204,6 +229,11 @@ export function makeClouds(p: Palette, env: number, seed: number): HTMLCanvasEle
 /** Long soft wisps that drift between the far ranges and the midground. */
 export function makeMist(p: Palette, env: number, seed: number): HTMLCanvasElement {
   const { h: H, res } = layerSpec("mist", env);
+  if (TEMPLE(p)) return Temple.paintMist(H, res, seed);
+  // (Level 6 normally shows its painted panorama instead: see panoStrip.ts — this is its coded backdrop)
+  if (VOLC(p)) return Volc.paintMist(H, res, seed);
+  if (INK(p)) return Ink.paintMist(H, res, seed);
+  if (BURNING(p)) return Burn.paintMist(H, res, seed);
   const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed + 5);
   for (let i = 0; i < 9; i++) {
@@ -230,6 +260,11 @@ export function makeMist(p: Palette, env: number, seed: number): HTMLCanvasEleme
 // ═════════════════════════════ far ranges
 export function makeFar(p: Palette, env: number, seed: number): HTMLCanvasElement {
   const { h: H, res } = layerSpec("far", env);
+  if (TEMPLE(p)) return Temple.paintFar(H, res, seed);
+  // (Level 6 normally shows its painted panorama instead: see panoStrip.ts — this is its coded backdrop)
+  if (VOLC(p)) return Volc.paintFar(H, res, seed);
+  if (INK(p)) return Ink.paintFar(H, res, seed);
+  if (BURNING(p)) return Burn.paintFar(p, H, res, seed);
   const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed);
   const e = env % 5;
@@ -590,6 +625,219 @@ function farmhouse(g: Ctx, x: number, y: number, s: number, wall: string, roof: 
 }
 
 /** Town house: white plaster, dark timbers, a tiled roof with flared eaves. */
+const FIRE = ["#c81e14", "#ff5a14", "#ff9a1e", "#ffd25a", "#fff2c0"];
+
+/**
+ * A curling tongue of flame: a broad base rising into an S-curve that hooks over at the tip,
+ * like the flat, billowing fire of a cartoon background.
+ */
+function tongue(g: Ctx, x: number, y: number, w: number, h: number, lean: number, curl: number) {
+  tonguePath(g, x, y, w, h, lean, curl);
+  g.fill();
+}
+function tonguePath(g: Ctx, x: number, y: number, w: number, h: number, lean: number, curl: number) {
+  const tx = x + lean, ty = y - h;
+  g.beginPath();
+  g.moveTo(x - w, y);
+  // a round, swelling body that narrows into a curled hook at the tip
+  g.bezierCurveTo(x - w * 1.5, y - h * 0.3, x - w * 0.9 + lean * 0.3, y - h * 0.7, tx - w * 0.3 * curl, ty + h * 0.12);
+  g.quadraticCurveTo(tx - w * 0.05 * curl, ty - h * 0.04, tx + w * 0.4 * curl, ty + h * 0.02);
+  g.quadraticCurveTo(tx + w * 0.2, ty + h * 0.16, tx + w * 0.45, ty + h * 0.34);
+  g.bezierCurveTo(x + w * 1.1 + lean * 0.2, y - h * 0.5, x + w * 1.5, y - h * 0.2, x + w, y);
+  g.closePath();
+}
+
+/** Billowing fire along the whole tile, in flat layers from deep red at the back to a pale core. */
+function fireWall(g: Ctx, top: (x: number) => number, H: number, seed: number) {
+  // the heat glow on the sky above it
+  const gl = g.createLinearGradient(0, H - 470, 0, H - 120);
+  gl.addColorStop(0, "rgba(255,90,20,0)");
+  gl.addColorStop(1, "rgba(255,110,30,0.55)");
+  g.fillStyle = gl;
+  g.fillRect(0, H - 470, TILE_W, 360);
+  const r = new Rng(seed + 991);
+  const crest = periodic(seed + 77, [[3, 70], [7, 36], [13, 18]]);
+  const layers: [string, number, number][] = [[FIRE[0], 1, 0], [FIRE[1], 0.82, 8], [FIRE[2], 0.62, 18], [FIRE[3], 0.42, 28], [FIRE[4], 0.22, 36]];
+  // tongues placed once, shared by every layer so the layers nest like the reference's flat shading
+  // fewer, broader tongues: billows, not spikes
+  const tongues = Array.from({ length: 24 }, (_, i) => ({
+    x: (i / 24) * TILE_W + r.range(-30, 30), w: r.range(70, 120), h: r.range(150, 270), lean: r.range(-70, 20), curl: r.chance(0.5) ? 1 : -1,
+  }));
+  for (const [col, k, sink] of layers) {
+    g.fillStyle = col;
+    // the body of the fire: a band from the street up to a wavy crest
+    g.beginPath();
+    g.moveTo(0, H);
+    for (let x = 0; x <= TILE_W; x += 16) g.lineTo(x, top(x) - (60 + crest(x)) * k + sink);
+    g.lineTo(TILE_W, H);
+    g.closePath();
+    g.fill();
+    for (const t of tongues) {
+      const base = top(t.x) - (40 + crest(t.x)) * k + sink;
+      wrapped((dx) => tongue(g, t.x + dx, base + 30, t.w * (0.55 + 0.45 * k), t.h * k, t.lean * k, t.curl));
+    }
+  }
+  // detail inside the blaze: licks of a deeper colour curling through each lighter layer,
+  // curling stroke lines that follow the flow, small side flames, and drops of fire torn off the crest
+  const lick = (x: number, y: number, h: number, lean: number, curl: number, col: string, w: number) => {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(x, y);
+    g.bezierCurveTo(x - 14 * curl, y - h * 0.35, x + lean * 0.5 + 10 * curl, y - h * 0.65, x + lean, y - h);
+    g.quadraticCurveTo(x + lean + 10 * curl, y - h * 1.06, x + lean + 14 * curl, y - h * 0.92);
+    g.stroke();
+  };
+  // Hokusai-style detail: each great tongue is combed with broad bands that sweep up its curve
+  // (the stripes running up the body of the wave), and its hooked tip breaks into curling claws
+  for (const t of tongues) {
+    const base = top(t.x) - (40 + crest(t.x)) + 30;
+    const w = t.w, h = t.h, lean = t.lean, tx = lean, ty = -h;
+    wrapped((dx) => {
+      const x = t.x + dx;
+      g.save();
+      tonguePath(g, x, base, w, h, lean, t.curl);
+      g.clip();
+      g.lineCap = "round";
+      for (const [v, col, a] of [[-0.62, "#8a0c0c", 0.55], [-0.2, FIRE[0], 0.45], [0.22, "#8a0c0c", 0.4], [0.64, FIRE[0], 0.35]] as [number, string, number][]) {
+        g.strokeStyle = col;
+        g.globalAlpha = a;
+        g.lineWidth = w * 0.13;
+        g.beginPath();
+        g.moveTo(x + v * w * 1.1, base + 10);
+        g.bezierCurveTo(x + v * w * 0.9 + lean * 0.2, base - h * 0.4, x + v * w * 0.45 + lean * 0.7, base - h * 0.72, x + tx + v * w * 0.15 - t.curl * w * 0.1, base + ty + h * 0.22);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.restore();
+      // claws curling off the hooked tip: pale, edged in deep red
+      for (let i = 0; i < 3; i++) {
+        const r = w * (0.3 - i * 0.07);
+        const cx = x + tx + t.curl * (w * 0.18 + i * w * 0.22), cy = base + ty + h * (0.06 + i * 0.12);
+        const d = t.curl;
+        g.beginPath();
+        g.moveTo(cx - d * r * 0.2, cy + r * 0.9);
+        g.bezierCurveTo(cx + d * r * 1.3, cy + r * 0.5, cx + d * r * 1.1, cy - r * 1.1, cx + d * r * 0.1, cy - r * 0.9);
+        g.quadraticCurveTo(cx - d * r * 0.5, cy - r * 0.7, cx - d * r * 0.3, cy - r * 0.2);
+        g.quadraticCurveTo(cx + d * r * 0.4, cy - r * 0.6, cx + d * r * 0.5, cy);
+        g.quadraticCurveTo(cx + d * r * 0.4, cy + r * 0.5, cx - d * r * 0.2, cy + r * 0.9);
+        g.fillStyle = FIRE[4];
+        g.fill();
+        g.strokeStyle = "#8a0c0c";
+        g.lineWidth = 2.2;
+        g.stroke();
+      }
+    });
+  }
+  // drops of fire torn off the crest, each a little curled teardrop, and ash-dark smoke curls above
+  for (let i = 0; i < 60; i++) {
+    const x = r.range(0, TILE_W), y = top(x) - (60 + crest(x)) - r.range(20, 150);
+    const s = r.range(3, 11), a = r.range(-0.6, 0.2), col = r.chance(0.35) ? FIRE[4] : r.chance(0.5) ? FIRE[3] : FIRE[2];
+    // most of the spray is round dots, like the foam flung off the wave
+    if (r.chance(0.6)) { wrapped((dx) => { g.fillStyle = col; g.beginPath(); g.arc(x + dx, y, s * 0.45, 0, TAU); g.fill(); }); continue; }
+    wrapped((dx) => {
+      g.save();
+      g.translate(x + dx, y);
+      g.rotate(a);
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(0, s);
+      g.quadraticCurveTo(-s * 0.8, s * 0.2, -s * 0.15, -s * 1.4);
+      g.quadraticCurveTo(s * 0.2, -s * 0.9, s * 0.45, -s * 1.6);
+      g.quadraticCurveTo(s * 0.9, 0, 0, s);
+      g.fill();
+      g.restore();
+    });
+  }
+}
+
+/** Fire bursting through a roof, in the same curling flat layers. */
+function roofFire(g: Ctx, x: number, y: number, s: number, r: Rng) {
+  const tongues = Array.from({ length: r.int(3, 5) }, () => ({ dx: r.range(-30, 30), w: r.range(12, 20), h: r.range(50, 95), lean: r.range(-26, 8), curl: r.chance(0.5) ? 1 : -1 }));
+  FIRE.slice(0, 5).forEach((col, i) => {
+    const k = 1 - i * 0.18;
+    g.fillStyle = col;
+    for (const t of tongues) tongue(g, x + t.dx * s, y + 6 * s, t.w * s * k, t.h * s * k, t.lean * s * k, t.curl);
+  });
+  // a red lick curling back through each tongue
+  g.strokeStyle = FIRE[0];
+  g.lineWidth = 1.8 * s;
+  g.lineCap = "round";
+  for (const t of tongues) {
+    const bx = x + t.dx * s, by = y;
+    g.beginPath();
+    g.moveTo(bx - 4 * s, by);
+    g.quadraticCurveTo(bx + t.lean * 0.3 * s - 6 * t.curl * s, by - t.h * 0.4 * s, bx + t.lean * 0.6 * s, by - t.h * 0.7 * s);
+    g.stroke();
+  }
+}
+
+/** Windows lit by the fire inside. */
+function windowsGlow(g: Ctx, x: number, y: number, s: number, two: boolean) {
+  g.fillStyle = FIRE[2];
+  for (const fx of [-22, -2, 16]) g.fillRect(x + fx * s, y - (two ? 42 : 24) * s, 8 * s, 8 * s);
+}
+
+/** A roof fire: a glow, then tongues of flame in layers from deep red to a white-hot core. */
+function flames(g: Ctx, x: number, y: number, s: number, r: Rng) {
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  const gl = g.createRadialGradient(x, y - 20 * s, 4, x, y - 20 * s, 90 * s);
+  gl.addColorStop(0, "rgba(255,150,40,0.55)");
+  gl.addColorStop(1, "rgba(255,60,20,0)");
+  g.fillStyle = gl;
+  g.fillRect(x - 100 * s, y - 120 * s, 200 * s, 180 * s);
+  g.restore();
+  const layers: [string, number][] = [["#b0101a", 1], ["#ff4a1a", 0.8], ["#ffa01e", 0.58], ["#fff0a0", 0.32]];
+  const n = r.int(4, 7);
+  const tongues = Array.from({ length: n }, () => ({ dx: r.range(-34, 34), h: r.range(36, 78), w: r.range(10, 18), lean: r.range(-14, 6) }));
+  for (const [col, k] of layers) {
+    g.fillStyle = col;
+    for (const t of tongues) {
+      const bx = x + t.dx * s, w = t.w * s * k, h = t.h * s * k;
+      g.beginPath();
+      g.moveTo(bx - w, y + 4 * s);
+      g.quadraticCurveTo(bx - w * 1.1, y - h * 0.5, bx + t.lean * s * k, y - h);
+      g.quadraticCurveTo(bx + w * 0.6, y - h * 0.45, bx + w, y + 4 * s);
+      g.closePath();
+      g.fill();
+    }
+  }
+}
+
+/** Smoke rolling off the fires and away on the wind, lit orange from beneath. */
+function smokePlume(g: Ctx, x: number, y: number, s: number, r: Rng) {
+  let cx = x, cy = y, rad = 22 * s;
+  for (let i = 0; i < 9; i++) {
+    const lit = Math.max(0, 1 - i / 4);
+    g.fillStyle = lit > 0 ? mix("#4a1a4a", "#ff5a2a", lit * 0.55) : "#3a1440";
+    g.beginPath();
+    g.arc(cx, cy, rad, 0, TAU);
+    g.arc(cx + rad * 0.8, cy + rad * 0.2, rad * 0.75, 0, TAU);
+    g.fill();
+    cx -= r.range(14, 30) * s;
+    cy -= r.range(16, 26) * s;
+    rad *= 1.12;
+  }
+}
+
+/** A tree burned bare: a black trunk and broken branches. */
+function charredTree(g: Ctx, x: number, y: number, s: number, r: Rng) {
+  g.strokeStyle = "#0a0408";
+  g.lineCap = "round";
+  const branch = (bx: number, by: number, a: number, len: number, w: number, d: number) => {
+    const ex = bx + Math.cos(a) * len, ey = by + Math.sin(a) * len;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(bx, by);
+    g.lineTo(ex, ey);
+    g.stroke();
+    if (d > 0) for (let i = 0; i < 2; i++) branch(ex, ey, a + r.range(-0.7, 0.7), len * r.range(0.55, 0.75), w * 0.6, d - 1);
+  };
+  branch(x, y, -Math.PI / 2 + r.range(-0.15, 0.15), 46 * s, 6 * s, 3);
+}
+
 function townhouse(g: Ctx, x: number, y: number, s: number, wall: string, timber: string, roof: string, two: boolean, lantern?: string) {
   const h = two ? 50 : 30;
   g.fillStyle = timber;
@@ -741,6 +989,11 @@ function ridgeGrass(g: Ctx, top: (x: number) => number, color: string, r: Rng, h
 // ═════════════════════════════ midground: each world's signature
 export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElement {
   const { h: H, res } = layerSpec("mid", env);
+  if (TEMPLE(p)) return Temple.paintMid(H, res, seed);
+  // (Level 6 normally shows its painted panorama instead: see panoStrip.ts — this is its coded backdrop)
+  if (VOLC(p)) return Volc.paintMid(H, res, seed);
+  if (INK(p)) return Ink.paintMid(H, res, seed);
+  if (BURNING(p)) return Burn.paintMid(H, res, seed);
   const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed + 11);
   const e = env % 5;
@@ -947,8 +1200,14 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
     g.stroke();
   } else if (e === 3) {
     // ── The old village: a street of town houses, stone walls, hanging lanterns, blossom
+    // (or, for the clan's village on the night it fell: houses alight under rolling smoke)
+    const burning = p.key === "village-fire";
     const f = periodic(seed, [[2, 30], [5, 14]]);
     const top = (x: number) => H - 130 - f(x);
+    if (burning) {
+      // a wall of fire rising behind the street: the village silhouetted against it
+      fireWall(g, top, H, seed);
+    }
     landPath(g, H, top);
     g.fillStyle = p.mid[0];
     g.fill();
@@ -959,9 +1218,15 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
     for (let i = 0; i < 15; i++) {
       const x = (i / 15) * TILE_W + r.range(-24, 24);
       const s = r.range(0.95, 1.3), two = r.chance(0.45), lantern = r.chance(0.5) ? "#d9443a" : undefined;
+      const alight = burning && r.chance(0.6), fs = r.int(1, 1e6);
       wrapped((dx) => {
-        const base = terrace(g, (xx) => top(xx - dx), H, x + dx, 34 * s, p.mid[0], "#8a877c");
-        townhouse(g, x + dx, base, s, p.mid[1], p.mid[3], p.mid[2], two, lantern);
+        const base = terrace(g, (xx) => top(xx - dx), H, x + dx, 34 * s, p.mid[0], burning ? "#2a1418" : "#8a877c");
+        if (burning) {
+          // fire-lit plaster, charred timbers, black roofs; some houses burning from the roof
+          townhouse(g, x + dx, base, s, "#2a0a0c", "#14060a", "#0e0406", two, undefined);
+          windowsGlow(g, x + dx, base, s, two);
+          if (alight) roofFire(g, x + dx, base - (two ? 50 : 30) * s - 4 * s, s, new Rng(fs));
+        } else townhouse(g, x + dx, base, s, p.mid[1], p.mid[3], p.mid[2], two, lantern);
       });
     }
     // stone wall along the street
@@ -977,7 +1242,7 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
       }
     }
     // strings of lanterns between houses
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < (burning ? 0 : 6); i++) {
       const x = r.range(0, TILE_W);
       wrapped((dx) => {
         const y = top(x) - 40;
@@ -998,7 +1263,8 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
     }
     for (let i = 0; i < 4; i++) {
       const x = r.range(0, TILE_W), seedT = r.int(1, 1e6);
-      wrapped((dx) => blossomTree(g, x + dx, top(x) + 22, 1.05, p.mid[3], ["#f6c1cf", "#eea7b9", "#fde0e6"], new Rng(seedT)));
+      if (burning) wrapped((dx) => charredTree(g, x + dx, top(x) + 22, 1.05, new Rng(seedT)));
+      else wrapped((dx) => blossomTree(g, x + dx, top(x) + 22, 1.05, p.mid[3], ["#f6c1cf", "#eea7b9", "#fde0e6"], new Rng(seedT)));
     }
   } else {
     // ── Autumn valley: maples in crimson, orange and gold, a temple and torii
@@ -1028,6 +1294,10 @@ export function makeMid(p: Palette, env: number, seed: number): HTMLCanvasElemen
 // ═════════════════════════════ nearground: the land just behind the path
 export function makeNear(p: Palette, env: number, seed: number): HTMLCanvasElement {
   const { h: H, res } = layerSpec("near", env);
+  if (TEMPLE(p)) return Temple.paintNear(H, res, seed);
+  if (VOLC(p)) return Volc.paintNear(H, res, seed);
+  if (INK(p)) return Ink.paintNear(H, res, seed);
+  if (BURNING(p)) return Burn.paintNear(H, res, seed);
   const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed + 23);
   const e = env % 5;
@@ -1184,6 +1454,10 @@ function rock(g: Ctx, x: number, y: number, s: number, color: string, hi: string
 // ═════════════════════════════ foreground band (in front of the action, at the very bottom)
 export function makeForeground(p: Palette, env: number, seed: number): HTMLCanvasElement {
   const { h: H, res } = layerSpec("fg", env);
+  if (TEMPLE(p)) return Temple.paintForeground(H, res, seed);
+  if (VOLC(p)) return Volc.paintForeground(H, res, seed);
+  if (INK(p)) return Ink.paintForeground(H, res, seed);
+  if (BURNING(p)) return Burn.paintForeground(H, res, seed);
   const [c, g] = canvas(TILE_W, H, res);
   const r = new Rng(seed + 41);
   const e = env % 5;
@@ -1251,23 +1525,80 @@ export function makeFade(): HTMLCanvasElement {
   const [c, g] = canvas(6, 250);
   const gr = g.createLinearGradient(0, 0, 0, 250);
   gr.addColorStop(0, "#07080c00");
-  gr.addColorStop(0.6, "#07080c99");
-  gr.addColorStop(1, "#07080ce6");
+  gr.addColorStop(0.7, "#07080c40");
+  gr.addColorStop(1, "#07080cb0");
   g.fillStyle = gr;
   g.fillRect(0, 0, 6, 250);
   return c;
 }
 
 /** The chasm below the path: misty at the lip, falling away into darkness. */
+export const ABYSS_H = 320;
+export const ABYSS_RES = 0.6;
+/**
+ * The lower third, below the path: a stream that mirrors the sky in broken bands
+ * and glints, ink reeds along its banks, then a screen-printed bank in the world's
+ * shadow colour that sinks into ink. Tileable over TILE_W.
+ */
 export function makeAbyss(p: Palette): HTMLCanvasElement {
-  const [c, g] = canvas(6, 250);
-  const gr = g.createLinearGradient(0, 0, 0, 250);
-  gr.addColorStop(0, mix(p.fog, p.near[1], 0.35));
-  gr.addColorStop(0.18, mix(p.fog, p.near[1], 0.7));
-  gr.addColorStop(0.55, mix(p.near[1], "#000000", 0.35));
-  gr.addColorStop(1, mix(p.near[1], "#000000", 0.7));
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 6, 250);
+  if (BURNING(p)) return Burn.paintAbyss(ABYSS_H, ABYSS_RES, 991);
+  if (VOLC(p)) return Volc.paintAbyss(ABYSS_H, ABYSS_RES);
+  if (TEMPLE(p)) return Temple.paintAbyss(ABYSS_H, ABYSS_RES);
+  const cs = colorScript(p.key);
+  const H = ABYSS_H;
+  const [c, g] = canvas(TILE_W, H, ABYSS_RES);
+  const r = new Rng(p.key.length * 977 + 13);
+  const ink = "#0a0812";
+  // the lip under the path: a band of the world's shadow colour
+  g.fillStyle = mix(cs.shadow, p.near[1], 0.45);
+  g.fillRect(0, 0, TILE_W, 26);
+  // the stream: the sky upside down, in hard bands
+  const wy = 26, wh = 74;
+  const bands = [p.sky[3], p.sky[2], mix(p.sky[2], p.sky[1], 0.5), p.sky[1], mix(p.sky[1], cs.shadow, 0.5)];
+  bands.forEach((col, i) => {
+    g.fillStyle = col;
+    g.fillRect(0, wy + (i * wh) / bands.length, TILE_W, wh / bands.length + 1);
+  });
+  // ripples in the shadow colour and glints of the light
+  for (let i = 0; i < 260; i++) {
+    const x = r.range(0, TILE_W), y = wy + r.range(4, wh - 4), w = r.range(14, 90);
+    const glint = r.next() < 0.35;
+    g.fillStyle = glint ? alpha(p.celestial.color, 0.9) : alpha(cs.shadow, 0.55);
+    wrapped((dx) => g.fillRect(x + dx, y, w * (glint ? 0.5 : 1), glint ? 2 : 3));
+  }
+  // reeds and grass silhouettes along the near bank, in ink
+  for (let i = 0; i < 70; i++) {
+    const x = r.range(0, TILE_W);
+    const rr = new Rng(r.int(1, 1e6));
+    wrapped((dx) => grassBlades(g, x + dx, wy + wh + 4, rr.int(3, 7), rr.range(26, 64), ink, rr));
+  }
+  // the bank: flat shadow colour with screen-print diagonal stripes, then ink
+  const by = wy + wh;
+  g.fillStyle = mix(cs.shadow, "#000000", 0.25);
+  g.fillRect(0, by, TILE_W, H - by);
+  g.save();
+  g.beginPath();
+  g.rect(0, by, TILE_W, H - by);
+  g.clip();
+  g.strokeStyle = alpha(cs.dot, 0.16);
+  g.lineWidth = 5;
+  for (let x = -H; x < TILE_W + H; x += 18) {
+    g.beginPath();
+    g.moveTo(x, by);
+    g.lineTo(x + (H - by), H);
+    g.stroke();
+  }
+  g.restore();
+  // halftone deepening into ink
+  for (let y = by + 10; y < H; y += 9) {
+    const k = (y - by) / (H - by);
+    g.fillStyle = ink;
+    for (let x = ((y / 9) % 2) * 4.5; x < TILE_W; x += 9) {
+      g.beginPath();
+      g.arc(x, y, 0.6 + 4.2 * k, 0, TAU);
+      g.fill();
+    }
+  }
   return c;
 }
 
@@ -1287,7 +1618,7 @@ export function makeGlow(): HTMLCanvasElement {
 export function makeParticleSprites(): Record<string, HTMLCanvasElement> {
   const petal = canvas(16, 16)[0];
   {
-    const g = petal.getContext("2d")!;
+    const g = petal.getContext("2d", { willReadFrequently: true })!;
     g.fillStyle = "#fff";
     g.beginPath();
     g.ellipse(8, 8, 7, 3.6, 0, 0, TAU);
@@ -1295,13 +1626,13 @@ export function makeParticleSprites(): Record<string, HTMLCanvasElement> {
   }
   const mapleC = canvas(20, 20)[0];
   {
-    const g = mapleC.getContext("2d")!;
+    const g = mapleC.getContext("2d", { willReadFrequently: true })!;
     g.fillStyle = "#fff";
     leafStar(g, 10, 10, 9, -Math.PI / 2);
   }
   const flake = canvas(8, 8)[0];
   {
-    const g = flake.getContext("2d")!;
+    const g = flake.getContext("2d", { willReadFrequently: true })!;
     g.fillStyle = "#fff";
     g.beginPath();
     g.arc(4, 4, 3, 0, TAU);

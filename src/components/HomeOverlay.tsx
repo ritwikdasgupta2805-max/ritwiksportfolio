@@ -1,20 +1,32 @@
 "use client";
 import { useEffect } from "react";
 import type { SaveData } from "@/lib/save";
-import { SoundIcon } from "./Icons";
+import { CampaignCard, EndlessCard } from "./HomeCards";
+import { SettingsCorner } from "./Settings";
 
 interface Props {
   save: SaveData;
-  muted: boolean;
+  muted?: boolean;
   onPlay: () => void;
   onCampaign: () => void;
-  onToggleSound: () => void;
+  onToggleSound?: () => void;
+  onSettings?: () => void;
+  onAchievements?: () => void;
 }
 
-/** The opening frame: the samurai waits on the road, the world breathes behind the title. */
-export default function HomeOverlay({ save, muted, onPlay, onCampaign, onToggleSound }: Props) {
+const COVER = "art/intro-cover-v2.webp";
+
+/**
+ * Home: the cover (KAGE, the greatest warrior alive) as the poster it is, its colours bled out behind it, and
+ * beneath it the two ways in: the campaign (the chapter he is on; opens the campaign page) and the endless road.
+ * In landscape the poster stands on the left and the ways in on the right.
+ */
+export default function HomeOverlay({ save, onPlay, onCampaign, onSettings, onAchievements }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // (not while a control has the keys: the sound sliders, their buttons)
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "BUTTON")) return;
       if (e.code === "Enter" || e.code === "Space") {
         e.preventDefault();
         e.stopPropagation();
@@ -26,55 +38,36 @@ export default function HomeOverlay({ save, muted, onPlay, onCampaign, onToggleS
   }, [onCampaign]);
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center" style={{ paddingTop: "max(18px, env(safe-area-inset-top))", paddingBottom: "max(22px, env(safe-area-inset-bottom))" }}>
-      <div className="flex w-full max-w-xl justify-end px-4">
-        <button className="grid h-11 w-11 place-items-center rounded-full bg-ink/55 text-paper" onClick={onToggleSound} aria-label={muted ? "Turn sound on" : "Turn sound off"}>
-          <SoundIcon off={muted} />
-        </button>
-      </div>
+    <div className="fade-in absolute inset-0 z-30 overflow-hidden bg-ink">
+      {/* the poster's own colours, blurred out to the edges */}
+      <img src={COVER} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover" style={{ filter: "blur(30px) brightness(0.35) saturate(1.3)" }} />
 
-      <div className="mt-[4vh] flex flex-col items-center text-center [@media(max-height:500px)]:mt-0">
-        <div className="relative">
-          <h1 className="wordmark-in font-display text-[clamp(64px,19vw,132px)] font-extrabold leading-none tracking-[0.12em] text-ink [@media(max-height:500px)]:text-[84px]" style={{ textShadow: "0 0 24px rgba(243,234,216,0.55)" }}>
-            KAGE
-          </h1>
-          <div className="stamp seal absolute -right-3 -top-2 grid h-12 w-12 place-items-center font-brush text-3xl" style={{ animationDelay: "0.9s" }} aria-hidden>
-            影
+      <div className="relative flex h-full flex-col [@media(max-height:500px)]:flex-row">
+        {/* the poster: it takes whatever height the cards leave (never pushing them off screen); the whole of it
+            shows, title and Kage, its own blurred colours filling either side */}
+        <div className="relative min-h-0 flex-1 [@media(max-height:500px)]:h-full [@media(max-height:500px)]:flex-none">
+          <img
+            src={COVER}
+            alt="KAGE: the greatest warrior alive"
+            className="home-poster wordmark-in absolute inset-0 h-full w-full select-none object-contain object-top [@media(max-height:500px)]:relative [@media(max-height:500px)]:w-auto"
+            draggable={false}
+          />
+        </div>
+
+        {/* the ways in */}
+        <div
+          className="rise-in relative flex shrink-0 flex-col justify-end px-5 pt-3 [@media(max-height:500px)]:flex-1 [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:pl-2 [@media(max-height:500px)]:pr-6"
+          style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))", animationDelay: "0.4s" }}
+        >
+          <div className="mx-auto w-full max-w-sm">
+            <CampaignCard save={save} onClick={onCampaign} />
+            <div className="mt-3">
+              <EndlessCard save={save} onClick={onPlay} />
+            </div>
           </div>
         </div>
-        <p className="rise-in mt-2 font-display text-[15px] font-bold tracking-[0.3em] text-ink/80 shadow-paper" style={{ animationDelay: "0.6s" }}>
-          THE SHADOW RUNS ALONE
-        </p>
       </div>
-
-      <div className="flex-1" />
-
-      <div className="rise-in flex w-full max-w-sm flex-col items-center px-6 [@media(max-height:500px)]:max-w-2xl" style={{ animationDelay: "0.8s" }}>
-        <div className="flex w-full flex-col [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-2 [@media(max-height:500px)]:items-stretch [@media(max-height:500px)]:gap-2">
-        <button onClick={onCampaign} className="btn-ink flex h-16 w-full flex-col items-center justify-center text-2xl font-extrabold tracking-[0.25em]">
-          <span className="flex items-center gap-3 text-[30px]">CAMPAIGN</span>
-          <span className="-mt-1 text-[10px] font-bold tracking-[0.22em] text-paper/60">{save.campaign.cleared ? `${save.campaign.cleared} / 15 CLEARED · CONTINUE` : "15 LEVELS · 10 BOSSES"}</span>
-        </button>
-        <button onClick={onPlay} className="btn-paper mt-2 flex h-11 w-full items-center [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:h-16 justify-center gap-2 text-[15px] font-extrabold tracking-[0.25em]">
-          <span className="text-[20px]">ENDLESS JOURNEY</span>
-        </button>
-        </div>
-        <div className="mt-3 grid w-full grid-cols-2 gap-2 text-center [@media(max-height:500px)]:mt-2">
-          <div className="rounded-lg bg-ink/60 px-3 py-2">
-            <div className="text-[11px] font-bold tracking-[0.2em] text-paper/60">BEST SCORE</div>
-            <div className="tabular text-xl font-extrabold text-paper">{save.bestScore.toLocaleString()}</div>
-          </div>
-          <div className="rounded-lg bg-ink/60 px-3 py-2">
-            <div className="text-[11px] font-bold tracking-[0.2em] text-paper/60">BEST DISTANCE</div>
-            <div className="tabular text-xl font-extrabold text-paper">{save.bestDistance.toLocaleString()} m</div>
-          </div>
-        </div>
-        <p className="mt-3 rounded-lg bg-ink/60 px-4 py-2 text-center text-[13px] font-bold leading-relaxed text-paper/85 [@media(max-height:500px)]:hidden">
-          Left <span className="text-vermilion">SLASH</span> · Right <span className="text-gold">JUMP</span> · Hold <span className="text-gold">SPRINT</span>
-          <span className="block text-[11px] font-medium text-paper/70">One secondary weapon: 3 uses, then 15 s to recharge · 3 lives per level</span>
-          <span className="block text-[11px] font-medium text-paper/55">Keyboard: X slash · C throw · Space jump · hold Shift sprint · P pause</span>
-        </p>
-      </div>
+      {onSettings && <SettingsCorner onOpen={onSettings} onAchievements={onAchievements} />}
     </div>
   );
 }

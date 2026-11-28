@@ -282,6 +282,134 @@ export const SEGMENTS: Segment[] = [
     b.enemy("sword", b.x - b.r(80, 120));
     b.flat(b.r(160, 200));
   }),
+  // Snow Mountains (Level 5): the climb. Steps and ledges up, ravines, broken bridges, and
+  // wooden watchtowers with archers at the top that he has to jump up to and cut down
+  S("snow-climb", [], 2, (b) => {
+    b.flat(b.r(160, 200));
+    for (let i = 0; i < 4; i++) b.step(-b.r(55, 75)).flat(b.r(220, 260));
+    b.enemy("sword", b.x - b.r(80, 120));
+  }, -1),
+  S("cliff-stairs", [], 3, (b) => {
+    // a cliff face climbed ledge by ledge, each jump a little higher than the last
+    b.flat(b.r(160, 200));
+    for (let i = 0; i < 4; i++) b.gap(b.r(68, 88), -b.r(62, 84)).flat(b.r(170, 210), "ledge");
+    b.flat(b.r(120, 160));
+  }, -1),
+  S("tower-hop", [], 4, (b) => {
+    // up onto one watchtower, across to a taller one, an archer on each
+    b.flat(b.r(300, 340));
+    b.gap(b.r(80, 94), -b.r(70, 84)).flat(b.r(230, 260), "tower");
+    b.enemy("archer", b.x - b.r(40, 60));
+    b.gap(b.r(104, 124), -b.r(46, 64)).flat(b.r(240, 270), "tower");
+    b.enemy("archer", b.x - b.r(40, 60));
+    b.gap(b.r(96, 116), b.r(20, 40)).flat(b.r(220, 260));
+  }, -1),
+  S("ledge-ninjas", [], 3, (b) => {
+    // a shelf above the path, two swordsmen waiting on it
+    b.flat(b.r(200, 240)).step(-b.r(60, 76)).flat(b.r(560, 620));
+    b.enemy("sword", b.x - b.r(380, 420));
+    b.enemy("sword", b.x - b.r(90, 130));
+  }, -1),
+  S("archer-climb", [], 3, (b) => {
+    // he climbs towards an archer who has the high ground the whole way
+    b.flat(b.r(220, 260));
+    for (let i = 0; i < 2; i++) b.gap(b.r(72, 90), -b.r(60, 78)).flat(b.r(200, 230), "ledge");
+    b.step(-b.r(50, 66)).flat(b.r(420, 470));
+    b.enemy("archer", b.x - b.r(60, 90));
+  }, -1),
+  S("ice-thrower", [], 3, (b) => {
+    // a knife thrower on an icy shelf, a swordsman below him
+    b.flat(b.r(420, 480));
+    b.enemy("sword", b.x - b.r(140, 200));
+    b.step(-b.r(55, 70)).flat(b.r(440, 500));
+    b.enemy("knife", b.x - b.r(80, 120));
+  }, -1),
+  S("ice-ledges", [], 3, (b) => {
+    b.flat(b.r(180, 220));
+    for (let i = 0; i < 2; i++) b.gap(b.r(85, 110), -b.r(50, 72)).flat(b.r(240, 280), "ledge");
+    b.flat(b.r(140, 180));
+  }, -1),
+  S("archer-tower", [], 3, (b) => {
+    // he runs in under fire, jumps up onto the tower's platform and cuts the archer down, then drops off the far side
+    b.flat(b.r(380, 440));
+    b.gap(b.r(80, 96), -b.r(68, 86)).flat(b.r(250, 290), "tower");
+    b.enemy("archer", b.x - b.r(40, 64));
+    b.gap(b.r(96, 116), b.r(55, 80)).flat(b.r(260, 300));
+  }),
+  S("ravine-tower", [], 4, (b) => {
+    // across a ravine on a snapped bridge, the archer waiting on a tower that rises out of it
+    b.flat(b.r(220, 260)).bridge(b.r(180, 220)).gap(b.r(84, 100), -b.r(48, 66)).flat(b.r(270, 310), "tower");
+    b.enemy("archer", b.x - b.r(44, 66));
+    b.gap(b.r(100, 120), b.r(60, 85)).flat(b.r(280, 320));
+  }),
+  S("ridge-archer", [], 3, (b) => {
+    // an archer on the ridge above the path: he climbs to him through the arrows
+    b.flat(b.r(300, 340)).step(-b.r(50, 66)).flat(b.r(560, 620));
+    b.enemy("archer", b.x - b.r(60, 100));
+  }, -1),
+  S("snow-bridge", [], 3, (b) => {
+    b.flat(140).bridge(b.r(150, 190)).gap(b.r(78, 100)).bridge(b.r(150, 190)).gap(b.r(78, 100)).bridge(b.r(170, 210)).flat(b.r(200, 240));
+  }),
+  S("snow-ditch", [], 2, (b) => {
+    b.flat(b.r(170, 210)).gap(b.r(100, 140)).flat(b.r(340, 400));
+  }),
+  S("pine-duel", [], 2, (b) => {
+    b.flat(b.r(700, 780));
+    b.enemy("sword", b.x - b.r(380, 440));
+    b.enemy("sword", b.x - b.r(80, 140));
+  }),
+  S("snow-descent", [], 2, (b) => {
+    b.flat(120).ramp(b.r(240, 290), b.r(60, 90)).flat(b.r(140, 180)).step(b.r(50, 70)).flat(b.r(220, 260));
+  }, 1),
+  // Level 6, the volcanic foothills: ash ground, basalt steps, lava in every gap; rock crawlers and the
+  // stone colossus (rooted on a long shelf, so there is room to cut it down twice)
+  S("ash-flats", [], 2, (b) => {
+    b.flat(b.r(300, 360)).ramp(b.r(200, 240), -b.r(20, 40)).flat(b.r(220, 280));
+    b.enemy("crawler", b.x - b.r(80, 140));
+  }),
+  S("basalt-steps", [], 2, (b) => {
+    b.flat(b.r(160, 200));
+    for (let i = 0; i < 3; i++) b.step(-b.r(40, 60)).flat(b.r(200, 240));
+  }, -1),
+  S("lava-fissure", [], 2, (b) => {
+    b.flat(b.r(200, 240)).gap(b.r(90, 120)).flat(b.r(300, 360));
+  }),
+  S("fissure-pair", [], 3, (b) => {
+    b.flat(b.r(180, 220)).gap(b.r(84, 104), -b.r(20, 40)).flat(b.r(220, 260), "ledge").gap(b.r(84, 104), b.r(30, 50)).flat(b.r(260, 300));
+  }),
+  S("narrow-pass", [], 2, (b) => {
+    // a cleft between towering rock: one crawler waiting in it
+    b.flat(b.r(420, 480));
+    b.enemy("crawler", b.x - b.r(120, 180));
+  }),
+  S("crawler-rush", [], 3, (b) => {
+    b.flat(b.r(560, 640));
+    b.enemy("crawler", b.x - b.r(280, 340));
+    b.enemy("crawler", b.x - b.r(60, 110));
+  }),
+  S("crawler-pack", [], 3, (b) => {
+    b.flat(b.r(220, 260)).step(-b.r(36, 52)).flat(b.r(520, 600));
+    b.enemy("crawler", b.x - b.r(340, 400));
+    b.enemy("crawler", b.x - b.r(180, 230));
+    b.enemy("crawler", b.x - b.r(40, 80));
+  }),
+  S("colossus-field", [], 2, (b) => {
+    // a long shelf of rock with the colossus rooted far along it
+    b.flat(b.r(900, 980));
+    b.enemy("colossus", b.x - b.r(240, 280));
+  }),
+  S("colossus-ledge", [], 3, (b) => {
+    b.flat(b.r(260, 300)).gap(b.r(84, 100), -b.r(30, 46)).flat(b.r(820, 900), "ledge");
+    b.enemy("colossus", b.x - b.r(240, 280));
+  }),
+  S("colossus-crawlers", [], 3, (b) => {
+    b.flat(b.r(1000, 1080));
+    b.enemy("crawler", b.x - b.r(700, 760));
+    b.enemy("colossus", b.x - b.r(240, 280));
+  }),
+  S("ash-descent", [], 2, (b) => {
+    b.flat(120).ramp(b.r(240, 290), b.r(50, 80)).flat(b.r(160, 200)).step(b.r(40, 60)).flat(b.r(220, 260));
+  }, 1),
   // Moving duels: long, readable ground with gentle rises, never a gap
   S("duel-road", [], 0, (b) => {
     b.flat(b.r(500, 700));

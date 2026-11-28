@@ -11,10 +11,13 @@
  * - Locomotion upper bodies update "on twos" (12 poses a second) for a hand-
  *   animated rhythm; attacks and reactions run on ones.
  */
+import { FIG } from "./figScale";
+import { crumb, freeTexture } from "../crumbs";
 import * as Phaser from "phaser";
 import { KUNOICHI, PX, RONIN, paintKunoichi, paintRonin, type Parts } from "./bossArt";
 import { BANDIT_LOOK, HERO_LOOK, NINJA_HEIGHT, SAMURAI, SAMURAI_HEIGHT, paintMonk, paintSamurai, paintShinobi } from "./castArt";
 import { Gait, legIK, type GaitSpec } from "./gait";
+import { SIL } from "./silTone";
 
 export type CastId = "hero" | "bandit" | "shinobi" | "monk" | "crimson-ronin" | "silent-kunoichi";
 
@@ -109,17 +112,18 @@ interface CastDef {
   dust: boolean;
 }
 
-const HERO_SCALE = 68 / SAMURAI_HEIGHT;
-const ENEMY_SCALE = 72 / SAMURAI_HEIGHT;
-const NINJA_SCALE = 72 / NINJA_HEIGHT;
+const HERO_SCALE = (68 * FIG) / SAMURAI_HEIGHT;
+const ENEMY_SCALE = (72 * FIG) / SAMURAI_HEIGHT;
+const NINJA_SCALE = (72 * FIG) / NINJA_HEIGHT;
 
 export const CAST: Record<CastId, CastDef> = {
   hero: {
     paint: () => paintSamurai(HERO_LOOK), sk: { ...SAMURAI, grip: -5 }, scale: HERO_SCALE, weapon: "sword", weaponB: null, handB: true, dust: false,
-    gait: { stride: 46, walkStride: 20, lift: 9, standSpeed: 26, heavy: 0.25 },
+    // long, springy strides with a high knee drive (a sprinting ninja, not a jog)
+    gait: { stride: 62, walkStride: 20, lift: 16, standSpeed: 26, heavy: 0.1 },
     cloth: [
-      { ax: -5, ay: -SAMURAI.torso + 2, n: 12, seg: 4.6, width: [6, 2.4], color: 0xff3d6a, dark: 0xa8183e, hi: 0xffa0b8, lift: 0.6 },
-      { ax: -7.5, ay: -15.2, head: true, n: 7, seg: 3.6, width: [2.6, 1.2], color: 0xf3ead8, dark: 0xc8bca4, lift: 0.55 },
+      { ax: -5, ay: -SAMURAI.torso + 2, n: 12, seg: 4.6, width: [6, 2.4], color: 0xe8283a, dark: 0x9a0e22, hi: 0xff8a90, lift: 0.6 },
+      { ax: -7.5, ay: -15.2, head: true, n: 7, seg: 3.6, width: [2.6, 1.2], color: 0x3a5cff, dark: 0x1a2a9a, lift: 0.55 },
       { ax: -2.4, ay: -20.6, head: true, n: 8, seg: 3.2, width: [3, 0.8], color: 0x12121c, dark: 0x05050a, hi: 0x4a6aa8, lift: 0.5 },
     ],
   },
@@ -147,7 +151,8 @@ export const CAST: Record<CastId, CastDef> = {
     ],
   },
   "silent-kunoichi": {
-    paint: () => paintKunoichi(), sk: { ...KUNOICHI, grip: 0 }, scale: 1, weapon: "kunai", weaponB: "kunai", handB: false, dust: false,
+    // signature: hot magenta on deep violet, so she reads against any night
+    paint: () => paintKunoichi({ cloth: { base: "#3a1a8a", dark: "#1e0a4a", deep: "#0e0428", hi: "#8a5af0" }, accent: { base: "#ff2a8a", dark: "#a0105a", hi: "#ff9ad0" }, strands: true }), sk: { ...KUNOICHI, grip: 0 }, scale: 1, weapon: "kunai", weaponB: "kunai", handB: false, dust: false,
     gait: { stride: 66, walkStride: 28, lift: 13, standSpeed: 30, heavy: 0.1 },
     cloth: [
       { ax: -3.5, ay: -18, head: true, n: 9, seg: 3.4, width: [3.4, 0.8], color: 0x16141c, dark: 0x0a0910, hi: 0x5a5a78, lift: 0.45 },
@@ -159,8 +164,9 @@ export const CAST: Record<CastId, CastDef> = {
 const D2R = Math.PI / 180;
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ORDER = ["upperB", "foreB", "weaponB", "thighB", "shinB", "sodeB", "torso", "skirt", "thighF", "shinF", "head", "sodeF", "upperF", "foreF", "weapon", "handB"] as const;
-const UPPER: (keyof RigPose)[] = ["lean", "head", "upperF", "foreF", "upperB", "foreB", "weapon", "weaponB", "twoHand"];
-const TURN_TIME = 0.2;
+const TURN_TIME = 0.26;
+/** where in a turn the body swaps sides (hidden inside the pivot's smear) */
+const TURN_FLIP = 0.32;
 
 const textureCache = new Map<CastId, Parts>();
 
@@ -179,6 +185,9 @@ export class CharacterView {
   private pose: RigPose = { ...BASE_POSE };
   private shown: RigPose = { ...BASE_POSE };
   private heldAt = -1;
+  private heldG: { front: { x: number; y: number }; back: { x: number; y: number }; bob: number } | null = null;
+  /** this frame is drawn on ones (action) */
+  onOnes = false;
   private cloth: Cloth[];
   private clothG: Phaser.GameObjects.Graphics;
   private fxG: Phaser.GameObjects.Graphics;
@@ -188,6 +197,8 @@ export class CharacterView {
   private face: -1 | 1 = 1;
   private turnFrom: -1 | 1 = 1;
   private turnK = 1;
+  /** the body just swapped sides mid-pivot (the scene kicks up dust) */
+  pivoted = false;
   private vx = 0;
   private lastX: number | null = null;
   /** extra scale on top of the cast's own (close-ups) */
@@ -205,7 +216,7 @@ export class CharacterView {
     this.container = scene.add.container(0, 0);
     // separation from the world: a coloured rim light on the lit side and an ink shadow edge on the other,
     // both silhouettes of the same parts drawn behind the character
-    const rim = id === "hero" ? 0x5af4ff : 0xffe066;
+    const rim = id === "hero" ? 0x5af4ff : id === "shinobi" ? 0xff5ab0 : id === "monk" ? 0xffe066 : id === "silent-kunoichi" ? 0x5af4ff : 0xffe066;
     this.glowColor = id === "hero" ? 0xbff8ff : 0xffe2b0;
     const twinsRim: Phaser.GameObjects.Image[] = [], twinsInk: Phaser.GameObjects.Image[] = [];
     for (const name of ORDER) {
@@ -244,9 +255,18 @@ export class CharacterView {
     return { ...this.def.gait, stride: this.def.gait.stride * this.zoom, walkStride: this.def.gait.walkStride * this.zoom, lift: this.def.gait.lift * this.zoom };
   }
 
+  /** Let go of a character's painted parts entirely (a boss from another level). */
+  static forget(scene: Phaser.Scene, id: CastId) {
+    const parts = textureCache.get(id);
+    if (!parts) return;
+    for (const k of Object.keys(parts)) freeTexture(scene.textures, `cast-${id}-${k}`);
+    textureCache.delete(id);
+  }
+
   static parts(scene: Phaser.Scene, id: CastId): Parts {
     let parts = textureCache.get(id);
     if (!parts) {
+      crumb(`painting character ${id}`);
       parts = CAST[id].paint();
       textureCache.set(id, parts);
     }
@@ -279,10 +299,16 @@ export class CharacterView {
   }
   /** -1…1 display facing (passes through 0 mid-turn) */
   get displayFacing() {
-    return this.turnK >= 1 ? this.face : this.turnFrom * Math.cos(Math.PI * this.turnK);
+    return this.turnK >= TURN_FLIP ? this.face : this.turnFrom;
   }
   get worldVelocity() {
     return this.vx;
+  }
+
+  /** silhouette levels: every character is a flat black shape against the sky */
+  static silhouette = false;
+  static get SIL() {
+    return SIL.c;
   }
 
   update(f: CharFrame) {
@@ -300,36 +326,49 @@ export class CharacterView {
       this.face = f.facing;
       this.turnK = this.turnFrom === this.face ? 1 : 0;
     }
+    const before = this.turnK;
     if (this.turnK < 1) this.turnK = Math.min(1, this.turnK + dt / TURN_TIME);
     const turning = this.turnK < 1 ? Math.sin(Math.PI * this.turnK) : 0;
-    // through a turn the body narrows from the old facing, through profile, to the new
-    let sx = this.turnK >= 1 ? this.face : this.turnFrom * Math.cos(Math.PI * this.turnK);
-    if (Math.abs(sx) < 0.12) sx = (this.turnK < 0.5 ? this.turnFrom : this.face) * 0.12;
-    const shownFacing: -1 | 1 = sx >= 0 ? 1 : -1;
+    // a pivot, not a flip of a card: the body stays solid; it plants and coils (anticipation),
+    // swaps sides at the peak of the pivot inside a smear, then drives out into the new direction
+    const sx: -1 | 1 = this.turnK >= TURN_FLIP ? this.face : this.turnFrom;
+    if (before < TURN_FLIP && this.turnK >= TURN_FLIP) this.pivoted = true;
+    const shownFacing: -1 | 1 = sx;
+    const squash = this.turnK < 1 ? 1 - 0.07 * Math.sin(Math.PI * Math.min(1, this.turnK / (TURN_FLIP * 2))) : 1;
 
-    // pose: smooth towards the target; the upper body is held on twos while running
+    // legs walk on the real ground every frame (planted feet never slide)
+    const gLive = this.gait.update(f.x, dt, shownFacing, f.grounded && f.legs === "gait");
+    // the whole drawing is held on twos (12 drawings a second); attacks and reactions snap to ones.
+    // The body still travels with the world every frame; only the drawing is held.
     const target = f.pose;
     const k = Math.min(1, dt * (f.rate ?? 16));
     for (const key of Object.keys(target) as (keyof RigPose)[]) this.pose[key] = key === "alpha" ? target.alpha : lerp(this.pose[key], target[key], k);
-    const twos = !f.ones && f.legs === "gait";
-    if (!twos || f.t - this.heldAt >= 1 / 12 || this.heldAt < 0 || f.t < this.heldAt) {
+    const refresh = !!f.ones || f.t - this.heldAt >= 1 / 12 || this.heldAt < 0 || f.t < this.heldAt;
+    if (refresh) {
       this.shown = { ...this.pose };
       this.heldAt = f.t;
-    } else {
-      for (const key of Object.keys(this.pose) as (keyof RigPose)[]) if (!UPPER.includes(key)) this.shown[key] = this.pose[key];
+      this.heldG = { front: { ...gLive.front }, back: { ...gLive.back }, bob: gLive.bob };
     }
+    this.onOnes = !!f.ones;
+    const hg = this.heldG ?? { front: gLive.front, back: gLive.back, bob: gLive.bob };
+    // feet in the air keep their held drawing; planted feet stay locked to the ground
+    const g = { ...gLive, front: gLive.frontSwing ? hg.front : gLive.front, back: gLive.backSwing ? hg.back : gLive.back, bob: hg.bob };
     const p = { ...this.shown };
-    // turning: straighten up, draw the arms and weapon in
-    if (turning > 0) {
-      p.lean = lerp(p.lean, 0.05, turning);
-      p.upperF = lerp(p.upperF, 25, turning * 0.7);
-      p.foreF = lerp(p.foreF, 80, turning * 0.7);
-      p.upperB = lerp(p.upperB, 15, turning * 0.7);
-      p.weapon = lerp(p.weapon, -1.2, turning * 0.6);
+    // turning: coil back on the old side, then lean hard into the new direction
+    if (this.turnK < 1) {
+      const k = this.turnK;
+      const coil = k < TURN_FLIP ? Math.sin((k / TURN_FLIP) * Math.PI * 0.5) : Math.max(0, 1 - (k - TURN_FLIP) / (1 - TURN_FLIP));
+      const drive = k >= TURN_FLIP ? Math.sin(((k - TURN_FLIP) / (1 - TURN_FLIP)) * Math.PI) : 0;
+      p.crouch += 7 * coil;
+      p.lean = lerp(p.lean, -0.15, k < TURN_FLIP ? coil * 0.8 : 0) + 0.35 * drive;
+      p.head += k < TURN_FLIP ? -0.25 * coil : 0.1 * drive;
+      p.upperF = lerp(p.upperF, 35, coil * 0.8);
+      p.foreF = lerp(p.foreF, 95, coil * 0.8);
+      p.upperB = lerp(p.upperB, 10, coil * 0.8);
+      p.weapon = lerp(p.weapon, -1.0, coil * 0.7);
     }
 
     // legs: walk on the ground, or the pose's own
-    const g = this.gait.update(f.x, dt, shownFacing, f.grounded && f.legs === "gait");
     this.legW += ((f.legs === "pose" || !f.grounded ? 1 : 0) - this.legW) * Math.min(1, dt * 14);
     if (g.backward > 0) p.lean -= 0.22 * g.backward * (1 - this.legW);
     // arms swing with the real steps
@@ -341,7 +380,7 @@ export class CharacterView {
       p.foreF -= swing * p.armSwing * 0.3;
     }
 
-    this.container.setPosition(f.x, f.y).setScale(sx * S, S).setAlpha(f.alpha ?? p.alpha);
+    this.container.setPosition(f.x, f.y).setScale(sx * S * (2 - squash), S * squash).setAlpha(f.alpha ?? p.alpha);
     this.clothG.setAlpha(p.alpha);
     const sk = this.def.sk;
     const hip = { x: 0, y: -sk.hip + p.crouch - p.bob + (g.bob * (1 - this.legW)) / S };
@@ -354,7 +393,8 @@ export class CharacterView {
       const img = this.imgs.get(name);
       if (!img) return;
       img.setPosition(x, y).setRotation(rot);
-      if (flash > 0) img.setTintFill(0xffffff);
+      if (flash > 0) img.setTintFill(CharacterView.silhouette ? 0xff3a1a : 0xffffff);
+      else if (CharacterView.silhouette) img.setTintFill(CharacterView.SIL);
       else img.setTint(f.light);
     };
 
@@ -422,12 +462,12 @@ export class CharacterView {
     const ox = (2.3 / S) * (sx >= 0 ? -1 : 1), oy = -1.9 / S;
     for (const [name, [r, k]] of this.twins) {
       const img = this.imgs.get(name)!;
-      r.setPosition(img.x + ox, img.y + oy).setRotation(img.rotation).setVisible(img.visible && flash <= 0);
-      k.setPosition(img.x - ox * 1.1, img.y - oy * 1.1).setRotation(img.rotation).setVisible(img.visible);
+      r.setPosition(img.x + ox, img.y + oy).setRotation(img.rotation).setVisible(img.visible && flash <= 0 && !CharacterView.silhouette);
+      k.setPosition(img.x - ox * 1.1, img.y - oy * 1.1).setRotation(img.rotation).setVisible(img.visible && !CharacterView.silhouette);
     }
     if (this.glow) {
       const hgt = sk.hip + sk.torso;
-      this.glow.setPosition(0, -hgt * 0.55).setScale((hgt * 1.25) / this.glow.width, (hgt * 1.6) / this.glow.height).setAlpha(0.42 * (f.alpha ?? p.alpha));
+      this.glow.setPosition(0, -hgt * 0.55).setScale((hgt * 1.25) / this.glow.width, (hgt * 1.6) / this.glow.height).setAlpha(CharacterView.silhouette ? 0 : 0.42 * (f.alpha ?? p.alpha));
     }
     this.stepCloth(f.x, f.y, sx, S, tor, neck, lean * 0.7 + p.head, dt);
     this.drawTurn(f, turning, S);
@@ -437,16 +477,17 @@ export class CharacterView {
   private drawTurn(f: CharFrame, turning: number, S: number) {
     const g = this.fxG;
     g.clear();
-    if (turning < 0.15) return;
+    if (this.turnK >= 1 || this.turnK < TURN_FLIP * 0.6) return;
+    const fade = Math.max(0, 1 - Math.abs(this.turnK - TURN_FLIP) / 0.45);
     const h = this.def.sk.hip + this.def.sk.torso;
-    for (let i = 0; i < 4; i++) {
-      const y = f.y - (h * (0.25 + i * 0.2)) * S;
-      const w = (26 + i * 6) * S * turning;
-      g.lineStyle(2.2 * Math.max(0.6, S), 0xfff3d6, 0.75 * turning);
-      g.beginPath();
-      g.arc(f.x, y, w, Math.PI * 0.15, Math.PI * 0.85, false);
-      g.strokePath();
+    const back = -this.face;
+    for (let i = 0; i < 5; i++) {
+      const y = f.y - h * S * (0.15 + i * 0.18);
+      const x0 = f.x + back * 8 * S, len = (22 + ((i * 37) % 17)) * S;
+      g.lineStyle(3 * Math.max(0.6, S), 0x0a0b10, 0.6 * fade).lineBetween(x0, y, x0 + back * len, y);
+      g.lineStyle(1.6 * Math.max(0.6, S), 0xfff3d6, 0.9 * fade).lineBetween(x0, y, x0 + back * len * 0.85, y);
     }
+    void turning;
   }
 
   // ───────────────────────────── cloth
@@ -521,9 +562,10 @@ export class CharacterView {
       }
       const rev = [...right].reverse();
       // body and shaded half (the print pass inks the edges)
-      g.fillStyle(sp.color, 1);
+      const sil = CharacterView.silhouette;
+      g.fillStyle(sil ? CharacterView.SIL : sp.color, 1);
       g.fillPoints([...left, ...rev], true);
-      g.fillStyle(sp.dark, 1);
+      g.fillStyle(sil ? CharacterView.SIL : sp.dark, 1);
       const mid = left.map((q, i) => ({ x: (q.x + right[i].x) / 2, y: (q.y + right[i].y) / 2 }));
       g.fillPoints([...mid, ...rev], true);
     }

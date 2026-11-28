@@ -12,6 +12,7 @@ import { LEVELS, levelDef, type WeaponId } from "../src/game/sim/campaign";
 import { BOSS_SCRIPTS, attackOf, reactionTime } from "../src/game/sim/boss";
 import { DuelPilot } from "../src/game/sim/duelpilot";
 import { AutoPilot } from "../src/game/sim/autopilot";
+import { FloatPilot } from "../src/game/sim/floatPilot";
 import { Rng } from "../src/game/sim/rng";
 
 let failed = 0;
@@ -28,6 +29,9 @@ function flat(len = 40000) {
   return c;
 }
 const idle: SimInput = { jump: false, slash: false };
+/** both duels back to back on a duel road (the duel engine's own tests) */
+// (its own fixed road and pace, so tuning Level 3's run never changes these tests)
+const DUEL_LVL = { ...levelDef(3), bosses: ["crimson-ronin", "silent-kunoichi"] as const, runBefore: undefined, speed: 305, aggression: 1, difficulty: [1, 3], pool: ["road-duel", "terrace-down", "gentle-hill", "knife-glade", "ditch", "two-duels", "stream-bridge"] } as unknown as ReturnType<typeof levelDef>;
 function run(sim: Sim, secs: number, f: (t: number) => SimInput = () => idle) {
   const n = Math.round(secs / STEP);
   for (let i = 0; i < n && !sim.st.over; i++) sim.step(f(i * STEP));
@@ -98,7 +102,7 @@ for (const [id, x, at] of [["knives", 900, 0.6], ["shuriken", 900, 0.6], ["nagin
 
 // ── 3. moving duels
 function duel(pilot: { input: (s: Sim) => SimInput }, maxSecs = 400, weapon: WeaponId | null = null) {
-  const lvl = levelDef(3);
+  const lvl = DUEL_LVL;
   const setup = levelSetup(lvl);
   const { sim } = createRun(7, 0, setup.plan);
   sim.configure({ bosses: lvl.bosses, weapon });
@@ -172,7 +176,7 @@ function duel(pilot: { input: (s: Sim) => SimInput }, maxSecs = 400, weapon: Wea
 {
   // direction: every strike lands with the boss facing the samurai, and a boss facing him
   // only drifts backwards through the world while reeling (open / hurt) or between rapid cuts
-  const lvl = levelDef(3);
+  const lvl = DUEL_LVL;
   const { sim } = createRun(11, 0, levelSetup(lvl).plan);
   sim.configure({ bosses: lvl.bosses });
   const pilot = new DuelPilot(0);
@@ -227,7 +231,8 @@ for (const lvl of LEVELS.filter((l) => l.ready && l.kind === "run")) {
     const { sim, gen } = createRun(seed, 0, setup.plan);
     sim.configure({ weapon: lvl.n >= 2 ? "knives" : null });
     const rng = new Rng(seed);
-    const pilot = new AutoPilot(0.05, () => rng.next());
+    // (the Spirit Realm is rocks, not road: its own pilot, which reads the rocks' motion)
+    const pilot = lvl.spirit ? new FloatPilot(0.02, () => rng.next()) : new AutoPilot(0.05, () => rng.next());
     let steps = 0;
     while (!sim.st.over && !sim.st.complete && steps++ < 2e6) sim.step(pilot.input(sim));
     fallbacks += gen.stats.fallbacks;
@@ -239,8 +244,97 @@ for (const lvl of LEVELS.filter((l) => l.ready && l.kind === "run")) {
   }
   check(`level ${lvl.n} (${lvl.title}) completes for every seed`, ok === seeds, `${ok}/${seeds}, fallbacks ${fallbacks}`);
 }
+// ── 5. levels that run, then duel (and the temple road's walk to the sensei)
+for (const n of [3, 4]) {
+  const lvl = levelDef(n);
+  let ok = 0, armedBeforeRun = 0, events: string[] = [];
+  for (let seed = 1; seed <= 4; seed++) {
+    const setup = levelSetup(lvl, n === 4 ? "village-dusk" : "village");
+    const { sim } = createRun(seed, 0, setup.plan);
+    sim.configure({ weapon: "knives", bosses: lvl.bosses, singleDuel: true, duelStage: setup.duelStage, epilogue: lvl.epilogue });
+    const rng = new Rng(seed);
+    const run = new AutoPilot(0.05, () => rng.next());
+    const duel = new DuelPilot(0.05);
+    const seen: string[] = [];
+    let steps = 0, enterM = 0, epiX = 0;
+    while (!sim.st.over && !sim.st.complete && steps++ < 4e6) {
+      sim.step(sim.st.duel?.boss ? duel.input(sim) : run.input(sim));
+      for (const e of sim.events) {
+        if (e.type === "bossEnter") { seen.push("duel@" + Math.round(sim.distance)); enterM = sim.distance; }
+        if (e.type === "epilogue") { seen.push("walk@" + Math.round(sim.distance)); epiX = sim.st.player.x; }
+        if (e.type === "complete") seen.push("done@" + Math.round(sim.distance) + (sim.st.epi ? ` (walked ${Math.round((sim.st.player.x - epiX) / UNITS_PER_METRE)} m, stood ${sim.st.epi.held.toFixed(1)} s)` : ""));
+      }
+      sim.events.length = 0;
+    }
+    if (enterM < (lvl.runBefore ?? 0) * 0.9) armedBeforeRun++;
+    if (sim.st.complete && !sim.st.over && (!lvl.epilogue || seen.some((x) => x.startsWith("walk")))) ok++;
+    if (seed === 1) events = seen;
+  }
+  console.log(`  level ${n}: ${events.join(" · ")}`);
+  check(`level ${n} (${lvl.title}) runs, then duels${lvl.epilogue ? ", then walks to the sensei" : ""}, for every seed`, ok === 4 && armedBeforeRun === 0, `${ok}/4`);
+}
 void UNITS_PER_METRE;
 void ENEMY;
 
 console.log(failed ? `\n${failed} CAMPAIGN TEST(S) FAILED` : "\nALL CAMPAIGN TESTS PASSED");
+// ── one duel per round
+for (const start of [0, 1]) {
+  const lvl = DUEL_LVL;
+  const { sim } = createRun(7, 0, levelSetup(lvl).plan);
+  sim.configure({ bosses: lvl.bosses, bossStart: start, singleDuel: true });
+  const pilot = new DuelPilot(0);
+  const met: string[] = [];
+  for (let i = 0; i < 200 / STEP && !sim.st.over && !sim.st.complete; i++) {
+    sim.step(pilot.input(sim));
+    for (const e of sim.events) if (e.type === "bossEnter") met.push(e.id);
+    sim.events.length = 0;
+  }
+  check(`round ${start + 1} is a single duel with ${lvl.bosses![start]}`, sim.st.complete && met.length === 1 && met[0] === lvl.bosses![start], met.join(","));
+}
+// ── opponent frequency on run levels
+{
+  let foes = 0, metres = 0;
+  for (const n of [1, 2]) for (const seed of [3, 9, 21]) {
+    const lvl = levelDef(n);
+    const { sim } = createRun(seed, 0, levelSetup(lvl).plan);
+    const pilot = new DuelPilot(0);
+    for (let i = 0; i < 400 / STEP && !sim.st.over && !sim.st.complete; i++) sim.step({ ...pilot.input(sim) });
+    foes += sim.st.kills;
+    metres += sim.distance;
+  }
+  console.log(`  opponents per 100 m: ${((foes / metres) * 100).toFixed(2)}`);
+}
+
+// ── quiet stretches: every thought or memory gets flat, empty road; he walks it, nobody attacks ──
+console.log("\n6. Quiet stretches for thoughts and memories");
+for (const n of [2, 3]) {
+  const lvl = levelDef(n);
+  for (let seed = 1; seed <= 4; seed++) {
+    const setup = levelSetup(lvl, n === 2 ? "village-fire" : undefined);
+    const { sim } = createRun(seed * 97, 0, setup.plan);
+    const rng = new Rng(seed);
+    const pilot = new AutoPilot(0.02, () => rng.next());
+    const fired: number[] = [];
+    let minV = 1e9, air = 0, steps = 0;
+    while (!sim.st.over && !sim.st.complete && !(setup.duelStage !== undefined && sim.st.stage >= setup.duelStage) && steps++ < 400000) {
+      const inRest = sim.st.rest >= 0;
+      sim.step(pilot.input(sim));
+      if (inRest) { minV = Math.min(minV, sim.st.speed); if (!sim.st.player.grounded) air++; }
+      for (const e of sim.events) if (e.type === "rest") fired.push(sim.st.t);
+      sim.events.length = 0;
+    }
+    const c = sim.course;
+    let clean = true;
+    for (const r of c.rests) {
+      const ps = c.platforms.filter((p) => p.x1 > r.x0 && p.x0 < r.x1);
+      const flat = ps.every((p) => p.y0 === ps[0].y0 && p.y1 === ps[0].y0) && ps.every((p, k) => k === 0 || Math.abs(p.x0 - ps[k - 1].x1) < 1);
+      if (!flat || c.obstacles.some((o) => o.x > r.x0 && o.x < r.x1) || c.enemies.some((e) => e.x > r.x0 - 100 && e.x < r.x1)) clean = false;
+    }
+    const want = lvl.story!.map((b) => b.at);
+    const drift = Math.max(...want.map((w, i) => Math.abs((fired[i] ?? 1e9) - w)));
+    check(`L${n} seed ${seed}: ${want.length} stretches, flat and empty, walked (${Math.round(minV)} u/s), never airborne, on cue (±${drift.toFixed(1)} s)`,
+      (sim.st.complete || (setup.duelStage !== undefined && sim.st.stage >= setup.duelStage)) && clean && fired.length === want.length && minV < 90 && air === 0 && drift < 3.5);
+  }
+}
+
 process.exit(failed ? 1 : 0);

@@ -28,7 +28,7 @@ export function part(w: number, h: number, pivotX: number, pivotY: number, draw:
   const c = document.createElement("canvas");
   c.width = Math.ceil(w * PX);
   c.height = Math.ceil(h * PX);
-  const g = c.getContext("2d")!;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
   g.scale(PX, PX);
   g.translate(pivotX, pivotY);
   g.lineJoin = "round";
@@ -535,7 +535,7 @@ export const KUNOICHI = { hip: 45, torso: 29, thigh: 23, shin: 22, upper: 14, fo
 
 export const NAVY_DEF = { base: "#26304a", dark: "#121828", deep: "#0a0e18", hi: "#45557a" };
 export const VIOLET_DEF = { base: "#6a2a7a", dark: "#38143f", hi: "#a556b8" };
-export const SKIN = { base: "#e2b38f", shade: "#a8735a", hi: "#f6d6bc" };
+export const SKIN = { base: "#f0a878", shade: "#c8486a", hi: "#ffdcc0" };
 
 export interface NinjaLook {
   cloth: typeof NAVY_DEF;

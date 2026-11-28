@@ -30,6 +30,12 @@ const legs = (pose: RigPose, rate?: number): PoseOut => ({ pose, legs: "pose", o
 // ───────────────────────────── shared bodies
 /** running upper body: arms pump with the steps, weapon trailing */
 const runUpper = (o: Partial<RigPose> = {}) => P({ lean: 0.3, head: -0.05, upperF: 10, foreF: 70, upperB: 10, foreB: 75, armSwing: 38, weapon: Math.PI - 0.55, twoHand: 0, ...o });
+/**
+ * The hero's sprint (after a ninja run sequence): driven forward from the hips, chest low, eyes up and
+ * ahead, a hard bent-elbow arm pump (front fist punching forward at chest height, the back arm thrown
+ * well behind), the blade streaming back.
+ */
+const heroRunUpper = (t: number) => P({ lean: 0.62, crouch: 5, head: -0.34, upperF: 18, foreF: 100, upperB: 18, foreB: 96, armSwing: 54, weapon: Math.PI - 0.32, twoHand: 0, bob: 0 });
 const airUp = (o: Partial<RigPose> = {}) => P({ lean: 0.2, thighF: 80, shinF: -15, thighB: 15, shinB: -75, upperF: 70, foreF: 140, upperB: -30, foreB: 10, twoHand: 0, ...o });
 const airDown = (o: Partial<RigPose> = {}) => P({ lean: 0.1, thighF: 45, shinF: 15, thighB: -20, shinB: -35, upperF: 110, foreF: 150, upperB: -60, foreB: -20, twoHand: 0, ...o });
 
@@ -39,13 +45,16 @@ export interface HeroAnimState {
   guard: number;
 }
 
-export function heroFrame(p: PlayerState, a: HeroAnimState, t: number, running: boolean): PoseOut & { grounded: boolean } {
+export function heroFrame(p: PlayerState, a: HeroAnimState, t: number, running: boolean, tired = 0): PoseOut & { grounded: boolean } {
   const out = (o: PoseOut) => ({ ...o, grounded: p.grounded && p.alive });
   if (!p.alive) return out(heroDeath(p, t));
   let base: PoseOut;
-  if (!running) base = gait(P({ lean: 0.05, head: Math.sin(t * 1.3) * 0.04, upperF: 30, foreF: 95, upperB: 15, foreB: 70, weapon: Math.PI - 0.9, twoHand: 0, bob: Math.sin(t * 2) * 0.5 }));
+  if (tired > 0 && p.grounded) {
+    // spent after the duel: shoulders dropped, head hanging, the blade trailing low in a loose hand
+    base = gait(P({ lean: 0.18 + 0.14 * tired, head: 0.32 * tired, crouch: 3 * tired, upperF: 4, foreF: 12, upperB: -4, foreB: 8, armSwing: 9, weapon: Math.PI / 2 + 0.45, twoHand: 0, bob: Math.sin(t * 2.4) * 0.8 }));
+  } else if (!running) base = gait(P({ lean: 0.05, head: Math.sin(t * 1.3) * 0.04, upperF: 30, foreF: 95, upperB: 15, foreB: 70, weapon: Math.PI - 0.9, twoHand: 0, bob: Math.sin(t * 2) * 0.5 }));
   else if (p.grounded) {
-    base = gait(runUpper());
+    base = gait(heroRunUpper(t));
     // landing: absorb the drop
     if (p.groundT < 0.16 && p.landImpact > 450) base.pose.crouch = 7 * (1 - p.groundT / 0.16);
   } else {

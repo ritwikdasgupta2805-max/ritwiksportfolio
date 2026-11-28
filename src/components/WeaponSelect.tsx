@@ -1,4 +1,5 @@
 "use client";
+import { audio } from "@/game/audio/AudioManager";
 import { useEffect, useState } from "react";
 import { WEAPONS, levelDef, worldDef, type WeaponId } from "@/game/sim/campaign";
 import { WEAPON } from "@/game/sim/config";
@@ -11,8 +12,12 @@ import WeaponIcon from "./WeaponIcon";
  */
 export default function WeaponSelect({ save, level, onBegin, onBack }: { save: SaveData; level: number; onBegin: (w: WeaponId | null) => void; onBack: () => void }) {
   const unlocked = save.campaign.unlockedWeapons;
-  const [sel, setSel] = useState<WeaponId | null>(save.campaign.equipped && unlocked.includes(save.campaign.equipped) ? save.campaign.equipped : unlocked[0] ?? null);
   const lvl = level ? levelDef(level) : null;
+  // from Level 5 the chain kunai replaces the throwing knives
+  const replaced = (id: WeaponId) => !!lvl && lvl.n >= 5 && id === "knives";
+  const shown = WEAPONS.filter((w) => !replaced(w.id));
+  const first = (save.campaign.equipped === "knives" && lvl && lvl.n >= 5 ? (unlocked.includes("chain-kunai") ? "chain-kunai" : null) : save.campaign.equipped) as WeaponId | null;
+  const [sel, setSel] = useState<WeaponId | null>(first && unlocked.includes(first) ? first : unlocked.filter((u) => !replaced(u))[0] ?? null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Enter" || e.code === "Space") {
@@ -48,18 +53,18 @@ export default function WeaponSelect({ save, level, onBegin, onBack }: { save: S
           </div>
           <p className="mt-2 text-[11px] font-medium leading-snug text-paper/70">Your blade. Slash to cut down enemies and to parry a boss's strike.</p>
         </div>
-        <button onClick={() => setSel(null)} className={`rounded-xl p-3 text-left ${sel === null ? "bg-paper text-ink ring-2 ring-vermilion" : "bg-paper/[0.05] text-paper/70"}`}>
+        <button onClick={() => (sel !== null && audio.tick(), setSel(null))} className={`rounded-xl p-3 text-left ${sel === null ? "bg-paper text-ink ring-2 ring-vermilion" : "bg-paper/[0.05] text-paper/70"}`}>
           <div className="text-[13px] font-extrabold">Katana only</div>
           <p className="mt-1 text-[11px] font-medium leading-snug opacity-70">No secondary weapon.</p>
         </button>
-        {WEAPONS.map((w) => {
+        {shown.map((w) => {
           const open = unlocked.includes(w.id);
           const on = sel === w.id;
           return (
             <button
               key={w.id}
               disabled={!open}
-              onClick={() => open && setSel(w.id)}
+              onClick={() => open && (sel !== w.id && audio.tick(), setSel(w.id))}
               className={`rounded-xl p-3 text-left transition-transform active:scale-[0.98] ${on ? "bg-paper text-ink ring-2 ring-vermilion" : open ? "bg-paper/[0.1] text-paper" : "bg-paper/[0.04] text-paper/35"}`}
               aria-pressed={on}
             >

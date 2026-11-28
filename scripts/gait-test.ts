@@ -65,5 +65,58 @@ function run(profile: (t: number) => number, facing: (t: number) => number, secs
   g.update(5000, 1 / 60, 1);
   check("a teleport re-plants the feet under the body", g.feet.every((f) => Math.abs(f.x - 5000) < 10));
 }
+{
+  // sprinting with jumps and jittery frame times: the two feet must keep alternating
+  const spec = { stride: 46, walkStride: 20, lift: 9, standSpeed: 26, heavy: 0.25 };
+  let worst = 0, info = "";
+  for (const speed of [300, 450, 560, 700]) {
+    const g = new Gait(spec, 0);
+    let t = 0, x = 0, falls = 0, synced = 0, seed = 7;
+    const last = [-1, -1];
+    while (t < 15) {
+      seed = (seed * 16807) % 2147483647;
+      const dt = 1 / 144 + ((seed % 1000) / 1000) * (1 / 30);
+      t += dt;
+      const v = speed * (1 + 0.15 * Math.sin(t * 1.3));
+      x += v * dt;
+      const air = (t % 2.1) < 0.5;
+      const o = g.update(x, dt, 1, !air);
+      if (o.footfall !== null) {
+        falls++;
+        // same-foot step period vs. the gap since the other foot landed: in step means ~0
+        const period = t - last[o.footfall], gap = t - last[1 - o.footfall];
+        if (last[o.footfall] > 0 && period < 0.6 && gap < period * 0.12) synced++;
+        last[o.footfall] = t;
+      }
+    }
+    worst = Math.max(worst, synced / falls);
+    info += `${speed}: ${synced}/${falls} `;
+  }
+  check("feet alternate at every speed (no hopping on one foot)", worst < 0.03, info.trim());
+}
+
+
+{
+  // even rhythm: the time between footfalls is the same for both feet (a limp alternates short/long)
+  const spec = { stride: 64, walkStride: 26, lift: 9, standSpeed: 30, heavy: 0.6 };
+  for (const [name, dtAt] of [["60fps", () => 1 / 60], ["uneven frames", (i: number) => [1 / 60, 1 / 60, 1 / 40, 1 / 60, 1 / 45][i % 5]]] as const) {
+    const g = new Gait(spec, 0);
+    let x = 0, t = 0;
+    const falls: number[] = [];
+    for (let i = 0; i < 1500; i++) {
+      const dt = (dtAt as (i: number) => number)(i);
+      t += dt;
+      x += 312 * dt;
+      if (g.update(x, dt, 1, true).footfall !== null) falls.push(t);
+    }
+    let worst = 1;
+    for (let k = 2; k < falls.length; k++) {
+      const a = falls[k] - falls[k - 1], b = falls[k - 1] - falls[k - 2];
+      worst = Math.max(worst, Math.max(a, b) / Math.min(a, b));
+    }
+    check(`steps are evenly spaced, no limp (${name})`, worst < 1.35, `worst interval ratio ${worst.toFixed(2)}`);
+  }
+}
+
 console.log(failed ? `\n${failed} GAIT TEST(S) FAILED` : "\nALL GAIT TESTS PASSED");
 process.exit(failed ? 1 : 0);

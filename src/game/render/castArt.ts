@@ -33,25 +33,26 @@ export interface SamuraiLook {
 }
 
 export const HERO_LOOK: SamuraiLook = {
-  gi: { base: "#2f4ab8", dark: "#16205a", hi: "#6a9aff" },
-  hakama: { base: "#20245a", dark: "#0e1030", hi: "#4a52a0" },
-  sash: "#ff3d6a",
-  collar: "#f3ead8",
-  wraps: "#efe4cc",
-  skin: { base: "#e9b893", shade: "#a8705a", hi: "#ffd9bd" },
-  hair: "#0d0d16",
-  grip: "#1a1a24",
-  headband: "#f3ead8",
+  gi: { base: "#ffd21e", dark: "#f0a020", hi: "#fff6a0" },
+  hakama: { base: "#2f6bff", dark: "#1a3aa8", hi: "#8ab8ff" },
+  sash: "#e8283a",
+  collar: "#ffffff",
+  wraps: "#ffffff",
+  skin: { base: "#f6a878", shade: "#d8486a", hi: "#ffe2c4" },
+  hair: "#10101c",
+  grip: "#e8283a",
+  headband: "#3a5cff",
   crest: true,
 };
 
 export const BANDIT_LOOK: SamuraiLook = {
-  gi: { base: "#8a4a2a", dark: "#4a2416", hi: "#c07a4a" },
-  hakama: { base: "#3a3a40", dark: "#1c1c22", hi: "#5e5e68" },
-  sash: "#2a1a12",
-  collar: "#c8b89a",
-  wraps: "#b8a888",
-  skin: { base: "#c48e6a", shade: "#7a4e3a", hi: "#e0b090" },
+  // bandits: vermilion and black, a yellow sash: they read as threat at a glance
+  gi: { base: "#ff4a22", dark: "#b0140e", hi: "#ffa060" },
+  hakama: { base: "#22202e", dark: "#0e0c16", hi: "#4a4660" },
+  sash: "#ffd21e",
+  collar: "#fff0d8",
+  wraps: "#e8dcc4",
+  skin: { base: "#e8946a", shade: "#b03a52", hi: "#ffc8a0" },
   hair: "#1a1410",
   grip: "#3a1a12",
   hat: true,
@@ -68,7 +69,17 @@ export function paintSamurai(L: SamuraiLook): Parts {
       const c = L.hakama;
       blob(g, [[-6.5, -2.5], [6.5, -2.5], [8.6, D.thigh * 0.6], [9.6, D.thigh + 3], [-8.6, D.thigh + 3], [-7.8, D.thigh * 0.5]]);
       fo(g, lin(g, -9, 0, 9, 0, [[0, back ? c.dark : c.base], [0.6, back ? c.base : c.hi], [1, c.dark]]));
-      clipTo(g, () => folds(g, [[[-2.5, 0], [-4, D.thigh + 2]], [[1.5, 0], [1.8, D.thigh + 2]], [[5, 1], [6.8, D.thigh + 2]]], "rgba(0,0,0,0.5)", "rgba(255,255,255,0.1)"));
+      clipTo(g, () => {
+        folds(g, [[[-2.5, 0], [-4, D.thigh + 2]], [[1.5, 0], [1.8, D.thigh + 2]], [[5, 1], [6.8, D.thigh + 2]]], "rgba(0,0,30,0.6)", "rgba(255,255,255,0.18)");
+        g.strokeStyle = "rgba(8,8,30,0.8)";
+        g.lineWidth = 0.5;
+        for (const x of [-2.5, 1.5, 5]) {
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x * 1.3, D.thigh + 2);
+          g.stroke();
+        }
+      });
     });
   P.thighB = thigh(true);
   P.thighF = thigh(false);
@@ -91,7 +102,20 @@ export function paintSamurai(L: SamuraiLook): Parts {
       // the hakama hem flares around the shin
       blob(g, [[-8.6, -2], [9.6, -2], [10.5, D.shin - 6], [7, D.shin - 2.8], [-6, D.shin - 2.6], [-9.6, D.shin - 6]]);
       fo(g, lin(g, -9, 0, 10, 0, [[0, back ? c.dark : c.base], [0.55, back ? c.base : c.hi], [1, c.dark]]));
-      clipTo(g, () => folds(g, [[[-4, -1], [-5, D.shin - 5]], [[1, -1], [1.5, D.shin - 4]], [[6, -1], [7.5, D.shin - 5]]], "rgba(0,0,0,0.5)", "rgba(255,255,255,0.1)"));
+      clipTo(g, () => {
+        folds(g, [[[-4, -1], [-5, D.shin - 5]], [[1, -1], [1.5, D.shin - 4]], [[6, -1], [7.5, D.shin - 5]]], "rgba(0,0,30,0.6)", "rgba(255,255,255,0.18)");
+        g.strokeStyle = "rgba(8,8,30,0.8)";
+        g.lineWidth = 0.5;
+        for (const x of [-4, 1, 6]) {
+          g.beginPath();
+          g.moveTo(x, -1);
+          g.lineTo(x * 1.2, D.shin - 4);
+          g.stroke();
+        }
+        // a lighter hem band
+        g.fillStyle = "rgba(255,255,255,0.14)";
+        g.fillRect(-11, D.shin - 6.4, 22, 1.2);
+      });
     });
   P.shinB = shin(true);
   P.shinF = shin(false);
@@ -128,19 +152,19 @@ export function paintSamurai(L: SamuraiLook): Parts {
       g.fillStyle = c.base;
       g.fill();
       ink(g, 0.5);
-      if (L.crest) {
-        // a white crest: three stylised cranes' wings in a ring
+      if (L.crest && false) {
+        // (the crest is now worn on the shoulder)
         const mx = -5.2, my = -T * 0.72;
         g.beginPath();
         g.arc(mx, my, 2.6, 0, Math.PI * 2);
-        g.strokeStyle = "#f3ead8";
+        g.strokeStyle = L.sash;
         g.lineWidth = 0.7;
         g.stroke();
         for (let k = 0; k < 3; k++) {
           const a = (k * Math.PI * 2) / 3 - Math.PI / 2;
           g.beginPath();
           g.ellipse(mx + Math.cos(a) * 1.1, my + Math.sin(a) * 1.1, 0.9, 0.45, a, 0, Math.PI * 2);
-          g.fillStyle = "#f3ead8";
+          g.fillStyle = L.sash;
           g.fill();
         }
       }
@@ -156,9 +180,53 @@ export function paintSamurai(L: SamuraiLook): Parts {
   const upper = (back: boolean) =>
     part(20, D.upper + 12, 8, 3, (g) => {
       const c = L.gi;
-      blob(g, [[-4.6, -2.4], [4.6, -2.4], [6.2, D.upper * 0.7], [3, D.upper + 6], [-7.5, D.upper + 5], [-6, D.upper * 0.4]]);
-      fo(g, lin(g, -7, 0, 6, 0, [[0, back ? c.dark : c.base], [0.6, back ? c.base : c.hi], [1, c.dark]]));
-      clipTo(g, () => folds(g, [[[-2, 1], [-4.5, D.upper + 4]], [[2.5, 1], [1.5, D.upper + 5]]], "rgba(0,0,0,0.5)", "rgba(255,255,255,0.12)"));
+      const U = D.upper;
+      // the sleeve hangs wide and its hem is torn into points (a ronin's worn gi)
+      const sleeve: Pt[] = L.crest
+        ? [[-4.6, -2.4], [4.6, -2.4], [6.4, U * 0.7], [4.2, U + 5], [2.6, U + 3.2], [1, U + 6.4], [-1.4, U + 4], [-3.6, U + 6.8], [-5.4, U + 4.4], [-7.8, U + 5.6], [-6.2, U * 0.4]]
+        : [[-4.6, -2.4], [4.6, -2.4], [6.2, U * 0.7], [3, U + 6], [-7.5, U + 5], [-6, U * 0.4]];
+      blob(g, sleeve);
+      fo(g, lin(g, -7, 0, 6, 0, [[0, back ? c.dark : c.base], [0.6, back ? c.base : c.hi], [1, c.dark]]), 0.9);
+      clipTo(g, () => {
+        folds(g, [[[-2, 1], [-4.5, U + 4]], [[2.5, 1], [1.5, U + 5]], [[0.5, U * 0.4], [-1.2, U + 5]]], "rgba(60,20,0,0.6)", "rgba(255,255,255,0.18)");
+        // bold ink fold lines, as in the illustration
+        g.strokeStyle = "rgba(20,10,20,0.85)";
+        g.lineWidth = 0.55;
+        for (const [a, b] of [[[-3, U * 0.35], [-5, U + 3]], [[3.4, U * 0.5], [2.6, U + 2.6]]] as [Pt, Pt][]) {
+          g.beginPath();
+          g.moveTo(a[0], a[1]);
+          g.quadraticCurveTo(a[0] - 1.5, (a[1] + b[1]) / 2, b[0], b[1]);
+          g.stroke();
+        }
+        if (L.crest && !back) {
+          // the clan crest on the shoulder: a five-petal blossom in a ring
+          const mx = 0.4, my = U * 0.32;
+          g.beginPath();
+          g.arc(mx, my, 3.4, 0, Math.PI * 2);
+          g.fillStyle = L.sash;
+          g.fill();
+          g.beginPath();
+          g.arc(mx, my, 2.6, 0, Math.PI * 2);
+          g.fillStyle = "#ffe27a";
+          g.fill();
+          g.fillStyle = L.sash;
+          for (let k = 0; k < 5; k++) {
+            const a = (k * Math.PI * 2) / 5 - Math.PI / 2;
+            g.beginPath();
+            g.ellipse(mx + Math.cos(a) * 1.15, my + Math.sin(a) * 1.15, 1.05, 0.7, a, 0, Math.PI * 2);
+            g.fill();
+          }
+          g.beginPath();
+          g.arc(mx, my, 0.5, 0, Math.PI * 2);
+          g.fillStyle = "#ffe27a";
+          g.fill();
+        }
+        // shadow under the shoulder
+        g.fillStyle = "rgba(90,30,0,0.3)";
+        g.fillRect(-9, U * 0.75, 18, 12);
+      });
+      blob(g, sleeve);
+      ink(g, 0.8);
     });
   P.upperB = upper(true);
   P.upperF = upper(false);
@@ -211,8 +279,17 @@ export function paintSamurai(L: SamuraiLook): Parts {
       g.stroke();
     }
     g.beginPath();
-    g.ellipse(2.6, 0, 0.8, 3, 0, 0, Math.PI * 2);
-    fo(g, lin(g, 0, -3, 0, 3, [[0, GOLD.hi], [0.5, GOLD.base], [1, GOLD.dark]]), 0.5);
+    g.ellipse(2.6, 0, 0.9, 3.2, 0, 0, Math.PI * 2);
+    fo(g, "#1a1822", 0.5);
+    g.beginPath();
+    g.ellipse(2.6, 0, 0.55, 2.7, 0, 0, Math.PI * 2);
+    g.strokeStyle = GOLD.base;
+    g.lineWidth = 0.4;
+    g.stroke();
+    // pommel cap
+    g.beginPath();
+    g.ellipse(-9.2, 0, 0.6, 1.4, 0, 0, Math.PI * 2);
+    fo(g, GOLD.base, 0.4);
     g.beginPath();
     g.moveTo(3.4, -1.1);
     g.quadraticCurveTo(Lb * 0.55, -2.2, Lb + 3.2, -2.3);
@@ -248,8 +325,8 @@ function paintSamuraiHead(g: G, L: SamuraiLook) {
   g.fillStyle = "rgba(120,60,50,0.35)";
   g.fill();
   g.beginPath();
-  g.ellipse(-0.6, -9.2, 1.4, 2, 0, 0, Math.PI * 2);
-  fo(g, S.shade, 0.45);
+  g.ellipse(-0.8, -9.4, 1, 1.5, 0.2, 0, Math.PI * 2);
+  fo(g, S.shade, 0.3);
   // nose and mouth
   g.strokeStyle = "rgba(90,40,30,0.85)";
   g.lineWidth = 0.5;
@@ -298,13 +375,13 @@ function paintSamuraiHead(g: G, L: SamuraiLook) {
   }
   // eye: sharp, dark iris with a light catch, a heavy brow
   g.beginPath();
-  g.moveTo(4.2, -11.6);
-  g.quadraticCurveTo(6, -13, 8, -11.6);
-  g.quadraticCurveTo(6.2, -10.7, 4.2, -11.6);
+  g.moveTo(4, -11.5);
+  g.quadraticCurveTo(6, -13.2, 8.2, -11.8);
+  g.quadraticCurveTo(6.2, -10.5, 4, -11.5);
   g.fillStyle = "#fbf6ee";
   g.fill();
   g.beginPath();
-  g.arc(6.5, -11.7, 0.85, 0, Math.PI * 2);
+  g.arc(6.6, -11.7, 0.95, 0, Math.PI * 2);
   g.fillStyle = "#1a1a2a";
   g.fill();
   g.beginPath();
@@ -317,30 +394,65 @@ function paintSamuraiHead(g: G, L: SamuraiLook) {
   g.moveTo(3.9, -11.7);
   g.quadraticCurveTo(6, -13.4, 8.5, -11.8);
   g.stroke();
-  g.lineWidth = 0.9;
+  // a hard, angled brow
+  g.lineWidth = 1.1;
   g.beginPath();
-  g.moveTo(3.6, -13.6);
-  g.lineTo(8.6, -13.2);
+  g.moveTo(3.4, -14);
+  g.lineTo(8.7, -12.9);
   g.stroke();
-  // fringe falling over the brow
+  if (L.crest) {
+    // the scar across his cheek
+    g.strokeStyle = "#a8304a";
+    g.lineWidth = 0.45;
+    g.beginPath();
+    g.moveTo(4.4, -10.2);
+    g.lineTo(6.2, -7.8);
+    g.stroke();
+    // a hard shadow under the cheekbone and jaw
+    path(g, [[5, -6.2], [8.2, -5.6], [5.6, -2.8], [2.4, -3]]);
+    g.fillStyle = "rgba(170,50,80,0.35)";
+    g.fill();
+  }
+  // fringe falling over the brow, in spiky locks
   blob(g, [[-3, -14], [0, -18.6], [7.6, -17], [8.4, -14.6], [5, -15], [3, -13.6], [0.5, -15]]);
   fo(g, L.hair, 0.6);
-  // topknot
-  blob(g, [[-4, -18], [-1.5, -21.6], [2.2, -21], [1.2, -18.4]]);
-  fo(g, L.hair, 0.6);
+  if (L.crest) {
+    for (const lk of [[[5.6, -16.4], [9.6, -12.6], [6.6, -15]], [[3.2, -16.6], [5.2, -12.4], [4.8, -15.4]], [[0.6, -17], [1.2, -13.4], [2.2, -16.6]]] as Pt[][]) {
+      path(g, lk);
+      fo(g, L.hair, 0.45);
+    }
+  }
+  // topknot: bound with a gold cord, the plume of hair spraying up and back
+  if (L.crest) {
+    for (const sp of [[[-1.6, -20.6], [-9.5, -27.5], [-3.2, -22.4]], [[-0.6, -21.2], [-5, -29.6], [-1.4, -22.8]], [[0.2, -21.2], [0.4, -29], [1.4, -22]], [[-2.4, -20], [-12, -22.6], [-4, -19.4]], [[-2, -20.6], [-11.4, -26], [-3.6, -21]]] as Pt[][]) {
+      path(g, sp);
+      fo(g, lin(g, sp[0][0], sp[0][1], sp[1][0], sp[1][1], [[0, L.hair], [1, "#3a2a6a"]]), 0.5);
+    }
+    blob(g, [[-3, -18.4], [-1.6, -21.4], [1.6, -21], [1, -18.4]]);
+    fo(g, L.hair, 0.5);
+    path(g, [[-2.6, -19.6], [1.6, -19.8], [1.5, -18.8], [-2.6, -18.6]]);
+    fo(g, "#f0b020", 0.35);
+  } else {
+    blob(g, [[-4, -18], [-1.5, -21.6], [2.2, -21], [1.2, -18.4]]);
+    fo(g, L.hair, 0.6);
+  }
   if (L.headband) {
-    path(g, [[-4.2, -16.4], [8.2, -15.6], [8, -14.2], [-4.4, -14.8]]);
+    path(g, [[-4.4, -17], [8.4, -16.2], [8.2, -13.9], [-4.6, -14.4]]);
     fo(g, L.headband, 0.5);
-    // a small vermilion sun on the knot side
+    // the knot at the back of the head (its tails fly free behind him)
+    blob(g, [[-5.6, -17], [-3.2, -17.2], [-3, -14], [-5.4, -13.8]]);
+    fo(g, L.headband, 0.45);
+    g.strokeStyle = "rgba(255,255,255,0.45)";
+    g.lineWidth = 0.35;
     g.beginPath();
-    g.arc(-3.4, -15.5, 1, 0, Math.PI * 2);
-    g.fillStyle = "#e0384e";
-    g.fill();
+    g.moveTo(-3, -15.9);
+    g.lineTo(7.8, -15.2);
+    g.stroke();
   }
 }
 
 /** The knife thrower: a shinobi in charcoal and rust. */
-export const paintShinobi = () => paintKunoichi({ cloth: { base: "#2c3438", dark: "#151a1c", deep: "#0a0d0e", hi: "#4e5c62" }, accent: { base: "#c25a2a", dark: "#6a2a14", hi: "#f08a4a" }, eye: "rgba(255,90,60,0.9)" });
+export const paintShinobi = () => paintKunoichi({ cloth: { base: "#14a868", dark: "#0a5a3a", deep: "#04281a", hi: "#6affb0" }, accent: { base: "#ff2a8a", dark: "#a0105a", hi: "#ff8ac0" }, eye: "rgba(255,240,60,0.95)" });
 /** The shuriken thrower: a wandering monk-assassin under a straw hat. */
-export const paintMonk = () => paintKunoichi({ cloth: { base: "#3a3550", dark: "#1c1a2a", deep: "#0e0d16", hi: "#5e5880" }, accent: { base: "#d9a43a", dark: "#7a5418", hi: "#ffd87a" }, hat: true, eye: "rgba(255,200,80,0.9)" });
+export const paintMonk = () => paintKunoichi({ cloth: { base: "#7a2ae0", dark: "#3a0e80", deep: "#1a0640", hi: "#c08aff" }, accent: { base: "#ffc81e", dark: "#b07a0a", hi: "#fff08a" }, hat: true, eye: "rgba(60,240,255,0.95)" });
 void NAVY_DEF;

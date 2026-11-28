@@ -4,9 +4,11 @@
  * x ranges with no platform. Everything here is static data; moving things live
  * in the simulation state.
  */
-export type PlatKind = "ground" | "bridge" | "stone" | "ledge" | "stair" | "roof";
+import type { FloatDef } from "./floats";
+
+export type PlatKind = "ground" | "bridge" | "stone" | "ledge" | "stair" | "roof" | "tower";
 export type ObstacleKind = "rock" | "stump" | "lantern";
-export type EnemyKind = "sword" | "knife" | "star";
+export type EnemyKind = "sword" | "knife" | "star" | "archer" | "colossus" | "crawler";
 
 export interface Platform {
   id: number;
@@ -32,6 +34,12 @@ export interface EnemySpec {
   x: number;
   /** wind-up multiplier for this chunk's stage */
   aggression: number;
+  /** how fast they move (swordsmen's walk, thrown knives): 1 as designed (the endless run raises it) */
+  pace?: number;
+  /** a giant colossus: this many times the size (the endless run's), cut down in three blows */
+  giant?: number;
+  /** a swordsman drawn as one of the great foes, huge (the endless run's): only his drawing differs */
+  look?: "ronin" | "kunoichi" | "oni";
 }
 export interface Chunk {
   id: number;
@@ -57,6 +65,12 @@ export class Course {
   enemies: EnemySpec[] = [];
   chunks: Chunk[] = [];
   nextId = 1;
+  /** quiet stretches laid for the level's thoughts and memories (i: which one) */
+  rests: { x0: number; x1: number; i: number }[] = [];
+  /** floating platforms (Level 7): rocks that move, read through the sim's float state */
+  floats: FloatDef[] = [];
+  /** decorative floating pieces (never solid): drawn only */
+  floatDecor: { rock: string; x: number; /** height above (−) or below the rock path there */ y: number; /** the rock path's height there */ py?: number; scale: number; depth: number; bob: number; phase: number; tilt: number }[] = [];
   /** where the finish line is, once the generator has laid it (campaign levels) */
   finishX: number | undefined = undefined;
 

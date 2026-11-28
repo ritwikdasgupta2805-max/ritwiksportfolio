@@ -31,13 +31,16 @@ export class DuelPilot {
         } else if (a.counter === "jump" && (ts + a.window / 2 - T) * b.scale <= 0.34 - this.lag && !this.pressed.has(key)) {
           this.pressed.add(key);
           inp.jump = true;
+        } else if (a.counter === "sprint" && b.stand) {
+          // standing duel: a dodge, pressed a beat before the blow
+          inp.sprint = lead <= 0.32 - this.lag && lead > -0.05;
         } else if (a.counter === "sprint" && b.zone) {
           const since = (T - (a.zone?.from ?? 0)) * b.scale;
           inp.sprint = since >= this.lag;
         }
       }
     } else if (b.mode === "open") {
-      inp.slash = b.rel < 150 && b.openHits === 0 && b.t > 0.1;
+      inp.slash = (b.stand ? Math.abs(b.rel) : b.rel) < 150 && b.openHits === 0 && b.t > 0.1;
       if (this.useWeapon && b.t > 0.15 && sim.weaponReady) inp.throw = true;
     } else inp.slash = false;
     return inp;

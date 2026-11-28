@@ -1,0 +1,20 @@
+{
+  "appId": "com.ritwik.kage",
+  "appName": "KAGE",
+  "webDir": "standalone",
+  "backgroundColor": "#0a0b10",
+  "android": {
+    "backgroundColor": "#0a0b10",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#0a0b10",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    }
+  }
+}
