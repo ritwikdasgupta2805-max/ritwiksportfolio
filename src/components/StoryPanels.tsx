@@ -85,6 +85,8 @@ const SAFE: Record<string, { w: number; h: number; x0: number; y0: number; x1: n
   level7_page_16b: { w: 1024, h: 1536, x0: 8, y0: 0, x1: 1016, y1: 1536, still: true },
   level7_page_17b: { w: 1024, h: 1536, x0: 8, y0: 0, x1: 1016, y1: 1536, still: true },
   level7_page_18b: { w: 1024, h: 1536, x0: 8, y0: 0, x1: 1016, y1: 1536, still: true },
+  "intro-raid-v1": { w: 1024, h: 1536, x0: 160, y0: 60, x1: 1000, y1: 1500 },
+  "intro-aki-c": { w: 941, h: 1672, x0: 300, y0: 190, x1: 935, y1: 1650 },
   "story-sensei-t": { w: 820, h: 1672, x0: 36, y0: 40, x1: 806, y1: 1600 },
 };
 function fitSafe(id: string, vw: number, vh: number) {

@@ -210,6 +210,8 @@ export const LEVELS: LevelDef[] = [
     // (the track that was Level 2's)
     music: { url: "audio/level1-music-v2.m4a", loopStart: 0.05, loopEnd: 100.45, gain: 0.3 },
     length: 650, speed: PACE(1), sprint: SPRINT_BONUS(1), aggression: 1, difficulty: [1, 4], ready: true, // as long as its night-to-dawn painting
+    // every start: the raid, and "They took your sister, Aki!" (once only the first launch's opening)
+    opening: { panels: ["intro-raid-v1", "intro-aki-c"], holds: [4, 6] },
     // dawn: he walks on a little, stops, and the morning after plays — washing at the pond, the Order's banner in
     // the grass, then the old man at the rice-ball stall who saw her ride off towards the mountains
     epilogue: { walkSec: 4, holdSec: 1.2, panels: ["level1_end_01", "level1_end_02", "level1_end_03"], holds: [5, 5, 9] },

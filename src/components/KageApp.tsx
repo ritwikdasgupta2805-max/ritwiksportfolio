@@ -542,11 +542,9 @@ export default function KageApp() {
     saveRef.current = next;
     setSave(next);
     setPick(1);
+    // (Level 1's opening pages play first, then the run)
     begin(next.campaign.equipped ?? null, 1);
-    // hold the game still behind the dark until the buttons have arrived
-    mgr?.hold(true);
-    setReveal(0);
-  }, [begin, mgr]);
+  }, [begin]);
 
   // the doors have opened onto the dark: one button a second, then the game
   const revealing = useRef(false);
@@ -732,7 +730,8 @@ export default function KageApp() {
       )}
       {intro && !gate && (
         <IntroSequence
-          full={intro === "full"}
+          // the cover only: the raid and Aki's pages now open Level 1 itself, every time
+          full={false}
           canEnter={ready && !!mgr}
           onEnter={
             // first launch: the full opening into Level 1; after that the cover, then the campaign map;
