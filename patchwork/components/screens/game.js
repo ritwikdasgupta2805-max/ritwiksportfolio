@@ -1,20 +1,20 @@
 // Gameplay screen: board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx25jlcy';
-import { ICONS } from '../icons.js?v=mx25jlcy';
-import { Session } from '../../engine/session.js?v=mx25jlcy';
-import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx25jlcy';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx25jlcy';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx25jlcy';
-import { hint as solverHint } from '../../engine/solver.js?v=mx25jlcy';
-import { setRotation } from '../../engine/pieces.js?v=mx25jlcy';
-import { getLevel } from '../../levels/levels.js?v=mx25jlcy';
-import { PAR } from '../../levels/par.js?v=mx25jlcy';
-import { WORLDS } from '../../levels/worlds.js?v=mx25jlcy';
-import { artForLevel, QUILT, QUILT_PATCHES } from '../../data/artworks.js?v=mx25jlcy';
-import { drawArt, animateReveal } from '../art.js?v=mx25jlcy';
-import { openModal } from '../modal.js?v=mx25jlcy';
-import { dateKey } from '../../engine/rng.js?v=mx25jlcy';
-import { shareText } from '../share.js?v=mx25jlcy';
+import { h, fmt } from '../dom.js?v=mx25q41t';
+import { ICONS } from '../icons.js?v=mx25q41t';
+import { Session } from '../../engine/session.js?v=mx25q41t';
+import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx25q41t';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx25q41t';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx25q41t';
+import { hint as solverHint } from '../../engine/solver.js?v=mx25q41t';
+import { setRotation } from '../../engine/pieces.js?v=mx25q41t';
+import { getLevel } from '../../levels/levels.js?v=mx25q41t';
+import { PAR } from '../../levels/par.js?v=mx25q41t';
+import { WORLDS } from '../../levels/worlds.js?v=mx25q41t';
+import { artForLevel, QUILT, QUILT_PATCHES } from '../../data/artworks.js?v=mx25q41t';
+import { drawArt, animateReveal } from '../art.js?v=mx25q41t';
+import { openModal } from '../modal.js?v=mx25q41t';
+import { dateKey } from '../../engine/rng.js?v=mx25q41t';
+import { shareText } from '../share.js?v=mx25q41t';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 
@@ -79,14 +79,19 @@ export function GameScreen(app, params) {
   // ───────── layout ─────────
   let cell = 40, gap = 3, pitch = 43;
   function layout() {
+    // Measure what is really there, so the board never overlaps the HUD or footer.
+    const cs = getComputedStyle(el);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const rowGap = parseFloat(cs.rowGap) || 12;
+    const parts = [...el.children].filter((c) => c.offsetParent !== null || c === boardWrap);
     const vw = el.clientWidth - 24;
-    const vh = el.clientHeight;
-    const fixed = hud.offsetHeight + (mode === 'level' ? objRow.offsetHeight : 0) + footer.offsetHeight + 8 * 4 + 24;
     const trayH = Math.max(96, Math.min(150, vw * 0.3));
-    const availH = vh - fixed - trayH;
+    const fixed = hud.offsetHeight + (mode === 'level' ? objRow.offsetHeight : 0) + footer.offsetHeight
+      + padY + rowGap * (parts.length - 1) + 12 /* tray margin */ + 10 /* board shadow */;
+    const availH = el.clientHeight - fixed - trayH;
     gap = vw < 360 ? 2 : 3;
-    const side = Math.max(200, Math.min(vw, availH, 540));
-    cell = Math.floor((side - 16 - gap * 7) / 8);
+    const side = Math.max(180, Math.min(vw, availH, 540));
+    cell = Math.floor((side - 16 - 7 - gap * 7) / 8);
     pitch = cell + gap;
     el.style.setProperty('--pw-cell', cell + 'px');
     el.style.setProperty('--pw-gap', gap + 'px');
@@ -619,7 +624,7 @@ export function GameScreen(app, params) {
   }
 
   // ───────── lifecycle ─────────
-  const onResize = () => layout();
+  const onResize = () => { layout(); renderTray(); };
   window.addEventListener('resize', onResize);
   cleanupFns.push(() => window.removeEventListener('resize', onResize));
   const onHide = () => { if (mode === 'endless') commitEndless(); };
@@ -629,10 +634,11 @@ export function GameScreen(app, params) {
   return {
     el,
     mounted() {
+      renderObjectives(); renderHud();
       layout();
       renderAll(true);
       if (session.status !== 'playing') { busy = true; setTimeout(onLose, 300); }
-      requestAnimationFrame(layout);
+      requestAnimationFrame(() => { layout(); renderTray(); });
     },
     destroy() {
       if (mode === 'endless') commitEndless();

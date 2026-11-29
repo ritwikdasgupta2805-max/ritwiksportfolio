@@ -1,9 +1,9 @@
-import { h, svg, fmt } from '../dom.js?v=mx25jlcy';
-import { ICONS, MODE_ART, LOGO_COLORS } from '../icons.js?v=mx25jlcy';
-import { WORLDS } from '../../levels/worlds.js?v=mx25jlcy';
-import { getLevel } from '../../levels/levels.js?v=mx25jlcy';
-import { ARTWORKS } from '../../data/artworks.js?v=mx25jlcy';
-import { dateKey } from '../../engine/rng.js?v=mx25jlcy';
+import { h, svg, fmt } from '../dom.js?v=mx25q41t';
+import { ICONS, MODE_ART, LOGO_COLORS } from '../icons.js?v=mx25q41t';
+import { WORLDS } from '../../levels/worlds.js?v=mx25q41t';
+import { getLevel } from '../../levels/levels.js?v=mx25q41t';
+import { ARTWORKS } from '../../data/artworks.js?v=mx25q41t';
+import { dateKey } from '../../engine/rng.js?v=mx25q41t';
 
 export function HomeScreen(app) {
   const st = app.storage;

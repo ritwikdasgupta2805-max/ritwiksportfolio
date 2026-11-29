@@ -1,9 +1,9 @@
-import { h } from '../dom.js?v=mx25jlcy';
-import { ICONS } from '../icons.js?v=mx25jlcy';
-import { WORLDS } from '../../levels/worlds.js?v=mx25jlcy';
-import { ARTWORKS, QUILT, QUILT_PATCHES } from '../../data/artworks.js?v=mx25jlcy';
-import { drawArt } from '../art.js?v=mx25jlcy';
-import { openModal } from '../modal.js?v=mx25jlcy';
+import { h } from '../dom.js?v=mx25q41t';
+import { ICONS } from '../icons.js?v=mx25q41t';
+import { WORLDS } from '../../levels/worlds.js?v=mx25q41t';
+import { ARTWORKS, QUILT, QUILT_PATCHES } from '../../data/artworks.js?v=mx25q41t';
+import { drawArt } from '../art.js?v=mx25q41t';
+import { openModal } from '../modal.js?v=mx25q41t';
 
 export function GalleryScreen(app) {
   const st = app.storage;

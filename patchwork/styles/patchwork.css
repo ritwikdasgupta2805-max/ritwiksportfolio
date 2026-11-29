@@ -639,3 +639,9 @@
 .pw-gallery { gap: 16px; }
 .pw-gallery-scroll { padding-top: 8px; }
 .pw-gal-world h3 { align-items: center; }
+
+/* Size to the visible area on iOS Safari (excludes the browser toolbars). */
+@supports (height: 100dvh) {
+  .pw-app { bottom: auto; height: 100dvh; }
+}
+.pw-hud, .pw-objectives, .pw-footer, .pw-tray { flex-shrink: 0; }
