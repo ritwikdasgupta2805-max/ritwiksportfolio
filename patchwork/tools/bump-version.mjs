@@ -1,5 +1,5 @@
-// Cache-busting for a no-build site: stamps every module import (and index.html's
-// script/style links) with ?v=<version> so phones never mix old and new files.
+// Cache-busting for a no-build site: stamps every module import with ?v=<version> and
+// writes version.json, which index.html reads fresh on every visit.
 //   node patchwork/tools/bump-version.mjs
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -20,6 +20,6 @@ function walk(dir) {
   }
 }
 walk(root);
-const html = join(root, 'index.html');
-writeFileSync(html, readFileSync(html, 'utf8').replace(/\.(js|css)\?v=[^"']*/g, `.$1?v=${v}`));
+// index.html stays the same forever; it reads the current version from version.json.
+writeFileSync(join(root, 'version.json'), JSON.stringify({ v }) + '\n');
 console.log('PATCHWORK version', v);

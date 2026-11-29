@@ -1,5 +1,5 @@
 // Canvas renderer for the mosaic artworks (quilt patches with stitching).
-import { PALETTE, revealOrder } from '../data/artworks.js?v=mx269yjw';
+import { PALETTE, revealOrder } from '../data/artworks.js?v=mx26cokb';
 
 const orderCache = new Map();
 function orderFor(art) {

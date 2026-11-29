@@ -1,10 +1,10 @@
-import { h } from '../dom.js?v=mx269yjw';
-import { ICONS } from '../icons.js?v=mx269yjw';
-import { WORLDS } from '../../levels/worlds.js?v=mx269yjw';
-import { ARTWORKS, QUILT } from '../../data/artworks.js?v=mx269yjw';
-import { THEMES, countMask } from '../../data/reveal.js?v=mx269yjw';
-import { drawArt } from '../art.js?v=mx269yjw';
-import { openModal } from '../modal.js?v=mx269yjw';
+import { h } from '../dom.js?v=mx26cokb';
+import { ICONS } from '../icons.js?v=mx26cokb';
+import { WORLDS } from '../../levels/worlds.js?v=mx26cokb';
+import { ARTWORKS, QUILT } from '../../data/artworks.js?v=mx26cokb';
+import { THEMES, countMask } from '../../data/reveal.js?v=mx26cokb';
+import { drawArt } from '../art.js?v=mx26cokb';
+import { openModal } from '../modal.js?v=mx26cokb';
 
 // Gallery = your collection and what it unlocks: finish a world's six pictures → a colour theme.
 export function GalleryScreen(app) {
