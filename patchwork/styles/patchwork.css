@@ -737,3 +737,8 @@
 .pw-mode-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
 .pw-mode-text b { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 18px; line-height: 1.1; }
 .pw-mode-text small { font-size: 13px; font-weight: 800; color: var(--pw-navy-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The picture stays hidden during play; it only appears when a level is won. */
+.pw-art-layer { visibility: hidden; }
+.pw-board.is-revealing .pw-art-layer { visibility: visible; }
+.pw-cell { background: #e6eeff; }

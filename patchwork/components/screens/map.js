@@ -1,10 +1,10 @@
-import { h } from '../dom.js?v=mx268mp0';
-import { ICONS } from '../icons.js?v=mx268mp0';
-import { WORLDS } from '../../levels/worlds.js?v=mx268mp0';
-import { LEVELS } from '../../levels/levels.js?v=mx268mp0';
-import { ARTWORKS } from '../../data/artworks.js?v=mx268mp0';
-import { worldScene } from '../deco.js?v=mx268mp0';
-import { drawArt } from '../art.js?v=mx268mp0';
+import { h } from '../dom.js?v=mx269yjw';
+import { ICONS } from '../icons.js?v=mx269yjw';
+import { WORLDS } from '../../levels/worlds.js?v=mx269yjw';
+import { LEVELS } from '../../levels/levels.js?v=mx269yjw';
+import { ARTWORKS } from '../../data/artworks.js?v=mx269yjw';
+import { worldScene } from '../deco.js?v=mx269yjw';
+import { drawArt } from '../art.js?v=mx269yjw';
 
 const XS = [50, 74, 70, 46, 24, 32, 56, 78, 72, 48, 26, 42];
 const NODE_GAP = 86;

@@ -1,21 +1,21 @@
 // Gameplay screen: board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx268mp0';
-import { ICONS } from '../icons.js?v=mx268mp0';
-import { Session } from '../../engine/session.js?v=mx268mp0';
-import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx268mp0';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx268mp0';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx268mp0';
-import { hint as solverHint } from '../../engine/solver.js?v=mx268mp0';
-import { setRotation } from '../../engine/pieces.js?v=mx268mp0';
-import { getLevel } from '../../levels/levels.js?v=mx268mp0';
-import { PAR } from '../../levels/par.js?v=mx268mp0';
-import { WORLDS } from '../../levels/worlds.js?v=mx268mp0';
-import { artForLevel, QUILT, ARTWORKS, revealOrder } from '../../data/artworks.js?v=mx268mp0';
-import { drawArt, animateMask } from '../art.js?v=mx268mp0';
-import { emptyMask, fillTo, countMask, reveal, revealForLines, patchesUnder, THEMES } from '../../data/reveal.js?v=mx268mp0';
-import { openModal } from '../modal.js?v=mx268mp0';
-import { dateKey } from '../../engine/rng.js?v=mx268mp0';
-import { shareText } from '../share.js?v=mx268mp0';
+import { h, fmt } from '../dom.js?v=mx269yjw';
+import { ICONS } from '../icons.js?v=mx269yjw';
+import { Session } from '../../engine/session.js?v=mx269yjw';
+import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx269yjw';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx269yjw';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx269yjw';
+import { hint as solverHint } from '../../engine/solver.js?v=mx269yjw';
+import { setRotation } from '../../engine/pieces.js?v=mx269yjw';
+import { getLevel } from '../../levels/levels.js?v=mx269yjw';
+import { PAR } from '../../levels/par.js?v=mx269yjw';
+import { WORLDS } from '../../levels/worlds.js?v=mx269yjw';
+import { artForLevel, QUILT, ARTWORKS, revealOrder } from '../../data/artworks.js?v=mx269yjw';
+import { drawArt, animateMask } from '../art.js?v=mx269yjw';
+import { emptyMask, fillTo, countMask, reveal, revealForLines, patchesUnder, THEMES } from '../../data/reveal.js?v=mx269yjw';
+import { openModal } from '../modal.js?v=mx269yjw';
+import { dateKey } from '../../engine/rng.js?v=mx269yjw';
+import { shareText } from '../share.js?v=mx269yjw';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 
@@ -379,7 +379,6 @@ export function GameScreen(app, params) {
       const before = mask;
       const res = level ? reveal(mask, patchesUnder(result.rows, result.cols)) : revealForLines(mask, result.rows, result.cols, pictureOrder);
       mask = res.mask;
-      if (res.added.length) animateMask(artLayer, pictureArt, before, mask, { duration: 380, size: 8 * pitch - gap, transparent: true, flat: true });
       if (!level) {
         const wasDone = countMask(before) >= 144;
         st.setQuiltMask(mask);
@@ -557,7 +556,10 @@ export function GameScreen(app, params) {
     await new Promise((r) => setTimeout(r, 350));
     if (destroyed) return;
     app.fx.reveal();
-    await animateMask(artLayer, art, mask, finalMask, { duration: 1000, size: 8 * pitch - gap, transparent: true, flat: true });
+    // the picture appears only now: it fills in from what earlier play had stitched
+    const fromMask = half === 1 ? emptyMask() : startMask();
+    drawArt(artLayer, art, fromMask, { size: 8 * pitch - gap, transparent: true, flat: true });
+    await animateMask(artLayer, art, fromMask, finalMask, { duration: 1000, size: 8 * pitch - gap, transparent: true, flat: true });
     mask = finalMask;
     await new Promise((r) => setTimeout(r, 450));
     if (destroyed) return;

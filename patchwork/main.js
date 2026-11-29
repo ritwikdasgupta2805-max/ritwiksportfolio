@@ -1,22 +1,22 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx268mp0';
-import { ICONS } from './components/icons.js?v=mx268mp0';
-import { createStorage } from './storage/storage.js?v=mx268mp0';
-import { createFeedback } from './components/feedback.js?v=mx268mp0';
-import { createMonetization } from './components/monetization.js?v=mx268mp0';
-import { openModal, closeAllModals } from './components/modal.js?v=mx268mp0';
-import { HomeScreen } from './components/screens/home.js?v=mx268mp0';
-import { MapScreen } from './components/screens/map.js?v=mx268mp0';
-import { GalleryScreen } from './components/screens/gallery.js?v=mx268mp0';
-import { GameScreen } from './components/screens/game.js?v=mx268mp0';
-import { getLevel } from './levels/levels.js?v=mx268mp0';
-import { PAR } from './levels/par.js?v=mx268mp0';
-import { ARTWORKS } from './data/artworks.js?v=mx268mp0';
-import { WORLDS } from './levels/worlds.js?v=mx268mp0';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx268mp0';
-import { boardFromRows } from './engine/board.js?v=mx268mp0';
-import { THEMES } from './data/reveal.js?v=mx268mp0';
-import { dateKey } from './engine/rng.js?v=mx268mp0';
+import { h, toast } from './components/dom.js?v=mx269yjw';
+import { ICONS } from './components/icons.js?v=mx269yjw';
+import { createStorage } from './storage/storage.js?v=mx269yjw';
+import { createFeedback } from './components/feedback.js?v=mx269yjw';
+import { createMonetization } from './components/monetization.js?v=mx269yjw';
+import { openModal, closeAllModals } from './components/modal.js?v=mx269yjw';
+import { HomeScreen } from './components/screens/home.js?v=mx269yjw';
+import { MapScreen } from './components/screens/map.js?v=mx269yjw';
+import { GalleryScreen } from './components/screens/gallery.js?v=mx269yjw';
+import { GameScreen } from './components/screens/game.js?v=mx269yjw';
+import { getLevel } from './levels/levels.js?v=mx269yjw';
+import { PAR } from './levels/par.js?v=mx269yjw';
+import { ARTWORKS } from './data/artworks.js?v=mx269yjw';
+import { WORLDS } from './levels/worlds.js?v=mx269yjw';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx269yjw';
+import { boardFromRows } from './engine/board.js?v=mx269yjw';
+import { THEMES } from './data/reveal.js?v=mx269yjw';
+import { dateKey } from './engine/rng.js?v=mx269yjw';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
