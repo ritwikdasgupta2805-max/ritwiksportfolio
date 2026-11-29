@@ -15,7 +15,7 @@ import type { EnemyState } from "../sim/sim";
  */
 export const GOLEM_ART = { key: "golem", url: "art/golem-v1.webp", frameW: 455, frameH: 194, footX: 209, footY: 190, height: 173 };
 /** his height in world units (the body the sim collides with is 170 tall) */
-const WORLD_H = 176 * 1.2;
+const WORLD_H = 176 * 1.2 * 1.15;
 
 export function loadGolemArt(scene: Phaser.Scene) {
   if (scene.textures.exists(GOLEM_ART.key)) return;

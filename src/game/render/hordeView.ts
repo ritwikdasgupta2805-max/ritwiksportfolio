@@ -163,7 +163,7 @@ export class HordeView {
       s.setFrame(frame);
       s.setOrigin(A.ax / A.cw, A.gy / A.ch);
       // (+20%, as every figure in the game)
-      s.setScale((S.height * 1.2) / A.h);
+      s.setScale((S.height * 1.2 * 1.15) / A.h);
       s.setPosition(g.x, gy);
       s.setRotation(rot);
       s.setAlpha(alpha);
