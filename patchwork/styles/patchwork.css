@@ -432,3 +432,16 @@
   .pw-app *, .pw-app *::before, .pw-app *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 .pw-stage { position: absolute; inset: 0; }
+
+/* keep modal buttons reachable on short phone screens */
+.pw-modal { max-height: calc(100dvh - 32px); }
+.pw-modal > .pw-modal-actions { position: sticky; bottom: -20px; margin: 4px -20px -20px; padding: 12px 20px 20px; background: linear-gradient(rgba(255, 248, 238, 0), var(--pw-cream) 14px); }
+.pw-win-line { display: flex; justify-content: center; gap: 8px; }
+.pw-win-line .pw-pill { background: var(--pw-paper); box-shadow: var(--pw-shadow-sm); font-size: 15px; padding: 7px 14px; }
+.pw-art-frame canvas { width: min(60vw, 240px, 30dvh); height: min(60vw, 240px, 30dvh); }
+@media (max-height: 760px) {
+  .pw-modal { gap: 10px; padding-top: 18px; }
+  .pw-modal h2 { font-size: 26px; }
+  .pw-big-stars svg { width: 42px; height: 42px; }
+  .pw-big-stars svg:nth-child(2) { width: 52px; height: 52px; }
+}
