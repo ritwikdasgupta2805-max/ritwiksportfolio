@@ -1,0 +1,163 @@
+// PATCHWORK entry point: app shell, routing and shared dialogs.
+import { h, toast } from './components/dom.js';
+import { ICONS } from './components/icons.js';
+import { createStorage } from './storage/storage.js';
+import { createFeedback } from './components/feedback.js';
+import { createMonetization } from './components/monetization.js';
+import { openModal, closeAllModals } from './components/modal.js';
+import { HomeScreen } from './components/screens/home.js';
+import { MapScreen } from './components/screens/map.js';
+import { GalleryScreen } from './components/screens/gallery.js';
+import { GameScreen } from './components/screens/game.js';
+import { getLevel } from './levels/levels.js';
+import { PAR } from './levels/par.js';
+import { WORLDS } from './levels/worlds.js';
+import { createObjectives, objectiveText } from './engine/objectives.js';
+import { boardFromRows } from './engine/board.js';
+import { dateKey } from './engine/rng.js';
+
+function boot() {
+  const root = document.getElementById('patchwork-root');
+  root.className = 'pw-app';
+  root.innerHTML = '';
+  root.append(h('div', { class: 'pw-backdrop', 'aria-hidden': 'true' }));
+  const stage = h('main', { class: 'pw-stage' });
+  root.append(stage);
+
+  const storage = createStorage();
+  const fx = createFeedback(() => storage.data.settings);
+  const monetization = createMonetization(storage);
+  let current = null;
+  let history = [];
+
+  const SCREENS = { home: HomeScreen, map: MapScreen, gallery: GalleryScreen, game: GameScreen };
+
+  const app = {
+    storage, fx, monetization, toast,
+
+    show(name, params = {}, { replace = false } = {}) {
+      closeAllModals();
+      try {
+        if (current?.destroy) current.destroy();
+        const screen = SCREENS[name](app, params);
+        stage.textContent = '';
+        stage.append(screen.el);
+        current = screen;
+        if (!replace) history.push(name);
+        if (history.length > 10) history = history.slice(-10);
+        screen.mounted && screen.mounted();
+        window.__patchwork = { app, screen }; // handy for debugging and automated tests
+      } catch (e) {
+        console.error('[patchwork]', e);
+        stage.textContent = '';
+        stage.append(h('div', { class: 'pw-error' }, h('div', {},
+          h('h2', { class: 'pw-display' }, 'Oops, a loose thread.'),
+          h('p', { style: { margin: '10px 0 20px' } }, 'Something went wrong loading this screen.'),
+          h('button', { class: 'pw-btn pw-btn--primary', onclick: () => app.show('home') }, 'Back home'))));
+      }
+    },
+
+    back() {
+      history.pop();
+      const prev = history.pop() || 'home';
+      app.show(prev === 'game' ? 'home' : prev);
+    },
+
+    startLevel(id) { app.levelIntro(id); },
+    playLevel(id) { app.show('game', { mode: 'level', levelId: id }); },
+    startEndless() { app.show('game', { mode: 'endless' }); },
+    startDaily() { app.show('game', { mode: 'daily', dateKey: dateKey() }); },
+
+    levelIntro(id) {
+      const lv = getLevel(id);
+      const world = WORLDS[lv.world];
+      const par = PAR[id];
+      const objs = createObjectives(lv.objectives, boardFromRows(lv.board));
+      const best = storage.starsFor(id);
+      let close;
+      close = openModal([
+        h('p', { class: 'pw-sub', style: { textTransform: 'uppercase', letterSpacing: '.12em', fontSize: '12px' } }, `${world.name} · Level ${id}`),
+        h('h2', {}, lv.name),
+        h('p', { class: 'pw-sub' }, lv.intro),
+        h('div', { class: 'pw-obj-list' }, ...objs.map((o) => h('div', { class: 'pw-obj' }, h('i', {}, '◎'), h('span', {}, objectiveText(o))))),
+        lv.moves ? h('p', { class: 'pw-sub' }, `Move limit: ${lv.moves}`) : null,
+        par ? h('div', { class: 'pw-thresholds' },
+          h('span', { html: starRow(3) }, `≤ ${par.three}`),
+          h('span', { html: starRow(2) }, `≤ ${par.two}`),
+          h('span', { html: starRow(1) }, 'finish')) : null,
+        best ? h('p', { class: 'pw-sub' }, `Your best: ${'★'.repeat(best)}${'☆'.repeat(3 - best)}`) : null,
+        h('div', { class: 'pw-modal-actions' },
+          h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.playLevel(id); } }, 'Play', h('span', { html: ICONS.play })),
+          h('button', { class: 'pw-btn pw-btn--ghost pw-btn--block', onclick: () => close() }, 'Not now')),
+      ], { dismissible: true, label: lv.name });
+    },
+
+    settingsToggles() {
+      const row = (key, text) => {
+        const sw = h('span', { class: `pw-switch${storage.data.settings[key] ? ' is-on' : ''}`, 'aria-hidden': 'true' });
+        const btn = h('button', { class: 'pw-toggle', role: 'switch', 'aria-checked': String(!!storage.data.settings[key]), onclick: () => {
+          storage.setSetting(key, !storage.data.settings[key]);
+          sw.classList.toggle('is-on', storage.data.settings[key]);
+          btn.setAttribute('aria-checked', String(storage.data.settings[key]));
+          fx.click();
+        } }, text, sw);
+        return btn;
+      };
+      return [row('sound', 'Sound'), row('haptics', 'Vibration')];
+    },
+
+    settings() {
+      let close;
+      close = openModal([
+        h('h2', {}, 'Settings'),
+        ...app.settingsToggles(),
+        h('button', { class: 'pw-toggle', onclick: async () => {
+          const ok = await monetization.purchaseRemoveAds();
+          toast(ok ? 'Ads removed. Thank you!' : 'Purchases arrive with the app version');
+        } }, 'Remove ads', h('span', { class: 'pw-pill' }, monetization.adsRemoved() ? 'Owned' : 'Soon')),
+        h('button', { class: 'pw-btn pw-btn--ghost pw-btn--block', onclick: () => {
+          if (confirmReset()) { storage.reset(); close(); app.show('home', {}, { replace: true }); toast('Progress reset'); }
+        } }, 'Reset progress'),
+        h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Done'),
+      ], { dismissible: true, label: 'Settings' });
+    },
+
+    howTo() {
+      const cell = (cls, inner) => h('div', { class: `pw-cell ${cls}` }, inner || null);
+      let close;
+      close = openModal([
+        h('h2', {}, 'How to play'),
+        h('div', { class: 'pw-howto' },
+          h('div', {}, cell('is-block pw-c0'), h('span', {}, 'Drag pieces onto the board. Tap a piece to rotate it.')),
+          h('div', {}, cell('is-block pw-c3'), h('span', {}, 'Fill a whole row or column to clear it. Clear several at once for big points.')),
+          h('div', {}, cell('is-block pw-c1'), h('span', {}, 'Clear lines on back-to-back moves to build a combo multiplier.')),
+          h('div', {}, cell('is-stone'), h('span', {}, 'Stone patches never move. They count as filled.')),
+          h('div', {}, cell('', h('span', { class: 'pw-target pw-c2' })), h('span', {}, 'Cover a target with a block of the same colour to collect it.')),
+          h('div', {}, cell('is-ice'), h('span', {}, 'Frozen patches melt on the first clear and vanish on the second.')),
+          h('div', {}, cell('is-block pw-c4'), h('span', {}, 'Every line stitches your artwork. Finish levels to fill the gallery.'))),
+        h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Got it'),
+      ], { dismissible: true, label: 'How to play' });
+    },
+  };
+
+  function starRow(n) { return `<span class="pw-star-on" style="display:inline-flex">${ICONS.star.repeat(n)}</span>`; }
+  function confirmReset() { try { return window.confirm('Reset all PATCHWORK progress? This cannot be undone.'); } catch { return false; } }
+
+  // Unlock audio on the first interaction (browser autoplay rules).
+  root.addEventListener('pointerdown', () => fx.unlock(), { once: true });
+
+  app.show('home');
+
+  // Daily login reward: a free undo token each new day.
+  const reward = storage.checkLogin(dateKey());
+  if (reward && reward.gained > 0 && storage.data.seenIntro) setTimeout(() => toast(`Daily gift: +1 free undo${reward.streak > 1 ? ` · ${reward.streak}-day streak` : ''}`), 600);
+  if (!storage.data.seenIntro) { storage.data.seenIntro = true; storage.save(); }
+}
+
+try {
+  boot();
+} catch (e) {
+  console.error('[patchwork] failed to start', e);
+  const root = document.getElementById('patchwork-root');
+  if (root) root.innerHTML = '<div style="padding:40px;font:600 16px system-ui;text-align:center">PATCHWORK could not start. Please refresh the page.</div>';
+}
