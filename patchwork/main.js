@@ -1,20 +1,20 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js';
-import { ICONS } from './components/icons.js';
-import { createStorage } from './storage/storage.js';
-import { createFeedback } from './components/feedback.js';
-import { createMonetization } from './components/monetization.js';
-import { openModal, closeAllModals } from './components/modal.js';
-import { HomeScreen } from './components/screens/home.js';
-import { MapScreen } from './components/screens/map.js';
-import { GalleryScreen } from './components/screens/gallery.js';
-import { GameScreen } from './components/screens/game.js';
-import { getLevel } from './levels/levels.js';
-import { PAR } from './levels/par.js';
-import { WORLDS } from './levels/worlds.js';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js';
-import { boardFromRows } from './engine/board.js';
-import { dateKey } from './engine/rng.js';
+import { h, toast } from './components/dom.js?v=mx25jlcy';
+import { ICONS } from './components/icons.js?v=mx25jlcy';
+import { createStorage } from './storage/storage.js?v=mx25jlcy';
+import { createFeedback } from './components/feedback.js?v=mx25jlcy';
+import { createMonetization } from './components/monetization.js?v=mx25jlcy';
+import { openModal, closeAllModals } from './components/modal.js?v=mx25jlcy';
+import { HomeScreen } from './components/screens/home.js?v=mx25jlcy';
+import { MapScreen } from './components/screens/map.js?v=mx25jlcy';
+import { GalleryScreen } from './components/screens/gallery.js?v=mx25jlcy';
+import { GameScreen } from './components/screens/game.js?v=mx25jlcy';
+import { getLevel } from './levels/levels.js?v=mx25jlcy';
+import { PAR } from './levels/par.js?v=mx25jlcy';
+import { WORLDS } from './levels/worlds.js?v=mx25jlcy';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx25jlcy';
+import { boardFromRows } from './engine/board.js?v=mx25jlcy';
+import { dateKey } from './engine/rng.js?v=mx25jlcy';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -172,6 +172,7 @@ function boot() {
 }
 
 try {
+  window.__pwBooted = true;
   boot();
 } catch (e) {
   console.error('[patchwork] failed to start', e);

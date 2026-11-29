@@ -48,3 +48,8 @@ After editing `levels/levels.js`, run the solver with `--write` so star threshol
 uses a clearly labelled placeholder. Placements: an interstitial between levels (every 3rd completion, 3+ minutes apart,
 never during play), rewarded `undo`, `rescue_piece` and `hint`, and the `remove_ads` product. Swap in a real SDK provider
 with `monetization.setProvider(...)`.
+
+## Deploying changes
+
+Before every push, run `node patchwork/tools/bump-version.mjs`. It stamps all module imports with a new `?v=`
+so phones never mix cached old files with new ones (which leaves the game stuck on its loading screen).

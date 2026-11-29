@@ -1,20 +1,20 @@
 // Gameplay screen: board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js';
-import { ICONS } from '../icons.js';
-import { Session } from '../../engine/session.js';
-import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js';
-import { fitsAnyRotation } from '../../engine/generator.js';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js';
-import { hint as solverHint } from '../../engine/solver.js';
-import { setRotation } from '../../engine/pieces.js';
-import { getLevel } from '../../levels/levels.js';
-import { PAR } from '../../levels/par.js';
-import { WORLDS } from '../../levels/worlds.js';
-import { artForLevel, QUILT, QUILT_PATCHES } from '../../data/artworks.js';
-import { drawArt, animateReveal } from '../art.js';
-import { openModal } from '../modal.js';
-import { dateKey } from '../../engine/rng.js';
-import { shareText } from '../share.js';
+import { h, fmt } from '../dom.js?v=mx25jlcy';
+import { ICONS } from '../icons.js?v=mx25jlcy';
+import { Session } from '../../engine/session.js?v=mx25jlcy';
+import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx25jlcy';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx25jlcy';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx25jlcy';
+import { hint as solverHint } from '../../engine/solver.js?v=mx25jlcy';
+import { setRotation } from '../../engine/pieces.js?v=mx25jlcy';
+import { getLevel } from '../../levels/levels.js?v=mx25jlcy';
+import { PAR } from '../../levels/par.js?v=mx25jlcy';
+import { WORLDS } from '../../levels/worlds.js?v=mx25jlcy';
+import { artForLevel, QUILT, QUILT_PATCHES } from '../../data/artworks.js?v=mx25jlcy';
+import { drawArt, animateReveal } from '../art.js?v=mx25jlcy';
+import { openModal } from '../modal.js?v=mx25jlcy';
+import { dateKey } from '../../engine/rng.js?v=mx25jlcy';
+import { shareText } from '../share.js?v=mx25jlcy';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 

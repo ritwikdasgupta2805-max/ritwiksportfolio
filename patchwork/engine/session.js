@@ -1,10 +1,10 @@
 // A single play session (Endless, Daily or a Journey level). Pure logic, UI-agnostic.
-import { Board, BLOCK, ICE, THAWED, N, boardFromRows } from './board.js';
-import { clonePiece, makePiece, rotatePiece } from './pieces.js';
-import { createRng } from './rng.js';
-import { createScoreState, applyScore } from './scoring.js';
-import { endlessTray, levelSequence, dailySetup, fitsAnyRotation } from './generator.js';
-import { createObjectives, updateObjectives, collectFilter, artUnits } from './objectives.js';
+import { Board, BLOCK, ICE, THAWED, N, boardFromRows } from './board.js?v=mx25jlcy';
+import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx25jlcy';
+import { createRng } from './rng.js?v=mx25jlcy';
+import { createScoreState, applyScore } from './scoring.js?v=mx25jlcy';
+import { endlessTray, levelSequence, dailySetup, fitsAnyRotation } from './generator.js?v=mx25jlcy';
+import { createObjectives, updateObjectives, collectFilter, artUnits } from './objectives.js?v=mx25jlcy';
 
 export const TRAY_SIZE = 3;
 
