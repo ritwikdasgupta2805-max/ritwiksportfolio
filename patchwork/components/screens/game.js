@@ -1,19 +1,19 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx27eega';
-import { ICONS } from '../icons.js?v=mx27eega';
-import { Session } from '../../engine/session.js?v=mx27eega';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx27eega';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx27eega';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx27eega';
-import { hint as solverHint } from '../../engine/solver.js?v=mx27eega';
-import { setRotation } from '../../engine/pieces.js?v=mx27eega';
-import { getLevel } from '../../levels/levels.js?v=mx27eega';
-import { PAR } from '../../levels/par.js?v=mx27eega';
-import { WORLDS } from '../../levels/worlds.js?v=mx27eega';
-import { openModal } from '../modal.js?v=mx27eega';
-import { dateKey } from '../../engine/rng.js?v=mx27eega';
-import { shareText } from '../share.js?v=mx27eega';
-import { drawSilhouette } from '../shape.js?v=mx27eega';
+import { h, fmt } from '../dom.js?v=mx27uup3';
+import { ICONS } from '../icons.js?v=mx27uup3';
+import { Session } from '../../engine/session.js?v=mx27uup3';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx27uup3';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx27uup3';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx27uup3';
+import { hint as solverHint } from '../../engine/solver.js?v=mx27uup3';
+import { setRotation } from '../../engine/pieces.js?v=mx27uup3';
+import { getLevel } from '../../levels/levels.js?v=mx27uup3';
+import { PAR } from '../../levels/par.js?v=mx27uup3';
+import { WORLDS } from '../../levels/worlds.js?v=mx27uup3';
+import { openModal } from '../modal.js?v=mx27uup3';
+import { dateKey } from '../../engine/rng.js?v=mx27uup3';
+import { shareText } from '../share.js?v=mx27uup3';
+import { drawSilhouette } from '../shape.js?v=mx27uup3';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PAD = 10;      // white margin around the cells inside the board outline
@@ -197,8 +197,10 @@ export function GameScreen(app, params) {
     if (mode === 'endless') return;
     objRow.textContent = '';
     session.objectives.forEach((o) => {
-      objRow.append(h('div', { class: `pw-obj${o.done ? ' is-done' : ''}${pulse ? ' is-pulse' : ''}`, title: objectiveText(o) },
-        h('i', {}, o.done ? '✓' : objIcon(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))));
+      objRow.append(h('div', {
+        class: `pw-obj${o.done ? ' is-done' : ''}${pulse ? ' is-pulse' : ''}`,
+        'aria-label': `${objectiveText(o)}: ${objectiveShort(o)}`,
+      }, o.done ? h('i', {}, '✓') : null, h('span', { class: 'pw-obj-label' }, objectiveText(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))));
     });
   }
 

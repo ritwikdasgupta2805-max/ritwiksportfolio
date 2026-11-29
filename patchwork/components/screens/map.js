@@ -1,9 +1,9 @@
-import { h } from '../dom.js?v=mx27eega';
-import { ICONS } from '../icons.js?v=mx27eega';
-import { WORLDS } from '../../levels/worlds.js?v=mx27eega';
-import { LEVELS } from '../../levels/levels.js?v=mx27eega';
-import { worldScene } from '../deco.js?v=mx27eega';
-import { drawShapeThumb } from '../shape.js?v=mx27eega';
+import { h } from '../dom.js?v=mx27uup3';
+import { ICONS } from '../icons.js?v=mx27uup3';
+import { WORLDS } from '../../levels/worlds.js?v=mx27uup3';
+import { LEVELS } from '../../levels/levels.js?v=mx27uup3';
+import { worldScene } from '../deco.js?v=mx27uup3';
+import { drawShapeThumb } from '../shape.js?v=mx27uup3';
 
 const XS = [50, 74, 70, 46, 24, 32, 56, 78, 72, 48, 26, 42];
 const NODE_GAP = 86;

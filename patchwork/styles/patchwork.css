@@ -749,3 +749,12 @@
 
 .pw-sparkle { fill: var(--pw-star); opacity: .7; }
 .pw-board { overflow: visible; }
+
+.pw-obj-label { font-size: 13px; font-weight: 800; }
+.pw-objectives { flex-direction: column; align-items: center; gap: 6px; }
+.pw-obj { padding: 6px 14px; gap: 8px; max-width: 100%; }
+.pw-obj-label { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-obj .pw-obj-count { font-size: 15px; opacity: .7; }
+.pw-objectives { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
+.pw-obj { padding: 5px 12px; }
+.pw-obj-label, .pw-obj .pw-obj-count { font-size: 14px; }

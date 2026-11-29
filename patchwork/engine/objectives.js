@@ -1,7 +1,7 @@
 // Level objectives. Each objective type knows how to describe itself and how to update
 // from a placement result. Objectives never touch the board directly.
-import { ICE, THAWED } from './board.js?v=mx27eega';
-import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx27eega';
+import { ICE, THAWED } from './board.js?v=mx27uup3';
+import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx27uup3';
 
 export const COLOR_NAMES = ['coral', 'yellow', 'blue', 'mint', 'lavender', 'peach'];
 
@@ -122,16 +122,16 @@ export function objectiveText(o) {
     case 'cross': return 'Clear a row and a column at once';
     case 'multi': return `Clear ${o.total} lines in one move`;
     case 'score': return `Score ${o.total}`;
-    case 'stoneline': return `Clear ${o.total} line${o.total > 1 ? 's' : ''} through stone`;
-    case 'thaw': return `Melt ${o.total} ice patch${o.total > 1 ? 'es' : ''}`;
-    case 'ice': return 'Remove every frozen patch';
-    case 'chain': return `Clear lines ${o.total} moves in a row`;
+    case 'stoneline': return `Clear ${o.total} line${o.total > 1 ? 's' : ''} through a stone`;
+    case 'thaw': return `Melt ${o.total} ice block${o.total > 1 ? 's' : ''}`;
+    case 'ice': return 'Clear all the ice';
+    case 'chain': return `Clear lines on ${o.total} moves in a row`;
     case 'targets': {
       if (o.need) return 'Collect ' + Object.entries(o.need).map(([c, n]) => `${n} ${COLOR_NAMES[c]}`).join(' + ');
       return `Collect ${o.total} target${o.total > 1 ? 's' : ''}`;
     }
-    case 'colorseq': return 'Collect targets in order: ' + o.order.map((c) => COLOR_NAMES[c]).join(' → ');
-    case 'seq': return 'Clear the numbered lines in order';
+    case 'colorseq': return 'Collect ' + o.order.map((c) => COLOR_NAMES[c]).join(', then ');
+    case 'seq': return `Clear lines 1 to ${o.total} in order`;
     default: return o.type;
   }
 }
