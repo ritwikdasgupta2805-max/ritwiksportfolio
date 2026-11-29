@@ -1,10 +1,10 @@
 // Journey map: one bold card per world, a winding road, and level tiles that preview each board shape.
-import { h } from '../dom.js?v=mx28casf';
-import { ICONS } from '../icons.js?v=mx28casf';
-import { WORLDS } from '../../levels/worlds.js?v=mx28casf';
-import { LEVELS } from '../../levels/levels.js?v=mx28casf';
-import { worldDecor } from '../deco.js?v=mx28casf';
-import { drawShapeThumb } from '../shape.js?v=mx28casf';
+import { h } from '../dom.js?v=mx29nb1b';
+import { ICONS } from '../icons.js?v=mx29nb1b';
+import { WORLDS } from '../../levels/worlds.js?v=mx29nb1b';
+import { LEVELS } from '../../levels/levels.js?v=mx29nb1b';
+import { worldScenery } from '../scenery.js?v=mx29nb1b';
+import { drawShapeThumb } from '../shape.js?v=mx29nb1b';
 
 const XS = [50, 76, 64, 34, 22, 44, 70, 80, 58, 30, 22, 50]; // tile x positions (% of card width)
 const GAP = 104;   // vertical distance between tiles
@@ -39,7 +39,7 @@ export function MapScreen(app) {
     </svg>`;
 
     const field = h('div', { class: 'pw-wfield', style: { height: height + 'px' } });
-    field.insertAdjacentHTML('afterbegin', worldDecor(world, height) + road);
+    field.insertAdjacentHTML('afterbegin', worldScenery(world, height) + road);
 
     levels.forEach((lv, i) => {
       const s = st.starsFor(lv.id);
@@ -89,7 +89,7 @@ export function MapScreen(app) {
     h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Journey')),
     h('span', { class: 'pw-pill pw-map-total', html: ICONS.star }, `${st.totalStars()}/180`));
 
-  const el = h('section', { class: 'pw-screen pw-map' }, scroll, bar);
+  const el = h('section', { class: 'pw-screen pw-map' }, bar, scroll);
   return {
     el,
     mounted() {
