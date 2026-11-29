@@ -1,26 +1,49 @@
-import { h } from '../dom.js?v=mx25q41t';
-import { ICONS } from '../icons.js?v=mx25q41t';
-import { WORLDS } from '../../levels/worlds.js?v=mx25q41t';
-import { ARTWORKS, QUILT, QUILT_PATCHES } from '../../data/artworks.js?v=mx25q41t';
-import { drawArt } from '../art.js?v=mx25q41t';
-import { openModal } from '../modal.js?v=mx25q41t';
+import { h } from '../dom.js?v=mx2646nc';
+import { ICONS } from '../icons.js?v=mx2646nc';
+import { WORLDS } from '../../levels/worlds.js?v=mx2646nc';
+import { ARTWORKS, QUILT } from '../../data/artworks.js?v=mx2646nc';
+import { THEMES, countMask } from '../../data/reveal.js?v=mx2646nc';
+import { drawArt } from '../art.js?v=mx2646nc';
+import { openModal } from '../modal.js?v=mx2646nc';
 
+// Gallery = your collection and what it unlocks: finish a world's six pictures → a colour theme.
 export function GalleryScreen(app) {
   const st = app.storage;
   const draws = [];
   const scroll = h('div', { class: 'pw-gallery-scroll' });
-  const quiltDone = st.data.quiltLines >= QUILT_PATCHES;
 
+  // ── themes ──
+  const current = st.data.settings.theme || 'blip';
+  const themeRow = h('div', { class: 'pw-themes', role: 'radiogroup', 'aria-label': 'Colour theme' });
+  THEMES.forEach((t) => {
+    const open = app.themeUnlocked(t);
+    const btn = h('button', {
+      class: `pw-theme${t.id === current ? ' is-on' : ''}${open ? '' : ' is-locked'}`,
+      role: 'radio', 'aria-checked': String(t.id === current), 'aria-label': open ? t.name : `${t.name}, locked`,
+      style: { background: t.stage },
+      onclick: () => {
+        if (!open) { app.fx.invalid(); app.toast(`Finish all 6 ${WORLDS[t.world].name} pictures`); return; }
+        app.fx.click();
+        app.applyTheme(t.id);
+        themeRow.querySelectorAll('.pw-theme').forEach((b) => { b.classList.remove('is-on'); b.setAttribute('aria-checked', 'false'); });
+        btn.classList.add('is-on'); btn.setAttribute('aria-checked', 'true');
+      },
+    });
+    if (!open) btn.innerHTML = ICONS.lock;
+    themeRow.append(btn);
+  });
+  scroll.append(h('div', { class: 'pw-gal-world' }, h('h3', {}, 'Themes'), themeRow));
 
-  const item = (art, revealed, unlocked, sub) => {
+  // ── pictures ──
+  const item = (art, revealed, unlocked, hint) => {
     const c = h('canvas', { width: 200, height: 200 });
     draws.push(() => drawArt(c, art, revealed, { silhouette: !unlocked }));
     return h('button', {
       class: `pw-gal-item${unlocked ? '' : ' is-locked'}`,
-      'aria-label': unlocked ? art.title : 'Locked artwork',
+      'aria-label': unlocked ? art.title : 'Locked picture',
       onclick: () => {
         app.fx.click();
-        if (!unlocked) { app.toast(sub || 'Keep playing to stitch this artwork'); return; }
+        if (!unlocked) { app.toast(hint); return; }
         const big = h('canvas', { width: 480, height: 480 });
         let close = null;
         close = openModal([
@@ -36,20 +59,25 @@ export function GalleryScreen(app) {
   WORLDS.forEach((world, w) => {
     const arts = ARTWORKS.filter((a) => a.world === w);
     const have = arts.filter((a) => st.isArtUnlocked(a.id)).length;
+    const theme = THEMES.find((t) => t.world === w);
     scroll.append(h('div', { class: 'pw-gal-world' },
-      h('h3', {}, world.name, h('span', {}, `${have}/6`)),
-      h('div', { class: 'pw-gal-grid' }, ...arts.map((a, i) => item(a, st.isArtUnlocked(a.id) ? 144 : st.isArtHalf(a.id) ? 72 : 0, st.isArtUnlocked(a.id), `Finish levels ${w * 12 + i * 2 + 1}–${w * 12 + i * 2 + 2} to stitch this`))),
+      h('h3', {}, world.name, h('span', { class: 'pw-gal-reward' }, h('i', { style: { background: theme.stage } }), `${have}/6`)),
+      h('div', { class: 'pw-gal-grid' }, ...arts.map((a, i) => item(a,
+        st.isArtUnlocked(a.id) ? 144 : (st.artMaskFor(a.id) || 0),
+        st.isArtUnlocked(a.id),
+        `Levels ${w * 12 + i * 2 + 1}–${w * 12 + i * 2 + 2}`))),
     ));
   });
 
-  const ql = Math.min(QUILT_PATCHES, st.data.quiltLines);
+  const quiltMask = st.data.quiltMask || '';
+  const q = quiltMask ? countMask(quiltMask) : 0;
   scroll.append(h('div', { class: 'pw-gal-world' },
-    h('h3', {}, 'Bonus', h('span', {}, `${ql}/${QUILT_PATCHES} patches`)),
-    h('div', { class: 'pw-gal-grid' }, item(QUILT, ql, quiltDone, `Every line in Endless or Daily adds a patch (${ql}/${QUILT_PATCHES})`))));
+    h('h3', {}, 'Endless', h('span', {}, `${q}/144`)),
+    h('div', { class: 'pw-gal-grid' }, item(QUILT, quiltMask || 0, q >= 144, 'Clear lines in Endless or Daily'))));
 
   const bar = h('div', { class: 'pw-bar' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.back() }),
-    h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Gallery'), null),
+    h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Gallery')),
     h('div', { class: 'pw-bar-spacer' }));
 
   return { el: h('section', { class: 'pw-screen pw-gallery' }, bar, scroll), mounted() { draws.forEach((f) => f()); } };

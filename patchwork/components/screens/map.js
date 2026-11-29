@@ -1,10 +1,10 @@
-import { h } from '../dom.js?v=mx25q41t';
-import { ICONS } from '../icons.js?v=mx25q41t';
-import { WORLDS } from '../../levels/worlds.js?v=mx25q41t';
-import { LEVELS } from '../../levels/levels.js?v=mx25q41t';
-import { ARTWORKS } from '../../data/artworks.js?v=mx25q41t';
-import { worldScene } from '../deco.js?v=mx25q41t';
-import { drawArt } from '../art.js?v=mx25q41t';
+import { h } from '../dom.js?v=mx2646nc';
+import { ICONS } from '../icons.js?v=mx2646nc';
+import { WORLDS } from '../../levels/worlds.js?v=mx2646nc';
+import { LEVELS } from '../../levels/levels.js?v=mx2646nc';
+import { ARTWORKS } from '../../data/artworks.js?v=mx2646nc';
+import { worldScene } from '../deco.js?v=mx2646nc';
+import { drawArt } from '../art.js?v=mx2646nc';
 
 const XS = [50, 74, 70, 46, 24, 32, 56, 78, 72, 48, 26, 42];
 const NODE_GAP = 86;
@@ -27,7 +27,7 @@ export function MapScreen(app) {
     ARTWORKS.filter((a) => a.world === w).forEach((art) => {
       const c = h('canvas', { width: 68, height: 68, 'aria-label': st.isArtUnlocked(art.id) ? art.title : 'Locked artwork' });
       arts.append(c);
-      canvases.push(() => drawArt(c, art, st.isArtUnlocked(art.id) ? 144 : st.isArtHalf(art.id) ? 72 : 0, { size: 34, silhouette: true }));
+      canvases.push(() => drawArt(c, art, st.isArtUnlocked(art.id) ? 144 : (st.artMaskFor(art.id) || 0), { size: 34, silhouette: true }));
     });
 
     const path = h('div', { class: 'pw-path', style: { height: height + 'px' } });

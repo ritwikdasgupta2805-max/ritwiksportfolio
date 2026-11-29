@@ -298,3 +298,22 @@ test('endless: trays always offer a playable piece and state stays consistent ov
   const tray = endlessTray(createRng(5), b);
   assert.equal(tray.length, 3);
 });
+
+test('artwork reveal: lines uncover the picture underneath, masks persist', async () => {
+  const { patchesUnder, reveal, fillTo, countMask, emptyMask, revealForLines } = await import('../data/reveal.js');
+  const { revealOrder, QUILT } = await import('../data/artworks.js');
+  // board row 0 covers picture rows 0-1; column 7 covers picture columns 10-11
+  const r0 = patchesUnder([0], []);
+  assert.equal(r0.length, 24);
+  assert.ok(r0.every((i) => i < 24));
+  const c7 = patchesUnder([], [7]);
+  assert.ok(c7.every((i) => i % 12 >= 10));
+  // all 8 rows cover the whole picture
+  assert.equal(patchesUnder([0, 1, 2, 3, 4, 5, 6, 7], []).length, 144);
+  const m = reveal(emptyMask(), r0).mask;
+  assert.equal(countMask(m), 24);
+  assert.equal(countMask(fillTo(m, 72, revealOrder(QUILT)).mask), 72);
+  // in Endless, a line over already-revealed patches still uncovers something
+  const again = revealForLines(m, [0], [], revealOrder(QUILT));
+  assert.equal(again.added.length, 1);
+});

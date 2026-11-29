@@ -12,8 +12,10 @@ function defaults() {
     daily: {},             // dateKey -> { score, lines, done }
     art: {},               // artId -> true (fully unlocked)
     artHalf: {},           // artId -> true (first half stitched)
-    quiltLines: 0,         // lifetime Endless/Daily lines for the bonus quilt
-    settings: { sound: true, haptics: true },
+    quiltLines: 0,         // lifetime Endless/Daily lines (stat)
+    quiltMask: '',         // revealed patches of the Endless Quilt ('' = none)
+    artMask: {},           // artId -> mask saved after the first of its two levels
+    settings: { sound: true, haptics: true, theme: 'blip' },
     login: { last: null, streak: 0, tokens: 1 }, // tokens = free undos
     monetization: { removeAds: false, levelsSinceAd: 0, lastAdAt: 0 },
     seenIntro: false,
@@ -39,7 +41,7 @@ export function createStorage(backend = safeLocalStorage()) {
     if (raw) {
       const saved = JSON.parse(raw);
       data = merge(defaults(), saved);
-      for (const map of ['levels', 'daily', 'art', 'artHalf']) if (saved[map] && typeof saved[map] === 'object') data[map] = saved[map];
+      for (const map of ['levels', 'daily', 'art', 'artHalf', 'artMask']) if (saved[map] && typeof saved[map] === 'object') data[map] = saved[map];
     }
   } catch (e) {
     console.warn('[patchwork] could not read save, starting fresh', e);
@@ -93,7 +95,9 @@ export function createStorage(backend = safeLocalStorage()) {
     },
     dailyBest: (key) => data.daily[key]?.score ?? null,
     unlockArt(id) { const isNew = !data.art[id]; data.art[id] = true; data.artHalf[id] = true; save(); return isNew; },
-    halfArt(id) { data.artHalf[id] = true; save(); },
+    halfArt(id, mask) { data.artHalf[id] = true; if (mask) data.artMask[id] = mask; save(); },
+    artMaskFor: (id) => data.artMask[id] || null,
+    setQuiltMask(m) { data.quiltMask = m; save(); },
     isArtUnlocked: (id) => !!data.art[id],
     isArtHalf: (id) => !!data.artHalf[id],
     artCount: () => Object.keys(data.art).length,

@@ -1,20 +1,21 @@
 // Gameplay screen: board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx25q41t';
-import { ICONS } from '../icons.js?v=mx25q41t';
-import { Session } from '../../engine/session.js?v=mx25q41t';
-import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx25q41t';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx25q41t';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx25q41t';
-import { hint as solverHint } from '../../engine/solver.js?v=mx25q41t';
-import { setRotation } from '../../engine/pieces.js?v=mx25q41t';
-import { getLevel } from '../../levels/levels.js?v=mx25q41t';
-import { PAR } from '../../levels/par.js?v=mx25q41t';
-import { WORLDS } from '../../levels/worlds.js?v=mx25q41t';
-import { artForLevel, QUILT, QUILT_PATCHES } from '../../data/artworks.js?v=mx25q41t';
-import { drawArt, animateReveal } from '../art.js?v=mx25q41t';
-import { openModal } from '../modal.js?v=mx25q41t';
-import { dateKey } from '../../engine/rng.js?v=mx25q41t';
-import { shareText } from '../share.js?v=mx25q41t';
+import { h, fmt } from '../dom.js?v=mx2646nc';
+import { ICONS } from '../icons.js?v=mx2646nc';
+import { Session } from '../../engine/session.js?v=mx2646nc';
+import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx2646nc';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx2646nc';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2646nc';
+import { hint as solverHint } from '../../engine/solver.js?v=mx2646nc';
+import { setRotation } from '../../engine/pieces.js?v=mx2646nc';
+import { getLevel } from '../../levels/levels.js?v=mx2646nc';
+import { PAR } from '../../levels/par.js?v=mx2646nc';
+import { WORLDS } from '../../levels/worlds.js?v=mx2646nc';
+import { artForLevel, QUILT, ARTWORKS, revealOrder } from '../../data/artworks.js?v=mx2646nc';
+import { drawArt, animateMask } from '../art.js?v=mx2646nc';
+import { emptyMask, fillTo, countMask, reveal, revealForLines, patchesUnder, THEMES } from '../../data/reveal.js?v=mx2646nc';
+import { openModal } from '../modal.js?v=mx2646nc';
+import { dateKey } from '../../engine/rng.js?v=mx2646nc';
+import { shareText } from '../share.js?v=mx2646nc';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 
@@ -26,12 +27,22 @@ export function GameScreen(app, params) {
   const session = new Session(mode === 'level' ? { mode, level } : mode === 'daily' ? { mode, dateKey: today } : { mode });
   const world = level ? WORLDS[level.world] : null;
   const artInfo = level ? artForLevel(level.id) : null;
-  const artGoal = level ? (level.objectives.find((o) => o.type === 'art')?.n || 6) : 0;
+  // The picture lives behind the board: clearing a line reveals the patches beneath it.
+  const pictureArt = level ? artInfo.art : QUILT;
+  const pictureOrder = revealOrder(pictureArt);
+  const startMask = () => {
+    if (!level) return st.data.quiltMask || emptyMask();
+    if (artInfo.half === 1) return emptyMask();
+    return st.artMaskFor(pictureArt.id) || fillTo(emptyMask(), 72, pictureOrder).mask;
+  };
+  let mask = startMask();
+  let maskHistory = [];
   let freeHints = 1;
   let rescued = false;
   let busy = false;           // true while end-of-game modal is pending
   let drag = null;
   let cleanupFns = [];
+  let destroyed = false;  // set when the player leaves this screen
 
   // ───────── DOM ─────────
   const scoreEl = h('div', { class: 'pw-score', 'aria-live': 'polite' }, '0');
@@ -55,6 +66,8 @@ export function GameScreen(app, params) {
     cells.push(c);
     boardEl.append(c);
   }
+  const artLayer = h('canvas', { class: 'pw-art-layer', 'aria-hidden': 'true' });
+  boardEl.prepend(artLayer);
   const fxLayer = h('div', { class: 'pw-fx' });
   boardEl.append(fxLayer);
   const boardWrap = h('div', { class: 'pw-board-wrap' }, boardEl);
@@ -62,15 +75,11 @@ export function GameScreen(app, params) {
   const slots = [0, 1, 2].map((i) => h('div', { class: 'pw-slot', 'data-slot': i }));
   const tray = h('div', { class: 'pw-tray' }, ...slots);
 
-  const artCanvas = h('canvas', { width: 80, height: 80 });
-  const artTitle = h('b', {}, '');
-  const artFill = h('i');
   const tokenBadge = h('span', { class: 'pw-badge' }, '');
   const undoBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Undo', html: ICONS.undo, onclick: () => undo() });
   undoBtn.append(tokenBadge);
   const hintBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Hint', html: ICONS.bulb, onclick: () => showHint() });
   const footer = h('div', { class: 'pw-footer' },
-    h('div', { class: 'pw-art-mini', 'aria-label': 'Artwork progress' }, artCanvas, h('div', {}, h('div', { class: 'pw-art-bar' }, artFill))),
     undoBtn, hintBtn);
 
   const el = h('section', { class: 'pw-screen pw-game' }, hud, mode === 'level' ? objRow : null, boardWrap, tray, footer);
@@ -104,6 +113,7 @@ export function GameScreen(app, params) {
     tray.style.marginLeft = 'auto';
     tray.style.marginRight = 'auto';
     placeLanes();
+    drawPicture();
   }
 
   // ───────── rendering ─────────
@@ -207,30 +217,13 @@ export function GameScreen(app, params) {
     tokenBadge.style.display = tokens > 0 ? '' : 'none';
     undoBtn.disabled = !session.canUndo() || busy;
     hintBtn.disabled = busy || session.status !== 'playing';
-    renderArtMini();
   }
 
-  function artRevealNow() {
-    if (!level) return Math.min(QUILT_PATCHES, st.data.quiltLines + session.score.lines);
-    const start = artInfo.half === 1 ? 0 : 72;
-    if (session.status === 'won') return start + 72;
-    return start + Math.floor(Math.min(0.9, session.artUnits / artGoal) * 72);
-  }
-  let lastArt = -1;
-  function renderArtMini() {
-    const v = artRevealNow();
-    if (v === lastArt) return;
-    lastArt = v;
-    const art = level ? artInfo.art : QUILT;
-    drawArt(artCanvas, art, v, { size: 40 });
-    if (level) {
-      const known = st.isArtUnlocked(art.id);
-      artTitle.textContent = known ? art.title : `Stitching artwork ${artInfo.half}/2`;
-      artFill.style.width = `${(v / 144) * 100}%`;
-    } else {
-      artTitle.textContent = `${QUILT.title} · ${v}/${QUILT_PATCHES}`;
-      artFill.style.width = `${(v / QUILT_PATCHES) * 100}%`;
-    }
+  function drawPicture() {
+    const size = 8 * pitch - gap;
+    artLayer.style.width = size + 'px';
+    artLayer.style.height = size + 'px';
+    drawArt(artLayer, pictureArt, mask, { size, transparent: true, flat: true });
   }
 
   function renderAll(enter = false) {
@@ -381,6 +374,18 @@ export function GameScreen(app, params) {
     if (!ev) { app.fx.invalid(); renderTray(); return; }
     const { result, scoreInfo } = ev;
     app.fx.place();
+    maskHistory.push(mask);
+    if (result.lines) {
+      const before = mask;
+      const res = level ? reveal(mask, patchesUnder(result.rows, result.cols)) : revealForLines(mask, result.rows, result.cols, pictureOrder);
+      mask = res.mask;
+      if (res.added.length) animateMask(artLayer, pictureArt, before, mask, { duration: 380, size: 8 * pitch - gap, transparent: true, flat: true });
+      if (!level) {
+        const wasDone = countMask(before) >= 144;
+        st.setQuiltMask(mask);
+        if (!wasDone && countMask(mask) >= 144) { st.unlockArt(QUILT.id); setTimeout(() => app.toast('The Endless Quilt is complete!'), 700); }
+      }
+    }
     renderBoard();
     for (const i of result.placed) if (session.board.kind[i] === BLOCK) { cells[i].classList.remove('is-placed'); void cells[i].offsetWidth; cells[i].classList.add('is-placed'); }
 
@@ -423,7 +428,7 @@ export function GameScreen(app, params) {
     if (session.status !== 'playing') {
       busy = true;
       renderHud();
-      setTimeout(() => (session.status === 'won' ? onWin() : onLose()), session.status === 'won' ? 550 : 700);
+      setTimeout(() => { if (!destroyed) (session.status === 'won' ? onWin() : onLose()); }, session.status === 'won' ? 550 : 700);
     }
   }
 
@@ -460,6 +465,7 @@ export function GameScreen(app, params) {
     else ok = await app.monetization.rewarded('undo');
     if (!ok) return;
     session.undo();
+    if (maskHistory.length) { mask = maskHistory.pop(); if (!level) st.setQuiltMask(mask); drawPicture(); }
     busy = false;
     renderAll();
     app.toast(st.data.login.tokens ? `Undone · ${st.data.login.tokens} free undo${st.data.login.tokens > 1 ? 's' : ''} left` : 'Undone');
@@ -501,7 +507,9 @@ export function GameScreen(app, params) {
     if (mode === 'endless') commitEndless();
     session.reset();
     busy = false; rescued = false; committed = { lines: 0, counted: false }; freeHints = 1;
-    lastArt = -1;
+    mask = startMask(); maskHistory = [];
+    boardEl.classList.remove('is-revealing');
+    drawPicture();
     cellSig.fill('');
     renderAll(true);
   }
@@ -528,36 +536,49 @@ export function GameScreen(app, params) {
     return h('div', { class: 'pw-big-stars', html: [1, 2, 3].map((k) => `<span class="${k <= n ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') });
   }
 
-  function onWin() {
+  function worldComplete(w) {
+    return ARTWORKS.filter((a) => a.world === w).every((a) => st.isArtUnlocked(a.id));
+  }
+
+  async function onWin() {
     const par = PAR[level.id];
     const s = session.stars(par);
-    const prevStars = st.starsFor(level.id);
     st.completeLevel(level.id, s);
     const { art, half } = artInfo;
-    const firstUnlock = half === 2 && !st.isArtUnlocked(art.id);
-    if (half === 1) st.halfArt(art.id); else st.unlockArt(art.id);
+    const themeBefore = worldComplete(level.world);
+    const target = half === 1 ? Math.max(72, countMask(mask)) : 144;
+    const finalMask = fillTo(mask, target, pictureOrder).mask;
+    if (half === 1) st.halfArt(art.id, finalMask); else st.unlockArt(art.id);
+    const newTheme = half === 2 && !themeBefore && worldComplete(level.world) ? THEMES.find((t) => t.world === level.world) : null;
+
+    // the board clears away and the picture fills in, right where you played
     app.fx.win();
+    boardEl.classList.add('is-revealing');
+    await new Promise((r) => setTimeout(r, 350));
+    if (destroyed) return;
+    app.fx.reveal();
+    await animateMask(artLayer, art, mask, finalMask, { duration: 1000, size: 8 * pitch - gap, transparent: true, flat: true });
+    mask = finalMask;
+    await new Promise((r) => setTimeout(r, 450));
+    if (destroyed) return;
 
     const canvas = h('canvas', { width: 480, height: 480 });
-    const caption = half === 2 ? h('p', { class: 'pw-art-title' }, art.title) : null;
     const next = level.id < 60 ? level.id + 1 : null;
     let close;
     close = openModal([
       h('h2', {}, level.id === 60 ? 'Masterpiece!' : 'Complete!'),
       stars(s),
       h('div', { class: 'pw-art-frame' }, canvas),
-      caption,
+      half === 2 ? h('p', { class: 'pw-art-title' }, art.title) : null,
+      newTheme ? h('button', { class: 'pw-theme-unlock', onclick: () => { app.applyTheme(newTheme.id); app.toast(`${newTheme.name} theme on`); } },
+        h('span', { class: 'pw-swatch', style: { background: newTheme.stage } }), `New theme: ${newTheme.name}`, h('b', {}, 'Use')) : null,
       h('div', { class: 'pw-modal-actions' },
         next ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: async () => { close(); await app.monetization.afterLevel(); app.levelIntro(next); } }, `Next level`, h('span', { html: ICONS.play })) : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.show('gallery'); } }, 'See your gallery'),
         h('div', { class: 'pw-modal-row' },
           h('button', { class: 'pw-btn', onclick: () => { close(); restart(); }, html: ICONS.restart }, 'Replay'),
           h('button', { class: 'pw-btn', onclick: () => { close(); app.show('map'); }, html: ICONS.map }, 'Map'))),
     ], { label: 'Level complete' });
-    const from = half === 1 ? Math.min(lastArt, 72) : Math.max(72, lastArt);
-    requestAnimationFrame(() => {
-      drawArt(canvas, art, from);
-      setTimeout(() => { app.fx.reveal(); animateReveal(canvas, art, from, half === 1 ? 72 : 144, { duration: 1100, onPatch: () => {} }); }, 450);
-    });
+    requestAnimationFrame(() => drawArt(canvas, art, finalMask));
   }
 
   function onLose() {
@@ -641,6 +662,7 @@ export function GameScreen(app, params) {
       requestAnimationFrame(() => { layout(); renderTray(); });
     },
     destroy() {
+      destroyed = true;
       if (mode === 'endless') commitEndless();
       document.querySelectorAll('.pw-drag').forEach((g) => g.remove());
       cleanupFns.forEach((f) => f());

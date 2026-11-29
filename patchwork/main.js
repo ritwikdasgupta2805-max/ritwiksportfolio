@@ -1,20 +1,22 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx25q41t';
-import { ICONS } from './components/icons.js?v=mx25q41t';
-import { createStorage } from './storage/storage.js?v=mx25q41t';
-import { createFeedback } from './components/feedback.js?v=mx25q41t';
-import { createMonetization } from './components/monetization.js?v=mx25q41t';
-import { openModal, closeAllModals } from './components/modal.js?v=mx25q41t';
-import { HomeScreen } from './components/screens/home.js?v=mx25q41t';
-import { MapScreen } from './components/screens/map.js?v=mx25q41t';
-import { GalleryScreen } from './components/screens/gallery.js?v=mx25q41t';
-import { GameScreen } from './components/screens/game.js?v=mx25q41t';
-import { getLevel } from './levels/levels.js?v=mx25q41t';
-import { PAR } from './levels/par.js?v=mx25q41t';
-import { WORLDS } from './levels/worlds.js?v=mx25q41t';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx25q41t';
-import { boardFromRows } from './engine/board.js?v=mx25q41t';
-import { dateKey } from './engine/rng.js?v=mx25q41t';
+import { h, toast } from './components/dom.js?v=mx2646nc';
+import { ICONS } from './components/icons.js?v=mx2646nc';
+import { createStorage } from './storage/storage.js?v=mx2646nc';
+import { createFeedback } from './components/feedback.js?v=mx2646nc';
+import { createMonetization } from './components/monetization.js?v=mx2646nc';
+import { openModal, closeAllModals } from './components/modal.js?v=mx2646nc';
+import { HomeScreen } from './components/screens/home.js?v=mx2646nc';
+import { MapScreen } from './components/screens/map.js?v=mx2646nc';
+import { GalleryScreen } from './components/screens/gallery.js?v=mx2646nc';
+import { GameScreen } from './components/screens/game.js?v=mx2646nc';
+import { getLevel } from './levels/levels.js?v=mx2646nc';
+import { PAR } from './levels/par.js?v=mx2646nc';
+import { ARTWORKS } from './data/artworks.js?v=mx2646nc';
+import { WORLDS } from './levels/worlds.js?v=mx2646nc';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx2646nc';
+import { boardFromRows } from './engine/board.js?v=mx2646nc';
+import { THEMES } from './data/reveal.js?v=mx2646nc';
+import { dateKey } from './engine/rng.js?v=mx2646nc';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -27,7 +29,7 @@ function sparkles() {
   }
   for (let i = 0; i < 12; i++) {
     const x = rnd() * 400, y = rnd() * 860, s = 10 + rnd() * 22;
-    out += `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s / 20).toFixed(2)})" d="M0-20C2-6 6-2 20 0 6 2 2 6 0 20-2 6-6 2-20 0-6-2-2-6 0-20z" fill="#2f5de0" opacity=".7"/>`;
+    out += `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s / 20).toFixed(2)})" d="M0-20C2-6 6-2 20 0 6 2 2 6 0 20-2 6-6 2-20 0-6-2-2-6 0-20z" class="pw-sparkle"/>`;
   }
   return `<svg viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice">${out}</svg>`;
 }
@@ -82,6 +84,17 @@ function boot() {
       history.pop();
       const prev = history.pop() || 'home';
       app.show(prev === 'game' ? 'home' : prev);
+    },
+
+    applyTheme(id) {
+      const t = THEMES.find((x) => x.id === id) || THEMES[0];
+      root.style.setProperty('--pw-blue', t.stage);
+      root.style.setProperty('--pw-star', t.star);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.stage);
+      if (storage.data.settings.theme !== t.id) storage.setSetting('theme', t.id);
+    },
+    themeUnlocked(t) {
+      return t.world < 0 || ARTWORKS.filter((a) => a.world === t.world).every((a) => storage.isArtUnlocked(a.id));
     },
 
     startLevel(id) { app.levelIntro(id); },
@@ -151,7 +164,7 @@ function boot() {
           h('div', {}, cell('is-stone'), h('span', {}, 'Stone patches never move. They count as filled.')),
           h('div', {}, cell('', h('span', { class: 'pw-target pw-c2' })), h('span', {}, 'Cover a target with a block of the same colour to collect it.')),
           h('div', {}, cell('is-ice'), h('span', {}, 'Frozen patches melt on the first clear and vanish on the second.')),
-          h('div', {}, cell('is-block pw-c4'), h('span', {}, 'Every line stitches your artwork. Finish levels to fill the gallery.'))),
+          h('div', {}, cell('is-block pw-c4'), h('span', {}, 'Clearing a line uncovers the picture behind the board. Finish a world\u2019s pictures to unlock a new colour theme.'))),
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Got it'),
       ], { dismissible: true, label: 'How to play' });
     },
@@ -163,6 +176,7 @@ function boot() {
   // Unlock audio on the first interaction (browser autoplay rules).
   root.addEventListener('pointerdown', () => fx.unlock(), { once: true });
 
+  app.applyTheme(storage.data.settings.theme || 'blip');
   app.show('home');
 
   // Daily login reward: a free undo token each new day.

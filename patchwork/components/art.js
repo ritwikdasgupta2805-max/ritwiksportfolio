@@ -1,5 +1,5 @@
 // Canvas renderer for the mosaic artworks (quilt patches with stitching).
-import { PALETTE, revealOrder } from '../data/artworks.js?v=mx25q41t';
+import { PALETTE, revealOrder } from '../data/artworks.js?v=mx2646nc';
 
 const orderCache = new Map();
 function orderFor(art) {
@@ -41,16 +41,21 @@ export function drawArt(canvas, art, revealed = 144, opts = {}) {
   const px = setupCanvas(canvas, size);
   const ctx = canvas.getContext('2d');
   const n = 12;
-  const pad = px * 0.02;
+  const pad = opts.flat ? 0 : px * 0.02;
   const cell = (px - pad * 2) / n;
   const gap = Math.max(0.6, cell * 0.06);
   const order = orderFor(art);
-  const shown = new Set(order.slice(0, Math.max(0, Math.min(144, Math.round(revealed)))));
+  // `revealed` is either a patch count (stable scattered order) or a 144-char '0'/'1' mask
+  const shown = typeof revealed === 'string'
+    ? new Set([...revealed].map((ch, i) => (ch === '1' ? i : -1)).filter((i) => i >= 0))
+    : new Set(order.slice(0, Math.max(0, Math.min(144, Math.round(revealed)))));
 
   ctx.clearRect(0, 0, px, px);
-  ctx.fillStyle = opts.empty || '#f6eddf';
-  roundRect(ctx, 0, 0, px, px, px * 0.08);
-  ctx.fill();
+  if (!opts.transparent) {
+    ctx.fillStyle = opts.empty || '#f6eddf';
+    roundRect(ctx, 0, 0, px, px, px * 0.08);
+    ctx.fill();
+  }
 
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
@@ -64,13 +69,18 @@ export function drawArt(canvas, art, revealed = 144, opts = {}) {
         if (opts.silhouette && ch !== '.') {
           ctx.fillStyle = 'rgba(43,45,66,0.08)';
           roundRect(ctx, x, y, w, w, rad); ctx.fill();
-        } else if (opts.grid !== false) {
+        } else if (opts.grid !== false && !opts.transparent) {
           ctx.fillStyle = 'rgba(255,255,255,0.55)';
           roundRect(ctx, x, y, w, w, rad); ctx.fill();
         }
         continue;
       }
       const base = ch === '.' ? art.bg : PALETTE[ch];
+      if (opts.flat) { // seamless image behind the board: no patch grid of its own
+        ctx.fillStyle = base;
+        ctx.fillRect(pad + c * cell - 0.5, pad + r * cell - 0.5, cell + 1, cell + 1);
+        continue;
+      }
       // tiny per-patch tone variation gives the fabric feel
       const jitter = ((r * 7 + c * 13 + art.id.length) % 5) * 3 - 6;
       ctx.fillStyle = shade(base, jitter);
@@ -102,6 +112,31 @@ export function animateReveal(canvas, art, from, to, { duration = 1200, onPatch,
       drawArt(canvas, art, v, { size });
       if (t < 1) requestAnimationFrame(step); else resolve();
     };
+    requestAnimationFrame(step);
+  });
+}
+
+/** Animate from one mask to another, adding patches in the order given. */
+export function animateMask(canvas, art, fromMask, toMask, { duration = 900, size, transparent, flat, onStep } = {}) {
+  return new Promise((resolve) => {
+    const add = [];
+    for (let i = 0; i < 144; i++) if (toMask[i] === '1' && fromMask[i] !== '1') add.push(i);
+    const order = orderFor(art);
+    add.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const arr = fromMask.split('');
+    const start = performance.now();
+    let done = 0;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const want = Math.round(add.length * t);
+      if (want > done) {
+        while (done < want) arr[add[done++]] = '1';
+        drawArt(canvas, art, arr.join(''), { size, transparent, flat });
+        onStep && onStep(done);
+      }
+      if (t < 1) requestAnimationFrame(step); else resolve();
+    };
+    if (!add.length) { drawArt(canvas, art, toMask, { size, transparent, flat }); resolve(); return; }
     requestAnimationFrame(step);
   });
 }
