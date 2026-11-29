@@ -1,7 +1,7 @@
 // Share a score summary via the native share sheet, falling back to the clipboard.
 export async function shareText(app, text) {
   const url = location.origin + location.pathname;
-  const full = `${text}\nA tiny puzzle. A growing masterpiece.\n${url}`;
+  const full = `${text}\nEvery level is a different puzzle.\n${url}`;
   try {
     if (navigator.share) { await navigator.share({ title: 'PATCHWORK', text: full }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }

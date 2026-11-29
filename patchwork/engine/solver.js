@@ -1,9 +1,9 @@
 // Beam-search solver used by the test suite (proves every level is solvable and derives
 // star thresholds) and by the in-game hint.
-import { SIZE, N, EMPTY, rowCells, colCells } from './board.js?v=mx26cokb';
-import { makePiece, uniqueRotations } from './pieces.js?v=mx26cokb';
-import { createScoreState, applyScore } from './scoring.js?v=mx26cokb';
-import { updateObjectives, collectFilter } from './objectives.js?v=mx26cokb';
+import { EMPTY, VOID } from './board.js?v=mx27eega';
+import { makePiece, uniqueRotations } from './pieces.js?v=mx27eega';
+import { createScoreState, applyScore } from './scoring.js?v=mx27eega';
+import { updateObjectives, collectFilter } from './objectives.js?v=mx27eega';
 
 function cloneObjectives(objs) {
   return objs.map((o) => ({ ...o, got: o.got ? { ...o.got } : undefined }));
@@ -11,7 +11,7 @@ function cloneObjectives(objs) {
 
 function boardKey(b, tray) {
   let s = '';
-  for (let i = 0; i < N; i++) s += b.kind[i] + (b.target[i] >= 0 ? 't' + b.target[i] : '');
+  for (let i = 0; i < b.n; i++) s += b.kind[i] + (b.target[i] >= 0 ? 't' + b.target[i] : '');
   return s + '|' + tray.map((p) => (p ? p.name + p.colors.join('') : '-')).sort().join(',');
 }
 
@@ -26,7 +26,7 @@ export function evaluate(board, objectives, score) {
       v += f * 1000;
       const next = lineIdsOf(o);
       if (next) {
-        const cells = next[0] === 'r' ? rowCells(Number(next.slice(1))) : colCells(Number(next.slice(1)));
+        const cells = next[0] === 'r' ? board.rowCells(Number(next.slice(1))) : board.colCells(Number(next.slice(1)));
         let filled = 0;
         for (const i of cells) if (board.kind[i] !== EMPTY) filled++;
         v += filled * 25;
@@ -35,25 +35,33 @@ export function evaluate(board, objectives, score) {
   } else {
     v += score.score;
   }
-  // board shape: prefer open, line-friendly boards
+  // board shape: prefer open, line-friendly boards (VOID counts as a wall)
+  const W = board.w, H = board.h;
   let holes = 0, filled = 0;
-  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
-    const i = r * SIZE + c;
-    if (board.kind[i] !== EMPTY) { filled++; continue; }
+  const wall = (i) => board.kind[i] !== EMPTY;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const i = r * W + c;
+    const k = board.kind[i];
+    if (k === VOID) continue;
+    if (k !== EMPTY) { filled++; continue; }
     let blocked = 0;
-    if (r === 0 || board.kind[i - SIZE] !== EMPTY) blocked++;
-    if (r === SIZE - 1 || board.kind[i + SIZE] !== EMPTY) blocked++;
-    if (c === 0 || board.kind[i - 1] !== EMPTY) blocked++;
-    if (c === SIZE - 1 || board.kind[i + 1] !== EMPTY) blocked++;
+    if (r === 0 || wall(i - W)) blocked++;
+    if (r === H - 1 || wall(i + W)) blocked++;
+    if (c === 0 || wall(i - 1)) blocked++;
+    if (c === W - 1 || wall(i + 1)) blocked++;
     if (blocked >= 3) holes++;
   }
+  // reward lines that are nearly complete relative to their own length
   let lineFill = 0;
-  for (let k = 0; k < SIZE; k++) {
-    let a = 0, b = 0;
-    for (const i of rowCells(k)) if (board.kind[i] !== EMPTY) a++;
-    for (const i of colCells(k)) if (board.kind[i] !== EMPTY) b++;
-    lineFill += a * a + b * b;
-  }
+  const lineScore = (cells) => {
+    let play = 0, occ = 0;
+    for (const i of cells) { const k = board.kind[i]; if (k === VOID) continue; play++; if (k !== EMPTY) occ++; }
+    if (!play) return 0;
+    const f = occ / play;
+    return f * f * 64;
+  };
+  for (let r = 0; r < H; r++) lineFill += lineScore(board.rowCells(r));
+  for (let c = 0; c < W; c++) lineFill += lineScore(board.colCells(c));
   v += lineFill * 0.6 - holes * 14 - filled * 2 + score.lines * 6;
   return v;
 }

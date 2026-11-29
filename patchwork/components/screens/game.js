@@ -1,23 +1,23 @@
-// Gameplay screen: board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx26cokb';
-import { ICONS } from '../icons.js?v=mx26cokb';
-import { Session } from '../../engine/session.js?v=mx26cokb';
-import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx26cokb';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx26cokb';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx26cokb';
-import { hint as solverHint } from '../../engine/solver.js?v=mx26cokb';
-import { setRotation } from '../../engine/pieces.js?v=mx26cokb';
-import { getLevel } from '../../levels/levels.js?v=mx26cokb';
-import { PAR } from '../../levels/par.js?v=mx26cokb';
-import { WORLDS } from '../../levels/worlds.js?v=mx26cokb';
-import { artForLevel, QUILT, ARTWORKS, revealOrder } from '../../data/artworks.js?v=mx26cokb';
-import { drawArt, animateMask } from '../art.js?v=mx26cokb';
-import { emptyMask, fillTo, countMask, reveal, revealForLines, patchesUnder, THEMES } from '../../data/reveal.js?v=mx26cokb';
-import { openModal } from '../modal.js?v=mx26cokb';
-import { dateKey } from '../../engine/rng.js?v=mx26cokb';
-import { shareText } from '../share.js?v=mx26cokb';
+// Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
+import { h, fmt } from '../dom.js?v=mx27eega';
+import { ICONS } from '../icons.js?v=mx27eega';
+import { Session } from '../../engine/session.js?v=mx27eega';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx27eega';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx27eega';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx27eega';
+import { hint as solverHint } from '../../engine/solver.js?v=mx27eega';
+import { setRotation } from '../../engine/pieces.js?v=mx27eega';
+import { getLevel } from '../../levels/levels.js?v=mx27eega';
+import { PAR } from '../../levels/par.js?v=mx27eega';
+import { WORLDS } from '../../levels/worlds.js?v=mx27eega';
+import { openModal } from '../modal.js?v=mx27eega';
+import { dateKey } from '../../engine/rng.js?v=mx27eega';
+import { shareText } from '../share.js?v=mx27eega';
+import { drawSilhouette } from '../shape.js?v=mx27eega';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
+const PAD = 10;      // white margin around the cells inside the board outline
+const SHADOW = 7;    // hard drop shadow under the board
 
 export function GameScreen(app, params) {
   const st = app.storage;
@@ -26,51 +26,36 @@ export function GameScreen(app, params) {
   const today = params.dateKey || dateKey();
   const session = new Session(mode === 'level' ? { mode, level } : mode === 'daily' ? { mode, dateKey: today } : { mode });
   const world = level ? WORLDS[level.world] : null;
-  const artInfo = level ? artForLevel(level.id) : null;
-  // The picture lives behind the board: clearing a line reveals the patches beneath it.
-  const pictureArt = level ? artInfo.art : QUILT;
-  const pictureOrder = revealOrder(pictureArt);
-  const startMask = () => {
-    if (!level) return st.data.quiltMask || emptyMask();
-    if (artInfo.half === 1) return emptyMask();
-    return st.artMaskFor(pictureArt.id) || fillTo(emptyMask(), 72, pictureOrder).mask;
-  };
-  let mask = startMask();
-  let maskHistory = [];
   let freeHints = 1;
-  let rescued = false;
-  let busy = false;           // true while end-of-game modal is pending
+  let busy = false;           // true while end-of-game flow is pending
   let drag = null;
-  let cleanupFns = [];
-  let destroyed = false;  // set when the player leaves this screen
+  const cleanupFns = [];
+  let destroyed = false;      // set when the player leaves this screen
 
   // ───────── DOM ─────────
   const scoreEl = h('div', { class: 'pw-score', 'aria-live': 'polite' }, '0');
   const comboBar = h('div');
   const comboMeter = h('div', { class: 'pw-combo-meter', 'aria-hidden': 'true' }, comboBar);
   const label = mode === 'level' ? `Level ${level.id}` : mode === 'daily' ? 'Daily' : 'Endless';
-  const movesEl = h('div', { class: 'pw-moves', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, mode === 'daily' ? 'pieces' : 'moves'));
+  const shapeLabel = h('span', { class: 'pw-shape-name' }, session.shapeName);
+  const movesEl = h('div', { class: 'pw-moves', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, 'moves'));
   const bestEl = h('div', { class: 'pw-moves', 'aria-label': 'Personal best' }, h('b', { style: { fontSize: '14px' } }, ''), h('span', {}, 'best'));
 
   const hud = h('div', { class: 'pw-hud' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Pause', html: ICONS.pause, onclick: () => pause() }),
-    h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, label), scoreEl, comboMeter),
+    h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, label, ' · ', shapeLabel), scoreEl, comboMeter),
     h('div', { class: 'pw-hud-side' }, mode === 'endless' ? bestEl : movesEl));
 
   const objRow = h('div', { class: 'pw-objectives' });
 
-  const boardEl = h('div', { class: 'pw-board', role: 'grid', 'aria-label': '8 by 8 board' });
-  const cells = [];
-  for (let i = 0; i < N; i++) {
-    const c = h('div', { class: 'pw-cell' });
-    cells.push(c);
-    boardEl.append(c);
-  }
-  const artLayer = h('canvas', { class: 'pw-art-layer', 'aria-hidden': 'true' });
-  boardEl.prepend(artLayer);
+  const boardEl = h('div', { class: 'pw-board', role: 'grid' });
+  const shapeCanvas = h('canvas', { class: 'pw-shape', 'aria-hidden': 'true' });
+  const gridEl = h('div', { class: 'pw-grid' });
   const fxLayer = h('div', { class: 'pw-fx' });
-  boardEl.append(fxLayer);
+  boardEl.append(shapeCanvas, gridEl, fxLayer);
   const boardWrap = h('div', { class: 'pw-board-wrap' }, boardEl);
+  let cells = [];
+  let cellSig = [];
 
   const slots = [0, 1, 2].map((i) => h('div', { class: 'pw-slot', 'data-slot': i }));
   const tray = h('div', { class: 'pw-tray' }, ...slots);
@@ -78,60 +63,85 @@ export function GameScreen(app, params) {
   const tokenBadge = h('span', { class: 'pw-badge' }, '');
   const undoBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Undo', html: ICONS.undo, onclick: () => undo() });
   undoBtn.append(tokenBadge);
+  const hintBadge = h('span', { class: 'pw-badge' }, '1');
   const hintBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Hint', html: ICONS.bulb, onclick: () => showHint() });
-  const footer = h('div', { class: 'pw-footer' },
-    undoBtn, hintBtn);
+  hintBtn.append(hintBadge);
+  const footer = h('div', { class: 'pw-footer' }, undoBtn, hintBtn);
 
-  const el = h('section', { class: 'pw-screen pw-game' }, hud, mode === 'level' ? objRow : null, boardWrap, tray, footer);
+  const el = h('section', { class: 'pw-screen pw-game' }, hud, mode !== 'endless' ? objRow : null, boardWrap, tray, footer);
   if (world) el.style.setProperty('--pw-accent', world.accent);
+
+  // ───────── board construction (rebuilt whenever the shape changes) ─────────
+  let builtFor = null;
+  function buildBoard() {
+    const b = session.board;
+    builtFor = b.shapeRows().join('|');
+    gridEl.textContent = '';
+    cells = [];
+    for (let i = 0; i < b.n; i++) {
+      const c = h('div', { class: 'pw-cell' });
+      cells.push(c);
+      gridEl.append(c);
+    }
+    cellSig = new Array(b.n).fill('');
+    boardEl.setAttribute('aria-label', `${session.shapeName} board, ${b.playableCount()} cells`);
+    shapeLabel.textContent = session.shapeName;
+  }
+  function ensureBoard() { if (session.board.shapeRows().join('|') !== builtFor) { buildBoard(); layout(); } }
 
   // ───────── layout ─────────
   let cell = 40, gap = 3, pitch = 43;
   function layout() {
-    // Measure what is really there, so the board never overlaps the HUD or footer.
+    const b = session.board;
     const cs = getComputedStyle(el);
     const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     const rowGap = parseFloat(cs.rowGap) || 12;
     const parts = [...el.children].filter((c) => c.offsetParent !== null || c === boardWrap);
     const vw = el.clientWidth - 24;
-    const trayH = Math.max(96, Math.min(150, vw * 0.3));
-    const fixed = hud.offsetHeight + (mode === 'level' ? objRow.offsetHeight : 0) + footer.offsetHeight
-      + padY + rowGap * (parts.length - 1) + 12 /* tray margin */ + 10 /* board shadow */;
+    // short screens give a little tray height back to the board
+    const trayH = el.clientHeight < 620 ? Math.max(82, Math.min(110, vw * 0.24)) : Math.max(96, Math.min(150, vw * 0.3));
+    const fixed = hud.offsetHeight + (mode !== 'endless' ? objRow.offsetHeight : 0) + footer.offsetHeight
+      + padY + rowGap * (parts.length - 1) + 12;
     const availH = el.clientHeight - fixed - trayH;
     gap = vw < 360 ? 2 : 3;
-    const side = Math.max(180, Math.min(vw, availH, 540));
-    cell = Math.floor((side - 16 - 7 - gap * 7) / 8);
+    // consistent cell size: fit an 8×8 reference (or the board, if bigger) in the space
+    const refW = Math.max(8, b.w), refH = Math.max(8, b.h);
+    const byW = (Math.min(vw, 560) - 2 * PAD - 8 - gap * (refW - 1)) / refW;
+    const byH = (availH - 2 * PAD - 8 - SHADOW - gap * (refH - 1)) / refH;
+    cell = Math.max(18, Math.floor(Math.min(byW, byH, 58)));
     pitch = cell + gap;
     el.style.setProperty('--pw-cell', cell + 'px');
     el.style.setProperty('--pw-gap', gap + 'px');
     el.style.setProperty('--pw-tray-h', trayH + 'px');
-    const slotW = (Math.min(vw, side + 40) - 16) / 3;
-    const mini = Math.floor(Math.min(cell * 0.6, (slotW - 16) / 5, (trayH - 20) / 5));
-    el.style.setProperty('--pw-mini', mini + 'px');
-    tray.style.maxWidth = (side + 40) + 'px';
+    const gw = b.w * pitch - gap, gh = b.h * pitch - gap;
+    boardEl.style.width = gw + 2 * PAD + 'px';
+    boardEl.style.height = gh + 2 * PAD + SHADOW + 'px';
+    gridEl.style.left = PAD + 'px';
+    gridEl.style.top = PAD + 'px';
+    gridEl.style.gridTemplateColumns = `repeat(${b.w}, ${cell}px)`;
+    gridEl.style.gridTemplateRows = `repeat(${b.h}, ${cell}px)`;
+    drawSilhouette(shapeCanvas, b, { cell, gap, pad: PAD, shadow: SHADOW });
+    const trayW = Math.min(vw, Math.max(gw + 2 * PAD, 8 * pitch + 2 * PAD) + 24);
+    tray.style.maxWidth = trayW + 'px';
     tray.style.width = '100%';
     tray.style.marginLeft = 'auto';
     tray.style.marginRight = 'auto';
     placeLanes();
-    drawPicture();
   }
 
   // ───────── rendering ─────────
-  const cellSig = new Array(N).fill('');
   function renderBoard() {
     const b = session.board;
-    const lockedColor = (() => {
-      const cs = session.objectives.find((o) => o.type === 'colorseq');
-      return cs ? cs.order[cs.index] : null;
-    })();
-    for (let i = 0; i < N; i++) {
+    const cs = session.objectives.find((o) => o.type === 'colorseq');
+    const lockedColor = cs ? cs.order[cs.index] : null;
+    for (let i = 0; i < b.n; i++) {
       const k = b.kind[i];
       const t = b.target[i];
       const sig = `${k}|${b.color[i]}|${t}|${lockedColor}`;
       if (sig === cellSig[i]) continue;
       cellSig[i] = sig;
       const c = cells[i];
-      c.className = 'pw-cell' + (k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : '');
+      c.className = 'pw-cell' + (k === VOID ? ' is-void' : k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : '');
       c.textContent = '';
       if (t >= 0) c.append(h('span', { class: `pw-target pw-c${t}${lockedColor != null && lockedColor !== t ? ' is-locked' : ''}` }));
     }
@@ -150,6 +160,8 @@ export function GameScreen(app, params) {
     return wrap;
   }
 
+  function isSymmetric(p) { return ['1', 'O', 'O3', 'P'].includes(p.name) && p.colors.every((c) => c === p.colors[0]); }
+
   function renderTray(enter = false) {
     session.tray.forEach((p, i) => {
       const slot = slots[i];
@@ -164,23 +176,30 @@ export function GameScreen(app, params) {
       if (enter) { pe.classList.add('is-enter'); pe.style.animationDelay = `${i * 0.06}s`; }
       if (!fitsAnyRotation(session.board, p)) pe.classList.add('is-dead');
       slot.append(pe);
-      if (p.canRotate && !isSymmetric(p)) slot.append(h('span', { class: 'pw-rot', html: ICONS.rotate, 'aria-hidden': 'true' }));
+      if (p.canRotate && !isSymmetric(p)) {
+        slot.append(h('button', {
+          class: 'pw-rot', 'aria-label': 'Rotate piece', html: ICONS.rotate,
+          onpointerdown: (e) => e.stopPropagation(),
+          onclick: (e) => { e.stopPropagation(); rotateSlot(i); },
+        }));
+      }
     });
   }
 
-  function isSymmetric(p) { return ['1', 'O', 'O3', 'P'].includes(p.name) && p.colors.every((c) => c === p.colors[0]); }
+  function rotateSlot(i) {
+    if (busy || !session.rotate(i)) return;
+    app.fx.rotate();
+    renderTray();
+    slots[i].querySelector('.pw-rot')?.classList.add('is-spin');
+  }
 
   function renderObjectives(pulse = false) {
-    if (mode !== 'level') return;
+    if (mode === 'endless') return;
     objRow.textContent = '';
     session.objectives.forEach((o) => {
-      const chip = h('div', { class: `pw-obj${o.done ? ' is-done' : ''}${pulse ? ' is-pulse' : ''}`, title: objectiveText(o) },
-        h('i', {}, o.done ? '✓' : objIcon(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o)));
-      objRow.append(chip);
+      objRow.append(h('div', { class: `pw-obj${o.done ? ' is-done' : ''}${pulse ? ' is-pulse' : ''}`, title: objectiveText(o) },
+        h('i', {}, o.done ? '✓' : objIcon(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))));
     });
-  }
-  function shortText(o) {
-    return { lines: 'Lines', rows: 'Rows', cols: 'Columns', cross: 'Cross clear', multi: `${o.total}-line clear`, score: 'Score', stoneline: 'Stone lines', thaw: 'Melt ice', ice: 'Frozen', chain: 'Clear streak', art: 'Patches', targets: 'Targets', colorseq: 'In order', seq: 'Lines in order' }[o.type] || o.type;
   }
 
   let lanes = [];
@@ -189,23 +208,45 @@ export function GameScreen(app, params) {
     lanes = [];
     const seq = session.objectives.find((o) => o.type === 'seq');
     if (!seq) return;
+    const b = session.board;
     seq.lines.forEach((id, k) => {
       const n = Number(id.slice(1));
       const lane = h('div', { class: `pw-lane${k < seq.index ? ' is-done' : k === seq.index ? ' is-next' : ''}`, title: lineLabel(id) }, String(k + 1));
-      if (id[0] === 'r') { lane.style.left = '-14px'; lane.style.top = `${8 + n * pitch + cell / 2 - 11}px`; }
-      else { lane.style.top = '-14px'; lane.style.left = `${8 + n * pitch + cell / 2 - 11}px`; }
+      if (id[0] === 'r') {
+        const first = b.rowCells(n).findIndex((i) => b.kind[i] !== VOID);
+        lane.style.left = `${PAD + first * pitch - 26}px`;
+        lane.style.top = `${PAD + n * pitch + cell / 2 - 11}px`;
+      } else {
+        const first = b.colCells(n).findIndex((i) => b.kind[i] !== VOID);
+        lane.style.top = `${PAD + first * pitch - 26}px`;
+        lane.style.left = `${PAD + n * pitch + cell / 2 - 11}px`;
+      }
       boardEl.append(lane);
       lanes.push(lane);
     });
   }
 
+  let shownScore = 0;
+  let countRaf = 0;
+  function renderScore() {
+    const target = session.score.score;
+    cancelAnimationFrame(countRaf);
+    const from = shownScore, start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 320);
+      shownScore = Math.round(from + (target - from) * (1 - (1 - t) * (1 - t)));
+      scoreEl.textContent = fmt(shownScore);
+      if (t < 1) countRaf = requestAnimationFrame(step);
+    };
+    if (target < from) { shownScore = target; scoreEl.textContent = fmt(target); } else countRaf = requestAnimationFrame(step);
+  }
+
   function renderHud() {
-    scoreEl.textContent = fmt(session.score.score);
-    const ml = session.movesLeft;
+    renderScore();
     if (mode !== 'endless') {
-      const left = mode === 'daily' ? session.piecesLeftInQueue + session.tray.filter(Boolean).length : ml;
+      const left = session.movesLeft;
       movesEl.firstChild.textContent = String(left);
-      movesEl.classList.toggle('is-low', mode === 'level' && left <= 3);
+      movesEl.classList.toggle('is-low', left <= 3);
     } else {
       bestEl.firstChild.textContent = fmt(Math.max(st.data.endless.best, session.score.score));
     }
@@ -213,51 +254,42 @@ export function GameScreen(app, params) {
     comboMeter.classList.toggle('is-on', streak > 1);
     comboBar.style.width = `${Math.min(100, streak * 15)}%`;
     const tokens = st.data.login.tokens;
-    tokenBadge.textContent = tokens > 0 ? String(tokens) : '';
+    tokenBadge.textContent = String(tokens);
     tokenBadge.style.display = tokens > 0 ? '' : 'none';
-    undoBtn.disabled = !session.canUndo() || busy;
-    hintBtn.disabled = busy || session.status !== 'playing';
-  }
-
-  function drawPicture() {
-    const size = 8 * pitch - gap;
-    artLayer.style.width = size + 'px';
-    artLayer.style.height = size + 'px';
-    drawArt(artLayer, pictureArt, mask, { size, transparent: true, flat: true });
+    undoBtn.disabled = busy || !session.canUndo() || tokens <= 0;
+    hintBadge.style.display = freeHints > 0 ? '' : 'none';
+    hintBtn.disabled = busy || session.status !== 'playing' || freeHints <= 0;
   }
 
   function renderAll(enter = false) {
+    ensureBoard();
     renderBoard(); renderTray(enter); renderObjectives(); renderHud(); placeLanes();
   }
 
   // ───────── drag & drop ─────────
-  function boardOrigin() {
-    const r = boardEl.getBoundingClientRect();
-    return { x: r.left + 8, y: r.top + 8 };
+  function gridOrigin() {
+    const r = gridEl.getBoundingClientRect();
+    return { x: r.left, y: r.top };
   }
 
   function clearPreview() {
     for (const c of cells) { c.classList.remove('is-ghost', 'is-will-clear', 'pw-c0', 'pw-c1', 'pw-c2', 'pw-c3', 'pw-c4', 'pw-c5', 'is-hint'); c.style.removeProperty('--pw-c'); }
-    cellSig.fill(''); // force colour classes to be re-applied
+    cellSig.fill('');
     renderBoard();
   }
 
   function showPreview(p, r, c) {
     clearPreview();
-    const b = session.board.clone();
-    const res = b.place(p, r, c);
+    const b = session.board;
+    const res = b.clone().place(p, r, c);
     const clearSet = new Set();
-    for (const rr of res.rows) for (const i of rowCells(rr)) clearSet.add(i);
-    for (const cc of res.cols) for (const i of colCells(cc)) clearSet.add(i);
-    p.cells.forEach(([dr, dc], k) => {
-      const i = (r + dr) * SIZE + c + dc;
-      cells[i].classList.add('is-ghost', `pw-c${p.colors[k]}`);
-    });
+    for (const rr of res.rows) for (const i of b.rowCells(rr)) if (b.kind[i] !== VOID) clearSet.add(i);
+    for (const cc of res.cols) for (const i of b.colCells(cc)) if (b.kind[i] !== VOID) clearSet.add(i);
+    p.cells.forEach(([dr, dc], k) => cells[b.idx(r + dr, c + dc)].classList.add('is-ghost', `pw-c${p.colors[k]}`));
     for (const i of clearSet) {
-      const k = session.board.kind[i];
       const cel = cells[i];
       cel.classList.add('is-will-clear');
-      if (k !== BLOCK && !cel.classList.contains('is-ghost')) cel.style.setProperty('--pw-c', 'var(--pw-butter)');
+      if (b.kind[i] !== BLOCK && !cel.classList.contains('is-ghost')) cel.style.setProperty('--pw-c', 'var(--pw-butter)');
     }
   }
 
@@ -279,7 +311,7 @@ export function GameScreen(app, params) {
     pe && pe.classList.add('is-dragging');
     const g = renderPiece(drag.p, '--pw-cell');
     g.className = 'pw-drag';
-    g.style.gap = `var(--pw-gap)`;
+    g.style.gap = 'var(--pw-gap)';
     el.append(g);
     drag.ghost = g;
     app.fx.pickup();
@@ -293,14 +325,19 @@ export function GameScreen(app, params) {
     const x = e.clientX - w / 2;
     const y = drag.touch ? e.clientY - hgt - lift + cell * 0.4 : e.clientY - hgt / 2;
     ghost.style.transform = `translate(${x}px, ${y}px)`;
-    const o = boardOrigin();
+    const o = gridOrigin();
     const c = Math.round((x - o.x) / pitch);
     const r = Math.round((y - o.y) / pitch);
     const key = r + ',' + c;
     if (drag.lastKey === key) return;
     drag.lastKey = key;
-    if (session.board.canPlace(p, r, c)) { drag.anchor = [r, c]; showPreview(p, r, c); }
-    else { drag.anchor = null; clearPreview(); }
+    if (session.board.canPlace(p, r, c)) { drag.anchor = [r, c]; showPreview(p, r, c); ghost.classList.remove('is-bad'); }
+    else {
+      drag.anchor = null; clearPreview();
+      // over the board but not placeable: tint the piece so the "no" is obvious
+      const over = r > -p.h && c > -p.w && r < session.board.h && c < session.board.w;
+      ghost.classList.toggle('is-bad', over);
+    }
   }
 
   function onPointerMove(e) {
@@ -318,12 +355,7 @@ export function GameScreen(app, params) {
     const d = drag;
     drag = null;
     if (!d.moving) {
-      if (performance.now() - d.t < 450 && d.p.canRotate) {
-        session.rotate(d.slot);
-        app.fx.rotate();
-        renderTray();
-        d.slotEl.querySelector('.pw-rot')?.classList.add('is-spin');
-      }
+      if (performance.now() - d.t < 450 && d.p.canRotate) rotateSlot(d.slot);
       return;
     }
     clearPreview();
@@ -331,21 +363,17 @@ export function GameScreen(app, params) {
       d.ghost.remove();
       commit(d.slot, d.anchor[0], d.anchor[1]);
     } else {
+      const bad = d.ghost.classList.contains('is-bad');
       returnGhost(d);
-      if (e.type !== 'pointercancel' && overBoard(e)) app.fx.invalid();
+      if (e.type !== 'pointercancel' && bad) { app.fx.invalid(); boardEl.classList.remove('is-shake'); void boardEl.offsetWidth; boardEl.classList.add('is-shake'); }
     }
-  }
-
-  function overBoard(e) {
-    const r = boardEl.getBoundingClientRect();
-    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - cell * 2 && e.clientY <= r.bottom;
   }
 
   function returnGhost(d) {
     const pe = d.slotEl.querySelector('.pw-piece');
     const target = pe ? pe.getBoundingClientRect() : d.slotEl.getBoundingClientRect();
     d.ghost.classList.add('is-return');
-    const scale = (target.width) / (d.p.w * pitch - gap);
+    const scale = target.width / (d.p.w * pitch - gap);
     d.ghost.style.transformOrigin = '0 0';
     d.ghost.style.transform = `translate(${target.left}px, ${target.top}px) scale(${scale})`;
     d.ghost.style.opacity = '.4';
@@ -365,33 +393,27 @@ export function GameScreen(app, params) {
 
   // ───────── placing & effects ─────────
   function cellCenter(i) {
-    const r = Math.floor(i / SIZE), c = i % SIZE;
-    return { x: 8 + c * pitch + cell / 2, y: 8 + r * pitch + cell / 2 };
+    const b = session.board;
+    const r = Math.floor(i / b.w), c = i % b.w;
+    return { x: PAD + c * pitch + cell / 2, y: PAD + r * pitch + cell / 2 };
   }
 
   function commit(slot, r, c) {
+    const prevBoard = session.board;
     const ev = session.place(slot, r, c);
     if (!ev) { app.fx.invalid(); renderTray(); return; }
     const { result, scoreInfo } = ev;
     app.fx.place();
-    maskHistory.push(mask);
-    if (result.lines) {
-      const before = mask;
-      const res = level ? reveal(mask, patchesUnder(result.rows, result.cols)) : revealForLines(mask, result.rows, result.cols, pictureOrder);
-      mask = res.mask;
-      if (!level) {
-        const wasDone = countMask(before) >= 144;
-        st.setQuiltMask(mask);
-        if (!wasDone && countMask(mask) >= 144) { st.unlockArt(QUILT.id); setTimeout(() => app.toast('The Endless Quilt is complete!'), 700); }
-      }
+    if (!ev.morph) {
+      renderBoard();
+      for (const i of result.placed) if (session.board.kind[i] === BLOCK) { cells[i].classList.remove('is-placed'); void cells[i].offsetWidth; cells[i].classList.add('is-placed'); }
     }
-    renderBoard();
-    for (const i of result.placed) if (session.board.kind[i] === BLOCK) { cells[i].classList.remove('is-placed'); void cells[i].offsetWidth; cells[i].classList.add('is-placed'); }
 
-    // pops for cleared cells
+    // pops for cleared cells (positions are on the board the move was made on)
     const pops = [...result.cleared.map((x) => ({ i: x.i, color: x.color })), ...result.thawed.map((i) => ({ i, ice: true })), ...result.removed.map((i) => ({ i, patch: true }))];
+    const center = (i) => ({ x: PAD + (i % prevBoard.w) * pitch + cell / 2, y: PAD + Math.floor(i / prevBoard.w) * pitch + cell / 2 });
     pops.forEach(({ i, color, ice }, k) => {
-      const { x, y } = cellCenter(i);
+      const { x, y } = center(i);
       const pop = h('div', { class: `pw-pop${ice ? ' is-ice' : ''}${color != null ? ` pw-c${color}` : ''}` });
       Object.assign(pop.style, { left: x - cell / 2 + 'px', top: y - cell / 2 + 'px', width: cell + 'px', height: cell + 'px', animationDelay: `${(k % 8) * 0.018}s` });
       if (color == null && !ice) pop.style.background = '#ffd9a8';
@@ -399,23 +421,34 @@ export function GameScreen(app, params) {
       setTimeout(() => pop.remove(), 600);
       if (k % 2 === 0 && color != null) spark(x, y, color);
     });
-    result.collected.forEach(({ i, color }) => { const { x, y } = cellCenter(i); for (let s = 0; s < 3; s++) spark(x, y, color); });
+    result.collected.forEach(({ i, color }) => { const { x, y } = center(i); for (let s = 0; s < 3; s++) spark(x, y, color); });
 
     if (result.lines) {
       app.fx.clear(result.lines, scoreInfo.streak);
       if (scoreInfo.streak > 1) app.fx.combo(scoreInfo.streak);
-      boardEl.classList.remove('is-shake'); void boardEl.offsetWidth;
-      if (result.lines >= 3) boardEl.classList.add('is-shake');
+      if (result.lines >= 3) { boardEl.classList.remove('is-shake'); void boardEl.offsetWidth; boardEl.classList.add('is-shake'); }
     }
     if (result.collected.length) app.fx.collect();
     if (result.thawed.length) app.fx.ice();
 
-    // floating score
-    const mid = cellCenter((r + Math.floor(ev.piece.h / 2)) * SIZE + c + Math.floor(ev.piece.w / 2));
+    const mid = center((r + Math.floor(ev.piece.h / 2)) * prevBoard.w + c + Math.floor(ev.piece.w / 2));
     floatText(`+${scoreInfo.gained}`, mid.x, mid.y);
     if (result.lines >= 2) banner(MULTI_WORDS[Math.min(result.lines, 6)]);
     else if (scoreInfo.streak >= 2 && result.lines) banner(`Combo ×${scoreInfo.mult % 1 ? scoreInfo.mult.toFixed(1) : scoreInfo.mult}`);
     if (ev.cleanSweep) setTimeout(() => banner('Clean sweep! +300'), 500);
+
+    if (ev.morph) {
+      // Endless: the board takes a new shape
+      setTimeout(() => {
+        if (destroyed) return;
+        ensureBoard();
+        renderBoard();
+        boardEl.classList.remove('is-morph'); void boardEl.offsetWidth; boardEl.classList.add('is-morph');
+        app.fx.levelUp();
+        banner(`New board: ${ev.morph.shapeName}!`);
+        renderTray();
+      }, result.lines ? 420 : 120);
+    }
 
     scoreEl.classList.add('is-bump');
     setTimeout(() => scoreEl.classList.remove('is-bump'), 150);
@@ -427,7 +460,7 @@ export function GameScreen(app, params) {
     if (session.status !== 'playing') {
       busy = true;
       renderHud();
-      setTimeout(() => { if (!destroyed) (session.status === 'won' ? onWin() : onLose()); }, session.status === 'won' ? 550 : 700);
+      setTimeout(() => { if (!destroyed) (session.status === 'won' ? onWin() : onLose()); }, session.status === 'won' ? 600 : 700);
     }
   }
 
@@ -455,44 +488,39 @@ export function GameScreen(app, params) {
     setTimeout(() => b.remove(), 1050);
   }
 
-  // ───────── undo / hint ─────────
-  async function undo() {
-    if (!session.canUndo()) return;
+  // ───────── undo / hint (free: daily undo tokens, one hint per game) ─────────
+  function undo() {
+    if (!session.canUndo() || !st.useToken()) return;
     app.fx.click();
-    let ok = false;
-    if (st.useToken()) ok = true;
-    else ok = await app.monetization.rewarded('undo');
-    if (!ok) return;
     session.undo();
-    if (maskHistory.length) { mask = maskHistory.pop(); if (!level) st.setQuiltMask(mask); drawPicture(); }
     busy = false;
     renderAll();
-    app.toast(st.data.login.tokens ? `Undone · ${st.data.login.tokens} free undo${st.data.login.tokens > 1 ? 's' : ''} left` : 'Undone');
+    app.toast(st.data.login.tokens ? `Undone · ${st.data.login.tokens} left` : 'Undone · new free undo tomorrow');
   }
 
-  async function showHint() {
-    if (session.status !== 'playing') return;
+  function showHint() {
+    if (session.status !== 'playing' || freeHints <= 0) return;
     app.fx.click();
-    if (freeHints > 0) freeHints--;
-    else if (!(await app.monetization.rewarded('hint'))) return;
     const mv = solverHint(session);
     if (!mv) return;
+    freeHints--;
     const p = session.tray[mv.slot];
     if (p.rot !== mv.rot) { setRotation(p, mv.rot); renderTray(); }
     clearPreview();
-    mv.piece.cells.forEach(([dr, dc]) => cells[(mv.r + dr) * SIZE + mv.c + dc].classList.add('is-hint'));
+    const b = session.board;
+    mv.piece.cells.forEach(([dr, dc]) => cells[b.idx(mv.r + dr, mv.c + dc)].classList.add('is-hint'));
     slots[mv.slot].querySelector('.pw-piece')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 500, iterations: 2 });
     setTimeout(() => cells.forEach((c) => c.classList.remove('is-hint')), 3000);
+    renderHud();
   }
 
   // ───────── pause & end flows ─────────
   function pause() {
     app.fx.click();
     let close;
-    const toggles = app.settingsToggles();
     close = openModal([
       h('h2', {}, 'Paused'),
-      ...toggles,
+      ...app.settingsToggles(),
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Resume'),
         h('div', { class: 'pw-modal-row' },
@@ -505,11 +533,9 @@ export function GameScreen(app, params) {
   function restart() {
     if (mode === 'endless') commitEndless();
     session.reset();
-    busy = false; rescued = false; committed = { lines: 0, counted: false }; freeHints = 1;
-    mask = startMask(); maskHistory = [];
-    boardEl.classList.remove('is-revealing');
-    drawPicture();
-    cellSig.fill('');
+    busy = false; freeHints = 1; committed = { lines: 0, counted: false };
+    shownScore = 0;
+    buildBoard(); layout();
     renderAll(true);
   }
 
@@ -518,74 +544,50 @@ export function GameScreen(app, params) {
     app.show(mode === 'level' ? 'map' : 'home');
   }
 
-  // Records Endless progress. Safe to call repeatedly (pause, page hide, game over):
-  // best score is a max and lines are only counted once.
+  // Records Endless progress. Safe to call repeatedly: best is a max, lines count once.
   let committed = { lines: 0, counted: false };
   function commitEndless() {
     if (session.moves === 0) return null;
     const delta = session.score.lines - committed.lines;
     committed.lines = session.score.lines;
-    st.addQuiltLines(delta);
-    const res = st.recordEndless({ score: session.score.score, bestStreak: session.score.bestStreak, lines: delta, countGame: !committed.counted });
+    const res = st.recordEndless({ score: session.score.score, bestStreak: session.score.bestStreak, lines: delta, stage: session.stage, countGame: !committed.counted });
     committed.counted = true;
     return res;
   }
 
-  function stars(n) {
+  function starsEl(n) {
     return h('div', { class: 'pw-big-stars', html: [1, 2, 3].map((k) => `<span class="${k <= n ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') });
   }
+  function celebrateStars(n) { for (let k = 0; k < n; k++) setTimeout(() => app.fx.star(k), 200 + k * 180); }
 
-  function worldComplete(w) {
-    return ARTWORKS.filter((a) => a.world === w).every((a) => st.isArtUnlocked(a.id));
-  }
-
-  async function onWin() {
+  function onWin() {
+    if (mode === 'daily') return dailyOver(true);
     const par = PAR[level.id];
     const s = session.stars(par);
     st.completeLevel(level.id, s);
-    const { art, half } = artInfo;
-    const themeBefore = worldComplete(level.world);
-    const target = half === 1 ? Math.max(72, countMask(mask)) : 144;
-    const finalMask = fillTo(mask, target, pictureOrder).mask;
-    if (half === 1) st.halfArt(art.id, finalMask); else st.unlockArt(art.id);
-    const newTheme = half === 2 && !themeBefore && worldComplete(level.world) ? THEMES.find((t) => t.world === level.world) : null;
-
-    // the board clears away and the picture fills in, right where you played
     app.fx.win();
-    boardEl.classList.add('is-revealing');
-    await new Promise((r) => setTimeout(r, 350));
-    if (destroyed) return;
-    app.fx.reveal();
-    // the picture appears only now: it fills in from what earlier play had stitched
-    const fromMask = half === 1 ? emptyMask() : startMask();
-    drawArt(artLayer, art, fromMask, { size: 8 * pitch - gap, transparent: true, flat: true });
-    await animateMask(artLayer, art, fromMask, finalMask, { duration: 1000, size: 8 * pitch - gap, transparent: true, flat: true });
-    mask = finalMask;
-    await new Promise((r) => setTimeout(r, 450));
-    if (destroyed) return;
-
-    const canvas = h('canvas', { width: 480, height: 480 });
+    celebrateStars(s);
+    // finishing a world's last level opens the next world
+    const unlockedWorld = level.id % 12 === 0 && level.id < 60 && st.data.seenWorlds <= level.world + 1 ? WORLDS[level.world + 1] : null;
+    if (unlockedWorld) { st.data.seenWorlds = level.world + 2; st.save(); setTimeout(() => app.fx.levelUp(), 900); }
     const next = level.id < 60 ? level.id + 1 : null;
     let close;
     close = openModal([
-      h('h2', {}, level.id === 60 ? 'Masterpiece!' : 'Complete!'),
-      stars(s),
-      h('div', { class: 'pw-art-frame' }, canvas),
-      half === 2 ? h('p', { class: 'pw-art-title' }, art.title) : null,
-      newTheme ? h('button', { class: 'pw-theme-unlock', onclick: () => { app.applyTheme(newTheme.id); app.toast(`${newTheme.name} theme on`); } },
-        h('span', { class: 'pw-swatch', style: { background: newTheme.stage } }), `New theme: ${newTheme.name}`, h('b', {}, 'Use')) : null,
+      h('h2', {}, level.id === 60 ? 'Champion!' : 'Complete!'),
+      starsEl(s),
+      h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `${session.moves} moves`), h('span', { class: 'pw-pill' }, `${fmt(session.score.score)} pts`)),
+      unlockedWorld ? h('div', { class: 'pw-world-unlock', style: { '--wc': unlockedWorld.accent } }, h('span', { html: ICONS.map }), h('div', {}, h('small', {}, 'World unlocked'), h('b', {}, unlockedWorld.name))) : null,
       h('div', { class: 'pw-modal-actions' },
-        next ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: async () => { close(); await app.monetization.afterLevel(); app.levelIntro(next); } }, `Next level`, h('span', { html: ICONS.play })) : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.show('gallery'); } }, 'See your gallery'),
+        next ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: async () => { close(); await app.monetization.afterLevel(); app.levelIntro(next); } }, 'Next level', h('span', { html: ICONS.play })) : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.show('map'); } }, 'World map'),
         h('div', { class: 'pw-modal-row' },
           h('button', { class: 'pw-btn', onclick: () => { close(); restart(); }, html: ICONS.restart }, 'Replay'),
           h('button', { class: 'pw-btn', onclick: () => { close(); app.show('map'); }, html: ICONS.map }, 'Map'))),
     ], { label: 'Level complete' });
-    requestAnimationFrame(() => drawArt(canvas, art, finalMask));
   }
 
   function onLose() {
     if (mode === 'endless') return endlessOver();
-    if (mode === 'daily') return dailyOver();
+    if (mode === 'daily') return dailyOver(false);
     app.fx.lose();
     const why = session.failReason === 'moves' ? 'Out of moves' : session.failReason === 'pieces' ? 'Out of pieces' : 'No room left';
     let close;
@@ -594,7 +596,7 @@ export function GameScreen(app, params) {
       h('div', { class: 'pw-obj-list' }, ...session.objectives.map((o) => h('div', { class: `pw-obj${o.done ? ' is-done' : ''}` }, h('i', {}, o.done ? '✓' : objIcon(o)), h('span', { style: { flex: 1 } }, objectiveText(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))))),
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); restart(); }, html: ICONS.restart }, 'Try again'),
-        session.canUndo() ? h('button', { class: 'pw-btn pw-btn--sky pw-btn--block', onclick: async () => { close(); busy = false; await undo(); if (session.status !== 'playing') { busy = true; onLose(); } }, html: ICONS.undo }, st.data.login.tokens ? 'Undo last move (free)' : 'Undo last move') : null,
+        session.canUndo() && st.data.login.tokens > 0 ? h('button', { class: 'pw-btn pw-btn--sky pw-btn--block', onclick: () => { close(); busy = false; undo(); }, html: ICONS.undo }, `Undo last move (${st.data.login.tokens} free)`) : null,
         h('button', { class: 'pw-btn pw-btn--ghost pw-btn--block', onclick: () => { close(); app.show('map'); } }, 'Back to map')),
     ], { label: why });
   }
@@ -605,43 +607,40 @@ export function GameScreen(app, params) {
     const isBest = session.score.score > prevBest;
     commitEndless();
     let close;
-    const again = () => { close(); restart(); };
     close = openModal([
       h('h2', {}, isBest ? 'New best!' : 'Game over'),
       h('div', { class: 'pw-stat-grid' },
         h('div', { class: 'pw-stat is-hero' }, h('b', {}, fmt(session.score.score)), h('span', {}, 'score')),
         h('div', { class: 'pw-stat' }, h('b', {}, fmt(Math.max(prevBest, session.score.score))), h('span', {}, 'best')),
         h('div', { class: 'pw-stat' }, h('b', {}, String(session.score.lines)), h('span', {}, 'lines')),
-        h('div', { class: 'pw-stat' }, h('b', {}, `×${session.score.bestStreak}`), h('span', {}, 'combo'))),
+        h('div', { class: 'pw-stat' }, h('b', {}, `×${session.score.bestStreak}`), h('span', {}, 'best combo')),
+        h('div', { class: 'pw-stat' }, h('b', {}, String(session.stage + 1)), h('span', {}, 'boards'))),
       h('div', { class: 'pw-modal-actions' },
-        h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: again, html: ICONS.restart }, 'Play again'),
-        !rescued ? h('button', { class: 'pw-btn pw-btn--sky pw-btn--block', html: ICONS.ad, onclick: async () => {
-          close();
-          if (await app.monetization.rewarded('rescue_piece')) { rescued = true; session.rescue(); busy = false; renderAll(); app.toast('Rescue pieces added!'); }
-          else endlessOver();
-        } }, 'Keep going') : null,
+        h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); restart(); }, html: ICONS.restart }, 'Play again'),
         h('div', { class: 'pw-modal-row' },
-          h('button', { class: 'pw-btn', html: ICONS.share, onclick: () => shareText(app, `I scored ${fmt(session.score.score)} in PATCHWORK Endless (${session.score.lines} lines, best combo ×${session.score.bestStreak}).`) }, 'Share'),
+          h('button', { class: 'pw-btn', html: ICONS.share, onclick: () => shareText(app, `I scored ${fmt(session.score.score)} in PATCHWORK Endless: ${session.score.lines} lines, best combo ×${session.score.bestStreak}, ${session.stage + 1} board shapes.`) }, 'Share'),
           h('button', { class: 'pw-btn', html: ICONS.home, onclick: () => { close(); leave(); } }, 'Home'))),
     ], { label: 'Game over' });
   }
 
-  function dailyOver() {
-    const res = st.recordDaily(today, { score: session.score.score, lines: session.score.lines });
-    st.addQuiltLines(session.score.lines);
-    app.fx[session.failReason === 'pieces' ? 'win' : 'lose']();
-    const finished = session.failReason === 'pieces';
+  function dailyOver(won) {
+    const limit = session.moveLimit;
+    const stars = won ? (session.moves <= Math.ceil(limit * 0.6) ? 3 : session.moves <= Math.ceil(limit * 0.8) ? 2 : 1) : 0;
+    const res = st.recordDaily(today, { score: session.score.score, moves: session.moves, stars, done: won });
+    if (won) { app.fx.win(); celebrateStars(stars); } else app.fx.lose();
     let close;
     close = openModal([
-      h('h2', {}, finished ? 'Daily complete!' : 'No room left'),
+      h('h2', {}, won ? 'Daily complete!' : 'Not this time'),
+      won ? starsEl(stars) : null,
       h('div', { class: 'pw-stat-grid' },
         h('div', { class: 'pw-stat is-hero' }, h('b', {}, fmt(session.score.score)), h('span', {}, 'score')),
-        h('div', { class: 'pw-stat' }, h('b', {}, fmt(res.best)), h('span', {}, 'best')),
-        h('div', { class: 'pw-stat' }, h('b', {}, String(session.score.lines)), h('span', {}, 'lines'))),
+        h('div', { class: 'pw-stat' }, h('b', {}, String(session.moves)), h('span', {}, 'moves')),
+        h('div', { class: 'pw-stat' }, h('b', {}, res.best.done ? `${'★'.repeat(res.best.stars)}` : '—'), h('span', {}, 'today’s best'))),
       h('div', { class: 'pw-modal-actions' },
-        h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', html: ICONS.share, onclick: () => shareText(app, dailyShare(session, today)) }, 'Share result'),
+        won ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', html: ICONS.share, onclick: () => shareText(app, dailyShare(session, today, stars)) }, 'Share result')
+          : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', html: ICONS.restart, onclick: () => { close(); restart(); } }, 'Try again'),
         h('div', { class: 'pw-modal-row' },
-          h('button', { class: 'pw-btn', html: ICONS.restart, onclick: () => { close(); restart(); } }, 'Retry'),
+          won ? h('button', { class: 'pw-btn', html: ICONS.restart, onclick: () => { close(); restart(); } }, 'Replay') : null,
           h('button', { class: 'pw-btn', html: ICONS.home, onclick: () => { close(); app.show('home'); } }, 'Home'))),
     ], { label: 'Daily result' });
   }
@@ -657,6 +656,7 @@ export function GameScreen(app, params) {
   return {
     el,
     mounted() {
+      buildBoard();
       renderObjectives(); renderHud();
       layout();
       renderAll(true);
@@ -665,6 +665,7 @@ export function GameScreen(app, params) {
     },
     destroy() {
       destroyed = true;
+      cancelAnimationFrame(countRaf);
       if (mode === 'endless') commitEndless();
       document.querySelectorAll('.pw-drag').forEach((g) => g.remove());
       cleanupFns.forEach((f) => f());
@@ -673,9 +674,6 @@ export function GameScreen(app, params) {
   };
 }
 
-function dailyShare(session, key) {
-  const blocks = ['🟥', '🟨', '🟦', '🟩', '🟪', '🟧'];
-  const lines = session.score.lines;
-  const bar = Array.from({ length: Math.min(10, Math.ceil(lines / 2)) }, (_, i) => blocks[i % 6]).join('') || '⬜';
-  return `PATCHWORK Daily ${key}\n${fmt(session.score.score)} points · ${lines} lines\n${bar}`;
+function dailyShare(session, key, stars) {
+  return `PATCHWORK Daily ${key}\n${session.shapeName} board · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\nSolved in ${session.moves} moves · ${fmt(session.score.score)} pts`;
 }

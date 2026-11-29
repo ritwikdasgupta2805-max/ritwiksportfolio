@@ -1,12 +1,13 @@
 // Piece generation: fair random trays for Endless, fixed seeded sequences for Daily and Journey.
-import { makePiece, parsePieceToken, COLORS } from './pieces.js?v=mx26cokb';
-import { createRng, hashString } from './rng.js?v=mx26cokb';
-import { boardFromRows, SIZE } from './board.js?v=mx26cokb';
+import { makePiece, parsePieceToken, COLORS } from './pieces.js?v=mx27eega';
+import { createRng, hashString } from './rng.js?v=mx27eega';
+import { boardFromRows } from './board.js?v=mx27eega';
+import { SHAPES, DAILY_SHAPES } from '../levels/shapes.js?v=mx27eega';
 
 // Relative frequency of each shape in Endless.
 export const ENDLESS_WEIGHTS = {
   '1': 4, I2: 8, I3: 8, I4: 6, I5: 3,
-  L3: 9, L4: 6, J4: 6, L5: 4,
+  L3: 9, L4: 6, J4: 6, L5: 3, J5: 3,
   T: 6, T5: 2, O: 8, O3: 2, R23: 3,
   S: 4, Z: 4, P: 1.5, U: 2, W: 1.5,
 };
@@ -33,7 +34,7 @@ function randomPiece(rng, weights) {
  * small shapes become a little more likely.
  */
 export function endlessTray(rng, board) {
-  const fill = board.filled() / (SIZE * SIZE);
+  const fill = board.filled() / Math.max(1, board.playableCount());
   const weights = { ...ENDLESS_WEIGHTS };
   if (fill > 0.55) for (const k of SMALL) weights[k] *= 1.6;
   let tray;
@@ -57,35 +58,28 @@ export function fitsAnyRotation(board, piece) {
 }
 
 /**
- * Daily challenge: board and full piece sequence come only from the date, so every
- * player on the same date gets exactly the same puzzle regardless of how they play.
+ * Daily challenge: the board shape, its stones, the objective and the full piece sequence
+ * come only from the date, so every player on the same date gets exactly the same puzzle.
  */
-export const DAILY_PIECES = 60;
+export const DAILY_PIECES = 30;
 
 export function dailySetup(key) {
   const rng = createRng(hashString('patchwork-daily-' + key));
-  const rows = [];
-  // Mirror-symmetric scattering of blocks plus up to two stones.
-  const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill('.'));
-  const blocks = 6 + rng.int(5);
-  for (let n = 0; n < blocks; n++) {
-    const r = 2 + rng.int(6), c = rng.int(4);
-    const ch = String(1 + rng.int(6));
-    grid[r][c] = ch; grid[r][SIZE - 1 - c] = ch;
-  }
+  const shapeKey = DAILY_SHAPES[rng.int(DAILY_SHAPES.length)];
+  const grid = SHAPES[shapeKey].rows.map((r) => r.split(''));
+  const h = grid.length, w = grid[0].length;
+  // a couple of mirrored stones on some days
   const stones = rng.int(3);
   for (let n = 0; n < stones; n++) {
-    const r = 3 + rng.int(4), c = 1 + rng.int(3);
-    grid[r][c] = '#'; grid[r][SIZE - 1 - c] = '#';
+    const r = 1 + rng.int(h - 2), c = rng.int(Math.floor(w / 2));
+    if (grid[r][c] === '.' && grid[r][w - 1 - c] === '.') { grid[r][c] = '#'; grid[r][w - 1 - c] = '#'; }
   }
-  // never start with a complete line
-  for (let r = 0; r < SIZE; r++) if (grid[r].every((x) => x !== '.')) grid[r][rng.int(SIZE)] = '.';
-  for (let c = 0; c < SIZE; c++) if (grid.every((row) => row[c] !== '.')) grid[rng.int(SIZE)][c] = '.';
-  for (const row of grid) rows.push(row.join(''));
-
+  const rows = grid.map((r) => r.join(''));
+  const board = boardFromRows(rows);
   const seq = [];
   for (let i = 0; i < DAILY_PIECES; i++) seq.push(randomPiece(rng, ENDLESS_WEIGHTS));
-  return { rows, board: boardFromRows(rows), sequence: seq };
+  const lines = 6 + rng.int(5);
+  return { key, shapeKey, shapeName: SHAPES[shapeKey].name, rows, board, sequence: seq, objectives: [{ type: 'lines', n: lines }] };
 }
 
 // Serialises a sequence to compact tokens (used by tests to compare players' sequences).

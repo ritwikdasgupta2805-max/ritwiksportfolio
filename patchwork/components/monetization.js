@@ -10,43 +10,23 @@
 // Placements used by the game:
 //   interstitial: 'level_complete'           (between levels only, never mid-game)
 //   rewarded:     'undo' | 'rescue_piece' | 'hint'
-//   products:     'remove_ads' | 'theme_*'
-import { h } from './dom.js?v=mx26cokb';
+//   products:     'remove_ads'
 
 const INTERSTITIAL_EVERY = 3;       // at most one every 3 level completions
 const INTERSTITIAL_MIN_GAP = 180e3; // and at least 3 minutes apart
 
-// Prototype provider: shows a clearly labelled placeholder instead of an ad.
-const placeholderProvider = {
-  name: 'placeholder',
-  showInterstitial(placement) {
-    console.info('[patchwork] interstitial placeholder:', placement);
-    return Promise.resolve();
-  },
-  showRewarded(placement) {
-    return new Promise((resolve) => {
-      const root = document.querySelector('.pw-app') || document.body;
-      const labels = { undo: 'Undo your last move', rescue_piece: 'Get rescue pieces', hint: 'See a hint' };
-      const layer = h('div', { class: 'pw-modal-layer' });
-      const done = (ok) => { layer.remove(); resolve(ok); };
-      const claim = h('button', { class: 'pw-btn pw-btn--sky pw-btn--block', disabled: true, onclick: () => done(true) }, 'Claim reward');
-      layer.append(h('div', { class: 'pw-modal', role: 'dialog', 'aria-label': 'Rewarded ad' },
-        h('h2', {}, labels[placement] || 'Reward'),
-        h('div', { class: 'pw-ad-box' }, h('b', {}, 'Ad placeholder'), 'In the app, a short optional video plays here.', h('div', { class: 'pw-ad-timer' }, h('i'))),
-        h('div', { class: 'pw-modal-actions' }, claim, h('button', { class: 'pw-btn pw-btn--ghost pw-btn--block', onclick: () => done(false) }, 'No thanks')),
-      ));
-      root.append(layer);
-      setTimeout(() => claim.removeAttribute('disabled'), 1600);
-    });
-  },
-  purchase(productId) {
-    console.info('[patchwork] purchase placeholder:', productId);
-    return Promise.resolve(false);
-  },
+// Default provider: no ads and no store. Rewarded placements report "unavailable", so the
+// game simply doesn't offer them; nothing pretends to be an ad or a purchase.
+const noProvider = {
+  name: 'none',
+  hasRewarded: false,
+  showInterstitial() { return Promise.resolve(); },
+  showRewarded() { return Promise.resolve(false); },
+  purchase() { return Promise.resolve(false); },
 };
 
 export function createMonetization(storage) {
-  let provider = placeholderProvider;
+  let provider = noProvider;
   const m = () => storage.data.monetization;
 
   return {
@@ -68,6 +48,7 @@ export function createMonetization(storage) {
     },
 
     /** Optional rewarded ad. Resolves true if the reward should be granted. */
+    hasRewarded: () => !!provider.hasRewarded,
     rewarded(placement) { return provider.showRewarded(placement); },
 
     async purchaseRemoveAds() {

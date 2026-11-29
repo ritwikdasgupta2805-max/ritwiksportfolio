@@ -1,18 +1,15 @@
-import { h, fmt } from '../dom.js?v=mx26cokb';
-import { ICONS, LOGO_COLORS } from '../icons.js?v=mx26cokb';
-import { WORLDS } from '../../levels/worlds.js?v=mx26cokb';
-import { getLevel } from '../../levels/levels.js?v=mx26cokb';
-import { ARTWORKS, artForLevel } from '../../data/artworks.js?v=mx26cokb';
-import { dateKey } from '../../engine/rng.js?v=mx26cokb';
-import { drawArt } from '../art.js?v=mx26cokb';
+import { h, fmt } from '../dom.js?v=mx27eega';
+import { ICONS, LOGO_COLORS } from '../icons.js?v=mx27eega';
+import { WORLDS } from '../../levels/worlds.js?v=mx27eega';
+import { getLevel } from '../../levels/levels.js?v=mx27eega';
+import { dateKey } from '../../engine/rng.js?v=mx27eega';
+import { drawShapeThumb } from '../shape.js?v=mx27eega';
 
 export function HomeScreen(app) {
   const st = app.storage;
   const next = st.unlockedLevel();
   const level = getLevel(next);
   const world = WORLDS[level.world];
-  const dailyBest = st.dailyBest(dateKey());
-  const { art } = artForLevel(next);
 
   const top = h('div', { class: 'pw-home-top' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'How to play', html: ICONS.help, onclick: () => app.howTo() }),
@@ -21,35 +18,38 @@ export function HomeScreen(app) {
   const logo = h('div', { class: 'pw-logo' },
     h('h1', { class: 'pw-logo-word', 'aria-label': 'Patchwork' },
       ...'PATCHWORK'.split('').map((ch, i) => h('span', { class: 'pw-logo-tile', 'aria-hidden': 'true', style: { background: LOGO_COLORS[i], animationDelay: `${i * 0.04}s`, '--tilt': `${[-4, 3, -2, 4, -3, 2, -4, 3, -2][i]}deg` } }, ch))),
-    h('p', { class: 'pw-tagline' }, 'A tiny puzzle. A growing masterpiece.'));
+    h('p', { class: 'pw-tagline' }, 'Every level is a different puzzle.'));
 
   // Hero: the next level and the picture it is stitching
-  const thumb = h('canvas', { width: 160, height: 160, 'aria-hidden': 'true' });
+  const thumb = h('canvas', { 'aria-hidden': 'true' });
   const hero = h('div', { class: 'pw-hero' },
     h('button', { class: 'pw-hero-info', onclick: () => { app.fx.click(); app.show('map'); }, 'aria-label': 'Open the Journey map' },
       h('div', { class: 'pw-hero-thumb' }, thumb),
       h('div', { class: 'pw-hero-text' },
         h('span', {}, world.name),
-        h('b', {}, `Level ${next}`)),
+        h('b', {}, `Level ${next}`),
+        h('small', {}, level.shapeName)),
       h('span', { class: 'pw-hero-chev', html: ICONS.back })),
     h('button', { class: 'pw-btn pw-play-btn pw-display', onclick: () => app.startLevel(next) }, 'PLAY', h('span', { html: ICONS.play })));
 
   const tile = (kind, title, stat, icon, onclick) => h('button', { class: `pw-mode pw-mode--${kind}`, onclick: () => { app.fx.click(); onclick(); } },
     h('span', { class: 'pw-mode-badge', html: icon }),
-    h('span', { class: 'pw-mode-text' }, h('b', {}, title), h('small', {}, stat)));
+    h('b', { class: 'pw-mode-title' }, title),
+    h('small', { class: 'pw-mode-stat' }, stat),
+    h('span', { class: 'pw-mode-go', html: ICONS.back }));
 
-  const grid = h('div', { class: 'pw-mode-grid' },
+  const today = st.daily(dateKey());
+  const grid = h('div', { class: 'pw-mode-list' },
     tile('journey', 'Journey', `★ ${st.totalStars()}/180`, ICONS.map, () => app.show('map')),
-    tile('endless', 'Endless', st.data.endless.best ? `Best ${fmt(st.data.endless.best)}` : 'No limits', ICONS.grid, () => app.startEndless()),
-    tile('daily', 'Daily', dailyBest != null ? `Best ${fmt(dailyBest)}` : 'New today', ICONS.calendar, () => app.startDaily()),
-    tile('gallery', 'Gallery', `${st.artCount()}/${ARTWORKS.length}`, ICONS.image, () => app.show('gallery')),
+    tile('endless', 'Endless', st.data.endless.best ? `Best ${fmt(st.data.endless.best)}` : 'Shape-shifting', ICONS.grid, () => app.startEndless()),
+    tile('daily', 'Daily', today?.done ? `Done ${'★'.repeat(today.stars)}` : 'New puzzle today', ICONS.calendar, () => app.startDaily()),
   );
 
   const el = h('section', { class: 'pw-screen pw-home' }, top, h('div', { class: 'pw-home-body' }, logo, hero, grid));
   return {
     el,
     mounted() {
-      drawArt(thumb, art, st.isArtUnlocked(art.id) ? 144 : (st.artMaskFor(art.id) || 0), { size: 64, silhouette: true });
+      drawShapeThumb(thumb, level.board, 64);
     },
   };
 }

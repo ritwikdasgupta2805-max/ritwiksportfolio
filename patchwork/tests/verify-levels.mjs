@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import { LEVELS } from '../levels/levels.js';
 import { Session } from '../engine/session.js';
 import { solve } from '../engine/solver.js';
-import { rowCells, colCells, SIZE } from '../engine/board.js';
 
 const args = process.argv.slice(2);
 const write = args.includes('--write');
@@ -16,10 +15,8 @@ const only = args.filter((a) => /^\d+$/.test(a)).map(Number);
 export function validateLevel(level) {
   const errs = [];
   const s = new Session({ mode: 'level', level });
-  for (let k = 0; k < SIZE; k++) {
-    if (s.board.lineComplete(rowCells(k))) errs.push(`row ${k} starts complete`);
-    if (s.board.lineComplete(colCells(k))) errs.push(`col ${k} starts complete`);
-  }
+  for (let k = 0; k < s.board.h; k++) if (s.board.lineComplete(s.board.rowCells(k))) errs.push(`row ${k} starts complete`);
+  for (let k = 0; k < s.board.w; k++) if (s.board.lineComplete(s.board.colCells(k))) errs.push(`col ${k} starts complete`);
   if (!level.objectives?.length) errs.push('no objectives');
   if (s.status !== 'playing') errs.push('not playable at start');
   return errs;
@@ -63,7 +60,7 @@ async function main() {
       else par[level.id] = parFor(res.moves, s.moveLimit);
     } else if (!errs.length) errs.push('no solution found');
     if (!ok) failed++;
-    console.log(`${ok ? '✓' : '✗'} ${String(level.id).padStart(2)} ${level.name.padEnd(20)} ${ok ? `solved in ${res.moves}/${s.moveLimit}` : errs.join('; ')} (${Date.now() - t}ms)`);
+    console.log(`${ok ? '✓' : '✗'} ${String(level.id).padStart(2)} ${level.name.padEnd(18)} ${(level.shapeName || '').padEnd(14)} ${ok ? `solved in ${res.moves}/${s.moveLimit}` : errs.join('; ')} (${Date.now() - t}ms)`);
   }
   console.log(`\n${failed ? failed + ' level(s) failed' : 'All levels solvable'} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   if (write && !failed && !only.length) {

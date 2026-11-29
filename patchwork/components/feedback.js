@@ -81,6 +81,8 @@ export function createFeedback(settings) {
     ice() { noise({ dur: 0.15, vol: 0.3, freq: 5000 }); tone(1500, { dur: 0.12, type: 'sine', vol: 0.2, slide: -600 }); },
     win() { [0, 2, 4, 5, 7].forEach((k, i) => tone(NOTES[Math.min(k, 8)], { at: i * 0.1, dur: 0.3, type: 'triangle', vol: 0.45 })); buzz([30, 50, 30, 50, 60]); },
     lose() { [4, 2, 0].forEach((k, i) => tone(NOTES[k] / 2, { at: i * 0.14, dur: 0.28, type: 'triangle', vol: 0.35 })); buzz(60); },
+    star(k = 0) { tone(NOTES[Math.min(4 + k * 2, 8)], { dur: 0.22, type: 'triangle', vol: 0.45 }); tone(NOTES[Math.min(4 + k * 2, 8)] * 2, { at: 0.05, dur: 0.2, type: 'sine', vol: 0.18 }); buzz(18); },
+    levelUp() { [0, 2, 4, 7].forEach((k, i) => tone(NOTES[Math.min(k, 8)] * 1.5, { at: i * 0.07, dur: 0.22, type: 'sine', vol: 0.3 })); buzz([20, 40, 30]); },
     reveal() { for (let i = 0; i < 6; i++) tone(NOTES[(i * 2) % 9] * 1.0, { at: i * 0.07, dur: 0.25, type: 'sine', vol: 0.25 }); },
     patch() { tone(NOTES[Math.floor(Math.random() * 9)] * 2, { dur: 0.06, type: 'sine', vol: 0.08 }); },
     click() { tone(720, { dur: 0.04, type: 'triangle', vol: 0.25 }); buzz(6); },

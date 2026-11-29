@@ -29,7 +29,6 @@ export const MODE_ART = {
   journey: `<svg viewBox="0 0 64 64"><circle cx="40" cy="22" r="12" fill="#ffd23f"/><path d="M6 58c8-18 18-24 30-14s18 8 24 2v12z" fill="#b8f23a"/><path d="M14 52c6-6 10-8 16-4" stroke="#fff" stroke-width="3" stroke-dasharray="3 4" fill="none" stroke-linecap="round"/></svg>`,
   endless: `<svg viewBox="0 0 64 64"><rect x="8" y="10" width="20" height="20" rx="6" fill="#53dfff"/><rect x="32" y="10" width="20" height="20" rx="6" fill="#ff5d6c"/><rect x="8" y="34" width="20" height="20" rx="6" fill="#ffd23f"/><rect x="32" y="34" width="20" height="20" rx="6" fill="#7ccf1e" opacity=".6"/></svg>`,
   daily: `<svg viewBox="0 0 64 64"><rect x="10" y="14" width="44" height="40" rx="10" fill="#ff5d6c"/><rect x="10" y="14" width="44" height="12" rx="6" fill="#d93a4a"/><path d="M32 30l3.5 7 7.5 1-5.5 5 1.4 7.5L32 47l-6.9 3.5 1.4-7.5-5.5-5 7.5-1z" fill="#fff"/></svg>`,
-  gallery: `<svg viewBox="0 0 64 64"><rect x="8" y="10" width="46" height="44" rx="10" fill="#fff" stroke="#7ccf1e" stroke-width="4"/><circle cx="24" cy="26" r="6" fill="#ffd23f"/><path d="M12 50l14-14 10 10 6-6 10 10z" fill="#7ccf1e"/></svg>`,
 };
 
-export const LOGO_COLORS = ['#ff5d6c', '#ffd23f', '#53dfff', '#b8f23a', '#b38cff', '#ff9f43', '#ff5d6c', '#53dfff', '#b8f23a'];
+export const LOGO_COLORS = ['#FF596D', '#FFC83F', '#35CBEF', '#A5ED35', '#A978F4', '#FF9B45', '#FF596D', '#35CBEF', '#A5ED35'];

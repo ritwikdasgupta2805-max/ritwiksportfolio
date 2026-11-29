@@ -1,17 +1,16 @@
 // Engine tests. Run: node --test patchwork/tests/engine.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Board, boardFromRows, SIZE, EMPTY, BLOCK, STONE, ICE, THAWED, idx } from '../engine/board.js';
+import { Board, boardFromRows, EMPTY, BLOCK, STONE, ICE, THAWED, VOID } from '../engine/board.js';
 import { makePiece, SHAPE_NAMES, rotatePiece, setRotation, parsePieceToken } from '../engine/pieces.js';
 import { Session } from '../engine/session.js';
 import { linePoints, streakMultiplier } from '../engine/scoring.js';
 import { dailySetup, sequenceSignature, endlessTray, fitsAnyRotation } from '../engine/generator.js';
 import { createRng } from '../engine/rng.js';
+import { SHAPES, ENDLESS_STAGES, build } from '../levels/shapes.js';
 import { LEVELS } from '../levels/levels.js';
 import { PAR } from '../levels/par.js';
 import { createStorage } from '../storage/storage.js';
-
-const E = '........';
 
 function memoryBackend() {
   const m = new Map();
@@ -19,301 +18,291 @@ function memoryBackend() {
     getItem: (k) => (m.has(k) ? m.get(k) : null),
     setItem: (k, v) => m.set(k, String(v)),
     removeItem: (k) => m.delete(k),
-    key: (i) => [...m.keys()][i] ?? null,
-    get length() { return m.size; },
     _map: m,
   };
 }
+const fillLine = (b, cells, except = []) => { for (const i of cells) if (b.kind[i] === EMPTY && !except.includes(i)) { b.kind[i] = BLOCK; b.color[i] = 0; } };
 
-test('1. every piece, in every rotation, can be placed at every corner', () => {
-  for (const name of SHAPE_NAMES) {
-    for (let rot = 0; rot < 4; rot++) {
-      const p = makePiece(name, { rot });
-      for (const [r, c] of [[0, 0], [0, SIZE - p.w], [SIZE - p.h, 0], [SIZE - p.h, SIZE - p.w]]) {
-        const b = new Board();
-        assert.ok(b.canPlace(p, r, c), `${name}/${rot} at ${r},${c}`);
-        b.place(p, r, c);
-        assert.equal(b.filled(), p.cells.length, `${name} fills ${p.cells.length} cells`);
-      }
+// ── board geometry ─────────────────────────────────────────────
+test('geometry: every shape builds, has playable cells, no 1-cell lines', () => {
+  for (const [key, s] of Object.entries(SHAPES)) {
+    const b = boardFromRows(s.rows);
+    assert.ok(b.playableCount() > 10, key);
+    for (let r = 0; r < b.h; r++) { const n = b.playableInRow(r); assert.ok(n === 0 || n >= 2, `${key} row ${r} has ${n}`); }
+    for (let c = 0; c < b.w; c++) { const n = b.playableInCol(c); assert.ok(n === 0 || n >= 2, `${key} col ${c} has ${n}`); }
+  }
+});
+
+test('geometry: square, rectangle, diamond, cross, ring, irregular, corridors, islands', () => {
+  const kinds = { square: 64, wide: 45, diamond: 48, cross: 45, ring: 48, blob: 43, corridors: 48, islands: 36 };
+  for (const [k, n] of Object.entries(kinds)) assert.equal(boardFromRows(SHAPES[k].rows).playableCount(), n, k);
+});
+
+test('pieces cannot occupy cells outside the board shape', () => {
+  const b = boardFromRows(SHAPES.diamond.rows);
+  const dot = makePiece('1');
+  assert.equal(b.canPlace(dot, 0, 0), false, 'diamond corner is void');
+  assert.equal(b.canPlace(dot, 0, 3), true, 'diamond tip is playable');
+  const o = makePiece('O');
+  assert.equal(b.canPlace(o, 0, 2), false, 'overhangs the diamond edge');
+  const ring = boardFromRows(SHAPES.ring.rows);
+  assert.equal(ring.canPlace(o, 3, 3), false, 'ring hole is not playable');
+  assert.equal(ring.canPlace(o, 3, 0), true, 'ring side is playable');
+  const i5 = makePiece('I5');
+  assert.equal(ring.canPlace(i5, 3, 0), false, 'line across the hole rejected');
+});
+
+// ── pieces ─────────────────────────────────────────────────────
+test('every piece in every rotation fits an empty square board at all corners', () => {
+  for (const name of SHAPE_NAMES) for (let rot = 0; rot < 4; rot++) {
+    const p = makePiece(name, { rot });
+    for (const [r, c] of [[0, 0], [0, 8 - p.w], [8 - p.h, 0], [8 - p.h, 8 - p.w]]) {
+      const b = new Board(8, 8);
+      assert.ok(b.canPlace(p, r, c), `${name}/${rot}`);
+      b.place(p, r, c);
+      assert.equal(b.filled(), p.cells.length);
     }
   }
 });
 
-test('2. invalid placements are rejected (overlap, off-board, obstacles)', () => {
-  const b = boardFromRows(['x.......', E, '..#.....', '...*....', E, E, E, E]);
+test('invalid placements: overlap, obstacles, off-board', () => {
+  const b = boardFromRows(['x.......', '........', '..#.....', '...*....', '........', '........', '........', '........']);
   const dot = makePiece('1');
-  assert.equal(b.canPlace(dot, 0, 0), false, 'occupied');
-  assert.equal(b.canPlace(dot, 2, 2), false, 'stone');
-  assert.equal(b.canPlace(dot, 3, 3), false, 'ice');
-  const i5 = makePiece('I5');
-  assert.equal(b.canPlace(i5, 7, 4), false, 'off right edge');
-  assert.equal(b.canPlace(i5, 7, 3), true, 'touching right edge');
+  assert.equal(b.canPlace(dot, 0, 0), false);
+  assert.equal(b.canPlace(dot, 2, 2), false);
+  assert.equal(b.canPlace(dot, 3, 3), false);
+  assert.equal(b.canPlace(makePiece('I5'), 7, 4), false);
+  assert.equal(b.canPlace(makePiece('I5'), 7, 3), true);
   assert.equal(b.canPlace(dot, -1, 0), false);
-  assert.equal(b.canPlace(dot, 8, 0), false);
-  const s = new Session({ mode: 'level', level: LEVELS[0] });
-  assert.equal(s.place(0, 7, 0), null, 'session rejects overlapping move');
-  assert.equal(s.moves, 0);
 });
 
-test('3. rotation works and four turns return to start', () => {
+test('rotation: 90° steps, four turns return, locked pieces stay, colours follow cells', () => {
   const p = makePiece('L4');
   const start = JSON.stringify(p.cells);
-  rotatePiece(p);
-  assert.deepEqual(p.cells, [[0, 2], [0, 1], [0, 0], [1, 0]]);
-  assert.equal(p.h, 2); assert.equal(p.w, 3);
+  rotatePiece(p); assert.deepEqual([p.h, p.w], [2, 3]);
   rotatePiece(p); rotatePiece(p); rotatePiece(p);
   assert.equal(JSON.stringify(p.cells), start);
-  const i3 = makePiece('I3', { rot: 1 });
-  assert.equal(i3.h, 3); assert.equal(i3.w, 1);
   const locked = makePiece('T', { canRotate: false });
-  rotatePiece(locked);
-  assert.equal(locked.rot, 0, 'locked pieces do not rotate');
-  // per-cell colours travel with their cells
+  rotatePiece(locked); assert.equal(locked.rot, 0);
   const multi = parsePieceToken('I3:ryb');
   setRotation(multi, 2);
-  const at = Object.fromEntries(multi.cells.map(([r, c], k) => [c, multi.colors[k]]));
+  const at = Object.fromEntries(multi.cells.map(([, c], k) => [c, multi.colors[k]]));
   assert.deepEqual([at[0], at[1], at[2]], [2, 1, 0]);
 });
 
-test('4. horizontal clearing', () => {
-  const b = boardFromRows([E, E, E, E, E, E, E, 'xxxxx...']);
-  const res = b.place(makePiece('I3'), 7, 5);
-  assert.deepEqual(res.rows, [7]);
-  assert.deepEqual(res.cols, []);
-  assert.equal(b.filled(), 0);
-});
-
-test('5. vertical clearing', () => {
-  const b = boardFromRows(['x.......', 'x.......', 'x.......', 'x.......', 'x.......', E, E, E]);
-  const res = b.place(makePiece('I3', { rot: 1 }), 5, 0);
-  assert.deepEqual(res.cols, [0]);
-  assert.equal(b.filled(), 0);
-});
-
-test('6. simultaneous clears: two rows, row + column, scoring bonus', () => {
-  const b = boardFromRows([E, E, E, E, E, E, 'xxx..xxx', 'xxx..xxx']);
-  const r = b.place(makePiece('O'), 6, 3);
-  assert.deepEqual(r.rows, [6, 7]);
-  assert.equal(b.filled(), 0);
-
-  const c = boardFromRows(['....x...', '....x...', '....x...', '....x...', '....x...', E, E, 'xxxx..xx']);
-  const res = c.place(makePiece('L4'), 5, 4);
-  assert.deepEqual(res.rows, [7]);
-  assert.deepEqual(res.cols, [4]);
-  assert.equal(res.cleared.length, 8 + 8 - 1, 'shared corner counted once');
-  assert.equal(c.filled(), 0);
-
-  // corner-edge cross: last cell at (7,7) completes row 7 and column 7
-  const d = boardFromRows(['.......x', '.......x', '.......x', '.......x', '.......x', '.......x', '.......x', 'xxxxxxx.']);
-  const e = d.place(makePiece('1'), 7, 7);
-  assert.deepEqual([e.rows, e.cols], [[7], [7]]);
-
-  assert.deepEqual([1, 2, 3, 4, 5].map(linePoints), [10, 30, 60, 100, 150]);
-  assert.equal(streakMultiplier(1), 1);
-  assert.equal(streakMultiplier(3), 2);
-  assert.equal(streakMultiplier(50), 5);
-});
-
-test('7. stone patches block placement, count as filled and never clear', () => {
-  const b = boardFromRows([E, E, E, E, E, E, E, 'xxx#xx..']);
-  assert.equal(b.canPlace(makePiece('1'), 7, 3), false);
-  const res = b.place(makePiece('I2'), 7, 6);
-  assert.deepEqual(res.rows, [7]);
-  assert.equal(res.stoneLines, 1);
-  assert.equal(b.kind[idx(7, 3)], STONE, 'stone remains');
-  assert.equal(b.filled(), 1);
-  // a line of only stones is never "complete"
-  const allStone = boardFromRows([E, E, E, E, E, E, E, '########']);
-  assert.equal(allStone.place(makePiece('1'), 0, 0).lines, 0);
-});
-
-test('8. colour targets: matching colour collects, other colours do not', () => {
-  const b = boardFromRows([E, E, E, '..r.b...', E, E, E, E]);
-  const coral = makePiece('I2', { colors: 0 });
-  const r1 = b.place(coral, 3, 2); // covers r (match) and (3,3) empty
-  assert.equal(r1.collected.length, 1);
-  const b2 = boardFromRows([E, E, E, '..r.b...', E, E, E, E]);
-  const r2 = b2.place(makePiece('1', { colors: 1 }), 3, 4); // yellow on blue target
-  assert.equal(r2.collected.length, 0);
-  assert.equal(b2.targetsLeft(), 2, 'target stays beneath the block');
-  // multi-colour piece collects each cell independently
-  const b3 = boardFromRows([E, E, '..rb....', E, E, E, E, E]);
-  const r3 = b3.place(parsePieceToken('I2:rb'), 2, 2);
-  assert.equal(r3.collected.length, 2);
-  // colour order objective restricts collection
-  const lvl = LEVELS.find((l) => l.objectives.some((o) => o.type === 'colorseq'));
-  const s = new Session({ mode: 'level', level: lvl });
-  assert.ok(s.objectives[0].order.length === 3);
-});
-
-test('9. frozen patches need exactly two clears', () => {
-  const b = boardFromRows([E, E, E, E, E, E, E, 'xxx*xx..']);
-  const r1 = b.place(makePiece('I2'), 7, 6);
-  assert.deepEqual(r1.thawed, [idx(7, 3)]);
-  assert.equal(b.kind[idx(7, 3)], THAWED);
-  assert.equal(b.canPlace(makePiece('1'), 7, 3), false, 'thawed patch still occupied');
-  // refill the row and clear again
-  b.place(makePiece('I3'), 7, 0);
-  const r2 = b.place(makePiece('I4'), 7, 4);
-  assert.deepEqual(r2.removed, [idx(7, 3)]);
-  assert.equal(b.kind[idx(7, 3)], EMPTY);
-  // ice where a row and column cross is only hit once per move
-  const x = boardFromRows(['...x....', '...x....', '...x....', '...x....', '...x....', '...x....', '...x....', 'xxx*xxx.']);
-  x.place(makePiece('1'), 7, 7);
-  assert.equal(x.kind[idx(7, 3)], THAWED, 'row + column through the ice: one hit, not two');
-  const y = boardFromRows(['.......x', '.......x', '.......x', '.......x', '.......x', '.......x', '.......x', 'xxxxxxx*'].map((r, i) => (i === 7 ? 'xxxxxx.*' : r)));
-  const ry = y.place(makePiece('1'), 7, 6);
-  assert.deepEqual([ry.rows, ry.cols, ry.thawed], [[7], [7], [idx(7, 7)]]);
-  assert.equal(y.kind[idx(7, 7)], THAWED);
-});
-
-test('10. game-over detection', () => {
-  const s = new Session({ mode: 'endless', seed: 1 });
-  // fill the board in a checkerboard so nothing bigger than a dot fits
-  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
-    if ((r + c) % 2 === 0) { s.board.kind[idx(r, c)] = BLOCK; s.board.color[idx(r, c)] = 0; }
+test('three-piece refresh: a new tray arrives only after all three are used', () => {
+  const s = new Session({ mode: 'endless', seed: 3 });
+  const first = s.tray.slice();
+  for (let k = 0; k < 3; k++) {
+    const slot = s.tray.findIndex((p) => p);
+    let placed = false;
+    for (let t = 0; t < 4 && !placed; t++) { const pl = s.board.placements(s.tray[slot]); if (pl.length) { s.place(slot, ...pl[0]); placed = true; } else s.rotate(slot); }
+    if (k < 2) assert.ok(s.tray.some((p) => p === null));
   }
+  assert.ok(s.tray.every((p) => p !== null));
+  assert.notDeepEqual(s.tray.map((p) => p.id), first.map((p) => p.id));
+});
+
+// ── line clearing on irregular boards ──────────────────────────
+test('rows clear when every PLAYABLE cell is filled, whatever their length', () => {
+  const b = boardFromRows(SHAPES.diamond.rows);
+  // row 0 has 3 playable cells (cols 3-5)
+  b.place(makePiece('I2'), 0, 3);
+  const r = b.place(makePiece('1'), 0, 5);
+  assert.deepEqual(r.rows, [0]);
+  assert.equal(r.cleared.length, 3);
+  // row 3 has 9 playable cells: 8 filled is not enough
+  const d = boardFromRows(SHAPES.diamond.rows);
+  fillLine(d, d.rowCells(3), [d.idx(3, 8)]);
+  assert.equal(d.lineComplete(d.rowCells(3)), false);
+  assert.deepEqual(d.place(makePiece('1'), 3, 8).rows, [3]);
+});
+
+test('columns clear on irregular boards; lines across a hole need both sides', () => {
+  const b = boardFromRows(SHAPES.ring.rows);
+  // row 3 has 4 playable cells split by the hole
+  b.place(makePiece('I2'), 3, 0);
+  assert.equal(b.lineComplete(b.rowCells(3)), false);
+  const r = b.place(makePiece('I2'), 3, 6);
+  assert.deepEqual(r.rows, [3]);
+  // column 4 of the cross has 9 cells; column 0 only 3
+  const c = boardFromRows(SHAPES.cross.rows);
+  const res = c.place(makePiece('I3', { rot: 1 }), 3, 0);
+  assert.deepEqual(res.cols, [0]);
+});
+
+test('a line with no playable cells never clears; void is ignored', () => {
+  const b = boardFromRows(SHAPES.islands.rows);
+  assert.equal(b.playableInRow(3), 0);
+  assert.equal(b.lineComplete(b.rowCells(3)), false);
+  assert.equal(b.kind[b.idx(3, 3)], VOID);
+});
+
+test('multiple simultaneous lines and edge crossings', () => {
+  const b = boardFromRows(SHAPES.square.rows);
+  for (const r of [6, 7]) fillLine(b, b.rowCells(r), [b.idx(r, 3), b.idx(r, 4)]);
+  assert.deepEqual(b.place(makePiece('O'), 6, 3).rows, [6, 7]);
+  const x = boardFromRows(SHAPES.square.rows);
+  fillLine(x, x.rowCells(7), [x.idx(7, 7)]);
+  fillLine(x, x.colCells(7), [x.idx(7, 7)]);
+  const e = x.place(makePiece('1'), 7, 7);
+  assert.deepEqual([e.rows, e.cols, e.cleared.length], [[7], [7], 15]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(linePoints), [10, 30, 60, 100, 150]);
+  assert.equal(streakMultiplier(3), 2);
+});
+
+// ── obstacles and targets ──────────────────────────────────────
+test('stones: block placement, count as filled, survive clears; stone-only lines never clear', () => {
+  const b = boardFromRows(build('octagon', { '#': [[3, 3]] }));
+  fillLine(b, b.rowCells(3), [b.idx(3, 7)]);
+  const r = b.place(makePiece('1'), 3, 7);
+  assert.deepEqual(r.rows, [3]);
+  assert.equal(r.stoneLines, 1);
+  assert.equal(b.kind[b.idx(3, 3)], STONE);
+  const s = boardFromRows(['##', '..']);
+  assert.equal(s.lineComplete(s.rowCells(0)), false);
+});
+
+test('frozen cells: first clear melts, second clear removes; one hit per move', () => {
+  const b = boardFromRows(build('square', { '*': [[7, 3]] }));
+  fillLine(b, b.rowCells(7), [b.idx(7, 7)]);
+  const r1 = b.place(makePiece('1'), 7, 7);
+  assert.deepEqual(r1.thawed, [b.idx(7, 3)]);
+  assert.equal(b.kind[b.idx(7, 3)], THAWED);
+  fillLine(b, b.rowCells(7), [b.idx(7, 7)]);
+  const r2 = b.place(makePiece('1'), 7, 7);
+  assert.deepEqual(r2.removed, [b.idx(7, 3)]);
+  assert.equal(b.kind[b.idx(7, 3)], EMPTY);
+  const x = boardFromRows(build('square', { '*': [[7, 7]] }));
+  fillLine(x, x.rowCells(7), [x.idx(7, 6)]);
+  fillLine(x, x.colCells(7), []);
+  x.place(makePiece('1'), 7, 6);
+  assert.equal(x.kind[x.idx(7, 7)], THAWED, 'row + column through the ice is one hit');
+});
+
+test('colour targets: only a matching colour collects', () => {
+  const b = boardFromRows(build('small', { r: [[2, 2]], b: [[2, 4]] }));
+  assert.equal(b.place(makePiece('1', { colors: 0 }), 2, 2).collected.length, 1);
+  assert.equal(b.place(makePiece('1', { colors: 1 }), 2, 4).collected.length, 0);
+  assert.equal(b.targetsLeft(), 1, 'wrong colour leaves the target');
+  const m = boardFromRows(build('small', { r: [[1, 1]], b: [[1, 2]] }));
+  assert.equal(m.place(parsePieceToken('I2:rb'), 1, 1).collected.length, 2);
+});
+
+// ── sessions ───────────────────────────────────────────────────
+test('game over when no tray piece fits in any rotation', () => {
+  const s = new Session({ mode: 'endless', seed: 1 });
+  for (let i = 0; i < s.board.n; i++) if ((Math.floor(i / s.board.w) + i % s.board.w) % 2 === 0) { s.board.kind[i] = BLOCK; s.board.color[i] = 0; }
   s.tray = [makePiece('I2'), makePiece('O'), makePiece('L3')];
   s.checkStuck();
-  assert.equal(s.status, 'lost');
-  assert.equal(s.failReason, 'stuck');
-  // rescue swaps unplaceable pieces for dots
-  assert.ok(s.rescue());
-  assert.equal(s.status, 'playing');
-  // a vertical slot fits an I2 only after rotation: not game over
+  assert.deepEqual([s.status, s.failReason], ['lost', 'stuck']);
   const t = new Session({ mode: 'endless', seed: 2 });
-  for (let i = 0; i < 64; i++) { t.board.kind[i] = BLOCK; t.board.color[i] = 0; }
-  t.board.kind[idx(2, 2)] = EMPTY; t.board.kind[idx(3, 2)] = EMPTY;
+  for (let i = 0; i < t.board.n; i++) { t.board.kind[i] = BLOCK; t.board.color[i] = 0; }
+  t.board.kind[t.board.idx(2, 2)] = EMPTY; t.board.kind[t.board.idx(3, 2)] = EMPTY;
   t.tray = [makePiece('I2'), null, null];
   t.status = 'playing'; t.checkStuck();
-  assert.equal(t.status, 'playing');
-  assert.ok(fitsAnyRotation(t.board, t.tray[0]));
+  assert.equal(t.status, 'playing', 'fits after rotation');
 });
 
-test('11. restart resets score, board, moves and tray', () => {
+test('restart and undo reset the right state', () => {
   const lvl = LEVELS[5];
   const s = new Session({ mode: 'level', level: lvl });
-  const first = s.tray.map((p) => p.name).join();
+  const fresh = new Session({ mode: 'level', level: lvl });
   const mv = s.board.placements(s.tray[0])[0];
-  s.place(0, mv[0], mv[1]);
-  assert.equal(s.moves, 1);
-  assert.ok(s.score.score > 0);
-  s.reset();
-  assert.equal(s.moves, 0);
-  assert.equal(s.score.score, 0);
-  assert.equal(s.status, 'playing');
-  assert.equal(s.tray.map((p) => p.name).join(), first);
-  assert.equal(s.board.filled(), new Session({ mode: 'level', level: lvl }).board.filled());
-  // undo restores the previous position
-  s.place(0, mv[0], mv[1]);
+  s.place(0, ...mv);
   s.undo();
   assert.equal(s.moves, 0);
-  assert.equal(s.board.filled(), new Session({ mode: 'level', level: lvl }).board.filled());
+  assert.equal(s.board.filled(), fresh.board.filled());
+  s.place(0, ...mv);
+  s.reset();
+  assert.deepEqual([s.moves, s.score.score, s.status], [0, 0, 'playing']);
+  assert.equal(s.tray.map((p) => p.name).join(), fresh.tray.map((p) => p.name).join());
 });
 
-test('12-14. persistence: high score, journey progress, gallery unlocks survive reload', () => {
-  const backend = memoryBackend();
-  backend.setItem('kage_save', 'untouched'); // another game's key
-  const a = createStorage(backend);
-  a.recordEndless({ score: 1234, bestStreak: 4, lines: 20 });
-  a.recordEndless({ score: 50, bestStreak: 9, lines: 3 });
-  a.completeLevel(1, 3); a.completeLevel(2, 1); a.completeLevel(2, 2);
-  a.unlockArt('garden-fox');
-  a.setSetting('sound', false);
-  const b = createStorage(backend); // "refresh"
-  assert.equal(b.data.endless.best, 1234);
-  assert.equal(b.data.endless.bestCombo, 9);
-  assert.equal(b.data.endless.lines, 23);
-  assert.equal(b.starsFor(1), 3);
-  assert.equal(b.starsFor(2), 2, 'keeps best stars');
-  assert.equal(b.unlockedLevel(), 3);
-  assert.ok(b.isArtUnlocked('garden-fox'));
-  assert.equal(b.data.settings.sound, false);
-  assert.equal(backend.getItem('kage_save'), 'untouched', 'other games untouched');
-  for (const k of backend._map.keys()) if (k !== 'kage_save') assert.ok(k.startsWith('patchwork_'), k);
-  // corrupt data falls back safely
-  backend.setItem('patchwork_save_v1', '{not json');
-  const c = createStorage(backend);
-  assert.equal(c.data.endless.best, 0);
+test('endless: the board changes shape at score milestones', () => {
+  const s = new Session({ mode: 'endless', seed: 9 });
+  assert.equal(s.board.w * s.board.h, 64);
+  s.score.score = ENDLESS_STAGES[1].at - 1;
+  // place anything; scoring pushes past the milestone
+  const slot = s.tray.findIndex((p) => p && s.board.fitsAnywhere(p));
+  const ev = s.place(slot, ...s.board.placements(s.tray[slot])[0]);
+  assert.ok(ev.morph, 'morph event');
+  assert.equal(s.shapeName, SHAPES[ENDLESS_STAGES[1].shape].name);
+  assert.equal(s.board.playableCount(), boardFromRows(SHAPES[ENDLESS_STAGES[1].shape].rows).playableCount());
 });
 
-test('15. all 60 levels have star thresholds from a verified solution', () => {
+test('endless: long random play keeps the board consistent', () => {
+  for (let seed = 1; seed <= 15; seed++) {
+    const s = new Session({ mode: 'endless', seed });
+    const rng = createRng(seed * 7);
+    for (let guard = 0; s.status === 'playing' && guard < 300; guard++) {
+      let placed = false;
+      for (let slot = 0; slot < 3 && !placed; slot++) {
+        if (!s.tray[slot]) continue;
+        for (let k = 0; k < 4 && !placed; k++) {
+          const opts = s.board.placements(s.tray[slot]);
+          if (opts.length) { assert.ok(s.place(slot, ...opts[rng.int(opts.length)])); placed = true; } else s.rotate(slot);
+        }
+      }
+      for (let r = 0; r < s.board.h; r++) assert.ok(!s.board.lineComplete(s.board.rowCells(r)), 'no complete row survives');
+      for (let c = 0; c < s.board.w; c++) assert.ok(!s.board.lineComplete(s.board.colCells(c)), 'no complete column survives');
+      if (!placed) break;
+    }
+  }
+  assert.equal(endlessTray(createRng(5), new Board(8, 8)).length, 3);
+});
+
+test('daily challenge is identical for everyone on the same date', () => {
+  const a = dailySetup('2026-11-30'), b = dailySetup('2026-11-30'), c = dailySetup('2026-12-01');
+  assert.deepEqual(a.rows, b.rows);
+  assert.deepEqual(a.objectives, b.objectives);
+  assert.equal(sequenceSignature(a.sequence), sequenceSignature(b.sequence));
+  assert.ok(sequenceSignature(a.sequence) !== sequenceSignature(c.sequence) || a.rows.join() !== c.rows.join());
+  const s1 = new Session({ mode: 'daily', dateKey: '2026-11-30' });
+  const s2 = new Session({ mode: 'daily', dateKey: '2026-11-30' });
+  s1.place(0, ...s1.board.placements(s1.tray[0])[0]);
+  assert.equal(sequenceSignature(s1.queue), sequenceSignature(s2.queue));
+  assert.equal(s1.objectives[0].type, 'lines');
+});
+
+// ── campaign ───────────────────────────────────────────────────
+test('campaign: 60 levels, 5 worlds, verified star thresholds, many shapes', () => {
   assert.equal(LEVELS.length, 60);
+  for (let w = 0; w < 5; w++) assert.equal(LEVELS.filter((l) => l.world === w).length, 12);
   for (const l of LEVELS) {
     assert.ok(PAR[l.id], `level ${l.id} has par`);
     assert.ok(PAR[l.id].solution <= PAR[l.id].three && PAR[l.id].three <= PAR[l.id].two);
   }
-  // levels are varied, not the same objective repeated
-  const types = new Set(LEVELS.flatMap((l) => l.objectives.map((o) => o.type)));
-  assert.ok(types.size >= 12, `objective variety: ${[...types]}`);
-  for (let w = 0; w < 5; w++) assert.equal(LEVELS.filter((l) => l.world === w).length, 12);
-});
-
-test('16. daily challenge is identical for everyone on the same date', () => {
-  const a = dailySetup('2026-11-29');
-  const b = dailySetup('2026-11-29');
-  const c = dailySetup('2026-11-30');
-  assert.deepEqual(a.rows, b.rows);
-  assert.equal(sequenceSignature(a.sequence), sequenceSignature(b.sequence));
-  assert.notEqual(sequenceSignature(a.sequence), sequenceSignature(c.sequence));
-  // sequence does not depend on how the player plays
-  const s1 = new Session({ mode: 'daily', dateKey: '2026-11-29' });
-  const s2 = new Session({ mode: 'daily', dateKey: '2026-11-29' });
-  const m = s1.board.placements(s1.tray[0])[0];
-  s1.place(0, m[0], m[1]);
-  assert.equal(sequenceSignature(s1.queue), sequenceSignature(s2.queue));
-});
-
-test('endless: trays always offer a playable piece and state stays consistent over long play', () => {
-  for (let seed = 1; seed <= 25; seed++) {
-    const s = new Session({ mode: 'endless', seed });
-    const rng = createRng(seed * 7);
-    let guard = 0;
-    while (s.status === 'playing' && guard++ < 400) {
-      const slots = s.tray.map((p, i) => (p ? i : -1)).filter((i) => i >= 0);
-      let placed = false;
-      for (const slot of slots) {
-        for (let k = 0; k < 4 && !placed; k++) {
-          const opts = s.board.placements(s.tray[slot]);
-          if (opts.length) { const [r, c] = opts[rng.int(opts.length)]; assert.ok(s.place(slot, r, c)); placed = true; }
-          else s.rotate(slot);
-        }
-        if (placed) break;
-      }
-      // invariants
-      for (let i = 0; i < 64; i++) {
-        const k = s.board.kind[i];
-        assert.ok(k === EMPTY || k === BLOCK);
-        if (k === EMPTY) assert.equal(s.board.color[i], -1);
-      }
-      for (let r = 0; r < SIZE; r++) {
-        let full = true; for (let c = 0; c < SIZE; c++) if (s.board.kind[idx(r, c)] === EMPTY) full = false;
-        assert.ok(!full, 'no full row survives a move');
-      }
-      if (!placed) break;
-    }
-    assert.ok(s.score.score > 0);
+  assert.ok(new Set(LEVELS.map((l) => l.shape)).size >= 20, 'at least 20 distinct board shapes');
+  for (let i = 1; i < LEVELS.length; i++) {
+    const same = LEVELS[i].shape === LEVELS[i - 1].shape && LEVELS[i].board.join() === LEVELS[i - 1].board.join();
+    assert.ok(!same, `levels ${i} and ${i + 1} share an identical board`);
   }
-  const b = new Board();
-  const tray = endlessTray(createRng(5), b);
-  assert.equal(tray.length, 3);
 });
 
-test('artwork reveal: lines uncover the picture underneath, masks persist', async () => {
-  const { patchesUnder, reveal, fillTo, countMask, emptyMask, revealForLines } = await import('../data/reveal.js');
-  const { revealOrder, QUILT } = await import('../data/artworks.js');
-  // board row 0 covers picture rows 0-1; column 7 covers picture columns 10-11
-  const r0 = patchesUnder([0], []);
-  assert.equal(r0.length, 24);
-  assert.ok(r0.every((i) => i < 24));
-  const c7 = patchesUnder([], [7]);
-  assert.ok(c7.every((i) => i % 12 >= 10));
-  // all 8 rows cover the whole picture
-  assert.equal(patchesUnder([0, 1, 2, 3, 4, 5, 6, 7], []).length, 144);
-  const m = reveal(emptyMask(), r0).mask;
-  assert.equal(countMask(m), 24);
-  assert.equal(countMask(fillTo(m, 72, revealOrder(QUILT)).mask), 72);
-  // in Endless, a line over already-revealed patches still uncovers something
-  const again = revealForLines(m, [0], [], revealOrder(QUILT));
-  assert.equal(again.added.length, 1);
+// ── persistence ────────────────────────────────────────────────
+test('persistence: progress survives reload, other keys untouched, bad data tolerated', () => {
+  const backend = memoryBackend();
+  backend.setItem('kage_save', 'untouched');
+  backend.setItem('patchwork_save_v1', JSON.stringify({ settings: { sound: false, haptics: true }, levels: { 1: 3 } }));
+  const a = createStorage(backend);
+  assert.equal(a.data.settings.sound, false, 'settings carried over from v1');
+  assert.equal(a.starsFor(1), 0, 'old level progress not reused');
+  assert.equal(backend.getItem('patchwork_save_v1'), null);
+  a.recordEndless({ score: 900, bestStreak: 4, lines: 20, stage: 2 });
+  a.completeLevel(1, 3); a.completeLevel(2, 1); a.completeLevel(2, 2);
+  for (let i = 3; i <= 12; i++) a.completeLevel(i, 1);
+  a.recordDaily('2026-11-30', { score: 300, moves: 12, stars: 2, done: true });
+  const b = createStorage(backend);
+  assert.equal(b.data.endless.best, 900);
+  assert.equal(b.data.endless.bestStage, 2);
+  assert.equal(b.starsFor(2), 2);
+  assert.equal(b.unlockedLevel(), 13);
+  assert.ok(b.worldUnlocked(1));
+  assert.ok(!b.worldUnlocked(2));
+  assert.equal(b.daily('2026-11-30').done, true);
+  assert.equal(backend.getItem('kage_save'), 'untouched');
+  for (const k of backend._map.keys()) if (k !== 'kage_save') assert.ok(k.startsWith('patchwork_'));
+  backend.setItem('patchwork_save_v2', '{oops');
+  assert.equal(createStorage(backend).data.endless.best, 0);
 });

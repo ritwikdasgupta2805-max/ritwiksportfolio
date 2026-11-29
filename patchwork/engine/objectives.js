@@ -1,7 +1,7 @@
 // Level objectives. Each objective type knows how to describe itself and how to update
 // from a placement result. Objectives never touch the board directly.
-import { ICE, THAWED } from './board.js?v=mx26cokb';
-import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx26cokb';
+import { ICE, THAWED } from './board.js?v=mx27eega';
+import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx27eega';
 
 export const COLOR_NAMES = ['coral', 'yellow', 'blue', 'mint', 'lavender', 'peach'];
 
@@ -80,7 +80,6 @@ export function updateObjectives(objectives, ctx) {
       case 'stoneline': o.progress += result.stoneLines; break;
       case 'thaw': o.progress += result.thawed.length; break;
       case 'chain': o.progress = Math.max(o.progress, score.chain); break;
-      case 'art': o.progress += artUnits(result.lines); break;
       case 'ice': o.progress = o.total - (board.count(ICE) * 2 + board.count(THAWED)); break;
       case 'targets': {
         for (const { color } of result.collected) {
@@ -114,9 +113,6 @@ export function updateObjectives(objectives, ctx) {
   return objectives.every((o) => o.done);
 }
 
-export function artUnits(lines) {
-  return lines > 0 ? lines * 2 - 1 : 0; // 1, 3, 5 … multi-clears reveal more
-}
 
 export function objectiveText(o) {
   switch (o.type) {
@@ -130,7 +126,6 @@ export function objectiveText(o) {
     case 'thaw': return `Melt ${o.total} ice patch${o.total > 1 ? 'es' : ''}`;
     case 'ice': return 'Remove every frozen patch';
     case 'chain': return `Clear lines ${o.total} moves in a row`;
-    case 'art': return `Stitch ${o.total} artwork patches`;
     case 'targets': {
       if (o.need) return 'Collect ' + Object.entries(o.need).map(([c, n]) => `${n} ${COLOR_NAMES[c]}`).join(' + ');
       return `Collect ${o.total} target${o.total > 1 ? 's' : ''}`;
@@ -148,5 +143,5 @@ export function objectiveShort(o) {
 export { LETTER_OF };
 
 export function objIcon(o) {
-  return { lines: '≡', rows: '≡', cols: '‖', cross: '✚', multi: '✦', score: '★', stoneline: '◆', thaw: '❄', ice: '❄', chain: '∞', art: '✿', targets: '◎', colorseq: '◎', seq: '#' }[o.type] || '•';
+  return { lines: '≡', rows: '≡', cols: '‖', cross: '✚', multi: '✦', score: '★', stoneline: '◆', thaw: '❄', ice: '❄', chain: '∞', targets: '◎', colorseq: '◎', seq: '#' }[o.type] || '•';
 }

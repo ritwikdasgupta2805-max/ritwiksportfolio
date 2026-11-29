@@ -1,12 +1,14 @@
 // A single play session (Endless, Daily or a Journey level). Pure logic, UI-agnostic.
-import { Board, BLOCK, ICE, THAWED, N, boardFromRows } from './board.js?v=mx26cokb';
-import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx26cokb';
-import { createRng } from './rng.js?v=mx26cokb';
-import { createScoreState, applyScore } from './scoring.js?v=mx26cokb';
-import { endlessTray, levelSequence, dailySetup, fitsAnyRotation } from './generator.js?v=mx26cokb';
-import { createObjectives, updateObjectives, collectFilter, artUnits } from './objectives.js?v=mx26cokb';
+import { boardFromRows } from './board.js?v=mx27eega';
+import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx27eega';
+import { createRng } from './rng.js?v=mx27eega';
+import { createScoreState, applyScore } from './scoring.js?v=mx27eega';
+import { endlessTray, levelSequence, dailySetup, fitsAnyRotation } from './generator.js?v=mx27eega';
+import { createObjectives, updateObjectives, collectFilter } from './objectives.js?v=mx27eega';
+import { SHAPES, ENDLESS_STAGES, endlessStageFor } from '../levels/shapes.js?v=mx27eega';
 
 export const TRAY_SIZE = 3;
+export const MORPH_POINTS_PER_CELL = 5;
 
 export class Session {
   /**
@@ -29,27 +31,31 @@ export class Session {
     this.history = [];
     this.queue = [];
     this.qi = 0;
-    this.artUnits = 0;
     this.lastResult = null;
     this.failReason = null;
+    this.stage = 0;
 
     if (mode === 'endless') {
       this.rng = createRng(this.opts.seed ?? ((Math.random() * 2 ** 32) >>> 0));
-      this.board = new Board();
+      this.board = boardFromRows(SHAPES[ENDLESS_STAGES[0].shape].rows);
+      this.shapeName = SHAPES[ENDLESS_STAGES[0].shape].name;
       this.objectives = [];
       this.moveLimit = Infinity;
       this.tray = endlessTray(this.rng, this.board);
     } else if (mode === 'daily') {
       const d = dailySetup(this.opts.dateKey);
+      this.daily = d;
       this.board = d.board;
+      this.shapeName = d.shapeName;
       this.queue = d.sequence;
-      this.objectives = [];
+      this.objectives = createObjectives(d.objectives, this.board);
       this.moveLimit = d.sequence.length;
       this.tray = this.takeFromQueue();
     } else {
       const level = this.opts.level;
       this.level = level;
       this.board = boardFromRows(level.board);
+      this.shapeName = level.shapeName || '';
       this.queue = levelSequence(level);
       this.objectives = createObjectives(level.objectives, this.board);
       this.moveLimit = level.moves ?? this.queue.length;
@@ -57,6 +63,8 @@ export class Session {
     }
     this.checkStuck();
   }
+
+  get hasGoal() { return this.objectives.length > 0; }
 
   takeFromQueue() {
     const tray = [];
@@ -87,7 +95,8 @@ export class Session {
       rngState: this.rng ? this.rng.state : null,
       score: { ...this.score },
       moves: this.moves,
-      artUnits: this.artUnits,
+      stage: this.stage,
+      shapeName: this.shapeName,
       objectives: this.objectives.map((o) => ({ ...o, got: o.got ? { ...o.got } : undefined })),
     };
   }
@@ -99,7 +108,8 @@ export class Session {
     if (this.rng && s.rngState != null) this.rng.state = s.rngState;
     this.score = s.score;
     this.moves = s.moves;
-    this.artUnits = s.artUnits;
+    this.stage = s.stage;
+    this.shapeName = s.shapeName;
     this.objectives = s.objectives;
     this.status = 'playing';
     this.failReason = null;
@@ -127,15 +137,27 @@ export class Session {
     this.tray[slot] = null;
     this.moves++;
 
-    let clearable = 0;
-    for (let i = 0; i < N; i++) { const k = this.board.kind[i]; if (k === BLOCK || k === ICE || k === THAWED) clearable++; }
-    const cleanSweep = result.lines > 0 && clearable === 0;
+    const cleanSweep = result.lines > 0 && this.board.clearableLeft() === 0;
     const scoreInfo = applyScore(this.score, { cellsPlaced: result.placed.length, lines: result.lines, cleanSweep });
-    const art = artUnits(result.lines);
-    this.artUnits += art;
 
     let won = false;
-    if (this.mode === 'level') won = updateObjectives(this.objectives, { result, score: this.score, board: this.board, moves: this.moves });
+    if (this.hasGoal) won = updateObjectives(this.objectives, { result, score: this.score, board: this.board, moves: this.moves });
+
+    // Endless: the board changes shape at score milestones
+    let morph = null;
+    if (this.mode === 'endless') {
+      const next = endlessStageFor(this.score.score);
+      if (next > this.stage) {
+        const key = ENDLESS_STAGES[next].shape;
+        const m = this.board.morph(SHAPES[key].rows);
+        this.board = m.board;
+        this.stage = next;
+        this.shapeName = SHAPES[key].name;
+        const bonus = m.lost.length * MORPH_POINTS_PER_CELL;
+        this.score.score += bonus;
+        morph = { shapeName: this.shapeName, lost: m.lost.length, bonus };
+      }
+    }
 
     let refilled = false;
     if (this.tray.every((p) => p === null)) {
@@ -147,11 +169,10 @@ export class Session {
     if (won) this.status = 'won';
     else this.checkStuck();
 
-    this.lastResult = { piece, slot, r, c, result, scoreInfo, art, refilled, cleanSweep, status: this.status };
+    this.lastResult = { piece, slot, r, c, result, scoreInfo, refilled, cleanSweep, morph, status: this.status };
     return this.lastResult;
   }
 
-  /** Can any tray piece be placed (in any orientation the player can reach)? */
   hasMove() {
     return this.tray.some((p) => p && fitsAnyRotation(this.board, p));
   }
@@ -163,7 +184,7 @@ export class Session {
     if (!this.hasMove()) { this.status = 'lost'; this.failReason = 'stuck'; }
   }
 
-  /** Rewarded rescue: swap pieces that no longer fit for single dots. */
+  /** Rescue (for a future rewarded ad): swap pieces that no longer fit for single dots. */
   rescue() {
     if (this.status !== 'lost' || this.failReason !== 'stuck') return false;
     this.tray = this.tray.map((p) => (p && !fitsAnyRotation(this.board, p) ? makePiece('1', { colors: p.colors[0] }) : p));

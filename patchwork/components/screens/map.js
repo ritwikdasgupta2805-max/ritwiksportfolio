@@ -1,10 +1,9 @@
-import { h } from '../dom.js?v=mx26cokb';
-import { ICONS } from '../icons.js?v=mx26cokb';
-import { WORLDS } from '../../levels/worlds.js?v=mx26cokb';
-import { LEVELS } from '../../levels/levels.js?v=mx26cokb';
-import { ARTWORKS } from '../../data/artworks.js?v=mx26cokb';
-import { worldScene } from '../deco.js?v=mx26cokb';
-import { drawArt } from '../art.js?v=mx26cokb';
+import { h } from '../dom.js?v=mx27eega';
+import { ICONS } from '../icons.js?v=mx27eega';
+import { WORLDS } from '../../levels/worlds.js?v=mx27eega';
+import { LEVELS } from '../../levels/levels.js?v=mx27eega';
+import { worldScene } from '../deco.js?v=mx27eega';
+import { drawShapeThumb } from '../shape.js?v=mx27eega';
 
 const XS = [50, 74, 70, 46, 24, 32, 56, 78, 72, 48, 26, 42];
 const NODE_GAP = 86;
@@ -22,13 +21,6 @@ export function MapScreen(app) {
     const unlockedWorld = st.isUnlocked(levels[0].id);
     const stars = levels.reduce((a, l) => a + st.starsFor(l.id), 0);
     const height = TOP + NODE_GAP * 11 + 60;
-
-    const arts = h('div', { class: 'pw-world-arts' });
-    ARTWORKS.filter((a) => a.world === w).forEach((art) => {
-      const c = h('canvas', { width: 68, height: 68, 'aria-label': st.isArtUnlocked(art.id) ? art.title : 'Locked artwork' });
-      arts.append(c);
-      canvases.push(() => drawArt(c, art, st.isArtUnlocked(art.id) ? 144 : (st.artMaskFor(art.id) || 0), { size: 34, silhouette: true }));
-    });
 
     const path = h('div', { class: 'pw-path', style: { height: height + 'px' } });
     const pts = levels.map((_, i) => [XS[i], TOP + i * NODE_GAP]);
@@ -55,7 +47,12 @@ export function MapScreen(app) {
           app.levelIntro(lv.id);
         },
       });
-      if (unlocked) node.append(String(lv.id)); else node.innerHTML = ICONS.lock;
+      if (unlocked) {
+        node.append(h('span', { class: 'pw-node-num' }, String(lv.id)));
+        const mini = h('canvas', { class: 'pw-node-shape', 'aria-hidden': 'true' });
+        node.append(mini);
+        canvases.push(() => drawShapeThumb(mini, lv.board, 26, { content: false }));
+      } else node.innerHTML = ICONS.lock;
       if (s) node.append(h('span', { class: 'pw-node-stars', html: [1, 2, 3].map((k) => `<span class="${k <= s ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') }));
       if (isCurrent) currentNode = node;
       path.append(node);
@@ -65,7 +62,7 @@ export function MapScreen(app) {
       h('div', { class: 'pw-world-head' },
         h('h2', {}, world.name),
         h('span', { class: 'pw-pill', html: ICONS.star }, `${stars}/36`)),
-      arts, path);
+      unlockedWorld ? null : h('p', { class: 'pw-world-lock' }, `Finish ${WORLDS[w - 1]?.name || ''} to unlock`), path);
     section.insertAdjacentHTML('afterbegin', worldScene(world, height + 140));
     scroll.append(section);
   });
@@ -73,7 +70,7 @@ export function MapScreen(app) {
   const bar = h('div', { class: 'pw-bar' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.show('home') }),
     h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Journey')),
-    h('button', { class: 'pw-icon-btn', 'aria-label': 'Gallery', html: ICONS.grid, onclick: () => app.show('gallery') }));
+    h('div', { class: 'pw-bar-spacer' }));
 
   const el = h('section', { class: 'pw-screen pw-map' }, scroll, bar);
   return {
