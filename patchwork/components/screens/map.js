@@ -1,46 +1,54 @@
-import { h } from '../dom.js?v=mx27uup3';
-import { ICONS } from '../icons.js?v=mx27uup3';
-import { WORLDS } from '../../levels/worlds.js?v=mx27uup3';
-import { LEVELS } from '../../levels/levels.js?v=mx27uup3';
-import { worldScene } from '../deco.js?v=mx27uup3';
-import { drawShapeThumb } from '../shape.js?v=mx27uup3';
+// Journey map: one bold card per world, a winding road, and level tiles that preview each board shape.
+import { h } from '../dom.js?v=mx28casf';
+import { ICONS } from '../icons.js?v=mx28casf';
+import { WORLDS } from '../../levels/worlds.js?v=mx28casf';
+import { LEVELS } from '../../levels/levels.js?v=mx28casf';
+import { worldDecor } from '../deco.js?v=mx28casf';
+import { drawShapeThumb } from '../shape.js?v=mx28casf';
 
-const XS = [50, 74, 70, 46, 24, 32, 56, 78, 72, 48, 26, 42];
-const NODE_GAP = 86;
-const TOP = 52;
+const XS = [50, 76, 64, 34, 22, 44, 70, 80, 58, 30, 22, 50]; // tile x positions (% of card width)
+const GAP = 104;   // vertical distance between tiles
+const TOP = 64;    // first tile centre, below the banner
 
 export function MapScreen(app) {
   const st = app.storage;
   const current = st.unlockedLevel();
   const scroll = h('div', { class: 'pw-map-scroll' });
-  let currentNode = null;
-  const canvases = [];
+  let currentTile = null;
+  const draws = [];
 
   WORLDS.forEach((world, w) => {
     const levels = LEVELS.filter((l) => l.world === w);
-    const unlockedWorld = st.isUnlocked(levels[0].id);
+    const open = st.isUnlocked(levels[0].id);
     const stars = levels.reduce((a, l) => a + st.starsFor(l.id), 0);
-    const height = TOP + NODE_GAP * 11 + 60;
+    const done = levels.filter((l) => st.starsFor(l.id)).length;
+    const height = TOP + GAP * 11 + 90;
 
-    const path = h('div', { class: 'pw-path', style: { height: height + 'px' } });
-    const pts = levels.map((_, i) => [XS[i], TOP + i * NODE_GAP]);
+    // road
+    const pts = levels.map((_, i) => [XS[i], TOP + i * GAP]);
     const d = pts.map(([x, y], i) => {
       if (i === 0) return `M ${x} ${y}`;
       const [px, py] = pts[i - 1];
       const my = (py + y) / 2;
       return `C ${px} ${my}, ${x} ${my}, ${x} ${y}`;
     }).join(' ');
-    path.innerHTML = `<svg class="pw-trail" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${world.accent}" stroke-opacity=".35" stroke-width="3" stroke-dasharray="2 9" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>`;
+    const road = `<svg class="pw-road" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${d}" fill="none" stroke="#20213F" stroke-width="26" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="19" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="${world.accent}" stroke-width="4" stroke-dasharray="1 12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+
+    const field = h('div', { class: 'pw-wfield', style: { height: height + 'px' } });
+    field.insertAdjacentHTML('afterbegin', worldDecor(world, height) + road);
 
     levels.forEach((lv, i) => {
       const s = st.starsFor(lv.id);
       const unlocked = st.isUnlocked(lv.id);
       const isCurrent = lv.id === current && !s;
-      const cls = ['pw-node', s ? 'is-done' : '', isCurrent ? 'is-current' : '', !unlocked ? 'is-locked' : ''].join(' ');
-      const node = h('button', {
-        class: cls,
-        style: { left: XS[i] + '%', top: TOP + i * NODE_GAP + 'px', '--pw-node': world.accent },
-        'aria-label': `Level ${lv.id}${unlocked ? '' : ', locked'}${s ? `, ${s} stars` : ''}`,
+      const tile = h('button', {
+        class: `pw-lv${s ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}${unlocked ? '' : ' is-locked'}`,
+        style: { left: XS[i] + '%', top: TOP + i * GAP + 'px' },
+        'aria-label': `Level ${lv.id}, ${lv.shapeName}${unlocked ? '' : ', locked'}${s ? `, ${s} stars` : ''}`,
         onclick: () => {
           if (!unlocked) { app.fx.invalid(); app.toast('Finish the previous level first'); return; }
           app.fx.click();
@@ -48,36 +56,45 @@ export function MapScreen(app) {
         },
       });
       if (unlocked) {
-        node.append(h('span', { class: 'pw-node-num' }, String(lv.id)));
-        const mini = h('canvas', { class: 'pw-node-shape', 'aria-hidden': 'true' });
-        node.append(mini);
-        canvases.push(() => drawShapeThumb(mini, lv.board, 26, { content: false }));
-      } else node.innerHTML = ICONS.lock;
-      if (s) node.append(h('span', { class: 'pw-node-stars', html: [1, 2, 3].map((k) => `<span class="${k <= s ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') }));
-      if (isCurrent) currentNode = node;
-      path.append(node);
+        const c = h('canvas', { class: 'pw-lv-shape', 'aria-hidden': 'true' });
+        tile.append(c);
+        draws.push(() => drawShapeThumb(c, lv.board, 46, { solid: isCurrent ? '#FFFFFF' : world.accent }));
+      } else {
+        tile.append(h('span', { class: 'pw-lv-lock', html: ICONS.lock }));
+      }
+      tile.append(h('span', { class: 'pw-lv-num' }, String(lv.id)));
+      if (s) tile.append(h('span', { class: 'pw-lv-stars', html: [1, 2, 3].map((k) => `<span class="${k <= s ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') }));
+      if (isCurrent) { tile.append(h('span', { class: 'pw-lv-flag' }, 'PLAY')); currentTile = tile; }
+      field.append(tile);
     });
 
-    const section = h('section', { class: `pw-world${unlockedWorld ? '' : ' is-locked'}`, 'aria-label': world.name },
-      h('div', { class: 'pw-world-head' },
-        h('h2', {}, world.name),
-        h('span', { class: 'pw-pill', html: ICONS.star }, `${stars}/36`)),
-      unlockedWorld ? null : h('p', { class: 'pw-world-lock' }, `Finish ${WORLDS[w - 1]?.name || ''} to unlock`), path);
-    section.insertAdjacentHTML('afterbegin', worldScene(world, height + 140));
-    scroll.append(section);
+    const banner = h('div', { class: 'pw-wbanner' },
+      h('span', { class: 'pw-wbadge' }, String(w + 1)),
+      h('div', { class: 'pw-wtitle' }, h('h2', {}, world.name), h('small', {}, world.mechanic)),
+      h('div', { class: 'pw-wprog' },
+        h('div', { class: 'pw-wbar', 'aria-label': `${done} of 12 levels done` }, h('i', { style: { width: `${(done / 12) * 100}%` } })),
+        h('span', { class: 'pw-wstars', html: ICONS.star }, `${stars}/36`)));
+
+    const card = h('section', {
+      class: `pw-wcard${open ? '' : ' is-locked'}`,
+      'aria-label': world.name,
+      style: { '--wa': world.accent, '--wt': world.tint },
+    }, banner, field);
+    if (!open) card.append(h('div', { class: 'pw-wlock' }, h('span', { html: ICONS.lock }), h('b', {}, `Finish ${WORLDS[w - 1].name}`)));
+    scroll.append(card);
   });
 
   const bar = h('div', { class: 'pw-bar' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.show('home') }),
     h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Journey')),
-    h('div', { class: 'pw-bar-spacer' }));
+    h('span', { class: 'pw-pill pw-map-total', html: ICONS.star }, `${st.totalStars()}/180`));
 
   const el = h('section', { class: 'pw-screen pw-map' }, scroll, bar);
   return {
     el,
     mounted() {
-      canvases.forEach((f) => f());
-      const target = currentNode || scroll.querySelector('.pw-node.is-done:last-of-type');
+      draws.forEach((f) => f());
+      const target = currentTile || [...scroll.querySelectorAll('.pw-lv.is-done')].pop();
       if (target) {
         const r = target.getBoundingClientRect();
         scroll.scrollTop = Math.max(0, r.top - scroll.clientHeight / 2);

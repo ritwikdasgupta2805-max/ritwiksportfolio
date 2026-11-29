@@ -1,5 +1,5 @@
 // Draws board silhouettes: the full-size board backdrop and small shape thumbnails.
-import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx27uup3';
+import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx28casf';
 
 const INK = '#20213F';
 const PIECE = ['#FF596D', '#FFC83F', '#35CBEF', '#A5ED35', '#A978F4', '#FF9B45'];
@@ -57,12 +57,24 @@ export function drawSilhouette(canvas, board, { cell, gap, pad, shadow, border =
 }
 
 /** Small thumbnail of a board (rows or Board), for map nodes, home and level intro. */
-export function drawShapeThumb(canvas, src, size, { content = true } = {}) {
+export function drawShapeThumb(canvas, src, size, { content = true, solid = null } = {}) {
   const board = Array.isArray(src) ? boardFromRows(src) : src;
   const dim = Math.max(board.w, board.h);
   const unit = size / (dim + 1);
   const ox = (size - board.w * unit) / 2, oy = (size - board.h * unit) / 2;
   const ctx = setup(canvas, size, size);
+  if (solid) {
+    // one solid silhouette: ink outline, flat fill, no inner grid
+    const o = Math.max(1.6, unit * 0.32);
+    for (const [fill, grow] of [[INK, o], [solid, 0]]) {
+      ctx.fillStyle = fill;
+      for (let r = 0; r < board.h; r++) for (let c = 0; c < board.w; c++) {
+        if (board.kind[r * board.w + c] === VOID) continue;
+        ctx.fillRect(ox + c * unit - grow - 0.3, oy + r * unit - grow - 0.3, unit + grow * 2 + 0.6, unit + grow * 2 + 0.6);
+      }
+    }
+    return;
+  }
   const g = Math.max(0.6, unit * 0.12);
   for (let r = 0; r < board.h; r++) for (let c = 0; c < board.w; c++) {
     const i = r * board.w + c;

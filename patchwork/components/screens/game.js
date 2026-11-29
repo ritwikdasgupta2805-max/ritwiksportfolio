@@ -1,19 +1,19 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx27uup3';
-import { ICONS } from '../icons.js?v=mx27uup3';
-import { Session } from '../../engine/session.js?v=mx27uup3';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx27uup3';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx27uup3';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx27uup3';
-import { hint as solverHint } from '../../engine/solver.js?v=mx27uup3';
-import { setRotation } from '../../engine/pieces.js?v=mx27uup3';
-import { getLevel } from '../../levels/levels.js?v=mx27uup3';
-import { PAR } from '../../levels/par.js?v=mx27uup3';
-import { WORLDS } from '../../levels/worlds.js?v=mx27uup3';
-import { openModal } from '../modal.js?v=mx27uup3';
-import { dateKey } from '../../engine/rng.js?v=mx27uup3';
-import { shareText } from '../share.js?v=mx27uup3';
-import { drawSilhouette } from '../shape.js?v=mx27uup3';
+import { h, fmt } from '../dom.js?v=mx28casf';
+import { ICONS } from '../icons.js?v=mx28casf';
+import { Session } from '../../engine/session.js?v=mx28casf';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx28casf';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx28casf';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx28casf';
+import { hint as solverHint } from '../../engine/solver.js?v=mx28casf';
+import { setRotation } from '../../engine/pieces.js?v=mx28casf';
+import { getLevel } from '../../levels/levels.js?v=mx28casf';
+import { PAR } from '../../levels/par.js?v=mx28casf';
+import { WORLDS } from '../../levels/worlds.js?v=mx28casf';
+import { openModal } from '../modal.js?v=mx28casf';
+import { dateKey } from '../../engine/rng.js?v=mx28casf';
+import { shareText } from '../share.js?v=mx28casf';
+import { drawSilhouette } from '../shape.js?v=mx28casf';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PAD = 10;      // white margin around the cells inside the board outline

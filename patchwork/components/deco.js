@@ -43,3 +43,21 @@ export function worldScene(world, height = 900) {
 }
 
 export function motif(name, args) { return (M[name] || M.star)(args); }
+
+/** Bold sticker-style decorations for the map's world cards (ink outlines, full colour). */
+export function worldDecor(world, height) {
+  const W = 400;
+  const motifs = world.deco;
+  let items = '';
+  for (let y = 70, k = 0; y < height - 60; y += 150, k++) {
+    const left = k % 2 === 0;
+    const x = left ? 34 + (k * 13) % 18 : W - 38 - (k * 17) % 18;
+    const fn = M[motifs[k % motifs.length]] || M.star;
+    const scale = 0.95 + ((k * 37) % 4) / 10;
+    items += `<g transform="translate(${x} ${y}) scale(${scale}) rotate(${(k * 29) % 30 - 15})">${fn()}</g>`;
+  }
+  return `<svg class="pw-wdecor" viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <path d="M0 ${height - 70} Q 100 ${height - 120} 200 ${height - 80} T 400 ${height - 90} V ${height} H 0 Z" fill="${world.ground}" stroke="#20213F" stroke-width="3"/>
+    <g stroke="#20213F" stroke-width="2.5" stroke-linejoin="round">${items}</g>
+  </svg>`;
+}
