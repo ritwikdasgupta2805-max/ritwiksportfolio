@@ -1,21 +1,21 @@
 // Gameplay screen: board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx2646nc';
-import { ICONS } from '../icons.js?v=mx2646nc';
-import { Session } from '../../engine/session.js?v=mx2646nc';
-import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx2646nc';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx2646nc';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2646nc';
-import { hint as solverHint } from '../../engine/solver.js?v=mx2646nc';
-import { setRotation } from '../../engine/pieces.js?v=mx2646nc';
-import { getLevel } from '../../levels/levels.js?v=mx2646nc';
-import { PAR } from '../../levels/par.js?v=mx2646nc';
-import { WORLDS } from '../../levels/worlds.js?v=mx2646nc';
-import { artForLevel, QUILT, ARTWORKS, revealOrder } from '../../data/artworks.js?v=mx2646nc';
-import { drawArt, animateMask } from '../art.js?v=mx2646nc';
-import { emptyMask, fillTo, countMask, reveal, revealForLines, patchesUnder, THEMES } from '../../data/reveal.js?v=mx2646nc';
-import { openModal } from '../modal.js?v=mx2646nc';
-import { dateKey } from '../../engine/rng.js?v=mx2646nc';
-import { shareText } from '../share.js?v=mx2646nc';
+import { h, fmt } from '../dom.js?v=mx268mp0';
+import { ICONS } from '../icons.js?v=mx268mp0';
+import { Session } from '../../engine/session.js?v=mx268mp0';
+import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js?v=mx268mp0';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx268mp0';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx268mp0';
+import { hint as solverHint } from '../../engine/solver.js?v=mx268mp0';
+import { setRotation } from '../../engine/pieces.js?v=mx268mp0';
+import { getLevel } from '../../levels/levels.js?v=mx268mp0';
+import { PAR } from '../../levels/par.js?v=mx268mp0';
+import { WORLDS } from '../../levels/worlds.js?v=mx268mp0';
+import { artForLevel, QUILT, ARTWORKS, revealOrder } from '../../data/artworks.js?v=mx268mp0';
+import { drawArt, animateMask } from '../art.js?v=mx268mp0';
+import { emptyMask, fillTo, countMask, reveal, revealForLines, patchesUnder, THEMES } from '../../data/reveal.js?v=mx268mp0';
+import { openModal } from '../modal.js?v=mx268mp0';
+import { dateKey } from '../../engine/rng.js?v=mx268mp0';
+import { shareText } from '../share.js?v=mx268mp0';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 

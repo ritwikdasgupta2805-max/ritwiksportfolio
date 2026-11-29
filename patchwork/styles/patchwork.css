@@ -678,3 +678,62 @@
 .pw-swatch { width: 28px; height: 28px; border-radius: 9px; border: 2.5px solid var(--pw-ink); flex: none; }
 .pw-cell { background: rgba(236, 242, 255, .5); }
 .pw-art-layer { border-radius: 10px; }
+
+/* ════════ Home, redesigned ════════ */
+.pw-home { justify-content: flex-start; gap: 0; }
+.pw-home-top { position: static; display: flex; justify-content: space-between; width: 100%; max-width: 440px; margin: 0 auto; }
+.pw-home-body {
+  flex: 1; width: 100%; max-width: 440px; margin: 0 auto;
+  display: flex; flex-direction: column; justify-content: center; gap: 24px; padding-bottom: 8px;
+}
+.pw-logo { gap: 10px; }
+.pw-logo-word { gap: clamp(3px, 1.1vw, 6px); }
+.pw-logo-tile {
+  width: clamp(30px, 8.6vw, 40px); height: clamp(36px, 10.2vw, 48px);
+  font-size: clamp(20px, 6vw, 28px); border-radius: 10px;
+  transform: rotate(var(--tilt, 0deg));
+  -webkit-text-stroke-width: 3.5px;
+}
+.pw-tagline { font-size: 15px; -webkit-text-stroke-width: 3.5px; opacity: .95; }
+
+/* hero card: next level + its picture, then PLAY */
+.pw-hero {
+  display: flex; flex-direction: column; gap: 12px; padding: 12px;
+  background: #fff; border: 3.5px solid var(--pw-ink); border-radius: 26px; box-shadow: 0 7px 0 var(--pw-ink);
+}
+.pw-hero-info { display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 16px; padding: 2px; }
+.pw-hero-thumb { flex: none; width: 64px; height: 64px; border-radius: 14px; border: 2.5px solid var(--pw-ink); overflow: hidden; background: #f1f5ff; }
+.pw-hero-thumb canvas { display: block; width: 100%; height: 100%; }
+.pw-hero-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pw-hero-text span { font-size: 13px; font-weight: 800; color: var(--pw-navy-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-hero-text b { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1; }
+.pw-hero-chev { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #f1f5ff; border: 2.5px solid var(--pw-ink); flex: none; }
+.pw-hero-chev svg { width: 18px; height: 18px; transform: rotate(180deg); }
+.pw-hero .pw-play-btn {
+  min-height: 68px; flex-direction: row; gap: 10px; font-size: 30px; letter-spacing: .04em;
+  border-radius: 18px; box-shadow: 0 6px 0 var(--pw-ink); animation: none;
+}
+.pw-hero .pw-play-btn span { display: inline-flex; }
+.pw-hero .pw-play-btn svg { width: 26px; height: 26px; }
+.pw-hero .pw-play-btn:active { box-shadow: 0 2px 0 var(--pw-ink); }
+
+/* mode tiles: calm white cards with a coloured icon badge */
+.pw-mode-grid { gap: 12px; }
+.pw-mode {
+  min-height: 0; padding: 12px; background: #fff; flex-direction: row; align-items: center; gap: 12px;
+  border-radius: 20px; box-shadow: 0 5px 0 var(--pw-ink);
+}
+.pw-mode:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--pw-ink); }
+.pw-mode--journey, .pw-mode--endless, .pw-mode--daily, .pw-mode--gallery { background: #fff; }
+.pw-mode-badge {
+  flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+  border: 2.5px solid var(--pw-ink); box-shadow: 0 3px 0 var(--pw-ink); color: var(--pw-ink);
+}
+.pw-mode-badge svg { width: 24px; height: 24px; }
+.pw-mode--journey .pw-mode-badge { background: var(--pw-butter); }
+.pw-mode--endless .pw-mode-badge { background: var(--pw-sky); }
+.pw-mode--daily .pw-mode-badge { background: #ff8a95; }
+.pw-mode--gallery .pw-mode-badge { background: var(--pw-lime); }
+.pw-mode-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+.pw-mode-text b { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 18px; line-height: 1.1; }
+.pw-mode-text small { font-size: 13px; font-weight: 800; color: var(--pw-navy-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

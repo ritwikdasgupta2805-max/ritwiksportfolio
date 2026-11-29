@@ -11,7 +11,7 @@
 //   interstitial: 'level_complete'           (between levels only, never mid-game)
 //   rewarded:     'undo' | 'rescue_piece' | 'hint'
 //   products:     'remove_ads' | 'theme_*'
-import { h } from './dom.js?v=mx2646nc';
+import { h } from './dom.js?v=mx268mp0';
 
 const INTERSTITIAL_EVERY = 3;       // at most one every 3 level completions
 const INTERSTITIAL_MIN_GAP = 180e3; // and at least 3 minutes apart

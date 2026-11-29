@@ -1,45 +1,55 @@
-import { h, svg, fmt } from '../dom.js?v=mx2646nc';
-import { ICONS, MODE_ART, LOGO_COLORS } from '../icons.js?v=mx2646nc';
-import { WORLDS } from '../../levels/worlds.js?v=mx2646nc';
-import { getLevel } from '../../levels/levels.js?v=mx2646nc';
-import { ARTWORKS } from '../../data/artworks.js?v=mx2646nc';
-import { dateKey } from '../../engine/rng.js?v=mx2646nc';
+import { h, fmt } from '../dom.js?v=mx268mp0';
+import { ICONS, LOGO_COLORS } from '../icons.js?v=mx268mp0';
+import { WORLDS } from '../../levels/worlds.js?v=mx268mp0';
+import { getLevel } from '../../levels/levels.js?v=mx268mp0';
+import { ARTWORKS, artForLevel } from '../../data/artworks.js?v=mx268mp0';
+import { dateKey } from '../../engine/rng.js?v=mx268mp0';
+import { drawArt } from '../art.js?v=mx268mp0';
 
 export function HomeScreen(app) {
   const st = app.storage;
   const next = st.unlockedLevel();
   const level = getLevel(next);
   const world = WORLDS[level.world];
-  const allDone = st.completedCount() >= 60;
-  const today = dateKey();
-  const dailyBest = st.dailyBest(today);
-  const artTotal = ARTWORKS.length;
-
-  const logo = h('div', { class: 'pw-logo' },
-    h('h1', { class: 'pw-logo-word', 'aria-label': 'Patchwork' },
-      ...'PATCHWORK'.split('').map((ch, i) => h('span', { class: 'pw-logo-tile', 'aria-hidden': 'true', style: { background: LOGO_COLORS[i], animationDelay: `${i * 0.04}s` } }, ch))),
-    h('p', { class: 'pw-tagline' }, 'A tiny puzzle. A growing masterpiece.'));
-
-  const play = h('button', { class: 'pw-btn pw-play-btn pw-display', onclick: () => app.startLevel(next) },
-    'PLAY', h('small', {}, `Level ${next}`));
-
-  const modeIcon = (n) => { const e = svg(MODE_ART[n]); e.classList.add('pw-mode-icon'); return e; };
-
-  const grid = h('div', { class: 'pw-mode-grid' },
-    tile('journey', 'JOURNEY', `★ ${st.totalStars()}/180`, () => app.show('map')),
-    tile('endless', 'ENDLESS', st.data.endless.best ? `Best ${fmt(st.data.endless.best)}` : null, () => app.startEndless()),
-    tile('daily', 'DAILY', dailyBest != null ? `Best ${fmt(dailyBest)}` : null, () => app.startDaily()),
-    tile('gallery', 'GALLERY', `${st.artCount()}/${artTotal}`, () => app.show('gallery')),
-  );
-  function tile(kind, title, sub, onclick) {
-    return h('button', { class: `pw-mode pw-mode--${kind}`, onclick: () => { app.fx.click(); onclick(); } },
-      modeIcon(kind), h('h3', {}, title), sub ? h('p', {}, sub) : null);
-  }
+  const dailyBest = st.dailyBest(dateKey());
+  const { art } = artForLevel(next);
 
   const top = h('div', { class: 'pw-home-top' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'How to play', html: ICONS.help, onclick: () => app.howTo() }),
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Settings', html: ICONS.gear, onclick: () => app.settings() }));
 
-  const el = h('section', { class: 'pw-screen pw-home' }, top, logo, h('div', { class: 'pw-home-hero' }, play, grid));
-  return { el };
+  const logo = h('div', { class: 'pw-logo' },
+    h('h1', { class: 'pw-logo-word', 'aria-label': 'Patchwork' },
+      ...'PATCHWORK'.split('').map((ch, i) => h('span', { class: 'pw-logo-tile', 'aria-hidden': 'true', style: { background: LOGO_COLORS[i], animationDelay: `${i * 0.04}s`, '--tilt': `${[-4, 3, -2, 4, -3, 2, -4, 3, -2][i]}deg` } }, ch))),
+    h('p', { class: 'pw-tagline' }, 'A tiny puzzle. A growing masterpiece.'));
+
+  // Hero: the next level and the picture it is stitching
+  const thumb = h('canvas', { width: 160, height: 160, 'aria-hidden': 'true' });
+  const hero = h('div', { class: 'pw-hero' },
+    h('button', { class: 'pw-hero-info', onclick: () => { app.fx.click(); app.show('map'); }, 'aria-label': 'Open the Journey map' },
+      h('div', { class: 'pw-hero-thumb' }, thumb),
+      h('div', { class: 'pw-hero-text' },
+        h('span', {}, world.name),
+        h('b', {}, `Level ${next}`)),
+      h('span', { class: 'pw-hero-chev', html: ICONS.back })),
+    h('button', { class: 'pw-btn pw-play-btn pw-display', onclick: () => app.startLevel(next) }, 'PLAY', h('span', { html: ICONS.play })));
+
+  const tile = (kind, title, stat, icon, onclick) => h('button', { class: `pw-mode pw-mode--${kind}`, onclick: () => { app.fx.click(); onclick(); } },
+    h('span', { class: 'pw-mode-badge', html: icon }),
+    h('span', { class: 'pw-mode-text' }, h('b', {}, title), h('small', {}, stat)));
+
+  const grid = h('div', { class: 'pw-mode-grid' },
+    tile('journey', 'Journey', `★ ${st.totalStars()}/180`, ICONS.map, () => app.show('map')),
+    tile('endless', 'Endless', st.data.endless.best ? `Best ${fmt(st.data.endless.best)}` : 'No limits', ICONS.grid, () => app.startEndless()),
+    tile('daily', 'Daily', dailyBest != null ? `Best ${fmt(dailyBest)}` : 'New today', ICONS.calendar, () => app.startDaily()),
+    tile('gallery', 'Gallery', `${st.artCount()}/${ARTWORKS.length}`, ICONS.image, () => app.show('gallery')),
+  );
+
+  const el = h('section', { class: 'pw-screen pw-home' }, top, h('div', { class: 'pw-home-body' }, logo, hero, grid));
+  return {
+    el,
+    mounted() {
+      drawArt(thumb, art, st.isArtUnlocked(art.id) ? 144 : (st.artMaskFor(art.id) || 0), { size: 64, silhouette: true });
+    },
+  };
 }
