@@ -16,11 +16,29 @@ import { createObjectives, objectiveText } from './engine/objectives.js';
 import { boardFromRows } from './engine/board.js';
 import { dateKey } from './engine/rng.js';
 
+// ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
+function sparkles() {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let out = '';
+  for (let i = 0; i < 34; i++) {
+    const x = rnd() * 400, y = rnd() * 860, r = 3 + rnd() * 6;
+    out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" opacity="${(0.1 + rnd() * 0.18).toFixed(2)}"/>`;
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = rnd() * 400, y = rnd() * 860, s = 10 + rnd() * 22;
+    out += `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s / 20).toFixed(2)})" d="M0-20C2-6 6-2 20 0 6 2 2 6 0 20-2 6-6 2-20 0-6-2-2-6 0-20z" fill="#2f5de0" opacity=".7"/>`;
+  }
+  return `<svg viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice">${out}</svg>`;
+}
+
 function boot() {
   const root = document.getElementById('patchwork-root');
   root.className = 'pw-app';
   root.innerHTML = '';
-  root.append(h('div', { class: 'pw-backdrop', 'aria-hidden': 'true' }));
+  const backdrop = h('div', { class: 'pw-backdrop', 'aria-hidden': 'true' });
+  backdrop.innerHTML = sparkles();
+  root.append(backdrop);
   const stage = h('main', { class: 'pw-stage' });
   root.append(stage);
 

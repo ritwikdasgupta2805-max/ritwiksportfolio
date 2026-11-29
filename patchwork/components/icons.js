@@ -25,10 +25,10 @@ export const ICONS = {
 
 // Illustrated mode icons for the home tiles.
 export const MODE_ART = {
-  journey: `<svg viewBox="0 0 64 64"><circle cx="40" cy="22" r="12" fill="#ffd23f"/><path d="M6 58c8-18 18-24 30-14s18 8 24 2v12z" fill="#7ee2b8"/><path d="M14 52c6-6 10-8 16-4" stroke="#fff" stroke-width="3" stroke-dasharray="3 4" fill="none" stroke-linecap="round"/></svg>`,
-  endless: `<svg viewBox="0 0 64 64"><rect x="8" y="10" width="20" height="20" rx="6" fill="#5fb8ff"/><rect x="32" y="10" width="20" height="20" rx="6" fill="#ff7b7b"/><rect x="8" y="34" width="20" height="20" rx="6" fill="#ffd23f"/><rect x="32" y="34" width="20" height="20" rx="6" fill="#4fd1a1" opacity=".6"/></svg>`,
-  daily: `<svg viewBox="0 0 64 64"><rect x="10" y="14" width="44" height="40" rx="10" fill="#ff7b7b"/><rect x="10" y="14" width="44" height="12" rx="6" fill="#e0585e"/><path d="M32 30l3.5 7 7.5 1-5.5 5 1.4 7.5L32 47l-6.9 3.5 1.4-7.5-5.5-5 7.5-1z" fill="#fff"/></svg>`,
-  gallery: `<svg viewBox="0 0 64 64"><rect x="8" y="10" width="46" height="44" rx="10" fill="#fff" stroke="#4fd1a1" stroke-width="4"/><circle cx="24" cy="26" r="6" fill="#ffd23f"/><path d="M12 50l14-14 10 10 6-6 10 10z" fill="#4fd1a1"/></svg>`,
+  journey: `<svg viewBox="0 0 64 64"><circle cx="40" cy="22" r="12" fill="#ffd23f"/><path d="M6 58c8-18 18-24 30-14s18 8 24 2v12z" fill="#b8f23a"/><path d="M14 52c6-6 10-8 16-4" stroke="#fff" stroke-width="3" stroke-dasharray="3 4" fill="none" stroke-linecap="round"/></svg>`,
+  endless: `<svg viewBox="0 0 64 64"><rect x="8" y="10" width="20" height="20" rx="6" fill="#53dfff"/><rect x="32" y="10" width="20" height="20" rx="6" fill="#ff5d6c"/><rect x="8" y="34" width="20" height="20" rx="6" fill="#ffd23f"/><rect x="32" y="34" width="20" height="20" rx="6" fill="#7ccf1e" opacity=".6"/></svg>`,
+  daily: `<svg viewBox="0 0 64 64"><rect x="10" y="14" width="44" height="40" rx="10" fill="#ff5d6c"/><rect x="10" y="14" width="44" height="12" rx="6" fill="#d93a4a"/><path d="M32 30l3.5 7 7.5 1-5.5 5 1.4 7.5L32 47l-6.9 3.5 1.4-7.5-5.5-5 7.5-1z" fill="#fff"/></svg>`,
+  gallery: `<svg viewBox="0 0 64 64"><rect x="8" y="10" width="46" height="44" rx="10" fill="#fff" stroke="#7ccf1e" stroke-width="4"/><circle cx="24" cy="26" r="6" fill="#ffd23f"/><path d="M12 50l14-14 10 10 6-6 10 10z" fill="#7ccf1e"/></svg>`,
 };
 
-export const LOGO_COLORS = ['#ff7b7b', '#ffd23f', '#5fb8ff', '#4fd1a1', '#a98bff', '#ffa36c', '#ff7b7b', '#5fb8ff', '#4fd1a1'];
+export const LOGO_COLORS = ['#ff5d6c', '#ffd23f', '#53dfff', '#b8f23a', '#b38cff', '#ff9f43', '#ff5d6c', '#53dfff', '#b8f23a'];
