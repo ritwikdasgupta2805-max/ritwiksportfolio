@@ -11,7 +11,6 @@ export function GalleryScreen(app) {
   const scroll = h('div', { class: 'pw-gallery-scroll' });
   const quiltDone = st.data.quiltLines >= QUILT_PATCHES;
 
-  scroll.append(h('p', { class: 'pw-gal-progress' }, `${st.artCount() + (quiltDone ? 1 : 0)} of ${ARTWORKS.length + 1} artworks stitched`));
 
   const item = (art, revealed, unlocked, sub) => {
     const c = h('canvas', { width: 200, height: 200 });
@@ -27,12 +26,11 @@ export function GalleryScreen(app) {
         close = openModal([
           h('div', { class: 'pw-art-frame' }, big),
           h('p', { class: 'pw-art-title' }, art.title),
-          h('p', { class: 'pw-sub' }, art.world >= 0 ? WORLDS[art.world].name : 'Stitched from Endless & Daily lines'),
           h('button', { class: 'pw-btn pw-btn--block', onclick: () => close() }, 'Close'),
         ], { dismissible: true, label: art.title });
         requestAnimationFrame(() => drawArt(big, art, 144));
       },
-    }, c, h('p', {}, unlocked ? art.title : (revealed ? 'Half stitched' : '???')));
+    }, c, unlocked ? h('p', {}, art.title) : null);
   };
 
   WORLDS.forEach((world, w) => {
@@ -51,7 +49,7 @@ export function GalleryScreen(app) {
 
   const bar = h('div', { class: 'pw-bar' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.back() }),
-    h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Gallery'), h('p', {}, 'Your patchwork collection')),
+    h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Gallery'), null),
     h('div', { class: 'pw-bar-spacer' }));
 
   return { el: h('section', { class: 'pw-screen pw-gallery' }, bar, scroll), mounted() { draws.forEach((f) => f()); } };

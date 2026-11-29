@@ -63,7 +63,7 @@ export function MapScreen(app) {
 
     const section = h('section', { class: `pw-world${unlockedWorld ? '' : ' is-locked'}`, 'aria-label': world.name },
       h('div', { class: 'pw-world-head' },
-        h('div', {}, h('div', { class: 'pw-world-num' }, `World ${w + 1} · ${world.mechanic}`), h('h2', {}, world.name), h('p', {}, world.blurb)),
+        h('h2', {}, world.name),
         h('span', { class: 'pw-pill', html: ICONS.star }, `${stars}/36`)),
       arts, path);
     section.insertAdjacentHTML('afterbegin', worldScene(world, height + 140));
@@ -72,7 +72,7 @@ export function MapScreen(app) {
 
   const bar = h('div', { class: 'pw-bar' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.show('home') }),
-    h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Journey'), h('p', {}, `${st.totalStars()} / 180 stars`)),
+    h('div', { class: 'pw-bar-title' }, h('h2', {}, 'Journey')),
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Gallery', html: ICONS.grid, onclick: () => app.show('gallery') }));
 
   const el = h('section', { class: 'pw-screen pw-map' }, scroll, bar);

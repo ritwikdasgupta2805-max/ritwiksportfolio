@@ -4,7 +4,7 @@ import { ICONS } from '../icons.js';
 import { Session } from '../../engine/session.js';
 import { SIZE, N, BLOCK, STONE, ICE, THAWED, rowCells, colCells } from '../../engine/board.js';
 import { fitsAnyRotation } from '../../engine/generator.js';
-import { objectiveText, objectiveShort, lineLabel } from '../../engine/objectives.js';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js';
 import { hint as solverHint } from '../../engine/solver.js';
 import { setRotation } from '../../engine/pieces.js';
 import { getLevel } from '../../levels/levels.js';
@@ -37,7 +37,7 @@ export function GameScreen(app, params) {
   const scoreEl = h('div', { class: 'pw-score', 'aria-live': 'polite' }, '0');
   const comboBar = h('div');
   const comboMeter = h('div', { class: 'pw-combo-meter', 'aria-hidden': 'true' }, comboBar);
-  const label = mode === 'level' ? `Level ${level.id} · ${level.name}` : mode === 'daily' ? `Daily · ${today}` : 'Endless';
+  const label = mode === 'level' ? `Level ${level.id}` : mode === 'daily' ? 'Daily' : 'Endless';
   const movesEl = h('div', { class: 'pw-moves', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, mode === 'daily' ? 'pieces' : 'moves'));
   const bestEl = h('div', { class: 'pw-moves', 'aria-label': 'Personal best' }, h('b', { style: { fontSize: '14px' } }, ''), h('span', {}, 'best'));
 
@@ -70,7 +70,7 @@ export function GameScreen(app, params) {
   undoBtn.append(tokenBadge);
   const hintBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Hint', html: ICONS.bulb, onclick: () => showHint() });
   const footer = h('div', { class: 'pw-footer' },
-    h('div', { class: 'pw-art-mini' }, artCanvas, h('div', {}, artTitle, h('div', { class: 'pw-art-bar' }, artFill))),
+    h('div', { class: 'pw-art-mini', 'aria-label': 'Artwork progress' }, artCanvas, h('div', {}, h('div', { class: 'pw-art-bar' }, artFill))),
     undoBtn, hintBtn);
 
   const el = h('section', { class: 'pw-screen pw-game' }, hud, mode === 'level' ? objRow : null, boardWrap, tray, footer);
@@ -96,7 +96,8 @@ export function GameScreen(app, params) {
     el.style.setProperty('--pw-mini', mini + 'px');
     tray.style.maxWidth = (side + 40) + 'px';
     tray.style.width = '100%';
-    tray.style.margin = '0 auto';
+    tray.style.marginLeft = 'auto';
+    tray.style.marginRight = 'auto';
     placeLanes();
   }
 
@@ -159,12 +160,9 @@ export function GameScreen(app, params) {
     objRow.textContent = '';
     session.objectives.forEach((o) => {
       const chip = h('div', { class: `pw-obj${o.done ? ' is-done' : ''}${pulse ? ' is-pulse' : ''}`, title: objectiveText(o) },
-        h('i', {}, o.done ? '✓' : objIcon(o)), h('span', {}, shortText(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o)));
+        h('i', {}, o.done ? '✓' : objIcon(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o)));
       objRow.append(chip);
     });
-  }
-  function objIcon(o) {
-    return { lines: '≡', rows: '≡', cols: '‖', cross: '✚', multi: '✦', score: '★', stoneline: '◆', thaw: '❄', ice: '❄', chain: '∞', art: '✿', targets: '◎', colorseq: '◎', seq: '#' }[o.type] || '•';
   }
   function shortText(o) {
     return { lines: 'Lines', rows: 'Rows', cols: 'Columns', cross: 'Cross clear', multi: `${o.total}-line clear`, score: 'Score', stoneline: 'Stone lines', thaw: 'Melt ice', ice: 'Frozen', chain: 'Clear streak', art: 'Patches', targets: 'Targets', colorseq: 'In order', seq: 'Lines in order' }[o.type] || o.type;
@@ -484,7 +482,6 @@ export function GameScreen(app, params) {
     const toggles = app.settingsToggles();
     close = openModal([
       h('h2', {}, 'Paused'),
-      h('p', { class: 'pw-sub' }, label),
       ...toggles,
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Resume'),
@@ -537,17 +534,14 @@ export function GameScreen(app, params) {
     app.fx.win();
 
     const canvas = h('canvas', { width: 480, height: 480 });
-    const caption = h('p', { class: 'pw-art-title' }, half === 2 ? art.title : 'Half stitched…');
-    const sub = h('p', { class: 'pw-sub' }, half === 2 ? (firstUnlock ? 'Added to your gallery!' : 'Artwork complete') : 'Finish the next level to complete this artwork.');
+    const caption = half === 2 ? h('p', { class: 'pw-art-title' }, art.title) : null;
     const next = level.id < 60 ? level.id + 1 : null;
     let close;
     close = openModal([
-      h('h2', {}, level.id === 60 ? 'Masterpiece!' : 'Level complete!'),
+      h('h2', {}, level.id === 60 ? 'Masterpiece!' : 'Complete!'),
       stars(s),
       h('div', { class: 'pw-art-frame' }, canvas),
-      caption, sub,
-      h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `${session.moves} move${session.moves === 1 ? '' : 's'}`), h('span', { class: 'pw-pill' }, `${fmt(session.score.score)} points`)),
-      s < 3 && par ? h('p', { class: 'pw-sub' }, `Finish in ${s < 2 ? par.two : par.three} moves or fewer for ${s < 2 ? 2 : 3} stars.`) : (s > prevStars && prevStars ? h('p', { class: 'pw-sub' }, 'New best!') : null),
+      caption,
       h('div', { class: 'pw-modal-actions' },
         next ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: async () => { close(); await app.monetization.afterLevel(); app.levelIntro(next); } }, `Next level`, h('span', { html: ICONS.play })) : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.show('gallery'); } }, 'See your gallery'),
         h('div', { class: 'pw-modal-row' },
@@ -569,7 +563,6 @@ export function GameScreen(app, params) {
     let close;
     close = openModal([
       h('h2', {}, why),
-      h('p', { class: 'pw-sub' }, 'So close! Every attempt teaches the puzzle.'),
       h('div', { class: 'pw-obj-list' }, ...session.objectives.map((o) => h('div', { class: `pw-obj${o.done ? ' is-done' : ''}` }, h('i', {}, o.done ? '✓' : objIcon(o)), h('span', { style: { flex: 1 } }, objectiveText(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))))),
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); restart(); }, html: ICONS.restart }, 'Try again'),
@@ -586,13 +579,12 @@ export function GameScreen(app, params) {
     let close;
     const again = () => { close(); restart(); };
     close = openModal([
-      h('h2', {}, isBest ? 'New best!' : 'No room left'),
+      h('h2', {}, isBest ? 'New best!' : 'Game over'),
       h('div', { class: 'pw-stat-grid' },
-        h('div', { class: 'pw-stat is-hero' }, h('b', {}, fmt(session.score.score)), h('span', {}, 'final score'), isBest ? h('div', {}, h('span', { class: 'pw-new' }, 'PERSONAL BEST')) : null),
-        h('div', { class: 'pw-stat' }, h('b', {}, fmt(Math.max(prevBest, session.score.score))), h('span', {}, 'personal best')),
-        h('div', { class: 'pw-stat' }, h('b', {}, String(session.score.lines)), h('span', {}, 'lines cleared')),
-        h('div', { class: 'pw-stat' }, h('b', {}, `×${session.score.bestStreak}`), h('span', {}, 'best combo')),
-        h('div', { class: 'pw-stat' }, h('b', {}, String(session.moves)), h('span', {}, 'pieces placed'))),
+        h('div', { class: 'pw-stat is-hero' }, h('b', {}, fmt(session.score.score)), h('span', {}, 'score')),
+        h('div', { class: 'pw-stat' }, h('b', {}, fmt(Math.max(prevBest, session.score.score))), h('span', {}, 'best')),
+        h('div', { class: 'pw-stat' }, h('b', {}, String(session.score.lines)), h('span', {}, 'lines')),
+        h('div', { class: 'pw-stat' }, h('b', {}, `×${session.score.bestStreak}`), h('span', {}, 'combo'))),
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: again, html: ICONS.restart }, 'Play again'),
         !rescued ? h('button', { class: 'pw-btn pw-btn--sky pw-btn--block', html: ICONS.ad, onclick: async () => {
@@ -614,10 +606,9 @@ export function GameScreen(app, params) {
     let close;
     close = openModal([
       h('h2', {}, finished ? 'Daily complete!' : 'No room left'),
-      h('p', { class: 'pw-sub' }, `${today} · same puzzle for everyone today`),
       h('div', { class: 'pw-stat-grid' },
-        h('div', { class: 'pw-stat is-hero' }, h('b', {}, fmt(session.score.score)), h('span', {}, 'score'), res.isBest && res.best > 0 ? h('div', {}, h('span', { class: 'pw-new' }, 'TODAY’S BEST')) : null),
-        h('div', { class: 'pw-stat' }, h('b', {}, fmt(res.best)), h('span', {}, 'today’s best')),
+        h('div', { class: 'pw-stat is-hero' }, h('b', {}, fmt(session.score.score)), h('span', {}, 'score')),
+        h('div', { class: 'pw-stat' }, h('b', {}, fmt(res.best)), h('span', {}, 'best')),
         h('div', { class: 'pw-stat' }, h('b', {}, String(session.score.lines)), h('span', {}, 'lines'))),
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', html: ICONS.share, onclick: () => shareText(app, dailyShare(session, today)) }, 'Share result'),

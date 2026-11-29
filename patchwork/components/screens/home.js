@@ -21,31 +21,25 @@ export function HomeScreen(app) {
     h('p', { class: 'pw-tagline' }, 'A tiny puzzle. A growing masterpiece.'));
 
   const play = h('button', { class: 'pw-btn pw-play-btn pw-display', onclick: () => app.startLevel(next) },
-    'PLAY', h('small', {}, allDone ? 'Replay the finale' : `${world.name} · Level ${next}`));
+    'PLAY', h('small', {}, `Level ${next}`));
 
   const modeIcon = (n) => { const e = svg(MODE_ART[n]); e.classList.add('pw-mode-icon'); return e; };
 
   const grid = h('div', { class: 'pw-mode-grid' },
-    tile('journey', 'JOURNEY', `${st.totalStars()} of 180 stars`, () => app.show('map')),
-    tile('endless', 'ENDLESS', st.data.endless.best ? `Best ${fmt(st.data.endless.best)}` : 'Play forever', () => app.startEndless()),
-    tile('daily', 'DAILY', dailyBest != null ? `Today: ${fmt(dailyBest)}` : 'New puzzle today', () => app.startDaily()),
-    tile('gallery', 'GALLERY', `${st.artCount()} of ${artTotal} artworks`, () => app.show('gallery')),
+    tile('journey', 'JOURNEY', `★ ${st.totalStars()}/180`, () => app.show('map')),
+    tile('endless', 'ENDLESS', st.data.endless.best ? `Best ${fmt(st.data.endless.best)}` : null, () => app.startEndless()),
+    tile('daily', 'DAILY', dailyBest != null ? `Best ${fmt(dailyBest)}` : null, () => app.startDaily()),
+    tile('gallery', 'GALLERY', `${st.artCount()}/${artTotal}`, () => app.show('gallery')),
   );
   function tile(kind, title, sub, onclick) {
     return h('button', { class: `pw-mode pw-mode--${kind}`, onclick: () => { app.fx.click(); onclick(); } },
-      modeIcon(kind), h('h3', {}, title), h('p', {}, sub));
+      modeIcon(kind), h('h3', {}, title), sub ? h('p', {}, sub) : null);
   }
-
-  const stats = h('div', { class: 'pw-stats' },
-    h('span', { class: 'pw-pill', html: ICONS.map }, `World ${level.world + 1}: ${world.name}`),
-    h('span', { class: 'pw-pill', html: ICONS.grid }, `${st.artCount()}/${artTotal} art`),
-    h('span', { class: 'pw-pill', html: ICONS.trophy }, `Best ${fmt(st.data.endless.best)}`),
-  );
 
   const top = h('div', { class: 'pw-home-top' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'How to play', html: ICONS.help, onclick: () => app.howTo() }),
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Settings', html: ICONS.gear, onclick: () => app.settings() }));
 
-  const el = h('section', { class: 'pw-screen pw-home' }, top, logo, h('div', { class: 'pw-home-hero' }, play, grid), stats);
+  const el = h('section', { class: 'pw-screen pw-home' }, top, logo, h('div', { class: 'pw-home-hero' }, play, grid));
   return { el };
 }

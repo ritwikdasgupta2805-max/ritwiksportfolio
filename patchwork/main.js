@@ -12,7 +12,7 @@ import { GameScreen } from './components/screens/game.js';
 import { getLevel } from './levels/levels.js';
 import { PAR } from './levels/par.js';
 import { WORLDS } from './levels/worlds.js';
-import { createObjectives, objectiveText } from './engine/objectives.js';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js';
 import { boardFromRows } from './engine/board.js';
 import { dateKey } from './engine/rng.js';
 
@@ -31,6 +31,9 @@ function sparkles() {
   }
   return `<svg viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice">${out}</svg>`;
 }
+
+// Levels that introduce something new keep their one-line tip; the rest show only the goal.
+const TEACHING = new Set([1, 2, 3, 4, 5, 7, 11, 13, 15, 19, 20, 25, 26, 30, 35, 37, 39, 52, 57]);
 
 function boot() {
   const root = document.getElementById('patchwork-root');
@@ -94,19 +97,15 @@ function boot() {
       const best = storage.starsFor(id);
       let close;
       close = openModal([
-        h('p', { class: 'pw-sub', style: { textTransform: 'uppercase', letterSpacing: '.12em', fontSize: '12px' } }, `${world.name} · Level ${id}`),
-        h('h2', {}, lv.name),
-        h('p', { class: 'pw-sub' }, lv.intro),
-        h('div', { class: 'pw-obj-list' }, ...objs.map((o) => h('div', { class: 'pw-obj' }, h('i', {}, '◎'), h('span', {}, objectiveText(o))))),
-        lv.moves ? h('p', { class: 'pw-sub' }, `Move limit: ${lv.moves}`) : null,
+        h('h2', {}, `Level ${id}`),
+        TEACHING.has(id) ? h('p', { class: 'pw-sub' }, lv.intro) : null,
+        h('div', { class: 'pw-obj-list' }, ...objs.map((o) => h('div', { class: 'pw-obj' }, h('i', {}, objIcon(o)), h('span', {}, objectiveText(o))))),
         par ? h('div', { class: 'pw-thresholds' },
           h('span', { html: starRow(3) }, `≤ ${par.three}`),
           h('span', { html: starRow(2) }, `≤ ${par.two}`),
           h('span', { html: starRow(1) }, 'finish')) : null,
-        best ? h('p', { class: 'pw-sub' }, `Your best: ${'★'.repeat(best)}${'☆'.repeat(3 - best)}`) : null,
         h('div', { class: 'pw-modal-actions' },
-          h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.playLevel(id); } }, 'Play', h('span', { html: ICONS.play })),
-          h('button', { class: 'pw-btn pw-btn--ghost pw-btn--block', onclick: () => close() }, 'Not now')),
+          h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.playLevel(id); } }, 'Play', h('span', { html: ICONS.play }))),
       ], { dismissible: true, label: lv.name });
     },
 

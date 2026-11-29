@@ -603,3 +603,39 @@
 .pw-toast { background: #fff; color: var(--pw-ink); border: 3px solid var(--pw-ink); box-shadow: 0 5px 0 var(--pw-ink); }
 .pw-error { background: var(--pw-blue); }
 .pw-howto .pw-cell { box-shadow: inset 0 0 0 2.5px var(--pw-ink); }
+
+/* ── spacing pass: one 8-point rhythm (8 / 12 / 16 / 24) ── */
+.pw-home { justify-content: center; gap: 32px; }
+.pw-home-top { position: absolute; top: calc(var(--pw-safe-top) + 12px); right: 16px; width: auto; }
+.pw-logo { margin-top: 0; gap: 12px; }
+.pw-home-hero { gap: 16px; }
+.pw-mode-grid { gap: 12px; }
+.pw-mode { min-height: 104px; padding: 16px; justify-content: flex-start; gap: 4px; }
+.pw-mode p { margin-top: auto; }
+
+.pw-game { gap: 12px; }
+.pw-objectives { min-height: 0; gap: 8px; }
+.pw-obj { padding: 4px 12px 4px 4px; gap: 8px; }
+.pw-board-wrap { flex: 0 0 auto; margin-top: auto; }
+.pw-tray { margin-bottom: auto; margin-top: 12px; gap: 12px; }
+.pw-footer { gap: 12px; }
+.pw-art-mini { padding: 8px 16px 8px 8px; gap: 12px; }
+.pw-art-mini > div { display: flex; align-items: center; }
+.pw-art-bar { flex: 1; margin-top: 0; }
+
+.pw-world-head { padding: 16px 16px 8px; align-items: center; }
+.pw-world-arts { padding: 0 16px; gap: 8px; }
+.pw-gal-world { margin-bottom: 24px; }
+.pw-gal-world h3 { margin: 0 4px 12px; }
+.pw-gal-grid { gap: 12px; }
+.pw-gal-item { padding: 8px; }
+.pw-gal-item p { margin-top: 8px; }
+
+.pw-modal { gap: 16px; padding: 24px; }
+.pw-modal > .pw-modal-actions { margin: 0 -24px -24px; padding: 8px 24px 24px; bottom: -24px; gap: 12px; }
+.pw-modal-row { gap: 12px; }
+.pw-stat-grid { gap: 12px; }
+.pw-obj-list { gap: 8px; }
+.pw-gallery { gap: 16px; }
+.pw-gallery-scroll { padding-top: 8px; }
+.pw-gal-world h3 { align-items: center; }

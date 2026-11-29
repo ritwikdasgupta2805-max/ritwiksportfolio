@@ -146,3 +146,7 @@ export function objectiveShort(o) {
 }
 
 export { LETTER_OF };
+
+export function objIcon(o) {
+  return { lines: '≡', rows: '≡', cols: '‖', cross: '✚', multi: '✦', score: '★', stoneline: '◆', thaw: '❄', ice: '❄', chain: '∞', art: '✿', targets: '◎', colorseq: '◎', seq: '#' }[o.type] || '•';
+}
