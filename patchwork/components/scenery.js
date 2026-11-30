@@ -3,7 +3,7 @@
 // Each world is built from "strips" (≈330px tall): far hills, near hills, a big feature on each
 // side, and small details, so the whole card reads as one continuous landscape.
 
-const INK = '#20213F';
+const INK = 'rgba(90, 55, 25, .38)';
 const W = 400;
 const STRIP = 330;
 

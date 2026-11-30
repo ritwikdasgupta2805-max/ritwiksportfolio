@@ -1,14 +1,14 @@
 // Journey map: one bold card per world, a winding road, and level tiles that preview each board shape.
-import { h } from '../dom.js?v=mx2ox4rw';
-import { ICONS } from '../icons.js?v=mx2ox4rw';
-import { WORLDS } from '../../levels/worlds.js?v=mx2ox4rw';
-import { LEVELS } from '../../levels/levels.js?v=mx2ox4rw';
-import { worldScenery } from '../scenery.js?v=mx2ox4rw';
-import { drawShapeThumb } from '../shape.js?v=mx2ox4rw';
+import { h } from '../dom.js?v=mx2paax3';
+import { ICONS } from '../icons.js?v=mx2paax3';
+import { WORLDS } from '../../levels/worlds.js?v=mx2paax3';
+import { LEVELS } from '../../levels/levels.js?v=mx2paax3';
+import { worldScenery } from '../scenery.js?v=mx2paax3';
+import { drawShapeThumb } from '../shape.js?v=mx2paax3';
 
 const XS = [50, 76, 64, 34, 22, 44, 70, 80, 58, 30, 22, 50]; // tile x positions (% of card width)
 const GAP = 104;   // vertical distance between tiles
-const TOP = 64;    // first tile centre, below the banner
+const TOP = 92;    // first tile centre, below the banner
 
 export function MapScreen(app) {
   const st = app.storage;
@@ -33,8 +33,8 @@ export function MapScreen(app) {
       return `C ${px} ${my}, ${x} ${my}, ${x} ${y}`;
     }).join(' ');
     const road = `<svg class="pw-road" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">
-      <path d="${d}" fill="none" stroke="#20213F" stroke-width="26" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-      <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="19" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="rgba(60,40,15,.18)" stroke-width="26" stroke-linecap="round" vector-effect="non-scaling-stroke" transform="translate(0 4)"/>
+      <path d="${d}" fill="none" stroke="#FFF4DC" stroke-width="20" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
       <path d="${d}" fill="none" stroke="${world.accent}" stroke-width="4" stroke-dasharray="1 12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
     </svg>`;
 

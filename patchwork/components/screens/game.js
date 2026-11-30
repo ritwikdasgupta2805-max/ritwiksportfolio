@@ -1,19 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx2ox4rw';
-import { ICONS } from '../icons.js?v=mx2ox4rw';
-import { Session } from '../../engine/session.js?v=mx2ox4rw';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2ox4rw';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx2ox4rw';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2ox4rw';
-import { hint as solverHint } from '../../engine/solver.js?v=mx2ox4rw';
-import { setRotation } from '../../engine/pieces.js?v=mx2ox4rw';
-import { getLevel } from '../../levels/levels.js?v=mx2ox4rw';
-import { PAR } from '../../levels/par.js?v=mx2ox4rw';
-import { WORLDS } from '../../levels/worlds.js?v=mx2ox4rw';
-import { openModal } from '../modal.js?v=mx2ox4rw';
-import { dateKey } from '../../engine/rng.js?v=mx2ox4rw';
-import { shareText } from '../share.js?v=mx2ox4rw';
-import { drawSilhouette } from '../shape.js?v=mx2ox4rw';
+import { h, fmt } from '../dom.js?v=mx2paax3';
+import { ICONS } from '../icons.js?v=mx2paax3';
+import { Session } from '../../engine/session.js?v=mx2paax3';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2paax3';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx2paax3';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2paax3';
+import { hint as solverHint } from '../../engine/solver.js?v=mx2paax3';
+import { setRotation } from '../../engine/pieces.js?v=mx2paax3';
+import { getLevel } from '../../levels/levels.js?v=mx2paax3';
+import { PAR } from '../../levels/par.js?v=mx2paax3';
+import { worldScenery } from '../scenery.js?v=mx2paax3';
+import { WORLDS } from '../../levels/worlds.js?v=mx2paax3';
+import { openModal } from '../modal.js?v=mx2paax3';
+import { dateKey } from '../../engine/rng.js?v=mx2paax3';
+import { shareText } from '../share.js?v=mx2paax3';
+import { drawSilhouette } from '../shape.js?v=mx2paax3';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PAD = 10;      // white margin around the cells inside the board outline
@@ -68,7 +69,9 @@ export function GameScreen(app, params) {
   hintBtn.append(hintBadge);
   const footer = h('div', { class: 'pw-footer' }, undoBtn, hintBtn);
 
-  const el = h('section', { class: 'pw-screen pw-game' }, hud, mode !== 'endless' ? objRow : null, boardWrap, tray, footer);
+  const sceneWorld = world || WORLDS[mode === 'daily' ? 1 : 0];
+  const scene = h('div', { class: 'pw-scene', 'aria-hidden': 'true', html: worldScenery(sceneWorld, 900) });
+  const el = h('section', { class: 'pw-screen pw-game' }, scene, hud, mode !== 'endless' ? objRow : null, boardWrap, tray, footer);
   if (world) el.style.setProperty('--pw-accent', world.accent);
 
   // ───────── board construction (rebuilt whenever the shape changes) ─────────
@@ -96,7 +99,7 @@ export function GameScreen(app, params) {
     const cs = getComputedStyle(el);
     const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     const rowGap = parseFloat(cs.rowGap) || 12;
-    const parts = [...el.children].filter((c) => c.offsetParent !== null || c === boardWrap);
+    const parts = [...el.children].filter((c) => c !== scene && (c.offsetParent !== null || c === boardWrap));
     const vw = el.clientWidth - 24;
     // short screens give a little tray height back to the board
     const trayH = el.clientHeight < 620 ? Math.max(82, Math.min(110, vw * 0.24)) : Math.max(96, Math.min(150, vw * 0.3));
@@ -141,7 +144,7 @@ export function GameScreen(app, params) {
       if (sig === cellSig[i]) continue;
       cellSig[i] = sig;
       const c = cells[i];
-      c.className = 'pw-cell' + (k === VOID ? ' is-void' : k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : '');
+      c.className = 'pw-cell' + ((((i / b.w) | 0) + (i % b.w)) % 2 ? ' is-alt' : '') + (k === VOID ? ' is-void' : k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : '');
       c.textContent = '';
       if (t >= 0) c.append(h('span', { class: `pw-target pw-c${t}${lockedColor != null && lockedColor !== t ? ' is-locked' : ''}` }));
     }

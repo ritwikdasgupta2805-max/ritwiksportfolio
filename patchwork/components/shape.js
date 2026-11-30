@@ -1,8 +1,7 @@
 // Draws board silhouettes: the full-size board backdrop and small shape thumbnails.
-import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx2ox4rw';
+import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx2paax3';
 
-const INK = '#20213F';
-const PIECE = ['#FF596D', '#FFC83F', '#35CBEF', '#A5ED35', '#A978F4', '#FF9B45'];
+const PIECE = ['#FF5E73', '#FFC93A', '#3CCBF0', '#8FDB3A', '#A97CF5', '#FF9B45'];
 
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -50,10 +49,17 @@ export function drawSilhouette(canvas, board, { cell, gap, pad, shadow, border =
       ctx.fill();
     }
   };
-  const edge = pad - 2;                  // white margin around the cells
-  each(edge + border, 12, shadow, INK);  // hard shadow
-  each(edge + border, 12, 0, INK);       // outline
-  each(edge, 8, 0, '#FFFFFF');           // surface
+  // Travel Town wooden tray: soft blurred shadow, warm wood frame, darker inner rim, sand floor
+  const edge = pad - 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(60, 35, 10, .38)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = shadow;
+  each(edge + border, 14, 0, '#9C6234');           // frame base (casts the shadow)
+  ctx.restore();
+  each(edge + border, 14, -1.5, '#C98B52');        // frame face
+  each(edge + border - 1.5, 12, -2.5, '#DDA46A');  // frame highlight
+  each(edge + border - 2.5, 12, -1.5, '#C98B52');
+  each(edge, 8, 0, '#A8703F');                      // inner rim
+  each(edge - 1.5, 7, 1, '#E3BE86');               // sand floor
 }
 
 /** Small thumbnail of a board (rows or Board), for map nodes, home and level intro. */
@@ -66,7 +72,7 @@ export function drawShapeThumb(canvas, src, size, { content = true, solid = null
   if (solid) {
     // one solid silhouette: ink outline, flat fill, no inner grid
     const o = Math.max(1.6, unit * 0.32);
-    for (const [fill, grow] of [[INK, o], [solid, 0]]) {
+    for (const [fill, grow] of [['rgba(90,55,20,.28)', o], [solid, 0]]) {
       ctx.fillStyle = fill;
       for (let r = 0; r < board.h; r++) for (let c = 0; c < board.w; c++) {
         if (board.kind[r * board.w + c] === VOID) continue;
@@ -82,7 +88,7 @@ export function drawShapeThumb(canvas, src, size, { content = true, solid = null
     if (k === VOID) continue;
     const x = ox + c * unit, y = oy + r * unit;
     // outline halo
-    ctx.fillStyle = INK;
+    ctx.fillStyle = '#B07A45';
     ctx.fillRect(x - g, y - g, unit + g * 2, unit + g * 2);
   }
   for (let r = 0; r < board.h; r++) for (let c = 0; c < board.w; c++) {
@@ -90,7 +96,7 @@ export function drawShapeThumb(canvas, src, size, { content = true, solid = null
     const k = board.kind[i];
     if (k === VOID) continue;
     const x = ox + c * unit, y = oy + r * unit;
-    let fill = '#FFFFFF';
+    let fill = '#F2D8AC';
     if (content) {
       if (k === STONE) fill = '#9c968f';
       else if (k === ICE || k === THAWED) fill = '#9fdcff';
