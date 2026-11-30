@@ -1,17 +1,17 @@
 // The play screen. Shared by Daily and Journey; the mode only changes the header and what
 // happens on completion (app.onSolved).
-import { h, toast } from '../dom.js?v=mx3fb6pu';
-import { ICONS } from '../icons.js?v=mx3fb6pu';
-import { buildModel, pickGivens } from '../../engine/puzzle.js?v=mx3fb6pu';
-import { createGame, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx3fb6pu';
-import { formatTime } from '../../engine/dates.js?v=mx3fb6pu';
-import { createGrid } from '../grid.js?v=mx3fb6pu';
-import { createKeyboard } from '../keyboard.js?v=mx3fb6pu';
-import { createClueBar, createClueList } from '../clues.js?v=mx3fb6pu';
-import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx3fb6pu';
-import { openModal, hasModal } from '../modal.js?v=mx3fb6pu';
-import { rewards } from '../rewards.js?v=mx3fb6pu';
-import { worldScenery } from '../scenery.js?v=mx3fb6pu';
+import { h, toast } from '../dom.js?v=mx3ioe23';
+import { ICONS } from '../icons.js?v=mx3ioe23';
+import { buildModel, pickGivens } from '../../engine/puzzle.js?v=mx3ioe23';
+import { createGame, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx3ioe23';
+import { formatTime } from '../../engine/dates.js?v=mx3ioe23';
+import { createGrid } from '../grid.js?v=mx3ioe23';
+import { createKeyboard } from '../keyboard.js?v=mx3ioe23';
+import { createClueBar, createClueList } from '../clues.js?v=mx3ioe23';
+import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx3ioe23';
+import { openModal, hasModal } from '../modal.js?v=mx3ioe23';
+import { rewards } from '../rewards.js?v=mx3ioe23';
+import { worldScenery } from '../scenery.js?v=mx3ioe23';
 
 /**
  * params: { puzzle, slot, title, subtitle, readOnly, record(result) -> info, showResult(info, screen), onReview(screen) }

@@ -1,6 +1,9 @@
-# CROSSWORD
+# Let's Play Crossword
 
-*A fresh puzzle every day.*
+*Daily Puzzles. Play Offline.*
+
+Store title: **Let's Play Crossword**. Subtitle: **Daily Puzzles. Play Offline.** (Code, folders and storage keys still say
+`crossword`, so the address and saved progress are unchanged.)
 
 A mobile-first crossword game served at **ritwiksportfolio.com/crossword/**. It's GRID POP's word-game sibling
 and uses GRID POP's look: painted scenery, cream panels, glossy candy buttons and letter tiles, and a wooden board

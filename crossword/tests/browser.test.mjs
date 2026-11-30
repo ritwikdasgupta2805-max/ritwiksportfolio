@@ -50,7 +50,7 @@ async function boot(page, { skipHelp = true } = {}) {
   await page.goto(URL_);
   await page.waitForFunction(() => window.__cwBooted);
   await page.waitForTimeout(600); // the first-visit how-to opens shortly after boot
-  if (skipHelp && await page.locator('.cw-modal--howto').count()) { await page.click('text=Let\'s play'); await page.waitForSelector('.cw-modal-layer', { state: 'detached' }); }
+  if (skipHelp && await page.locator('.cw-modal--howto').count()) { await page.click('.cw-modal--howto button.cw-btn'); await page.waitForSelector('.cw-modal-layer', { state: 'detached' }); }
   await page.waitForTimeout(300);
 }
 const game = (page, fn, arg) => page.evaluate(([f, a]) => {
@@ -81,7 +81,7 @@ await scenario('home loads on a phone with no console errors', async () => {
   const { ctx, page, errors } = await phone();
   await boot(page, { skipHelp: false });
   assert.ok(await page.locator('.cw-modal--howto').isVisible(), 'how-to shows on first visit');
-  await page.click('text=Let\'s play');
+  await page.click('.cw-modal--howto button.cw-btn');
   assert.ok(await page.locator('.cw-card--daily').isVisible());
   assert.ok(await page.locator('.cw-mode--journey').isVisible());
   assert.match(await page.locator('.cw-daily-status').innerText(), /New puzzle/);
@@ -435,7 +435,7 @@ await scenario('offline: after one online visit, Daily and Journey work with no 
   await ctx.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => window.__cwBooted, null, { timeout: 10000 });
-  const t = page.locator('text=Let\'s play'); if (await t.count()) await t.click();
+  const t = page.locator('.cw-modal--howto button.cw-btn'); if (await t.count()) await t.click();
   assert.ok(await page.locator('.cw-offline').isVisible(), 'offline indicator');
   await page.click('.cw-card--daily .cw-btn');
   await page.waitForSelector('.cw-grid');
