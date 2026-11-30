@@ -235,6 +235,11 @@
 .pw-obj i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; color: #fff; background: linear-gradient(var(--pw-green-1), var(--pw-green-3)); flex: none; }
 .pw-obj-label { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pw-obj-count { font: 600 14px/1 "Fredoka", sans-serif; color: var(--pw-brown-soft); }
+.pw-obj-moves { gap: 5px; }
+.pw-obj-moves b { font: 700 16px/1 "Fredoka", sans-serif; color: var(--pw-brown); }
+.pw-obj-moves span { font-size: 14px; font-weight: 800; color: var(--pw-brown-soft); white-space: nowrap; }
+.pw-obj-moves.is-low { background: linear-gradient(180deg, #FFE3E7, #FFC2CB); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .8), 0 3px 0 #E88D9B, 0 6px 12px rgba(150, 20, 40, .2); }
+.pw-obj-moves.is-low b, .pw-obj-moves.is-low span { color: #D93A52; }
 .pw-obj.is-done { background: linear-gradient(180deg, #D8FFB5, #A8E86E); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .8), 0 3px 0 #6DB332, 0 6px 12px rgba(40, 90, 10, .25); }
 .pw-obj.is-pulse { animation: pw-pulse .35s ease; }
 @keyframes pw-pulse { 50% { transform: scale(1.1); } }

@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx2puwaj';
-import { ICONS } from '../icons.js?v=mx2puwaj';
-import { Session } from '../../engine/session.js?v=mx2puwaj';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2puwaj';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx2puwaj';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2puwaj';
-import { hint as solverHint } from '../../engine/solver.js?v=mx2puwaj';
-import { setRotation } from '../../engine/pieces.js?v=mx2puwaj';
-import { getLevel } from '../../levels/levels.js?v=mx2puwaj';
-import { PAR } from '../../levels/par.js?v=mx2puwaj';
-import { worldScenery } from '../scenery.js?v=mx2puwaj';
-import { WORLDS } from '../../levels/worlds.js?v=mx2puwaj';
-import { openModal } from '../modal.js?v=mx2puwaj';
-import { dateKey } from '../../engine/rng.js?v=mx2puwaj';
-import { shareText } from '../share.js?v=mx2puwaj';
-import { drawSilhouette } from '../shape.js?v=mx2puwaj';
+import { h, fmt } from '../dom.js?v=mx2q3e1e';
+import { ICONS } from '../icons.js?v=mx2q3e1e';
+import { Session } from '../../engine/session.js?v=mx2q3e1e';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2q3e1e';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx2q3e1e';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2q3e1e';
+import { hint as solverHint } from '../../engine/solver.js?v=mx2q3e1e';
+import { setRotation } from '../../engine/pieces.js?v=mx2q3e1e';
+import { getLevel } from '../../levels/levels.js?v=mx2q3e1e';
+import { PAR } from '../../levels/par.js?v=mx2q3e1e';
+import { worldScenery } from '../scenery.js?v=mx2q3e1e';
+import { WORLDS } from '../../levels/worlds.js?v=mx2q3e1e';
+import { openModal } from '../modal.js?v=mx2q3e1e';
+import { dateKey } from '../../engine/rng.js?v=mx2q3e1e';
+import { shareText } from '../share.js?v=mx2q3e1e';
+import { drawSilhouette } from '../shape.js?v=mx2q3e1e';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -41,13 +41,13 @@ export function GameScreen(app, params) {
   const comboMeter = h('div', { class: 'pw-combo-meter', 'aria-hidden': 'true' }, comboBar);
   const label = mode === 'level' ? `Level ${level.id}` : mode === 'daily' ? 'Daily' : 'Endless';
   const shapeLabel = h('span', { class: 'pw-shape-name' }, session.shapeName);
-  const movesEl = h('div', { class: 'pw-moves', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, 'moves'));
+  const movesEl = h('div', { class: 'pw-obj pw-obj-moves', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, 'moves left'));
   const bestEl = h('div', { class: 'pw-moves', 'aria-label': 'Personal best' }, h('b', { style: { fontSize: '14px' } }, ''), h('span', {}, 'best'));
 
   const hud = h('div', { class: 'pw-hud' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Pause', html: ICONS.pause, onclick: () => pause() }),
     h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, label, ' · ', shapeLabel), scoreEl, comboMeter),
-    h('div', { class: 'pw-hud-side' }, mode === 'endless' ? bestEl : movesEl));
+    h('div', { class: 'pw-hud-side' }, mode === 'endless' ? bestEl : null));
 
   const objRow = h('div', { class: 'pw-objectives' });
 
@@ -207,6 +207,7 @@ export function GameScreen(app, params) {
         'aria-label': `${objectiveText(o)}: ${objectiveShort(o)}`,
       }, o.done ? h('i', {}, '✓') : null, h('span', { class: 'pw-obj-label' }, objectiveText(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))));
     });
+    if (Number.isFinite(session.movesLeft)) objRow.append(movesEl);
   }
 
   let lanes = [];
@@ -253,6 +254,7 @@ export function GameScreen(app, params) {
     if (mode !== 'endless') {
       const left = session.movesLeft;
       movesEl.firstChild.textContent = String(left);
+      movesEl.lastChild.textContent = left === 1 ? 'move left' : 'moves left';
       movesEl.classList.toggle('is-low', left <= 3);
     } else {
       bestEl.firstChild.textContent = fmt(Math.max(st.data.endless.best, session.score.score));
