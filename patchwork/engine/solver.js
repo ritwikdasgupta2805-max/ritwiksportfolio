@@ -1,9 +1,9 @@
 // Beam-search solver used by the test suite (proves every level is solvable and derives
 // star thresholds) and by the in-game hint.
-import { EMPTY, VOID } from './board.js?v=mx2olcvt';
-import { makePiece, uniqueRotations } from './pieces.js?v=mx2olcvt';
-import { createScoreState, applyScore } from './scoring.js?v=mx2olcvt';
-import { updateObjectives, collectFilter } from './objectives.js?v=mx2olcvt';
+import { EMPTY, VOID } from './board.js?v=mx2ox4rw';
+import { makePiece, uniqueRotations } from './pieces.js?v=mx2ox4rw';
+import { createScoreState, applyScore } from './scoring.js?v=mx2ox4rw';
+import { updateObjectives, collectFilter } from './objectives.js?v=mx2ox4rw';
 
 function cloneObjectives(objs) {
   return objs.map((o) => ({ ...o, got: o.got ? { ...o.got } : undefined }));

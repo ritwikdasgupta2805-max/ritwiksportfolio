@@ -925,3 +925,59 @@
 }
 .pw-mode-badge { box-shadow: inset 0 -4px 0 rgba(32, 33, 63, .18), 0 3px 0 var(--pw-ink), 0 6px 10px rgba(10, 14, 60, .2); }
 .pw-mode { box-shadow: 0 5px 0 var(--pw-ink), 0 10px 16px rgba(10, 14, 60, .22); }
+
+/* ════════ Buttons: Travel Town style (no dark border) ════════
+   Fresh gradients, a soft light rim, a darker same-colour base and a soft blurred shadow.
+   Labels are white with a soft coloured shadow instead of an outline. */
+.pw-btn, .pw-icon-btn, .pw-play-btn, .pw-rot, .pw-mode-badge, .pw-hero-chev {
+  border: 0 !important;
+  --g-top: #FFFFFF; --g-mid: #F3F7FF; --g-bot: #DCE6FA; --g-base: #B4C3E3; --g-glow: rgba(40, 70, 150, .28);
+  background: linear-gradient(180deg, var(--g-top) 0%, var(--g-mid) 50%, var(--g-bot) 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, .55),
+    inset 0 -5px 0 rgba(0, 0, 0, .06),
+    0 5px 0 var(--g-base),
+    0 10px 18px var(--g-glow);
+  color: #2C3D73;
+}
+.pw-btn:active, .pw-icon-btn:active, .pw-play-btn:active, .pw-rot:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(0, 0, 0, .06), 0 1px 0 var(--g-base), 0 3px 8px var(--g-glow);
+}
+
+/* green: PLAY, Next level, Resume, Try again… */
+.pw-btn--primary, .pw-btn--mint, .pw-play-btn {
+  --g-top: #93EE5A; --g-mid: #62D63A; --g-bot: #3FB926; --g-base: #2C8F1A; --g-glow: rgba(30, 110, 20, .38);
+}
+/* yellow */
+.pw-btn--sky {
+  --g-top: #FFE57A; --g-mid: #FFC93A; --g-bot: #FFAE1A; --g-base: #D9840A; --g-glow: rgba(170, 100, 0, .35);
+}
+.pw-btn--primary, .pw-btn--mint, .pw-play-btn, .pw-btn--sky {
+  color: #fff; -webkit-text-stroke: 0; paint-order: normal;
+  text-shadow: 0 2px 0 var(--g-base), 0 3px 6px rgba(0, 0, 0, .18);
+}
+.pw-btn--primary svg, .pw-btn--sky svg, .pw-play-btn svg { color: #fff; filter: drop-shadow(0 2px 0 var(--g-base)); }
+.pw-play-btn small { color: #fff; -webkit-text-stroke: 0; text-shadow: 0 1px 0 var(--g-base); }
+.pw-hero .pw-play-btn { -webkit-text-stroke-width: 0; letter-spacing: .06em; }
+.pw-hero .pw-play-btn, .pw-btn--primary { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45), inset 0 -6px 0 rgba(0, 0, 0, .08), 0 6px 0 var(--g-base), 0 12px 22px var(--g-glow); }
+
+/* shine: softer, wider, like the reference */
+.pw-btn::before, .pw-icon-btn::before, .pw-play-btn::before {
+  left: 6%; right: 6%; top: 3px; height: 46%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0));
+}
+.pw-btn::after, .pw-play-btn::after { background: rgba(255, 255, 255, .9); }
+
+/* icon buttons, rotate chip, home icon badges: same finish, no outline */
+.pw-icon-btn { color: #2C3D73; }
+.pw-icon-btn .pw-badge { border: 2px solid #fff !important; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); }
+.pw-rot { color: #2C3D73; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6), 0 3px 0 var(--g-base), 0 5px 10px var(--g-glow); }
+.pw-mode-badge { color: #fff; }
+.pw-mode-badge svg { filter: drop-shadow(0 1.5px 0 rgba(0, 0, 0, .2)); }
+.pw-mode--journey .pw-mode-badge { --g-top: #FFE57A; --g-mid: #FFC93A; --g-bot: #FFAE1A; --g-base: #D9840A; --g-glow: rgba(170, 100, 0, .3); }
+.pw-mode--endless .pw-mode-badge { --g-top: #7FE2FF; --g-mid: #35CBEF; --g-bot: #1BA9DE; --g-base: #127FB0; --g-glow: rgba(10, 90, 140, .3); }
+.pw-mode--daily .pw-mode-badge { --g-top: #FF8C99; --g-mid: #FF596D; --g-bot: #EC3D55; --g-base: #B82640; --g-glow: rgba(150, 20, 40, .3); }
+.pw-mode-badge { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 3px 0 var(--g-base), 0 6px 10px var(--g-glow); }
+.pw-hero-chev { color: #2C3D73; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6), 0 3px 0 var(--g-base), 0 5px 10px var(--g-glow); }
+.pw-icon-btn[disabled] { opacity: .55; }
