@@ -25,8 +25,11 @@ Tap the clue bar to switch direction, use its arrows to move between clues, or h
 and tap one to jump to it.
 
 A word turns lime green when it's right (and locks so it can't be overwritten by accident). A full word that's
-wrong gives a short coral shake. Each puzzle has **3 hints**: *Check word* (1, clears wrong letters), *Reveal
-letter* (1) and *Reveal word* (2). There are no lives or energy, so a player is never blocked from finishing.
+wrong gives a short coral shake. Each puzzle opens with a few starter letters filled in (about 30% of squares on
+beginner puzzles down to 12% on expert; never more than a third of a word; the same for everyone). Each puzzle has
+**3 hints**: *Check word* (clears wrong letters) and *Reveal letter*, 1 each. *Reveal word* costs no hints but is
+unlocked by a rewarded ad, so it only appears once an ad provider is plugged in (`components/rewards.js`, placement
+`reveal_word`); on the website today it isn't shown. There are no lives or energy, so a player is never blocked.
 
 Desktop keys: letters, Backspace/Delete, arrow keys, Tab / Shift+Tab (next/previous clue), Enter (next clue),
 Space (switch direction), Esc (close a dialog).
@@ -149,4 +152,5 @@ load without errors.
 - About 1,700 distinct answers are shared across 521 puzzles, so common short words (e.g. ASH, EMU) recur
   occasionally across the year, never within one puzzle.
 - Clues are written in British English and avoid words with US/UK spelling variants.
-- Rewarded hints are a hook only (`components/rewards.js`); no ads or purchases exist.
+- Reveal word is behind a rewarded ad, but no ad provider is connected yet, so on the website the option is hidden
+  until one is plugged into `components/rewards.js`.
