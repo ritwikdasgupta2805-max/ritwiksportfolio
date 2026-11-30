@@ -1,16 +1,16 @@
 // CROSSWORD entry point: app shell, navigation, Daily/Journey flows and shared dialogs.
-import { h, toast, prefersReducedMotion } from './components/dom.js?v=mx34fsq7';
-import { ICONS } from './components/icons.js?v=mx34fsq7';
-import { createStorage } from './storage/storage.js?v=mx34fsq7';
-import { createFeedback } from './components/feedback.js?v=mx34fsq7';
-import { openModal, closeAllModals, closeTopModal } from './components/modal.js?v=mx34fsq7';
-import { MESSAGES } from './components/celebrate.js?v=mx34fsq7';
-import { HomeScreen, logo } from './components/screens/home.js?v=mx34fsq7';
-import { JourneyScreen } from './components/screens/journey.js?v=mx34fsq7';
-import { StatsScreen } from './components/screens/stats.js?v=mx34fsq7';
-import { GameScreen } from './components/screens/game.js?v=mx34fsq7';
-import { dateKey, formatDate, formatTime, addDays } from './engine/dates.js?v=mx34fsq7';
-import { dailyFor, journeyLevel, JOURNEY_COUNT, bandOf, loadDaily, loadJourney } from './data/index.js?v=mx34fsq7';
+import { h, toast, prefersReducedMotion } from './components/dom.js?v=mx383a3k';
+import { ICONS } from './components/icons.js?v=mx383a3k';
+import { createStorage } from './storage/storage.js?v=mx383a3k';
+import { createFeedback } from './components/feedback.js?v=mx383a3k';
+import { openModal, closeAllModals, closeTopModal } from './components/modal.js?v=mx383a3k';
+import { MESSAGES } from './components/celebrate.js?v=mx383a3k';
+import { HomeScreen, logo } from './components/screens/home.js?v=mx383a3k';
+import { JourneyScreen, worldForLevel } from './components/screens/journey.js?v=mx383a3k';
+import { StatsScreen } from './components/screens/stats.js?v=mx383a3k';
+import { GameScreen } from './components/screens/game.js?v=mx383a3k';
+import { dateKey, formatDate, formatTime, addDays } from './engine/dates.js?v=mx383a3k';
+import { dailyFor, journeyLevel, JOURNEY_COUNT, bandOf, loadDaily, loadJourney } from './data/index.js?v=mx383a3k';
 
 const SCREENS = { home: HomeScreen, journey: JourneyScreen, stats: StatsScreen, game: GameScreen };
 
@@ -72,7 +72,7 @@ function boot() {
       const key = dateKey();
       const puzzle = await dailyFor(key);
       const done = storage.daily(key);
-      const base = { puzzle, slot: `daily:${key}`, title: 'Daily', subtitle: formatDate(key, { weekday: 'short', day: 'numeric', month: 'short' }) };
+      const base = { puzzle, slot: `daily:${key}`, world: 'garden', accent: '#8FDB3A', title: 'Daily', subtitle: formatDate(key, { weekday: 'short', day: 'numeric', month: 'short' }) };
       if (done && done.id === puzzle.id) {
         app.show('game', { ...base, readOnly: true, onReview: (screen) => screen.showDoneBanner(dailyBanner(key)) });
         return;
@@ -103,8 +103,9 @@ function boot() {
       const puzzle = await journeyLevel(n);
       const replay = storage.levelDone(n);
       const band = bandOf(n);
+      const world = worldForLevel(n);
       app.show('game', {
-        puzzle, slot: replay ? `replay:${n}` : `journey:${n}`,
+        puzzle, world: world.id, accent: world.accent, slot: replay ? `replay:${n}` : `journey:${n}`,
         title: `Level ${n}`, subtitle: replay ? `${band.name} · replay` : band.name,
         record: ({ time, hints }) => storage.completeLevel(n, { time, hints, replay }),
         showResult: (info) => {
@@ -114,7 +115,7 @@ function boot() {
           showResult({
             kind: 'journey', ...info,
             line: `Level ${n} · ${band.name}`,
-            extra: unlocked ? h('div', { class: 'cw-unlock', html: `${ICONS.lock}<span>Level ${next} unlocked</span>` })
+            extra: unlocked ? h('div', { class: 'cw-unlock', style: { '--wc': worldForLevel(next).accent }, html: `<span>${ICONS.lock}</span><div><small>Next up</small><b>Level ${next} unlocked</b></div>` })
               : !next && info.first ? h('div', { class: 'cw-unlock is-final' }, 'You finished the whole Journey!') : null,
             primary: next ? [`Level ${next}`, () => app.openLevel(storage.isUnlocked(next) ? next : storage.currentLevel(JOURNEY_COUNT))] : ['Journey', () => app.show('journey')],
             secondary: ['Journey map', () => { stack.length = 1; app.show('journey'); }],
@@ -150,8 +151,8 @@ function boot() {
       h('h2', { class: 'cw-result-title' }, msg),
       h('p', { class: 'cw-result-line' }, line),
       h('div', { class: 'cw-result-stats' },
-        h('div', {}, h('b', {}, formatTime(time)), h('span', {}, 'Time')),
-        h('div', {}, h('b', {}, hints), h('span', {}, hints === 1 ? 'Hint used' : 'Hints used'))),
+        h('div', { class: 'cw-stat is-hero' }, h('b', {}, formatTime(time)), h('span', {}, 'Time')),
+        h('div', { class: 'cw-stat' }, h('b', {}, hints), h('span', {}, hints === 1 ? 'Hint used' : 'Hints used'))),
       extra,
       h('button', { class: 'cw-btn cw-btn--lime cw-btn--block', type: 'button', 'data-autofocus': '', onclick: () => { close(); primary[1](); } }, primary[0]),
       secondary ? h('button', { class: 'cw-btn cw-btn--ghost cw-btn--block', type: 'button', onclick: () => { close(); secondary[1](); } }, secondary[0]) : null,
@@ -160,7 +161,7 @@ function boot() {
 
   function toggleRow(label, note, on, onChange) {
     const input = h('input', { type: 'checkbox', class: 'cw-switch-input', checked: on, onchange: () => onChange(input.checked) });
-    return h('label', { class: 'cw-setting' }, h('span', {}, h('b', {}, label), note ? h('small', {}, note) : null), input, h('span', { class: 'cw-switch', 'aria-hidden': 'true' }));
+    return h('label', { class: 'cw-setting cw-surface' }, h('span', {}, h('b', {}, label), note ? h('small', {}, note) : null), input, h('span', { class: 'cw-switch', 'aria-hidden': 'true' }));
   }
 
   function settings() {

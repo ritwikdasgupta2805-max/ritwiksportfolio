@@ -2,8 +2,9 @@
 
 *A fresh puzzle every day.*
 
-A mobile-first crossword game served at **ritwiksportfolio.com/crossword/**. It's GRID POP's minimal word-game
-sibling: same fonts, button feel and palette family, but flatter and quieter. It has two modes:
+A mobile-first crossword game served at **ritwiksportfolio.com/crossword/**. It's GRID POP's word-game sibling
+and uses GRID POP's look: painted scenery, cream panels, glossy candy buttons and letter tiles, and a wooden board
+(`components/scenery.js` is a copy of GRID POP's, so the two games stay independent). It has two modes:
 
 - **Daily Crossword**: one puzzle per calendar day, the same on every device, with a streak.
 - **Journey**: 150 levels that grow from 5×5 beginner grids to 11×11 expert grids.
@@ -39,7 +40,7 @@ Space (switch direction), Esc (close a dialog).
 | `engine/` | Pure logic, no DOM. `puzzle.js` (data → model, numbering), `state.js` (typing, navigation, hints, solved), `dates.js` (date → puzzle, streaks), `validate.js` (puzzle checks) |
 | `data/` | Puzzle content only. `daily.js` (371 puzzles), `journey.js` (150 levels), `index.js` (lookup + lazy loading) |
 | `storage/storage.js` | Save/load (`crossword_save_v1` in localStorage) |
-| `components/` | Reusable UI: `grid.js`, `clues.js` (clue bar + lists), `keyboard.js`, `celebrate.js`, `feedback.js` (sound), `modal.js`, `rewards.js` (hook), and `screens/` (home, journey, game, stats) |
+| `components/` | Reusable UI: `scenery.js` (painted backgrounds), `grid.js`, `clues.js` (clue bar + lists), `keyboard.js`, `celebrate.js`, `feedback.js` (sound), `modal.js`, `rewards.js` (hook), and `screens/` (home, journey, game, stats) |
 | `styles/`, `assets/` | CSS, bundled fonts (Fredoka, Nunito; SIL OFL), icons |
 | `tools/` | `words/` (the hand-written clue list), `generate.mjs`, `validate.mjs`, `bump-version.mjs` |
 | `tests/` | `engine.test.mjs` (Node), `browser.test.mjs` (Playwright, real Chrome) |

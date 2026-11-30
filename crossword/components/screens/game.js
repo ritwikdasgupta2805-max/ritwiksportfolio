@@ -1,16 +1,17 @@
 // The play screen. Shared by Daily and Journey; the mode only changes the header and what
 // happens on completion (app.onSolved).
-import { h, toast } from '../dom.js?v=mx34fsq7';
-import { ICONS } from '../icons.js?v=mx34fsq7';
-import { buildModel } from '../../engine/puzzle.js?v=mx34fsq7';
-import { createGame, HINT_COST, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx34fsq7';
-import { formatTime } from '../../engine/dates.js?v=mx34fsq7';
-import { createGrid } from '../grid.js?v=mx34fsq7';
-import { createKeyboard } from '../keyboard.js?v=mx34fsq7';
-import { createClueBar, createClueList } from '../clues.js?v=mx34fsq7';
-import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx34fsq7';
-import { openModal, hasModal } from '../modal.js?v=mx34fsq7';
-import { rewards } from '../rewards.js?v=mx34fsq7';
+import { h, toast } from '../dom.js?v=mx383a3k';
+import { ICONS } from '../icons.js?v=mx383a3k';
+import { buildModel } from '../../engine/puzzle.js?v=mx383a3k';
+import { createGame, HINT_COST, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx383a3k';
+import { formatTime } from '../../engine/dates.js?v=mx383a3k';
+import { createGrid } from '../grid.js?v=mx383a3k';
+import { createKeyboard } from '../keyboard.js?v=mx383a3k';
+import { createClueBar, createClueList } from '../clues.js?v=mx383a3k';
+import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx383a3k';
+import { openModal, hasModal } from '../modal.js?v=mx383a3k';
+import { rewards } from '../rewards.js?v=mx383a3k';
+import { worldScenery } from '../scenery.js?v=mx383a3k';
 
 /**
  * params: { puzzle, slot, title, subtitle, readOnly, record(result) -> info, showResult(info, screen), onReview(screen) }
@@ -29,17 +30,17 @@ export function GameScreen(app, params) {
 
   // ── header ──
   const timeEl = h('span', { class: 'cw-timer', 'aria-label': 'Time' }, formatTime(game.elapsed));
-  const hintCount = h('span', { class: 'cw-hint-count' });
+  const hintCount = h('span', { class: 'cw-badge cw-hint-count' });
   const hintBtn = h('button', { class: 'cw-icon-btn cw-hint-btn', type: 'button', 'aria-label': 'Hints', html: ICONS.bulb, onclick: () => openHints() }, hintCount);
   const top = h('header', { class: 'cw-game-top' },
     h('button', { class: 'cw-icon-btn', type: 'button', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.back() }),
-    h('div', { class: 'cw-game-title' }, h('b', {}, params.title), h('small', {}, params.subtitle || '')),
-    timeEl,
+    h('div', { class: 'cw-game-title' }, h('b', {}, params.subtitle ? `${params.title} · ${params.subtitle}` : params.title), timeEl),
     params.readOnly ? h('span', { class: 'cw-icon-spacer' }) : hintBtn);
 
   // ── grid, clue bar, keyboard / clue list ──
   const grid = createGrid(model, { onTap: tapCell });
-  const gridWrap = h('div', { class: 'cw-grid-wrap' }, grid.el);
+  const board = h('div', { class: 'cw-board' }, grid.el);
+  const gridWrap = h('div', { class: 'cw-grid-wrap' }, board);
   const clueBar = createClueBar({
     onPrev: () => { app.fx.select(); game.nextEntry(-1); update(); },
     onNext: () => { app.fx.select(); game.nextEntry(1); update(); },
@@ -56,7 +57,8 @@ export function GameScreen(app, params) {
   const side = h('aside', { class: 'cw-side' });
   const body = h('div', { class: 'cw-game-body' }, play, side, dock);
   const done = h('div', { class: 'cw-done-banner' });
-  const el = h('section', { class: `cw-screen cw-game ${touch ? 'is-touch' : 'is-desk'}` }, top, body, done);
+  const scene = h('div', { class: 'cw-scene', 'aria-hidden': 'true', html: worldScenery({ id: params.world || 'garden' }, 900) });
+  const el = h('section', { class: `cw-screen cw-game ${touch ? 'is-touch' : 'is-desk'}`, style: params.accent ? { '--wa': params.accent } : null }, scene, top, body, done);
 
   function showKeyboard(on) {
     kbVisible = on && !game.solved && !params.readOnly;
@@ -74,7 +76,8 @@ export function GameScreen(app, params) {
     else if (clueList.el.parentNode !== dock) dock.append(clueList.el);
     const rect = gridWrap.getBoundingClientRect();
     const gap = 3;
-    const avW = rect.width - 4, avH = rect.height - 4;
+    const frame = 22; // wooden board padding on both sides
+    const avW = rect.width - frame, avH = rect.height - frame;
     let cell = Math.floor(Math.min((avW - gap * (model.w - 1)) / model.w, (avH - gap * (model.h - 1)) / model.h));
     cell = Math.max(22, Math.min(wide ? 64 : 58, cell));
     grid.size(cell);
