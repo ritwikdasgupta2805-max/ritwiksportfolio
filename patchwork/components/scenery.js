@@ -2,7 +2,7 @@
 // Travel-Town style: no outlines. Depth comes from layered terrain, each layer with its own
 // gradient, a soft rim light along its top edge and darker, cooler tones in the distance.
 // Every world mixes several silhouette types (round hills, peaks, mesas, dunes, frosting,
-// waves, floating islands) so no two bands repeat. No houses or buildings anywhere.
+// waves, floating islands) so no two bands repeat. No houses, buildings or mountains anywhere.
 
 const W = 400;
 const BAND = 300; // one terrace of scenery; bands stack down the card
@@ -74,6 +74,12 @@ function ridge(kind, y, amp, r) {
     while (x < W + 20) {
       d += ` q ${f(len / 4)} ${f(-amp)} ${f(len / 2)} 0 q ${f(len / 4)} ${f(amp * 0.6)} ${f(len / 2)} 0`;
       x += len;
+    }
+  } else if (kind === 'canopy') { // distant tree line: uneven soft bumps
+    while (x < W + 20) {
+      const w = 26 + r() * 34;
+      d += ` a ${f(w / 2)} ${f(amp * (0.35 + r() * 0.65))} 0 0 1 ${f(w)} 0`;
+      x += w;
     }
   } else if (kind === 'frost') { // candy frosting: scallops
     while (x < W + 20) {
@@ -286,12 +292,12 @@ const WORLDS = {
     sky: ['#7CCBFF', '#D9F3FF'],
     top: (r) => sunGlow(330, 70, 1, '#FFD34D', '#FFF2A8') + cloud(90, 70, 1) + cloud(250, 120, 0.6) + cloud(360, 170, 0.5),
     bands: [
-      (y, r) => layer('peak', y + 70, 90, r, '#C8DCF2', '#DDEBF7', { snow: '#FFFFFF', rim: 'rgba(255,255,255,.7)' })
+      (y, r) => layer('canopy', y + 80, 34, r, '#A9D9B8', '#C4E7CC', { rim: 'rgba(255,255,255,.6)' })
         + layer('round', y + 150, 50, r, '#BDE77C', '#A6DA5E')
         + layer('round', y + 230, 40, r, '#8ED24C', '#70BD36')
         + roundTree(30, y + 250, 1.1, '#4FA82E', '#7ACB46') + roundTree(372, y + 236, 0.9, '#5DB536', '#8AD653')
         + bush(345, y + 285, 0.8, '#59B233', '#86D24E', '#FF5E73') + flowerDots(200, y + 280, r, ['#FFFFFF', '#FF8FB1', '#FFD34D'], 9, 160),
-      (y, r) => layer('mesa', y + 80, 60, r, '#A9D7A0', '#C3E5B6', { rim: 'rgba(255,255,255,.6)' })
+      (y, r) => layer('round', y + 80, 40, r, '#B6E3A8', '#CDEDBF', { rim: 'rgba(255,255,255,.6)' })
         + layer('dune', y + 160, 46, r, '#A8DD5E', '#8CCB45')
         + `<path d="M -20 ${y + 205} C 120 ${y + 185} 260 ${y + 240} 420 ${y + 215} L 420 ${y + 240} C 260 ${y + 262} 120 ${y + 212} -20 ${y + 232} Z" fill="${vgrad('#8FE3FF', '#4CC2F0')}"/>`
         + `<path d="M 10 ${y + 214} q 30 -6 60 -2 M 300 ${y + 226} q 30 -5 60 0" stroke="#FFFFFF" stroke-width="2.5" fill="none" opacity=".75" stroke-linecap="round"/>`
@@ -312,7 +318,7 @@ const WORLDS = {
     sky: ['#68C8F5', '#CFF2FF'],
     top: (r) => sunGlow(70, 70, 0.95, '#FFD34D', '#FFF2A8') + cloud(300, 66, 0.9) + cloud(200, 140, 0.5),
     bands: [
-      (y, r) => layer('peak', y + 70, 70, r, '#9FC9E8', '#BFDDF2', { rim: 'rgba(255,255,255,.6)' })
+      (y, r) => cloud(320, y + 40, 0.6) + layer('wave', y + 80, 6, r, '#A8E4F8', '#8ED8F2', { rim: 'rgba(255,255,255,.7)', shade: false })
         + layer('wave', y + 120, 8, r, '#7FD8F5', '#4FC0EC', { rim: 'rgba(255,255,255,.8)', shade: false })
         + palmIsland(330, y + 190, 0.9, '#2E9FD6') + sailboat(70, y + 175, 0.9)
         + layer('wave', y + 235, 9, r, '#45B6E6', '#2D97D2', { rim: 'rgba(255,255,255,.85)', shade: false })
@@ -325,7 +331,7 @@ const WORLDS = {
         + layer('wave', y + 260, 7, r, '#3AA9DD', '#2489C4', { rim: 'rgba(255,255,255,.7)', shade: false }),
       (y, r) => layer('wave', y + 70, 7, r, '#86DBF6', '#5CC6EE', { rim: 'rgba(255,255,255,.8)', shade: false })
         + palmIsland(50, y + 140, 0.75, '#2E9FD6')
-        + `<path d="M 300 ${y + 150} Q 340 ${y + 96} 390 ${y + 150} Z" fill="${vgrad('#B8C3CF', '#8896A6')}"/><path d="M 330 ${y + 150} Q 360 ${y + 110} 410 ${y + 150} Z" fill="${vgrad('#A9B6C4', '#7A8999')}"/>`
+        + rockArch(350, y + 152, 0.7)
         + layer('wave', y + 170, 8, r, '#4CBCEA', '#2F9FD6', { rim: 'rgba(255,255,255,.85)', shade: false })
         + sailboat(350, y + 230, 0.7)
         + layer('dune', y + 270, 22, r, '#FFE6B0', '#F2C67E', { rim: 'rgba(255,255,255,.8)' })
@@ -342,7 +348,7 @@ const WORLDS = {
         + lollipop(34, y + 250, 1, '#FF6B8F', '#FFFFFF') + gumdrop(370, y + 250, 1, '#A97CF5', '#C9A8FF')
         + layer('frost', y + 255, 14, r, '#FF8DB8', '#F0679C')
         + sprinkles(20, y + 260, 360, 40, r, 12),
-      (y, r) => layer('mesa', y + 90, 50, r, '#FFD6B8', '#FFE7D4', { rim: 'rgba(255,255,255,.7)' })
+      (y, r) => layer('canopy', y + 90, 26, r, '#FFD6B8', '#FFE7D4', { rim: 'rgba(255,255,255,.7)' })
         + layer('frost', y + 140, 16, r, '#B58A6A', '#8E5E44', { rim: 'rgba(255,255,255,.35)' })
         + `<path d="M -20 ${y + 150} ${Array.from({ length: 12 }, (_, i) => `L ${i * 38} ${y + 150} q 6 ${18 + (i % 3) * 10} 12 0`).join(' ')} L 420 ${y + 150} L 420 ${y + 140} L -20 ${y + 140} Z" fill="#8E5E44"/>`
         + candyCane(40, y + 230, 1) + candyCane(362, y + 222, 0.9)
@@ -361,14 +367,14 @@ const WORLDS = {
     sky: ['#FFC98A', '#FFF0DA'],
     top: (r) => sunGlow(320, 80, 1, '#FFB547', '#FFE2A8') + cloud(90, 70, 0.9, '#FFF8EE', '#FFE2C4'),
     bands: [
-      (y, r) => layer('peak', y + 70, 90, r, '#E6B39A', '#F0CDB8', { rim: 'rgba(255,255,255,.6)' })
+      (y, r) => layer('canopy', y + 80, 36, r, '#EDB896', '#F4CDB4', { rim: 'rgba(255,255,255,.6)' })
         + mist(y + 110, 60, '#FFF4E4', 0.55)
         + layer('pines', y + 150, 46, r, '#8EA35A', '#A9B86C', { rim: null })
         + layer('round', y + 210, 40, r, '#F4A85C', '#E48A3C')
         + roundTree(36, y + 250, 1.1, '#E8662E', '#FF9A4A') + pine(360, y + 252, 1, '#5E7E3A', '#7C9E48')
         + pumpkin(330, y + 290, 0.9) + mushroom(80, y + 292, 0.8)
         + leaf(150, y + 180, 30, '#FF8C3A') + leaf(250, y + 120, -20, '#E8503A') + leaf(200, y + 260, 60, '#FFC93A'),
-      (y, r) => layer('mesa', y + 90, 60, r, '#E9A27A', '#F2BE9C', { rim: 'rgba(255,255,255,.55)' })
+      (y, r) => layer('round', y + 90, 44, r, '#EFB088', '#F5C8A6', { rim: 'rgba(255,255,255,.55)' })
         + layer('dune', y + 170, 44, r, '#E9C46A', '#D9A848')
         + roundTree(362, y + 190, 1.2, '#D9472E', '#F2733E') + roundTree(330, y + 206, 0.8, '#F2A03A', '#FFC56A')
         + layer('round', y + 250, 30, r, '#D9823F', '#BF6A2E')
@@ -387,14 +393,14 @@ const WORLDS = {
     sky: ['#24215E', '#5A3EA6'],
     top: (r) => moon(320, 70, 1.1) + `<circle cx="80" cy="130" r="120" fill="${rgrad('#FF8FD8', '#FF8FD8', 0.25)}"/>`,
     bands: [
-      (y, r) => layer('peak', y + 120, 80, r, '#4A3A9A', '#5B47B0', { rim: 'rgba(200,180,255,.45)' })
+      (y, r) => layer('dune', y + 120, 50, r, '#4A3A9A', '#5B47B0', { rim: 'rgba(200,180,255,.45)' })
         + planet(60, y + 60, 0.9, '#FF9AD5', '#C45AA8')
         + floatIsland(340, y + 150, 0.9, '#7FE0C8', '#6A55C8', r)
         + layer('round', y + 230, 40, r, '#6B55C9', '#5240A8', { rim: 'rgba(220,200,255,.5)' })
         + starShape(200, y + 40, 7, '#FFF1B8', 0.9) + starShape(150, y + 110, 4, '#FFFFFF', 0.8),
       (y, r) => `<circle cx="200" cy="${y + 120}" r="160" fill="${rgrad('#7FD4FF', '#7FD4FF', 0.18)}"/>`
         + floatIsland(60, y + 110, 0.8, '#FF9AD5', '#7A5AD0', r) + floatIsland(320, y + 70, 0.6, '#FFE07A', '#6A55C8', r)
-        + layer('mesa', y + 200, 50, r, '#5A46B8', '#4A38A0', { rim: 'rgba(220,200,255,.45)' })
+        + layer('canopy', y + 200, 30, r, '#5A46B8', '#4A38A0', { rim: 'rgba(220,200,255,.45)' })
         + planet(360, y + 250, 0.7, '#7FE0FF', '#4A9AD0')
         + starShape(110, y + 30, 5, '#FFF1B8') + starShape(250, y + 160, 6, '#FFFFFF', 0.85),
       (y, r) => layer('dune', y + 110, 60, r, '#3E3090', '#4C3BA6', { rim: 'rgba(200,180,255,.4)' })

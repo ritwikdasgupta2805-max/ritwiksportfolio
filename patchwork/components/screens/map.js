@@ -1,10 +1,10 @@
 // Journey map: one bold card per world, a winding road, and level tiles that preview each board shape.
-import { h } from '../dom.js?v=mx30zac4';
-import { ICONS } from '../icons.js?v=mx30zac4';
-import { WORLDS } from '../../levels/worlds.js?v=mx30zac4';
-import { LEVELS } from '../../levels/levels.js?v=mx30zac4';
-import { worldScenery } from '../scenery.js?v=mx30zac4';
-import { drawShapeThumb } from '../shape.js?v=mx30zac4';
+import { h } from '../dom.js?v=mx3134u6';
+import { ICONS } from '../icons.js?v=mx3134u6';
+import { WORLDS } from '../../levels/worlds.js?v=mx3134u6';
+import { LEVELS } from '../../levels/levels.js?v=mx3134u6';
+import { worldScenery } from '../scenery.js?v=mx3134u6';
+import { drawShapeThumb } from '../shape.js?v=mx3134u6';
 
 const XS = [50, 76, 64, 34, 22, 44, 70, 80, 58, 30, 22, 50]; // tile x positions (% of card width)
 const GAP = 104;   // vertical distance between tiles
