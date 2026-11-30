@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx2polew';
-import { ICONS } from '../icons.js?v=mx2polew';
-import { Session } from '../../engine/session.js?v=mx2polew';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2polew';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx2polew';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2polew';
-import { hint as solverHint } from '../../engine/solver.js?v=mx2polew';
-import { setRotation } from '../../engine/pieces.js?v=mx2polew';
-import { getLevel } from '../../levels/levels.js?v=mx2polew';
-import { PAR } from '../../levels/par.js?v=mx2polew';
-import { worldScenery } from '../scenery.js?v=mx2polew';
-import { WORLDS } from '../../levels/worlds.js?v=mx2polew';
-import { openModal } from '../modal.js?v=mx2polew';
-import { dateKey } from '../../engine/rng.js?v=mx2polew';
-import { shareText } from '../share.js?v=mx2polew';
-import { drawSilhouette } from '../shape.js?v=mx2polew';
+import { h, fmt } from '../dom.js?v=mx2puwaj';
+import { ICONS } from '../icons.js?v=mx2puwaj';
+import { Session } from '../../engine/session.js?v=mx2puwaj';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2puwaj';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx2puwaj';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2puwaj';
+import { hint as solverHint } from '../../engine/solver.js?v=mx2puwaj';
+import { setRotation } from '../../engine/pieces.js?v=mx2puwaj';
+import { getLevel } from '../../levels/levels.js?v=mx2puwaj';
+import { PAR } from '../../levels/par.js?v=mx2puwaj';
+import { worldScenery } from '../scenery.js?v=mx2puwaj';
+import { WORLDS } from '../../levels/worlds.js?v=mx2puwaj';
+import { openModal } from '../modal.js?v=mx2puwaj';
+import { dateKey } from '../../engine/rng.js?v=mx2puwaj';
+import { shareText } from '../share.js?v=mx2puwaj';
+import { drawSilhouette } from '../shape.js?v=mx2puwaj';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -676,7 +676,7 @@ export function GameScreen(app, params) {
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); restart(); }, html: ICONS.restart }, 'Play again'),
         h('div', { class: 'pw-modal-row' },
-          h('button', { class: 'pw-btn', html: ICONS.share, onclick: () => shareText(app, `I scored ${fmt(session.score.score)} in PATCHWORK Endless: ${session.score.lines} lines, best combo ×${session.score.bestStreak}, ${session.stage + 1} board shapes.`) }, 'Share'),
+          h('button', { class: 'pw-btn', html: ICONS.share, onclick: () => shareText(app, `I scored ${fmt(session.score.score)} in GRID POP Endless: ${session.score.lines} lines, best combo ×${session.score.bestStreak}, ${session.stage + 1} board shapes.`) }, 'Share'),
           h('button', { class: 'pw-btn', html: ICONS.home, onclick: () => { close(); leave(); } }, 'Home'))),
     ], { label: 'Game over' });
   }
@@ -733,5 +733,5 @@ export function GameScreen(app, params) {
 }
 
 function dailyShare(session, key, stars) {
-  return `PATCHWORK Daily ${key}\n${session.shapeName} board · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\nSolved in ${session.moves} moves · ${fmt(session.score.score)} pts`;
+  return `GRID POP Daily ${key}\n${session.shapeName} board · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\nSolved in ${session.moves} moves · ${fmt(session.score.score)} pts`;
 }

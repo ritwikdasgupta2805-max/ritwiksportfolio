@@ -1,10 +1,10 @@
-import { h, fmt } from '../dom.js?v=mx2polew';
-import { ICONS, LOGO_COLORS } from '../icons.js?v=mx2polew';
-import { WORLDS } from '../../levels/worlds.js?v=mx2polew';
-import { getLevel } from '../../levels/levels.js?v=mx2polew';
-import { dateKey } from '../../engine/rng.js?v=mx2polew';
-import { drawShapeThumb } from '../shape.js?v=mx2polew';
-import { worldScenery } from '../scenery.js?v=mx2polew';
+import { h, fmt } from '../dom.js?v=mx2puwaj';
+import { ICONS, LOGO_COLORS } from '../icons.js?v=mx2puwaj';
+import { WORLDS } from '../../levels/worlds.js?v=mx2puwaj';
+import { getLevel } from '../../levels/levels.js?v=mx2puwaj';
+import { dateKey } from '../../engine/rng.js?v=mx2puwaj';
+import { drawShapeThumb } from '../shape.js?v=mx2puwaj';
+import { worldScenery } from '../scenery.js?v=mx2puwaj';
 
 export function HomeScreen(app) {
   const st = app.storage;
@@ -17,8 +17,10 @@ export function HomeScreen(app) {
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Settings', html: ICONS.gear, onclick: () => app.settings() }));
 
   const logo = h('div', { class: 'pw-logo' },
-    h('h1', { class: 'pw-logo-word', 'aria-label': 'Patchwork' },
-      ...'PATCHWORK'.split('').map((ch, i) => h('span', { class: 'pw-logo-tile', 'aria-hidden': 'true', style: { background: LOGO_COLORS[i], animationDelay: `${i * 0.04}s`, '--tilt': `${[-4, 3, -2, 4, -3, 2, -4, 3, -2][i]}deg` } }, ch))),
+    h('h1', { class: 'pw-logo-word', 'aria-label': 'Grid Pop' },
+      ...'GRID POP'.split('').map((ch, i) => ch === ' '
+        ? h('span', { class: 'pw-logo-gap', 'aria-hidden': 'true' })
+        : h('span', { class: 'pw-logo-tile', 'aria-hidden': 'true', style: { '--c': ['#FF5E73', '#FFC93A', '#3CCBF0', '#8FDB3A', null, '#A97CF5', '#FF9B45', '#FF5E73'][i], animationDelay: `${i * 0.05}s`, '--tilt': `${[-4, 3, -2, 4, 0, -3, 4, -2][i]}deg` } }, ch))),
     h('p', { class: 'pw-tagline' }, 'Every level is a different puzzle.'));
 
   // Hero: the next level and the picture it is stitching

@@ -1,4 +1,6 @@
-# PATCHWORK
+# GRID POP
+
+(Served at `/patchwork/`; code, folder and storage keys keep the original `patchwork` name so links and saved progress carry over.)
 
 *Every level is a different puzzle.*
 

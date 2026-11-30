@@ -1,20 +1,20 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx2polew';
-import { ICONS } from './components/icons.js?v=mx2polew';
-import { createStorage } from './storage/storage.js?v=mx2polew';
-import { createFeedback } from './components/feedback.js?v=mx2polew';
-import { createMonetization } from './components/monetization.js?v=mx2polew';
-import { openModal, closeAllModals } from './components/modal.js?v=mx2polew';
-import { HomeScreen } from './components/screens/home.js?v=mx2polew';
-import { MapScreen } from './components/screens/map.js?v=mx2polew';
-import { GameScreen } from './components/screens/game.js?v=mx2polew';
-import { getLevel } from './levels/levels.js?v=mx2polew';
-import { PAR } from './levels/par.js?v=mx2polew';
-import { WORLDS } from './levels/worlds.js?v=mx2polew';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx2polew';
-import { boardFromRows } from './engine/board.js?v=mx2polew';
-import { drawShapeThumb } from './components/shape.js?v=mx2polew';
-import { dateKey } from './engine/rng.js?v=mx2polew';
+import { h, toast } from './components/dom.js?v=mx2puwaj';
+import { ICONS } from './components/icons.js?v=mx2puwaj';
+import { createStorage } from './storage/storage.js?v=mx2puwaj';
+import { createFeedback } from './components/feedback.js?v=mx2puwaj';
+import { createMonetization } from './components/monetization.js?v=mx2puwaj';
+import { openModal, closeAllModals } from './components/modal.js?v=mx2puwaj';
+import { HomeScreen } from './components/screens/home.js?v=mx2puwaj';
+import { MapScreen } from './components/screens/map.js?v=mx2puwaj';
+import { GameScreen } from './components/screens/game.js?v=mx2puwaj';
+import { getLevel } from './levels/levels.js?v=mx2puwaj';
+import { PAR } from './levels/par.js?v=mx2puwaj';
+import { WORLDS } from './levels/worlds.js?v=mx2puwaj';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx2puwaj';
+import { boardFromRows } from './engine/board.js?v=mx2puwaj';
+import { drawShapeThumb } from './components/shape.js?v=mx2puwaj';
+import { dateKey } from './engine/rng.js?v=mx2puwaj';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -153,7 +153,7 @@ function boot() {
   };
 
   function starRow(n) { return `<span class="pw-star-on" style="display:inline-flex">${ICONS.star.repeat(n)}</span>`; }
-  function confirmReset() { try { return window.confirm('Reset all PATCHWORK progress? This cannot be undone.'); } catch { return false; } }
+  function confirmReset() { try { return window.confirm('Reset all GRID POP progress? This cannot be undone.'); } catch { return false; } }
 
   // Unlock audio on the first interaction (browser autoplay rules).
   root.addEventListener('pointerdown', () => fx.unlock(), { once: true });
@@ -172,5 +172,5 @@ try {
 } catch (e) {
   console.error('[patchwork] failed to start', e);
   const root = document.getElementById('patchwork-root');
-  if (root) root.innerHTML = '<div style="padding:40px;font:600 16px system-ui;text-align:center">PATCHWORK could not start. Please refresh the page.</div>';
+  if (root) root.innerHTML = '<div style="padding:40px;font:600 16px system-ui;text-align:center">GRID POP could not start. Please refresh the page.</div>';
 }

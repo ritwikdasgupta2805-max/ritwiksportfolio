@@ -3,7 +3,7 @@ export async function shareText(app, text) {
   const url = location.origin + location.pathname;
   const full = `${text}\nEvery level is a different puzzle.\n${url}`;
   try {
-    if (navigator.share) { await navigator.share({ title: 'PATCHWORK', text: full }); return; }
+    if (navigator.share) { await navigator.share({ title: 'GRID POP', text: full }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   try {
     await navigator.clipboard.writeText(full);
