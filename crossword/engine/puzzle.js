@@ -55,3 +55,27 @@ export function buildModel(p) {
   });
   return { id: p.id, w, h, cells, entries, difficulty: p.difficulty, theme: p.theme || null, white: cells.filter((c) => !c.block).length };
 }
+
+// Starter letters: like a printed crossword with a few squares filled in, each puzzle opens with
+// some letters already shown. They're chosen from the puzzle id, so everyone sees the same ones.
+export const GIVEN_SHARE = { beginner: 0.3, easy: 0.25, 'medium': 0.2, 'medium-hard': 0.17, hard: 0.14, expert: 0.12 };
+
+export function pickGivens(model) {
+  let seed = 0;
+  for (const ch of String(model.id)) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const white = model.cells.filter((c) => !c.block);
+  for (let i = white.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [white[i], white[j]] = [white[j], white[i]]; }
+  const target = Math.max(2, Math.round(white.length * (GIVEN_SHARE[model.difficulty] ?? 0.2)));
+  const perEntry = new Map(); // how many givens each word already has
+  const given = [];
+  for (const c of white) {
+    if (given.length >= target) break;
+    const words = ['A', 'D'].map((d) => c[d]).filter((k) => k >= 0).map((k) => model.entries[k]);
+    // never give away more than a third of any word (so every word still has to be solved)
+    if (words.some((e) => (perEntry.get(e.k) || 0) + 1 > Math.max(1, Math.floor(e.cells.length / 3)))) continue;
+    words.forEach((e) => perEntry.set(e.k, (perEntry.get(e.k) || 0) + 1));
+    given.push(c.i);
+  }
+  return given.sort((a, b) => a - b);
+}

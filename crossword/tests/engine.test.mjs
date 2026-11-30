@@ -1,7 +1,7 @@
 // node --test crossword/tests/engine.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildModel, deriveRuns } from '../engine/puzzle.js';
+import { buildModel, deriveRuns, pickGivens } from '../engine/puzzle.js';
 import { validatePuzzle, validateLibrary, clueGivesAway } from '../engine/validate.js';
 import { createGame, HINTS_PER_PUZZLE } from '../engine/state.js';
 import { dailyIndex, currentStreak, bestStreak, addDays, dayNumber, DAILY_EPOCH } from '../engine/dates.js';
@@ -303,7 +303,7 @@ test('journey difficulty ramps up', () => {
 test('every bundled puzzle is fully solvable through the game engine', () => {
   for (const p of [...JOURNEY, ...DAILY]) {
     const m = buildModel(p);
-    const g = createGame(m);
+    const g = createGame(m, null, { givens: pickGivens(m) });
     let solved = false;
     for (const e of m.entries) {
       g.selectEntry(e.k);
@@ -311,4 +311,30 @@ test('every bundled puzzle is fully solvable through the game engine', () => {
     }
     assert.ok(solved && g.solved, `${p.id} solves`);
   }
+});
+
+test('starter letters: shown, locked, deterministic, never a whole word', () => {
+  for (const p of [...JOURNEY, ...DAILY]) {
+    const m = buildModel(p);
+    const gv = pickGivens(m);
+    assert.deepEqual(gv, pickGivens(buildModel(p)), `${p.id} same every time`);
+    assert.ok(gv.length >= 2, `${p.id} has at least two starter letters`);
+    const g = createGame(m, null, { givens: gv });
+    for (const i of gv) { assert.equal(g.fills[i], m.cells[i].solution); assert.ok(g.isGiven(i) && g.isLocked(i)); }
+    for (const e of m.entries) assert.ok(e.cells.some((i) => !g.isLocked(i)), `${p.id} ${e.id} still needs solving`);
+    assert.ok(!g.isLocked(g.sel.cell), `${p.id} cursor starts on an open square`);
+    assert.ok(!g.isConfirmed(gv[0]), 'a starter letter alone is not shown as a solved word');
+  }
+});
+
+test('starter letters survive restore and cannot be deleted', () => {
+  const m = buildModel(JOURNEY[0]);
+  const gv = pickGivens(m);
+  const g = createGame(m, null, { givens: gv });
+  const e = m.entries.find((x) => x.cells.some((i) => gv.includes(i)));
+  g.selectEntry(e.k);
+  for (let k = 0; k < e.cells.length + 2; k++) g.backspace();
+  for (const i of gv) assert.equal(g.fills[i], m.cells[i].solution);
+  const g2 = createGame(m, JSON.parse(JSON.stringify(g.serialize())), { givens: gv });
+  for (const i of gv) assert.ok(g2.isGiven(i) && g2.fills[i] === m.cells[i].solution);
 });

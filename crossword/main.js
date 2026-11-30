@@ -1,16 +1,16 @@
 // CROSSWORD entry point: app shell, navigation, Daily/Journey flows and shared dialogs.
-import { h, toast, prefersReducedMotion } from './components/dom.js?v=mx383a3k';
-import { ICONS } from './components/icons.js?v=mx383a3k';
-import { createStorage } from './storage/storage.js?v=mx383a3k';
-import { createFeedback } from './components/feedback.js?v=mx383a3k';
-import { openModal, closeAllModals, closeTopModal } from './components/modal.js?v=mx383a3k';
-import { MESSAGES } from './components/celebrate.js?v=mx383a3k';
-import { HomeScreen, logo } from './components/screens/home.js?v=mx383a3k';
-import { JourneyScreen, worldForLevel } from './components/screens/journey.js?v=mx383a3k';
-import { StatsScreen } from './components/screens/stats.js?v=mx383a3k';
-import { GameScreen } from './components/screens/game.js?v=mx383a3k';
-import { dateKey, formatDate, formatTime, addDays } from './engine/dates.js?v=mx383a3k';
-import { dailyFor, journeyLevel, JOURNEY_COUNT, bandOf, loadDaily, loadJourney } from './data/index.js?v=mx383a3k';
+import { h, toast, prefersReducedMotion } from './components/dom.js?v=mx39f0ny';
+import { ICONS } from './components/icons.js?v=mx39f0ny';
+import { createStorage } from './storage/storage.js?v=mx39f0ny';
+import { createFeedback } from './components/feedback.js?v=mx39f0ny';
+import { openModal, closeAllModals, closeTopModal } from './components/modal.js?v=mx39f0ny';
+import { MESSAGES } from './components/celebrate.js?v=mx39f0ny';
+import { HomeScreen, logo } from './components/screens/home.js?v=mx39f0ny';
+import { JourneyScreen, worldForLevel } from './components/screens/journey.js?v=mx39f0ny';
+import { StatsScreen } from './components/screens/stats.js?v=mx39f0ny';
+import { GameScreen } from './components/screens/game.js?v=mx39f0ny';
+import { dateKey, formatDate, formatTime, addDays } from './engine/dates.js?v=mx39f0ny';
+import { dailyFor, journeyLevel, JOURNEY_COUNT, bandOf, loadDaily, loadJourney } from './data/index.js?v=mx39f0ny';
 
 const SCREENS = { home: HomeScreen, journey: JourneyScreen, stats: StatsScreen, game: GameScreen };
 
@@ -191,7 +191,7 @@ function boot() {
       logo(),
       h('ul', { class: 'cw-howto' },
         h('li', {}, h('b', {}, 'Tap a square'), ' to pick its word. Tap it again to switch between Across and Down.'),
-        h('li', {}, h('b', {}, 'Type'), ' to fill letters. Correct words light up green.'),
+        h('li', {}, h('b', {}, 'Type'), ' to fill letters. Correct words light up green. A few letters are filled in to start you off.'),
         h('li', {}, h('b', {}, 'Tap the clue'), ' to switch direction, or use the arrows to move between clues.'),
         h('li', {}, h('b', {}, 'Stuck?'), ' Each puzzle has 3 hints: check a word, reveal a letter or reveal a word.'),
         h('li', {}, h('b', {}, 'Daily'), ' is a new puzzle every day. Solve it to grow your streak. ', h('b', {}, 'Journey'), ' gets harder as you go.')),

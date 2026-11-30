@@ -1,5 +1,5 @@
 // Reusable crossword grid. Renders any puzzle model; the game feeds it a state object.
-import { h } from './dom.js?v=mx383a3k';
+import { h } from './dom.js?v=mx39f0ny';
 
 export function createGrid(model, { onTap } = {}) {
   const el = h('div', {
@@ -36,7 +36,8 @@ export function createGrid(model, { onTap } = {}) {
       if (span.textContent !== letter) span.textContent = letter;
       node.classList.toggle('is-sel', c.i === state.sel.cell);
       node.classList.toggle('is-word', inWord.has(c.i));
-      node.classList.toggle('is-locked', state.isLocked(c.i));
+      node.classList.toggle('is-locked', state.isConfirmed ? state.isConfirmed(c.i) : state.isLocked(c.i));
+      node.classList.toggle('is-given', state.isGiven ? state.isGiven(c.i) : false);
       node.classList.toggle('is-revealed', state.isRevealed(c.i));
       const words = ['A', 'D'].map((d) => state.entryOf(c.i, d)).filter(Boolean).map((e) => `${e.n} ${e.d === 'A' ? 'across' : 'down'}`).join(', ');
       node.setAttribute('aria-label', `${words}: ${letter || 'blank'}`);

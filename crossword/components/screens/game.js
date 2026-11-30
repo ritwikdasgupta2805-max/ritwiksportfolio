@@ -1,17 +1,17 @@
 // The play screen. Shared by Daily and Journey; the mode only changes the header and what
 // happens on completion (app.onSolved).
-import { h, toast } from '../dom.js?v=mx383a3k';
-import { ICONS } from '../icons.js?v=mx383a3k';
-import { buildModel } from '../../engine/puzzle.js?v=mx383a3k';
-import { createGame, HINT_COST, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx383a3k';
-import { formatTime } from '../../engine/dates.js?v=mx383a3k';
-import { createGrid } from '../grid.js?v=mx383a3k';
-import { createKeyboard } from '../keyboard.js?v=mx383a3k';
-import { createClueBar, createClueList } from '../clues.js?v=mx383a3k';
-import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx383a3k';
-import { openModal, hasModal } from '../modal.js?v=mx383a3k';
-import { rewards } from '../rewards.js?v=mx383a3k';
-import { worldScenery } from '../scenery.js?v=mx383a3k';
+import { h, toast } from '../dom.js?v=mx39f0ny';
+import { ICONS } from '../icons.js?v=mx39f0ny';
+import { buildModel, pickGivens } from '../../engine/puzzle.js?v=mx39f0ny';
+import { createGame, HINT_COST, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx39f0ny';
+import { formatTime } from '../../engine/dates.js?v=mx39f0ny';
+import { createGrid } from '../grid.js?v=mx39f0ny';
+import { createKeyboard } from '../keyboard.js?v=mx39f0ny';
+import { createClueBar, createClueList } from '../clues.js?v=mx39f0ny';
+import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx39f0ny';
+import { openModal, hasModal } from '../modal.js?v=mx39f0ny';
+import { rewards } from '../rewards.js?v=mx39f0ny';
+import { worldScenery } from '../scenery.js?v=mx39f0ny';
 
 /**
  * params: { puzzle, slot, title, subtitle, readOnly, record(result) -> info, showResult(info, screen), onReview(screen) }
@@ -20,7 +20,7 @@ export function GameScreen(app, params) {
   const { puzzle, slot } = params;
   const model = buildModel(puzzle);
   const saved = params.readOnly ? null : app.storage.progress(slot);
-  const game = createGame(model, saved && saved.id === puzzle.id ? saved : null);
+  const game = createGame(model, saved && saved.id === puzzle.id ? saved : null, { givens: pickGivens(model) });
   if (params.readOnly) game.showSolution();
 
   const touch = app.isTouch();

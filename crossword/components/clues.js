@@ -1,6 +1,6 @@
 // Reusable clue components: the active-clue bar and the full Across/Down lists.
-import { h } from './dom.js?v=mx383a3k';
-import { ICONS } from './icons.js?v=mx383a3k';
+import { h } from './dom.js?v=mx39f0ny';
+import { ICONS } from './icons.js?v=mx39f0ny';
 
 const DIR_NAME = { A: 'Across', D: 'Down' };
 

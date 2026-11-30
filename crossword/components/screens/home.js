@@ -1,8 +1,8 @@
-import { h } from '../dom.js?v=mx383a3k';
-import { ICONS } from '../icons.js?v=mx383a3k';
-import { worldScenery } from '../scenery.js?v=mx383a3k';
-import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx383a3k';
-import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx383a3k';
+import { h } from '../dom.js?v=mx39f0ny';
+import { ICONS } from '../icons.js?v=mx39f0ny';
+import { worldScenery } from '../scenery.js?v=mx39f0ny';
+import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx39f0ny';
+import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx39f0ny';
 
 const LOGO_COLORS = ['#FF5E73', '#FFC93A', '#3CCBF0', '#8FDB3A', '#A97CF5', '#FF9B45'];
 

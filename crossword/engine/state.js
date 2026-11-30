@@ -4,7 +4,7 @@
 export const HINTS_PER_PUZZLE = 3;
 export const HINT_COST = { letter: 1, check: 1, word: 2 };
 
-export function createGame(model, saved = null) {
+export function createGame(model, saved = null, { givens = [] } = {}) {
   const n = model.cells.length;
   const fills = Array(n).fill('');
   const locked = new Uint8Array(n);   // revealed or confirmed-correct cells can't be edited
@@ -35,6 +35,19 @@ export function createGame(model, saved = null) {
   const isCorrect = (e) => e.cells.every((i) => fills[i] === cellAt(i).solution);
   const checkSolved = () => model.cells.every((c) => c.block || fills[c.i] === c.solution);
   if (!entryOf(sel.cell, sel.dir)) sel.dir = sel.dir === 'A' ? 'D' : 'A';
+
+  // starter letters are always shown and can't be changed
+  const given = new Uint8Array(n);
+  for (const i of givens) {
+    if (!model.cells[i] || model.cells[i].block) continue;
+    given[i] = 1; locked[i] = 1; fills[i] = model.cells[i].solution;
+  }
+  // a word that the starter letters (plus saved progress) already complete counts as solved
+  for (const e of model.entries) if (e.cells.every((i) => fills[i] === model.cells[i].solution)) e.cells.forEach((i) => { locked[i] = 1; });
+  if (!saved && givens.length) {
+    const first = model.entries.find((e) => e.cells.some((i) => !locked[i]));
+    if (first) sel = { cell: first.cells.find((i) => !locked[i]), dir: first.d };
+  }
 
   function setSel(cell, dir) {
     sel = { cell, dir };
@@ -83,6 +96,9 @@ export function createGame(model, saved = null) {
     get elapsed() { return elapsed; },
     set elapsed(v) { elapsed = v; },
     isLocked: (i) => !!locked[i],
+    isGiven: (i) => !!given[i],
+    /** Shown as "confirmed" (green): locked by the player's own work or inside a finished word. */
+    isConfirmed: (i) => !!locked[i] && (!given[i] || ['A', 'D'].some((d) => { const e = entryOf(i, d); return e && e.cells.every((ci) => locked[ci]); })),
     isRevealed: (i) => !!revealed[i],
     current,
     entryOf,

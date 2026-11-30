@@ -111,19 +111,24 @@ await scenario('selection, direction switching, typing, deleting, wrong and righ
   const wordLen = await game(page, 'return s.game.current().cells.length;');
   assert.equal(await page.locator('.cw-cell.is-word').count(), wordLen);
   // type a wrong full word → coral shake, nothing locked
-  const e = await game(page, 's.game.selectEntry(0); const e = s.game.current(); return { cells: e.cells, ans: e.answer };');
+  // starter letters are already in place and can't be typed over
+  const givens = await game(page, 'return s.model.cells.filter((c) => s.game.isGiven(c.i)).map((c) => c.i);');
+  assert.ok(givens.length >= 2, 'some letters are shown from the start');
+  assert.equal(await page.locator('.cw-cell.is-given').count(), givens.length);
+  const e = await game(page, 's.game.selectEntry(0); const e = s.game.current(); const open = e.cells.filter((i) => !s.game.isLocked(i)); return { cells: e.cells, open, ans: open.map((i) => s.model.cells[i].solution).join("") };');
   const wrong = e.ans.split('').map((c) => (c === 'Z' ? 'Q' : 'Z')).join('');
   for (const ch of wrong) await page.click(`.cw-key[aria-label="${ch}"]`);
   await page.waitForSelector('.cw-cell.cw-bad');
   assert.equal(await page.locator('.cw-cell.is-locked').count(), 0);
-  // delete the whole word
-  for (let i = 0; i < e.ans.length + 1; i++) await page.click('.cw-key[aria-label="Delete"]');
-  assert.equal(await game(page, 'return a.map((i) => s.game.fills[i]).join("");', e.cells), '');
+  // delete the whole word (starter letters stay)
+  for (let i = 0; i < e.cells.length + 1; i++) await page.click('.cw-key[aria-label="Delete"]');
+  assert.equal(await game(page, 'return a.map((i) => s.game.fills[i]).join("");', e.open), '');
+  assert.ok(await game(page, 'return a.every((i) => s.game.fills[i] === s.model.cells[i].solution);', givens), 'starter letters survive deleting');
   // right word → lime confirmation and locked
   await game(page, 's.game.selectEntry(0);');
   for (const ch of e.ans) await page.click(`.cw-key[aria-label="${ch}"]`);
   await page.waitForSelector('.cw-cell.cw-ok');
-  assert.equal(await page.locator('.cw-cell.is-locked').count(), e.ans.length);
+  assert.ok(await page.locator('.cw-cell.is-locked').count() >= e.cells.length);
   // cursor moved on to another word
   assert.notEqual(await game(page, 'return s.game.current().k;'), 0);
   // next / previous clue buttons
@@ -146,8 +151,8 @@ await scenario('all three hints work and are limited', async () => {
   await boot(page);
   await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
-  const e = await game(page, 's.game.selectEntry(1); const e = s.game.current(); return { cells: e.cells, ans: e.answer };');
-  // type first letter right, second wrong
+  const e = await game(page, 's.game.selectEntry(1); const e = s.game.current(); const open = e.cells.filter((i) => !s.game.isLocked(i)); return { cells: open, ans: open.map((i) => s.model.cells[i].solution).join("") };');
+  // type first open letter right, second wrong
   await page.click(`.cw-key[aria-label="${e.ans[0]}"]`);
   await page.click(`.cw-key[aria-label="${e.ans[1] === 'Z' ? 'Q' : 'Z'}"]`);
   await page.click('.cw-hint-btn');
@@ -318,7 +323,7 @@ await scenario('journey: unlock, locked levels, replay does not change progressi
   await page.waitForSelector('.cw-home');
   await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
-  assert.equal(await game(page, 'return s.game.fills.filter(Boolean).length;'), 1);
+  assert.equal(await game(page, 'return s.model.cells.filter((c) => s.game.fills[c.i] && !s.game.isGiven(c.i)).length;'), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

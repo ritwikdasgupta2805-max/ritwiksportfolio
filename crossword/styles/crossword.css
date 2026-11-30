@@ -346,6 +346,9 @@
 .cw-cell.is-word { --c: #C6F1FF; }
 .cw-cell.is-word.is-locked { --c: #9BE35A; }
 .cw-cell.is-sel { --c: var(--sky); }
+/* starter letters: printed into the puzzle, warmer tile and wood-brown letter */
+.cw-cell.is-given:not(.is-locked):not(.is-sel):not(.is-word) { background: linear-gradient(180deg, #FFF6E4 0%, #F9E9CB 55%, #EFD6AA 100%); }
+.cw-cell.is-given:not(.is-locked):not(.is-sel) .cw-letter { color: var(--wood-dark); }
 /* direction marker inside the selected square */
 .cw-cell.is-sel::before {
   content: ""; position: absolute; z-index: 1;
