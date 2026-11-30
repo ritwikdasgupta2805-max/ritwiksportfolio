@@ -1,8 +1,8 @@
 // Piece generation: fair random trays for Endless, fixed seeded sequences for Daily and Journey.
-import { makePiece, parsePieceToken, COLORS } from './pieces.js?v=mx3134u6';
-import { createRng, hashString } from './rng.js?v=mx3134u6';
-import { boardFromRows } from './board.js?v=mx3134u6';
-import { SHAPES, DAILY_SHAPES } from '../levels/shapes.js?v=mx3134u6';
+import { makePiece, parsePieceToken, COLORS } from './pieces.js?v=mx322s9i';
+import { createRng, hashString } from './rng.js?v=mx322s9i';
+import { boardFromRows } from './board.js?v=mx322s9i';
+import { SHAPES, DAILY_SHAPES } from '../levels/shapes.js?v=mx322s9i';
 
 // Relative frequency of each shape in Endless.
 export const ENDLESS_WEIGHTS = {
@@ -28,22 +28,56 @@ function randomPiece(rng, weights) {
   return makePiece(name, { rot: rng.int(4), colors: rng.int(COLORS.length) });
 }
 
+// Shapes offered in place of a piece that has nowhere to go, largest first.
+const FALLBACKS = ['L3', 'I3', 'O', 'I2', '1'];
+
 /**
- * A new tray of three for Endless. Never deliberately unfair: at least one piece is
- * guaranteed to fit the current board if any shape can, and when the board gets crowded
- * small shapes become a little more likely.
+ * Make sure a piece can be placed somewhere on the board right now. If it already fits
+ * (in any orientation the player can reach), it is returned untouched. Otherwise the
+ * largest fallback shape that fits is offered instead, keeping the piece's colour.
+ * Returns null only when not even a single dot fits (the board is full).
+ */
+export function fittingPiece(board, piece) {
+  if (fitsAnyRotation(board, piece)) return piece;
+  for (const name of FALLBACKS) {
+    for (let r = 0; r < 4; r++) {
+      const q = makePiece(name, { rot: r, colors: piece.colors[0], canRotate: piece.canRotate });
+      if (board.fitsAnywhere(q)) return q; // offered already turned the way it fits
+    }
+  }
+  return null;
+}
+
+/**
+ * Deal the next tray of three from a fixed queue (Journey and Daily). Every piece dealt fits
+ * the board as it stands; a queued piece with no room is swapped for a smaller one.
+ */
+export function dealFromQueue(board, queue, qi, size = 3) {
+  const tray = [];
+  for (let i = 0; i < size; i++) {
+    if (qi >= queue.length) { tray.push(null); continue; }
+    tray.push(fittingPiece(board, queue[qi++]));
+  }
+  return { tray, qi };
+}
+
+/**
+ * A new tray of three for Endless. Every piece fits the current board (in some orientation),
+ * and when the board gets crowded small shapes become a little more likely.
  */
 export function endlessTray(rng, board) {
   const fill = board.filled() / Math.max(1, board.playableCount());
   const weights = { ...ENDLESS_WEIGHTS };
   if (fill > 0.55) for (const k of SMALL) weights[k] *= 1.6;
-  let tray;
-  for (let attempt = 0; attempt < 30; attempt++) {
-    tray = [randomPiece(rng, weights), randomPiece(rng, weights), randomPiece(rng, weights)];
-    if (tray.some((p) => fitsAnyRotation(board, p))) return tray;
+  const tray = [];
+  for (let i = 0; i < 3; i++) {
+    let p = null;
+    for (let attempt = 0; attempt < 40 && !p; attempt++) {
+      const q = randomPiece(rng, weights);
+      if (fitsAnyRotation(board, q)) p = q;
+    }
+    tray.push(p || fittingPiece(board, makePiece('1', { colors: rng.int(COLORS.length) })));
   }
-  // Fallback: guarantee a dot if anything is empty.
-  tray[0] = makePiece('1', { colors: rng.int(COLORS.length) });
   return tray;
 }
 

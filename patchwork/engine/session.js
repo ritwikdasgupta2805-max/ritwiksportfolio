@@ -1,11 +1,11 @@
 // A single play session (Endless, Daily or a Journey level). Pure logic, UI-agnostic.
-import { boardFromRows } from './board.js?v=mx3134u6';
-import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx3134u6';
-import { createRng } from './rng.js?v=mx3134u6';
-import { createScoreState, applyScore } from './scoring.js?v=mx3134u6';
-import { endlessTray, levelSequence, dailySetup, fitsAnyRotation } from './generator.js?v=mx3134u6';
-import { createObjectives, updateObjectives, collectFilter } from './objectives.js?v=mx3134u6';
-import { SHAPES, ENDLESS_STAGES, endlessStageFor } from '../levels/shapes.js?v=mx3134u6';
+import { boardFromRows } from './board.js?v=mx322s9i';
+import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx322s9i';
+import { createRng } from './rng.js?v=mx322s9i';
+import { createScoreState, applyScore } from './scoring.js?v=mx322s9i';
+import { endlessTray, levelSequence, dailySetup, fitsAnyRotation, dealFromQueue } from './generator.js?v=mx322s9i';
+import { createObjectives, updateObjectives, collectFilter } from './objectives.js?v=mx322s9i';
+import { SHAPES, ENDLESS_STAGES, endlessStageFor } from '../levels/shapes.js?v=mx322s9i';
 
 export const TRAY_SIZE = 3;
 export const MORPH_POINTS_PER_CELL = 5;
@@ -67,8 +67,9 @@ export class Session {
   get hasGoal() { return this.objectives.length > 0; }
 
   takeFromQueue() {
-    const tray = [];
-    for (let i = 0; i < TRAY_SIZE; i++) tray.push(this.qi < this.queue.length ? this.queue[this.qi++] : null);
+    // every dealt piece fits the board as it is now (see dealFromQueue)
+    const { tray, qi } = dealFromQueue(this.board, this.queue, this.qi, TRAY_SIZE);
+    this.qi = qi;
     return tray;
   }
 

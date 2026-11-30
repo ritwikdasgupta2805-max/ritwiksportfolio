@@ -9,7 +9,7 @@
 // rotate  false hides rotation (first tutorial levels)
 // objectives (all required): lines, rows, cols, cross, multi, score, targets, thaw, ice,
 //          stoneline, seq, colorseq, chain
-import { build, SHAPES } from './shapes.js?v=mx3134u6';
+import { build, SHAPES } from './shapes.js?v=mx322s9i';
 
 const SMALL = ['1', 'I2', 'I3', 'L3', 'O'];
 const MED = ['I2', 'I3', 'I4', 'L3', 'L4', 'J4', 'T', 'O', 'S', 'Z', '1'];
@@ -93,7 +93,7 @@ export const LEVELS = [
   L('Rock Candy', 'ring', { '#': [[0, 0], [7, 7]], r: [[1, 3], [6, 4]], b: [[3, 1], [4, 6]] },
     { colors: 'rb', bag: { from: MED, count: 18 }, objectives: [{ type: 'targets', n: 4 }] }),
   L('Flavour Order', 'star', { r: [[0, 4], [7, 4]], y: [[2, 1], [5, 7]], b: [[3, 3], [4, 5]] },
-    { intro: 'Collect coral first, then yellow, then blue.', colors: 'ryb', bag: { from: MED, count: 22 }, objectives: [{ type: 'colorseq', order: 'ryb' }] }),
+    { intro: 'Collect coral first, then yellow, then blue.', colors: 'ryb', seed: 2, bag: { from: MED, count: 22 }, objectives: [{ type: 'colorseq', order: 'ryb' }] }),
   L('Sweet Shop', 'frame', { '#': [[3, 0], [3, 8]], r: [[0, 1], [6, 7]], y: [[0, 7]], b: [[6, 1]] },
     { colors: 'ryb', bag: { from: MED, count: 24 }, objectives: [{ type: 'targets', n: 4 }, { type: 'lines', n: 3 }] }),
 

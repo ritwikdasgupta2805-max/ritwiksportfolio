@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx3134u6';
-import { ICONS } from '../icons.js?v=mx3134u6';
-import { Session } from '../../engine/session.js?v=mx3134u6';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx3134u6';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx3134u6';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx3134u6';
-import { hint as solverHint } from '../../engine/solver.js?v=mx3134u6';
-import { setRotation } from '../../engine/pieces.js?v=mx3134u6';
-import { getLevel } from '../../levels/levels.js?v=mx3134u6';
-import { PAR } from '../../levels/par.js?v=mx3134u6';
-import { worldScenery } from '../scenery.js?v=mx3134u6';
-import { WORLDS } from '../../levels/worlds.js?v=mx3134u6';
-import { openModal } from '../modal.js?v=mx3134u6';
-import { dateKey } from '../../engine/rng.js?v=mx3134u6';
-import { shareText } from '../share.js?v=mx3134u6';
-import { drawSilhouette } from '../shape.js?v=mx3134u6';
+import { h, fmt } from '../dom.js?v=mx322s9i';
+import { ICONS } from '../icons.js?v=mx322s9i';
+import { Session } from '../../engine/session.js?v=mx322s9i';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx322s9i';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx322s9i';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx322s9i';
+import { hint as solverHint } from '../../engine/solver.js?v=mx322s9i';
+import { setRotation } from '../../engine/pieces.js?v=mx322s9i';
+import { getLevel } from '../../levels/levels.js?v=mx322s9i';
+import { PAR } from '../../levels/par.js?v=mx322s9i';
+import { worldScenery } from '../scenery.js?v=mx322s9i';
+import { WORLDS } from '../../levels/worlds.js?v=mx322s9i';
+import { openModal } from '../modal.js?v=mx322s9i';
+import { dateKey } from '../../engine/rng.js?v=mx322s9i';
+import { shareText } from '../share.js?v=mx322s9i';
+import { drawSilhouette } from '../shape.js?v=mx322s9i';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];

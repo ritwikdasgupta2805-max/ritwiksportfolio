@@ -306,3 +306,27 @@ test('persistence: progress survives reload, other keys untouched, bad data tole
   backend.setItem('patchwork_save_v2', '{oops');
   assert.equal(createStorage(backend).data.endless.best, 0);
 });
+
+test('every dealt piece fits the board when it is dealt (Endless, Daily, Journey)', () => {
+  const rng = createRng(1234);
+  const checkTray = (s, label) => {
+    for (const p of s.tray) if (p) assert.ok(fitsAnyRotation(s.board, p), `${label}: ${p.name} dealt with no room`);
+  };
+  const play = (s, label, maxMoves = 400) => {
+    checkTray(s, label);
+    for (let m = 0; m < maxMoves && s.status === 'playing'; m++) {
+      const moves = [];
+      s.tray.forEach((p, slot) => {
+        if (!p) return;
+        for (const [r, c] of s.board.placements(p)) moves.push([slot, r, c]);
+      });
+      if (!moves.length) break;
+      const [slot, r, c] = moves[rng.int(moves.length)];
+      const ev = s.place(slot, r, c);
+      if (ev && ev.refilled) checkTray(s, label);
+    }
+  };
+  for (let g = 0; g < 25; g++) play(new Session({ mode: 'endless', seed: 100 + g }), `endless ${g}`);
+  for (const key of ['2026-01-01', '2026-06-15', '2026-11-30']) play(new Session({ mode: 'daily', dateKey: key }), `daily ${key}`);
+  for (const level of LEVELS) play(new Session({ mode: 'level', level }), `level ${level.id}`);
+});

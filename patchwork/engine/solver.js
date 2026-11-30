@@ -1,9 +1,10 @@
 // Beam-search solver used by the test suite (proves every level is solvable and derives
 // star thresholds) and by the in-game hint.
-import { EMPTY, VOID } from './board.js?v=mx3134u6';
-import { makePiece, uniqueRotations } from './pieces.js?v=mx3134u6';
-import { createScoreState, applyScore } from './scoring.js?v=mx3134u6';
-import { updateObjectives, collectFilter } from './objectives.js?v=mx3134u6';
+import { EMPTY, VOID } from './board.js?v=mx322s9i';
+import { makePiece, uniqueRotations } from './pieces.js?v=mx322s9i';
+import { createScoreState, applyScore } from './scoring.js?v=mx322s9i';
+import { updateObjectives, collectFilter } from './objectives.js?v=mx322s9i';
+import { dealFromQueue } from './generator.js?v=mx322s9i';
 
 function cloneObjectives(objs) {
   return objs.map((o) => ({ ...o, got: o.got ? { ...o.got } : undefined }));
@@ -98,8 +99,7 @@ function applyMove(state, mv, ctx) {
   tray[mv.slot] = null;
   let qi = state.qi;
   if (tray.every((p) => !p)) {
-    tray = [];
-    for (let i = 0; i < 3; i++) tray.push(qi < ctx.queue.length ? ctx.queue[qi++] : null);
+    ({ tray, qi } = dealFromQueue(board, ctx.queue, qi, 3));
   }
   return {
     board, objectives, score, tray, qi,
