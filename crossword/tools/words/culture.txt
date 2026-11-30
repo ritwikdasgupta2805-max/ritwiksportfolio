@@ -1,0 +1,229 @@
+# WORD|tier|easy clue|harder clue
+POEM|1|Rhyming verse|Ode, for one
+POET|1|Verse writer|Wordsworth, for one
+ODE|1|Poem of praise|Keats's urn poem
+EPIC|1|Long heroic tale|Grand in scale
+SAGA|1|Long family story|Lengthy tale
+HERO|1|Brave main character|Idol
+MYTH|1|Legend|Falsehood
+TALE|1|Story|Fib
+ROLE|1|Part in a play|Function
+CAST|1|Actors in a play|Throw
+PLOT|1|Storyline|Scheme
+SET|1|Stage scenery|Group
+SHOW|1|Performance|Display
+STAR|1|Lead actor|Celebrity
+FAME|1|Celebrity status|Renown
+JAZZ|1|Improvised music|Liven, with "up"
+ROCK|1|Guitar music genre|Sway
+POP|1|Chart music|Burst
+RAP|1|Rhyming music|Knock
+HYMN|1|Church song|Song of praise
+TUNE|1|Melody|Adjust
+BEAT|1|Rhythm|Defeat
+DRUM|1|Beat instrument|Tom-tom
+HARP|1|Stringed instrument of angels|Go on, with "on"
+LUTE|1|Old stringed instrument|Medieval guitar
+FLUTE|1|Wind instrument|Champagne glass
+TABLA|1|Pair of Indian drums|Indian percussion
+SITAR|1|Ravi Shankar's instrument|Long-necked Indian lute
+VIOLIN|1|Fiddle|Stringed instrument with a bow
+CELLO|1|Large stringed instrument|Bass member of the violin family
+BANJO|1|Twangy stringed instrument|Bluegrass instrument
+TRUMPET|1|Brass instrument|Blow one's own ___
+SAXOPHONE|1|Jazz wind instrument|Sax
+ORCHESTRA|1|Symphony group|Philharmonic
+DIWALI|1|Festival of lights|Deepavali
+HOLI|1|Festival of colours|Spring festival with powder
+EID|1|Festival at the end of Ramadan|Muslim celebration
+YOGA|1|Indian practice of poses|Asana practice
+CHESS|1|Board game with kings|Game of checkmate
+DICE|1|Cubes for board games|Chop finely
+CARDS|1|Deck game pieces|Jokers and aces
+KITE|1|Sankranti flyer|Toy on a string
+TENNIS|1|Wimbledon game|Racquet sport
+CRICKET|1|Game with wickets|Chirping insect
+HOCKEY|1|Stick and puck sport|India's national game
+GOLF|1|Sport of birdies|Game with tees
+POLO|1|Horseback sport|Mint with a hole
+RUGBY|1|Oval-ball sport|English school town
+JUDO|1|Japanese martial art|Gentle way
+KARATE|1|Kicking martial art|Empty hand
+BOXING|1|Ring sport|___ Day, 26 December
+OLYMPICS|1|Global games|Games with rings
+CINEMA|1|Movie theatre|Film industry
+MOVIE|1|Film|Picture
+CARTOON|1|Animated film|Comic strip
+COMEDY|1|Funny show|Humour
+NOVEL|1|Book-length fiction|Original
+COMIC|1|Funny magazine|Comedian
+AUTHOR|1|Writer|Creator
+DRAMA|1|Stage play|Emotional fuss
+BALLET|1|Swan Lake, for one|Dance on pointe
+OPERA|1|Musical drama|Sung play
+CHOIR|1|Group of singers|Church singers
+CIRCUS|1|Big top show|Chaotic scene
+CLOWN|1|Circus joker|Fool around
+MUSEUM|1|Place for exhibits|Gallery
+STATUE|1|Sculpture|Liberty, in New York
+CASTLE|1|Fort with turrets|Chess move
+PYRAMID|1|Egyptian tomb|Triangular structure
+TEMPLE|1|Place of worship|Head side
+TAJ|1|___ Mahal|Crown, in Urdu
+MAHAL|1|Taj ___|Palace, in Hindi
+FORT|1|Stronghold|Bastion
+ARCH|1|Curved doorway|Mischievous
+SARI|1|Draped Indian garment|Six-yard wrap
+KURTA|1|Long Indian tunic|Collarless shirt
+TURBAN|1|Wrapped headwear|Pagri
+RANGOLI|1|Coloured floor art|Kolam
+HENNA|1|Mehndi|Red-brown dye
+BAZAAR|1|Market|Fair
+PARADE|1|March|Show off
+CARNIVAL|1|Rio festival|Fun fair
+PICNIC|1|Outdoor feast|Easy job
+ACTOR|1|Performer|Thespian
+SINGER|1|Vocalist|Crooner
+DANCER|1|Ballerina, for one|Mover
+PAINTER|1|Artist|Decorator
+CHEF|1|Head cook|Kitchen boss
+MAGICIAN|1|Conjuror|Illusionist
+EMPEROR|1|Ruler of an empire|Caesar, for one
+KING|1|Monarch|Chess piece
+QUEEN|1|Royal ruler|Bee leader
+PRINCE|1|King's son|Little one in a French story
+KNIGHT|1|Sir|Chess horse
+PIRATE|1|Buccaneer|Copy illegally
+NINJA|1|Japanese shadow warrior|Stealthy expert
+WIZARD|1|Sorcerer|Expert
+FAIRY|1|Tinker Bell, for one|Sprite
+GHOST|1|Spirit|Write for another
+GENIE|1|Lamp spirit|Wish granter
+TROLL|1|Bridge monster|Online troublemaker
+ELF|1|Santa's helper|Pointy-eared being
+GNOME|1|Garden figure|Bearded statue
+ALIEN|1|Being from another planet|Foreign
+ZOMBIE|1|Walking dead|Mindless person
+LEGO|1|Building bricks|Danish toy
+PUPPET|1|Marionette|Stooge
+PUZZLE|1|Jigsaw|Mystery
+RIDDLE|1|Brain teaser|Puzzle
+QUIZ|1|Test of knowledge|Question
+TRIVIA|1|Little-known facts|Quiz fodder
+PAINTBRUSH|1|Artist's tool for colour|Sable-tipped studio tool
+SCULPTOR|2|Statue maker|Carver
+ARCHITECT|2|Building designer|Planner
+SONNET|2|Fourteen-line poem|Shakespeare form
+HAIKU|2|Short Japanese poem|Three-line verse
+LIMERICK|2|Five-line funny poem|Irish city
+FABLE|2|Tale with a moral|Aesop's story
+PARABLE|2|Moral story|Allegory
+LYRIC|2|Song words|Expressive poem
+STANZA|2|Verse of a poem|Poetic section
+PROSE|2|Ordinary writing|Not poetry
+SCRIPT|2|Screenplay|Handwriting
+SEQUEL|2|Follow-up film|Aftermath
+PREMIERE|2|First showing|Debut
+ENCORE|2|More, at a concert|Repeat performance
+CONCERTO|2|Solo piece with orchestra|Mozart composition
+SYMPHONY|2|Orchestral work|Harmony
+MELODY|2|Tune|Air
+TEMPO|2|Speed of music|Pace
+CHORD|2|Notes played together|Straight line on a circle
+OCTAVE|2|Eight notes|Range of pitch
+RAGA|2|Indian melody framework|Musical mode of India
+KATHAK|2|North Indian dance|Storytelling dance
+GARBA|2|Navratri dance|Gujarati circle dance
+BHANGRA|2|Punjabi dance|Harvest dance
+TANGO|2|Argentine dance|Letter T in radio code
+SALSA|2|Latin dance|Spicy dip
+WALTZ|2|Ballroom dance in 3/4|Move easily, with "through"
+MOSAIC|2|Tile art|Patchwork
+FRESCO|2|Wall painting|Plaster art
+PORTRAIT|2|Painting of a person|Upright page layout
+EASEL|2|Painter's stand|Canvas holder
+PALETTE|2|Paint board|Range of colours
+SKETCH|2|Rough drawing|Comedy routine
+POTTERY|2|Ceramics|Clay craft
+ORIGAMI|2|Paper folding|Japanese craft
+CALLIGRAPHY|2|Beautiful handwriting|Pen art
+KNITTING|2|Craft with needles|Wool craft
+PHOTOGRAPH|2|Picture|Snap
+LEGEND|2|Folk tale|Icon
+PHARAOH|2|Egyptian king|Tutankhamun, for one
+SAMURAI|2|Japanese warrior|Sword-bearing knight of Japan
+VIKING|2|Norse raider|Seafaring Scandinavian
+GLADIATOR|2|Roman arena fighter|Combatant
+MUMMY|2|Wrapped Egyptian|Mother
+KIMONO|2|Japanese robe|Wide-sleeved garment
+PAGODA|2|Tiered tower temple|Asian shrine
+DRAGON|2|Mythical beast|Fierce person
+UNICORN|2|One-horned horse|Billion-dollar start-up
+PHOENIX|2|Bird reborn from ashes|Arizona capital
+MERMAID|2|Fish-tailed woman|Sea maiden
+CENTAUR|2|Half man, half horse|Mythical archer
+ATLANTIS|2|Lost city|Sunken land
+OLYMPUS|2|Home of the Greek gods|Greek mountain
+ZEUS|2|King of the Greek gods|Thunder god
+THOR|2|Norse god of thunder|Hammer god
+ODIN|2|Norse chief god|One-eyed god
+APOLLO|2|Greek sun god|Moon mission programme
+ATHENA|2|Greek goddess of wisdom|Owl's goddess
+HERMES|2|Messenger god|Winged sandals god
+GANESH|2|Elephant-headed god|Remover of obstacles
+KRISHNA|2|Flute-playing god|Hero of the Gita
+RAMAYANA|2|Epic of Lord Ram and Sita|Valmiki's epic
+MAHABHARATA|2|Longest epic poem|Epic of the Pandavas
+SHAKESPEARE|2|The Bard|Writer of Hamlet
+HAMLET|2|Prince of Denmark|Small village
+MACBETH|2|Scottish play|Thane of Cawdor
+TAGORE|2|Gitanjali poet|Nobel-winning Bengali poet
+GANDHI|2|Mahatma|Bapu
+TEDDY|2|Cuddly bear toy|Roosevelt nickname
+MARATHON|2|Long-distance race|Very long session
+RELAY|2|Baton race|Pass on
+SPRINT|2|Short race|Dash
+SLALOM|2|Zigzag ski race|Winding course
+REGATTA|2|Boat race|Sailing meet
+STADIUM|2|Sports arena|Ground
+TROPHY|2|Winner's cup|Prize
+REFEREE|2|Match official|Umpire
+UMPIRE|2|Cricket official|Arbiter
+WICKET|2|Cricket stumps|Gate
+INNINGS|2|Batting turn|Spell at the crease
+GOALIE|2|Keeper|Net minder
+KABADDI|2|Indian raiding sport|Tag game with breath-holding
+CARROM|2|Indian flick board game|Striker game
+LUDO|2|Board game with four colours|Pachisi
+BADMINTON|2|Shuttlecock sport|Game with a birdie
+ARCHERY|2|Bow sport|Robin Hood's skill
+FENCING|2|Sword sport|Garden boundary
+ROWING|2|Oar sport|Argument
+CYCLING|2|Bike sport|Tour de France sport
+SURFING|2|Wave riding|Browsing
+SKATING|2|Ice sport|Gliding on blades
+DOMINO|2|Spotted tile|Chain-reaction piece
+JIGSAW|2|Interlocking puzzle|Power saw
+SCRABBLE|2|Word tile game|Scramble
+CROSSWORD|2|This puzzle|Grid of clues
+BALLAD|3|Narrative song|Love song
+BARD|3|Poet|Shakespeare's title
+ELEGY|3|Mournful poem|Lament
+MUSE|3|Inspiration|Ponder
+OPUS|3|Composer's work|Magnum ___
+ARIA|3|Opera solo|Air
+LIBRETTO|3|Opera text|Words of an opera
+SONATA|3|Instrumental composition|Moonlight piece
+CANTATA|3|Choral work|Vocal piece
+FUGUE|3|Bach composition|Dreamlike state
+CRESCENDO|3|Gradual increase in loudness|Climax
+FINALE|3|Last act|Climax
+OVERTURE|3|Opening music|Approach
+SATIRE|3|Mocking humour|Lampoon
+PARODY|3|Spoof|Send-up
+IRONY|3|Opposite of what's expected|Sarcasm
+PATHOS|3|Pity-arousing quality|Sadness
+TRAGEDY|3|Sad drama|Disaster
+SOLILOQUY|3|Speech to oneself|Hamlet's "To be..."
+EPILOGUE|3|Closing section|Afterword
+PROLOGUE|3|Introduction|Preface

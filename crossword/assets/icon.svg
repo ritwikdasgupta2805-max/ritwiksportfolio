@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#3968F5"/>
+  <rect x="86" y="86" width="104" height="104" rx="24" fill="#A5ED35"/>
+  <rect x="204" y="86" width="104" height="104" rx="24" fill="#FFFFFF"/>
+  <rect x="322" y="86" width="104" height="104" rx="24" fill="#FFFFFF"/>
+  <rect x="86" y="204" width="104" height="104" rx="24" fill="#FFFFFF"/>
+  <rect x="204" y="204" width="104" height="104" rx="24" fill="#2A53D8"/>
+  <rect x="322" y="204" width="104" height="104" rx="24" fill="#FFFFFF"/>
+  <rect x="86" y="322" width="104" height="104" rx="24" fill="#FFFFFF"/>
+  <rect x="204" y="322" width="104" height="104" rx="24" fill="#FFFFFF"/>
+  <rect x="322" y="322" width="104" height="104" rx="24" fill="#FFFFFF"/>
+  <g font-family="Fredoka, Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="74" text-anchor="middle" fill="#20213F">
+    <text x="138" y="165">C</text>
+    <text x="256" y="165">A</text>
+    <text x="374" y="165">B</text>
+    <text x="138" y="283">O</text>
+    <text x="374" y="283">E</text>
+    <text x="138" y="401">W</text>
+    <text x="256" y="401">E</text>
+    <text x="374" y="401">T</text>
+  </g>
+</svg>

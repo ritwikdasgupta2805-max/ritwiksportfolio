@@ -1,0 +1,192 @@
+# WORD|tier|easy clue|harder clue
+YES|1|Opposite of no|Affirmative
+NOT|1|Negative word|In no way
+AND|1|Plus|Linking word
+BUT|1|However|Except
+YET|1|So far|Nevertheless
+OUT|1|Not in|Revealed
+OFF|1|Not on|Away
+TOP|1|Summit|Best
+TWO|1|Pair|Number after one
+ONE|1|Single|Unity
+SIX|1|Half a dozen|Big hit in cricket
+OLD|1|Not new|Aged
+NEW|1|Fresh|Novel
+BIG|1|Large|Important
+HOT|1|Very warm|Spicy
+WET|1|Damp|Rainy
+DRY|1|Not wet|Witty, in humour
+RED|1|Colour of a tomato|Ruby colour
+TAN|1|Sun-bronzed colour|Light brown
+SAD|1|Unhappy|Down
+MAD|1|Angry|Crazy
+ODD|1|Strange|Not even
+RAW|1|Uncooked|Sore
+SHY|1|Timid|Throw
+WISE|1|Clever|Sage
+HOPE|1|Wish|Optimism
+LOVE|1|Deep affection|Zero in tennis
+KIND|1|Nice|Type
+BOLD|1|Brave|Heavy type
+COOL|1|Chilly|Calm
+WARM|1|Cosy|Friendly
+SOFT|1|Not hard|Gentle
+FAST|1|Quick|Go without food
+SLOW|1|Not quick|Dim-witted
+TALL|1|High|Hard to believe, as a tale
+TINY|1|Very small|Minute
+HUGE|1|Enormous|Massive
+NEAT|1|Tidy|Undiluted, as a drink
+GOOD|1|Not bad|Virtuous
+BEST|1|Top|Defeat
+EVIL|1|Wicked|Villainy
+PURE|1|Clean|Untainted
+RICH|1|Wealthy|Creamy
+POOR|1|Not rich|Inferior
+DARK|1|Unlit|Gloomy
+LIVE|1|Not recorded|Reside
+OPEN|1|Not shut|Frank
+SURE|1|Certain|Of course
+TRUE|1|Correct|Loyal
+ECHO|1|Repeated sound|Mimic
+BLUE|1|Colour of the sky|Sad
+PINK|1|Rosy colour|Flower of the carnation family
+GREY|1|Colour of ash|Overcast
+GREEN|1|Colour of grass|Inexperienced
+WHITE|1|Colour of snow|Pale
+BLACK|1|Colour of coal|In credit, "in the ___"
+BROWN|1|Colour of chocolate|Fry until golden
+PURPLE|1|Violet colour|Royal colour
+YELLOW|1|Colour of a banana|Cowardly
+ABOUT|1|Concerning|Approximately
+ABOVE|1|Over|Higher than
+AFTER|1|Later than|Behind
+AGAIN|1|Once more|Anew
+ALONE|1|By oneself|Solo
+ALIVE|1|Living|Lively
+AWAKE|1|Not asleep|Alert
+BEGIN|1|Start|Commence
+BRAVE|1|Fearless|Bold
+BRIEF|1|Short|Instruct
+CLEAN|1|Not dirty|Tidy
+CLEAR|1|Transparent|Obvious
+CLOSE|1|Shut|Near
+EARLY|1|Before time|Premature
+EIGHT|1|Number of spider legs|Octet's count
+EXTRA|1|Additional|Film background actor
+FALSE|1|Not true|Fake
+FINAL|1|Last|Deciding match
+FIRST|1|Number one|Initial
+FUNNY|1|Amusing|Odd
+GRAND|1|Magnificent|Thousand, informally
+GREAT|1|Excellent|Large
+HEAVY|1|Weighty|Serious
+LARGE|1|Big|Ample
+LATER|1|Afterwards|See you!
+LUCKY|1|Fortunate|Charmed
+NEVER|1|At no time|Not once
+OFTEN|1|Frequently|Many times
+QUICK|1|Fast|Living, in old use
+READY|1|Prepared|Willing
+RIGHT|1|Correct|Opposite of left
+ROUND|1|Circular|Stage in boxing
+SEVEN|1|Days in a week|Number of wonders
+SHARP|1|Keen-edged|Musical raised note
+SHORT|1|Not long|Brief
+SMALL|1|Little|Petty
+SMART|1|Clever|Sting
+SPARE|1|Extra|Lean
+STILL|1|Motionless|Yet
+THREE|1|Trio|Crowd, in a saying
+TIRED|1|Weary|Clichéd
+TOUGH|1|Strong|Difficult
+TRUTH|1|Fact|Honesty
+UNDER|1|Below|Less than
+WHOLE|1|Entire|Complete
+WRONG|1|Incorrect|Injustice
+BRIGHT|1|Shiny|Clever
+CLEVER|1|Smart|Ingenious
+GENTLE|1|Mild|Tender
+GOLDEN|1|Shining yellow|Precious
+HONEST|1|Truthful|Sincere
+LITTLE|1|Small|Not much
+SECOND|1|Moment|Runner-up
+SIMPLE|1|Easy|Plain
+SILENT|1|Quiet|Unspoken
+SMOOTH|1|Not rough|Suave
+STRONG|1|Mighty|Potent
+TWELVE|1|Dozen|Number of months
+THIRTY|1|Days in April|Three tens
+ACRONYM|2|NASA, for one|Initials word
+ADJECTIVE|2|Describing word|Modifier
+ADVERB|2|Word like "quickly"|Modifier of an action word
+ALPHABET|2|A to Z|ABC
+ANAGRAM|2|Rearranged word|Listen to silent, for one
+ANTONYM|2|Opposite word|Hot to cold
+COLON|2|Punctuation mark :|Part of the large intestine
+COMMA|2|Punctuation pause|Butterfly type
+DASH|2|Punctuation line|Sprint
+DIALECT|2|Regional language|Local speech
+GRAMMAR|2|Rules of language|Syntax
+IDIOM|2|Saying|Expression
+NOUN|2|Naming word|Person, place or thing
+PHRASE|2|Group of words|Express
+PLURAL|2|More than one|Many, in grammar
+PREFIX|2|Word beginning|Un- or re-
+PRONOUN|2|He or she|Word standing in for a name
+PROVERB|2|Wise saying|Adage
+RHYME|2|Words that sound alike|Cat and hat
+SLANG|2|Informal words|Street speech
+SPELL|2|Write letters correctly|Magic words
+SUFFIX|2|Word ending|-ing or -ed
+SYLLABLE|2|Unit of a word's sound|Beat in a word
+SYNONYM|2|Word with the same meaning|Big for large
+VERB|2|Doing word|Action word
+VOWEL|2|A, E, I, O or U|Not a consonant
+WORDPLAY|2|Puns and the like|Verbal wit
+PUN|2|Play on words|Wordplay joke
+QUOTE|2|Citation|Price estimate
+SPEECH|2|Talk|Address
+STORY|2|Narrative|Account
+TOPIC|2|Subject|Theme
+WRITE|2|Put pen to paper|Compose
+READ|2|Look at words|Interpret
+SPOKEN|2|Said aloud|Oral
+TENSE|2|Past or present, in grammar|Nervous
+ARTICLE|2|A, an or the|Newspaper piece
+ADAGE|3|Old saying|Proverb
+APOSTROPHE|3|Possessive mark|Punctuation for "it's"
+CLICHE|3|Overused phrase|Stock saying
+EPITHET|3|Descriptive nickname|Label
+HOMONYM|3|Same-sounding word|Bear or bare
+LEXICON|3|Vocabulary|Word list
+METAPHOR|3|Figure of speech|Implied comparison
+MNEMONIC|3|Memory aid|Rhyme to remember
+OXYMORON|3|Bittersweet, for one|Contradictory phrase
+PALINDROME|3|Word that reads the same backwards|Radar or level
+SIMILE|3|Comparison with "like"|As brave as a lion, say
+SYNTAX|3|Sentence structure|Word order rules
+THESAURUS|3|Book of synonyms|Word finder
+VERBOSE|3|Wordy|Long-winded
+ELOQUENT|3|Well-spoken|Articulate
+LACONIC|3|Using few words|Terse
+TERSE|3|Brief and blunt|Curt
+WITTY|3|Clever and funny|Quick-humoured
+QUAINT|3|Charmingly old-fashioned|Picturesque
+SERENE|3|Peaceful|Calm
+VIVID|3|Bright and lively|Graphic
+ZEST|3|Enthusiasm|Citrus peel
+ZEAL|3|Passion|Fervour
+WHIM|3|Sudden fancy|Caprice
+NIMBLE|3|Agile|Quick-witted
+CANDID|3|Frank|Unposed, as a photo
+DIVERSE|3|Varied|Assorted
+FRUGAL|3|Thrifty|Economical
+JOVIAL|3|Cheerful|Jolly
+MELLOW|3|Soft and rich|Relaxed
+PRISTINE|3|Spotless|Untouched
+RESILIENT|3|Quick to recover|Tough
+SUBTLE|3|Understated|Delicate
+TRANQUIL|3|Calm|Peaceful
+VIBRANT|3|Full of life|Bright
+WHIMSICAL|3|Playfully quirky|Fanciful

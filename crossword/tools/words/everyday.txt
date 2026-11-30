@@ -1,0 +1,675 @@
+# WORD|tier|easy clue|harder clue   (tier 1 = very common, 2 = common, 3 = less common but well known)
+ACT|1|Perform on stage|Bill passed by parliament
+AGE|1|Number of years lived|Era
+AIM|1|Point at a target|Goal
+AIR|1|What we breathe|Melody or tune
+ANT|1|Tiny picnic pest|Worker in a colony
+ARM|1|Limb with an elbow|Branch of a company
+ART|1|Painting or sculpture|Skill or craft
+ASH|1|Grey remains of a fire|Tree with winged seeds
+BAG|1|Sack or tote|Catch, as a hunter does
+BAT|1|Cricket or baseball club|Night flyer that uses echoes
+BED|1|Place to sleep|Garden plot for flowers
+BEE|1|Honey maker|Spelling contest
+BIN|1|Rubbish container|Throw away, informally
+BOX|1|Cardboard container|Fight with gloves on
+BOY|1|Young lad|Son, perhaps
+BUS|1|Public transport vehicle|Computer data pathway
+CAB|1|Taxi|Driver's compartment in a lorry
+CAN|1|Tin container|Is able to
+CAP|1|Peaked hat|Upper limit
+CAR|1|Vehicle with four wheels|Automobile
+CUP|1|Mug for tea|Trophy
+DAY|1|Twenty-four hours|Sunrise to sunset
+DEN|1|Lion's home|Cosy study room
+DOG|1|Barking pet|Follow closely
+DOT|1|Small round mark|Full stop in a web address
+EAR|1|Hearing organ|Head of corn
+EGG|1|Hen's product|Encourage, with "on"
+END|1|Finish|Purpose or goal
+EYE|1|Organ of sight|Centre of a storm
+FAN|1|Cooling device|Devoted follower
+FEW|1|Not many|A small number
+FIX|1|Repair|Tight spot
+FLY|1|Travel by plane|Buzzing insect
+FUN|1|Enjoyment|Amusement
+GAP|1|Space between|Year off before university
+GYM|1|Place to work out|PE lessons, informally
+HAT|1|Headwear|Cap or beret
+HEN|1|Female chicken|Party before a wedding
+HUG|1|Warm embrace|Squeeze affectionately
+ICE|1|Frozen water|Cover a cake
+INK|1|Pen filler|Squid's defence
+JAM|1|Fruit spread|Traffic snarl
+JAR|1|Glass container|Jolt
+JET|1|Fast aircraft|Spurt of water
+JOB|1|Paid work|Task
+JOY|1|Great happiness|Delight
+KEY|1|Lock opener|Most important
+KID|1|Child|Young goat
+LAP|1|Circuit of a track|Drink like a cat
+LEG|1|Limb with a knee|Stage of a journey
+LID|1|Top of a jar|Cover
+LOG|1|Piece of firewood|Record of events
+MAP|1|Atlas page|Plan out
+MAT|1|Small rug by the door|Yoga ___
+MUD|1|Wet soil|Dirt, in a pigsty
+MUG|1|Cup with a handle|Face, informally
+NAP|1|Short sleep|Forty winks
+NET|1|Goal mesh|Catch
+NUT|1|Acorn, for one|Bolt's partner
+OAR|1|Rowing paddle|Blade of a boat
+OWL|1|Night bird that hoots|Wise bird of legend
+PAN|1|Frying vessel|Criticise harshly
+PEN|1|Writing tool|Animal enclosure
+PET|1|Animal companion|Teacher's favourite
+PIN|1|Sharp fastener|Bank card code
+POT|1|Cooking vessel|Pool of money in poker
+RAG|1|Cleaning cloth|Tease
+RAY|1|Beam of light|Flat sea fish
+RUG|1|Small carpet|Hearth covering
+SAW|1|Cutting tool|Saying
+SEA|1|Ocean|Vast amount
+SKY|1|Where clouds float|The heavens
+SPY|1|Secret agent|Catch sight of
+SUN|1|Star of our solar system|Daylight
+TAP|1|Water faucet|Light knock
+TEA|1|Hot brewed drink|Afternoon meal
+TEN|1|Number of fingers|Perfect score
+TIN|1|Metal can|Element Sn
+TOE|1|Foot digit|Tip of a boot
+TOY|1|Plaything|Trifle with
+TUB|1|Bath|Container for ice cream
+VAN|1|Delivery vehicle|Front of an army
+WAX|1|Candle material|Grow, like the moon
+WEB|1|Spider's trap|The internet
+WIG|1|False hair|Judge's headpiece
+YAK|1|Long-haired ox|Chatter
+ZIP|1|Fastener on a jacket|Energy
+ACHE|1|Dull pain|Long, as for home
+AREA|1|Space or zone|Length times width
+ARMY|1|Soldiers|Large crowd
+BABY|1|Infant|Youngest of the family
+BAKE|1|Cook in the oven|Make bread
+BALL|1|Round toy|Formal dance
+BAND|1|Music group|Rubber loop
+BANK|1|Place for money|River's edge
+BATH|1|Tub for washing|Spa city in England
+BEAN|1|Kidney or broad vegetable|Head, informally
+BELL|1|It rings in a church tower|Ding-dong maker
+BELT|1|Waist strap|Region, as in a "corn ___"
+BIKE|1|Two-wheeler|Cycle
+BIRD|1|Feathered flyer|Robin or wren
+BOAT|1|Small vessel|Gravy holder
+BODY|1|Torso and limbs|Group of people
+BOOK|1|Novel|Reserve a table
+BOOT|1|Tall shoe|Car's luggage space
+BOWL|1|Soup dish|Deliver in cricket
+CAKE|1|Birthday treat|Cover thickly
+CALM|1|Peaceful|Soothe
+CAMP|1|Tent site|Theatrical, over the top
+CARD|1|Birthday greeting|Joker, for one
+CARE|1|Looking after|Worry
+CART|1|Shopping trolley|Horse-drawn wagon
+CASH|1|Money in notes|Hard currency
+CHAT|1|Friendly talk|Natter
+CITY|1|Large town|Financial district of London
+CLAP|1|Applaud|Thunder sound
+CLUB|1|Society|Golf stick
+COAT|1|Outdoor jacket|Layer of paint
+CODE|1|Secret message system|Program instructions
+COIN|1|Metal money|Invent, as a phrase
+COOK|1|Make food|Chef
+COPY|1|Duplicate|Imitate
+CORD|1|Thin rope|Cable
+CREW|1|Ship's staff|Team
+DATE|1|Day on a calendar|Sweet palm fruit
+DESK|1|Office table|Newspaper department
+DIAL|1|Clock face|Ring a number
+DOOR|1|Room entrance|Way in
+DRUM|1|Percussion instrument|Barrel
+DUST|1|Fine dirt|Clean shelves
+EASY|1|Not hard|Relaxed
+EDGE|1|Rim|Slight advantage
+FACE|1|Front of the head|Confront
+FARM|1|Place with crops|Outsource, with "out"
+FILM|1|Movie|Thin layer
+FIRE|1|Flames|Dismiss from work
+FLAG|1|National banner|Tire
+FOOD|1|Something to eat|Fuel for thought
+GAME|1|Match or contest|Wild animals hunted
+GATE|1|Garden entrance|Boarding point at an airport
+GIFT|1|Present|Natural talent
+GLUE|1|Sticky paste|Stick together
+GOAL|1|Aim|Score in football
+HAIR|1|It grows on the head|Narrow margin, as in "by a ___"
+HALL|1|Corridor|Large meeting room
+HAND|1|It has five fingers|Help
+HOME|1|Where you live|Base, in baseball
+HOOK|1|Coat hanger peg|Catchy part of a song
+IDEA|1|Thought|Concept
+IRON|1|Metal Fe|Press clothes
+JOKE|1|Something funny|Jest
+JUMP|1|Leap|Sudden rise
+KITE|1|Flying toy on a string|Bird of prey
+KNOT|1|Tied loop|Nautical speed unit
+LAMP|1|Light fixture|Bedside light
+LIST|1|Shopping reminder|Lean, as a ship
+LOCK|1|Door fastener|Curl of hair
+MAIL|1|Post|Armour of rings
+MASK|1|Face cover|Hide
+MEAL|1|Breakfast or dinner|Coarse flour
+MILK|1|Dairy drink|Exploit
+NAME|1|What you're called|Identify
+NEST|1|Bird's home|Fit one inside another
+NEWS|1|Latest reports|Current affairs
+NOTE|1|Short letter|Musical sound
+PAGE|1|Sheet in a book|Young servant
+PAIR|1|Two of a kind|Couple
+PARK|1|Green public space|Leave a car
+PATH|1|Walking track|Course
+PILL|1|Tablet|Medicine to swallow
+PLAN|1|Scheme|Blueprint
+POST|1|Mail|Pole
+RACE|1|Running contest|Hurry
+RAIN|1|Falling water|Shower down
+RING|1|Wedding band|Boxing arena
+ROAD|1|Street|Route
+ROOF|1|Top of a house|Upper limit
+ROOM|1|Space inside a house|Scope
+ROPE|1|Thick cord|Lasso
+RULE|1|Regulation|Govern
+SAIL|1|Boat's canvas|Glide
+SALE|1|Discount event|Transaction
+SEAT|1|Chair|Parliament place
+SHIP|1|Large boat|Send by post
+SHOE|1|Footwear|Horse's iron
+SHOP|1|Store|Buy things
+SIGN|1|Notice|Write your name
+SOAP|1|Washing bar|TV drama series
+SOCK|1|Foot covering|Hit hard
+SONG|1|Tune with words|Bird's call
+STEP|1|Stair|Stage in a process
+TAXI|1|Cab|Move on a runway
+TEAM|1|Side in a game|Squad
+TENT|1|Camping shelter|Big top, for one
+TIME|1|Hours and minutes|Measure with a stopwatch
+TOWN|1|Small city|Municipality
+TOOL|1|Hammer or spanner|Instrument
+TOUR|1|Sightseeing trip|Band's road trip
+TOWEL|1|Bath drier|Throw in the ___ (give up)
+TRIP|1|Journey|Stumble
+VASE|1|Flower holder|Ming, for one
+WALL|1|Side of a room|Great Chinese structure
+WASH|1|Clean with water|Laundry
+WAVE|1|Hand gesture|Breaker at sea
+WEEK|1|Seven days|Period from Monday to Sunday
+WISH|1|Desire|Genie's offering
+WORD|1|Unit of language|Promise
+WORK|1|Job|Function properly
+YARD|1|Three feet|Garden, in the US
+ZERO|1|Nought|Nothing at all
+ALARM|1|Wake-up clock|Fear
+ANGEL|1|Heavenly being|Kind helper
+APRON|1|Kitchen cover-up|Airport parking area for planes
+BADGE|1|Pin-on emblem|Police ID
+BASIN|1|Sink|River's drainage area
+BEACH|1|Sandy shore|Run aground
+BENCH|1|Park seat|Judge's seat
+BLOCK|1|Building brick|Obstruct
+BOARD|1|Plank|Get on a train
+BRAIN|1|Thinking organ|Clever person
+BRUSH|1|Paint or hair tool|Narrow escape
+CABIN|1|Log hut|Room on a ship
+CANDY|1|Sweets, in America|Cotton ___ (fairground treat)
+CHAIR|1|Seat with a back|Lead a meeting
+CHALK|1|Blackboard stick|Soft white limestone
+CHEST|1|Treasure box|Upper torso
+CLOCK|1|Timepiece|Register, as a speed
+CLOTH|1|Fabric|Material
+CLOUD|1|Grey sky mass|Online storage
+COUCH|1|Sofa|Phrase carefully
+CROWD|1|Large group|Throng
+CROWN|1|King's headwear|Top of the head
+DANCE|1|Move to music|Ballet or tango
+DIARY|1|Daily journal|Planner
+DRAMA|1|Play|Excitement and fuss
+DREAM|1|Sleep vision|Ambition
+DRESS|1|Frock|Put on clothes
+DRINK|1|Beverage|Sip
+EARTH|1|Our planet|Soil
+EMPTY|1|With nothing inside|Vacant
+ENJOY|1|Like a lot|Relish
+FENCE|1|Garden barrier|Fight with swords
+FIELD|1|Meadow|Area of study
+FLOOR|1|Ground of a room|Storey
+FRAME|1|Picture border|Set up falsely
+FRESH|1|Newly made|Cheeky
+FRONT|1|Forward part|Weather boundary
+GLASS|1|Window material|Drinking vessel
+GLOVE|1|Hand covering|Boxer's mitt
+GUEST|1|Visitor|Invited person
+HAPPY|1|Glad|Cheerful
+HEART|1|Blood pump|Centre
+HOBBY|1|Pastime|Leisure pursuit
+HONEY|1|Bee product|Sweetheart
+HORSE|1|Stable animal|Gym vaulting apparatus
+HOTEL|1|Place to stay|Inn
+HOUSE|1|Home|Theatre audience
+JUICE|1|Fruit drink|Electricity, informally
+KNIFE|1|Cutting utensil|Blade
+LADDER|1|Climbing frame with rungs|Run in tights
+LAUGH|1|Chuckle|Giggle
+LEMON|1|Sour yellow fruit|Dud car
+LIGHT|1|Not heavy|Lamp
+LUNCH|1|Midday meal|Noon break
+MAGIC|1|Conjuring tricks|Wizardry
+MARCH|1|Third month|Walk in step
+MATCH|1|Game|Fire starter
+MONEY|1|Cash|Funds
+MUSIC|1|Songs and melodies|Harmony
+NIGHT|1|Dark hours|Evening
+NURSE|1|Hospital carer|Hold a grudge
+OCEAN|1|Atlantic, for one|Vast amount
+PAINT|1|Wall colouring|Create a picture
+PAPER|1|Writing material|Daily publication
+PARTY|1|Celebration|Political group
+PHONE|1|Call device|Ring
+PIANO|1|Keyboard instrument|Softly, in music
+PILOT|1|Flyer of planes|Test episode of a show
+PLANE|1|Aircraft|Flat surface
+PLANT|1|Something green that grows|Factory
+PLATE|1|Dinner dish|Licence ___
+POCKET|1|Pouch in trousers|Snooker table hole
+PRIZE|1|Award|Value highly
+QUEEN|1|Female monarch|Chess's strongest piece
+QUIET|1|Not loud|Hush
+RADIO|1|Broadcast receiver|Wireless
+RIVER|1|Flowing water|Thames or Ganges
+ROBOT|1|Automated machine|Android
+SCARF|1|Neck warmer|Wolf down
+SHEEP|1|Woolly farm animal|Conformist followers
+SHELF|1|Bookcase ledge|Ledge of rock
+SHIRT|1|Buttoned top|Football jersey
+SKIRT|1|Hem garment|Go around
+SLEEP|1|Rest at night|Slumber
+SMILE|1|Happy expression|Beam
+SNACK|1|Light bite|Nibble
+SPOON|1|Soup utensil|Cuddle
+SPORT|1|Football or tennis|Good loser
+STAMP|1|Postage label|Stomp
+STAIR|1|Single step|Part of a flight
+STONE|1|Pebble|Fourteen pounds
+STORM|1|Thunder and rain|Charge angrily
+STORY|1|Tale|Floor of a building, in the US
+SUGAR|1|Sweetener|Sweetie
+TABLE|1|Dining surface|Chart
+TEETH|1|They chew food|Molars
+TIGER|1|Striped big cat|Fierce competitor
+TOAST|1|Grilled bread|Raise a glass
+TODAY|1|This day|Now
+TOWER|1|Tall building|Loom
+TRAIN|1|Railway vehicle|Coach
+TRUCK|1|Lorry|Dealings, as in "have no ___"
+UNCLE|1|Parent's brother|Cry of surrender
+WATCH|1|Timepiece on the wrist|Look at
+WATER|1|H2O|Irrigate
+WHEEL|1|Tyre's rim|Steering device
+WORLD|1|The globe|Earth
+YOUNG|1|Not old|Youthful
+BASKET|1|Wicker carrier|Hoop at netball
+BOTTLE|1|Glass container|Courage, informally
+BRIDGE|1|River crossing|Card game
+BUCKET|1|Pail|Pour heavily, with "down"
+BUTTON|1|Shirt fastener|Press to start
+CAMERA|1|Photo taker|Device for snaps
+CANDLE|1|Wax light|Birthday cake topper
+CARPET|1|Floor covering|Red ___ at a premiere
+CASTLE|1|Fortress|Chess move with the rook
+CIRCLE|1|Round shape|Theatre balcony
+COFFEE|1|Morning brew|Espresso
+COOKIE|1|Biscuit, in America|Browser file
+DINNER|1|Evening meal|Supper
+DOCTOR|1|Physician|Tamper with
+DRAGON|1|Fire-breathing beast|Komodo lizard
+ENGINE|1|Motor|Driving force
+FAMILY|1|Relatives|Kin
+FINGER|1|Hand digit|Point out as guilty
+FLOWER|1|Bloom|Best part
+FOREST|1|Woodland|Many trees
+FRIEND|1|Pal|Ally
+GARDEN|1|Flower plot|Cultivate plants
+GUITAR|1|Six-string instrument|Axe, to a rocker
+HAMMER|1|Nail driver|Pound
+HELMET|1|Protective headgear|Cyclist's safety gear
+ISLAND|1|Piece of ground in the sea|Kitchen worktop in the middle
+JACKET|1|Short coat|Book cover
+KETTLE|1|Water boiler|Pot calling the ___ black
+LETTER|1|Written message|A or B
+MARKET|1|Bazaar|Sell
+MIRROR|1|Reflecting glass|Copy exactly
+MOTHER|1|Mum|Origin
+NEEDLE|1|Sewing tool|Annoy
+ORANGE|1|Citrus fruit|Colour between red and yellow
+PENCIL|1|Graphite writer|Write in, tentatively
+PICNIC|1|Outdoor meal|Easy task
+PILLOW|1|Bed cushion|Soft headrest
+PLANET|1|Mars or Venus|Orbiting world
+POTATO|1|Spud|Couch ___
+PUZZLE|1|Brain teaser|Baffle
+RABBIT|1|Bunny|Chatter on
+ROCKET|1|Space launcher|Salad leaf
+SCHOOL|1|Place of learning|Group of fish
+SILVER|1|Second-place metal|Grey-white colour
+SISTER|1|Sibling|Nun
+SUMMER|1|Warmest season|Season of long days
+TICKET|1|Admission pass|Parking fine
+TRAVEL|1|Journey|Go places
+WINDOW|1|Glass pane|Opportunity
+WINTER|1|Coldest season|Season of short days
+BALLOON|1|Party inflatable|Expand rapidly
+BLANKET|1|Bed cover|All-inclusive
+CAPTAIN|1|Team leader|Skipper
+CHICKEN|1|Farm bird|Coward
+COUNTRY|1|Nation|Rural area
+CURTAIN|1|Window drape|Stage cover
+DIAMOND|1|Precious gem|Baseball field
+FREEDOM|1|Liberty|Independence
+GALLERY|1|Art museum|Top theatre seats
+HOLIDAY|1|Vacation|Day off
+JOURNEY|1|Trip|Voyage
+KITCHEN|1|Cooking room|Galley, at home
+LIBRARY|1|Book lender|Collection of books
+MORNING|1|Start of the day|Dawn hours
+NOTEBOOK|1|Jotter|Laptop
+RAINBOW|1|Colourful arc|Spectrum in the sky
+SANDWICH|1|Lunchbox bread snack|Squeeze between
+TEACHER|1|Educator|Tutor
+TRAFFIC|1|Cars on the road|Trade illegally
+UMBRELLA|1|Rain shield|Protective cover
+VILLAGE|1|Small settlement|Hamlet
+WEATHER|1|Sun, rain or snow|Survive, as a storm
+AIRPORT|1|Terminal for flights|Place for take-off
+BIRTHDAY|1|Annual celebration|Day you were born
+BREAKFAST|1|First meal of the day|Morning meal
+CHILDREN|1|Kids|Youngsters
+FOOTBALL|1|Soccer|Game with goals
+HOSPITAL|1|Place for patients|Infirmary
+SUNSHINE|1|Bright daylight|Happiness, figuratively
+WEEKEND|1|Saturday and Sunday|Days off
+TELEPHONE|1|Device for calling|Ring up
+ADULT|2|Grown-up|Mature person
+AGENT|2|Representative|Spy
+ALBUM|2|Photo book|Collection of songs
+ALLEY|2|Narrow lane|Bowling lane
+ANKLE|2|Joint above the foot|Leg joint
+ARENA|2|Stadium|Field of activity
+ATTIC|2|Loft|Room under the roof
+AWARD|2|Prize|Grant
+BADGER|2|Striped burrowing animal|Pester
+BAKER|2|Bread maker|Cake shop owner
+BARREL|2|Large cask|Hurtle along
+BRAVE|2|Courageous|Face boldly
+CABLE|2|Wire|Telegram
+CHAIN|2|Linked metal|Group of shops
+CHARM|2|Attraction|Lucky trinket
+CLIMB|2|Go up|Ascend
+COACH|2|Sports trainer|Long-distance bus
+CRAFT|2|Handiwork|Boat
+DEPTH|2|How deep something is|Profundity
+DRAIN|2|Plughole|Exhaust
+FABLE|2|Moral tale|Myth
+FAITH|2|Trust|Belief
+FEAST|2|Banquet|Eat well
+FERRY|2|Passenger boat|Transport across water
+FLAME|2|Fire|Old sweetheart
+GIANT|2|Huge person|Enormous
+GRACE|2|Elegance|Prayer before a meal
+GUARD|2|Protector|Sentry
+GUIDE|2|Leader|Handbook
+HABIT|2|Routine|Nun's clothing
+JEWEL|2|Gem|Precious stone
+KNEEL|2|Go down on bended leg|Bow down
+LEVEL|2|Floor|Flat
+LIMIT|2|Boundary|Maximum
+LOCAL|2|Nearby|Pub, informally
+LOYAL|2|Faithful|True
+MAJOR|2|Important|Army rank
+MEDAL|2|Olympic award|Gong
+MOTOR|2|Engine|Drive
+NOVEL|2|Long fiction|New
+OPERA|2|Sung drama|Puccini work
+ORDER|2|Command|Tidy arrangement
+OWNER|2|Proprietor|Holder
+PANEL|2|Flat section|Committee
+PATCH|2|Mend|Small plot
+PEACE|2|Calm|End of war
+PEDAL|2|Bike lever|Cycle
+POINT|2|Sharp end|Purpose
+POWER|2|Strength|Electricity
+PRIDE|2|Self-respect|Group of lions
+PROOF|2|Evidence|Test copy
+PUPIL|2|Student|Centre of the eye
+RANCH|2|Cattle farm|Salad dressing type
+RAPID|2|Fast|White water
+RELAX|2|Unwind|Ease
+ROYAL|2|Regal|Of the king
+RURAL|2|Of the countryside|Rustic
+SCALE|2|Weighing device|Fish's plate
+SCENE|2|View|Part of a play
+SCOUT|2|Explorer|Talent spotter
+SHADE|2|Shadowy area|Hue
+SHAPE|2|Form|Condition
+SHARE|2|Divide|Stock unit
+SHEET|2|Bed linen|Page
+SHINE|2|Gleam|Polish
+SIGHT|2|Vision|Spectacle
+SKILL|2|Ability|Talent
+SLICE|2|Thin piece|Golf shot that curves
+SOLID|2|Firm|Reliable
+SOUND|2|Noise|Healthy
+SPACE|2|Room|Cosmos
+SPARE|2|Extra|Bowling score
+SPEED|2|Velocity|Pace
+SPELL|2|Magic words|Short period
+SPICE|2|Seasoning|Excitement
+STAFF|2|Employees|Walking stick
+STAGE|2|Theatre platform|Phase
+STEEL|2|Strong alloy|Brace oneself
+STICK|2|Twig|Adhere
+STORE|2|Shop|Keep
+STRAW|2|Drinking tube|Dried stalks
+STYLE|2|Fashion|Flair
+SWEET|2|Sugary|Kind
+SWING|2|Playground seat|Jazz style
+THEME|2|Topic|Main melody
+THUMB|2|Short digit|Hitchhike
+TOUCH|2|Feel|Small amount
+TRACK|2|Path|Song on an album
+TRADE|2|Commerce|Swap
+TREAT|2|Reward|Handle
+TRUST|2|Faith|Charity fund
+UNION|2|Joining|Trade organisation
+UNITY|2|Togetherness|Oneness
+VALUE|2|Worth|Prize
+VISIT|2|Call on|Stay
+VOICE|2|Speaking sound|Express
+WAGON|2|Cart|On the ___ (sober)
+WHEAT|2|Bread grain|Golden crop
+WRIST|2|Hand joint|Watch site
+YOUTH|2|Young person|Adolescence
+ANCHOR|2|Ship's weight|News presenter
+ARTIST|2|Painter|Creator
+AUTUMN|2|Season of falling leaves|Fall
+BAMBOO|2|Panda's food|Giant grass
+BANNER|2|Flag|Headline
+BEAUTY|2|Loveliness|Stunner
+BORDER|2|Frontier|Edge
+BUTLER|2|Head servant|Jeeves, for one
+CANVAS|2|Painting surface|Tent material
+CEREAL|2|Breakfast grain|Cornflakes, for one
+CHANCE|2|Luck|Opportunity
+CHAPEL|2|Small church|Place of worship
+CHOICE|2|Option|Selection
+CORNER|2|Angle|Trap
+COTTON|2|Soft fabric|Catch on, with "on"
+CUSTOM|2|Tradition|Made to order
+DANGER|2|Peril|Risk
+DESERT|2|Sahara, for one|Abandon
+DESIGN|2|Plan|Pattern
+DETAIL|2|Small point|Particular
+EFFORT|2|Exertion|Attempt
+EMPIRE|2|Realm|Domain of an emperor
+ENERGY|2|Power|Vigour
+FIGURE|2|Number|Shape
+FLIGHT|2|Air journey|Escape
+FROZEN|2|Iced|Unmoving
+GOLDEN|1|Gilded|Fiftieth anniversary
+HARBOUR|2|Port|Shelter
+HEALTH|2|Wellbeing|Fitness
+HUNGER|2|Need for food|Craving
+INSECT|2|Six-legged creature|Bug
+JUNGLE|2|Rainforest|Tangle
+KNIGHT|2|Armoured warrior|Chess piece that leaps
+LEGEND|2|Myth|Map key
+LESSON|2|Class|Moral
+MEMORY|2|Recollection|Computer storage
+MIDDLE|2|Centre|Waist
+MOMENT|2|Instant|Importance
+NATURE|2|The natural world|Character
+NUMBER|2|Digit|Song in a show
+OBJECT|2|Thing|Protest
+OFFICE|2|Workplace|Position
+OXYGEN|2|Gas we breathe|Element O
+PALACE|2|Royal home|Grand residence
+PARENT|2|Mum or dad|Raise a child
+PEPPER|2|Hot vegetable|Pelt
+PLENTY|2|Lots|Abundance
+POLICE|2|Law enforcers|Patrol
+RECIPE|2|Cooking directions|Formula
+REPAIR|2|Fix|Mend
+RESCUE|2|Save|Saving
+RHYTHM|2|Beat|Tempo
+SAFETY|2|Security|Protection
+SEASON|2|Spring or autumn|Add salt and pepper
+SECRET|2|Hidden fact|Confidential
+SHADOW|2|Dark shape|Follow closely
+SIGNAL|2|Indicate|Traffic light
+SINGER|2|Vocalist|Crooner
+SPIRIT|2|Soul|Ghost
+SPRING|2|Season of new growth|Leap
+SQUARE|2|Four-sided shape|Plaza
+STREAM|2|Brook|Broadcast live
+STREET|2|Road|Avenue
+STRONG|2|Powerful|Robust
+SUNSET|2|Dusk|Evening glow
+SWITCH|2|Light control|Swap
+TALENT|2|Gift|Ability
+TEMPLE|2|Place of worship|Side of the head
+THRONE|2|Royal seat|Crown's position
+TONGUE|2|Taste organ|Language
+TUNNEL|2|Underground passage|Burrow
+VALLEY|2|Low land between hills|Dale
+VELVET|2|Soft plush fabric|Smooth as ___
+VOYAGE|2|Sea journey|Odyssey
+WARMTH|2|Heat|Friendliness
+WISDOM|2|Good sense|Knowledge
+WONDER|2|Awe|Marvel
+ZIPPER|2|Jacket fastener|Zip, in the US
+BALANCE|2|Equilibrium|Remainder in an account
+BICYCLE|2|Pedal vehicle|Two-wheeler
+CABINET|2|Cupboard|Group of ministers
+CENTURY|2|Hundred years|Hundred runs
+CIRCUIT|2|Loop|Electrical path
+COMFORT|2|Ease|Console
+CONCERT|2|Music performance|Gig
+COSTUME|2|Fancy dress|Outfit
+CRYSTAL|2|Clear quartz|Fine glassware
+DISTANCE|2|Length between places|Remoteness
+EVENING|2|Late day|Night-time
+FASHION|2|Style|Mould
+FEATHER|2|Plume|Bird's covering
+FORTUNE|2|Luck|Wealth
+FURNACE|2|Hot oven|Boiler
+HEALTHY|2|Well|Fit
+HISTORY|2|The past|Record
+JOURNAL|2|Diary|Magazine
+LANTERN|2|Lamp|Portable light
+LEATHER|2|Hide material|Thrash
+MACHINE|2|Device|Apparatus
+MESSAGE|2|Note|Text
+MISSION|2|Task|Quest
+MONSTER|2|Beast|Huge
+MYSTERY|2|Puzzle|Whodunnit
+NETWORK|2|System|Connect socially
+PAINTER|2|Artist|Decorator
+PATTERN|2|Design|Model
+PERFECT|2|Flawless|Ideal
+PICTURE|2|Image|Imagine
+PRESENT|2|Gift|Now
+PROMISE|2|Vow|Potential
+QUALITY|2|Standard|Trait
+QUARTER|2|One fourth|District
+RECEIPT|2|Proof of payment|Till slip
+SCIENCE|2|Physics or biology|Knowledge
+SHELTER|2|Refuge|Protect
+SILENCE|2|Quiet|Hush
+SPEAKER|2|Orator|Chair of the Lok Sabha
+STATION|2|Train stop|Post
+SUPPORT|2|Help|Back
+THEATRE|2|Playhouse|Drama
+THUNDER|2|Storm rumble|Roar
+TOURIST|2|Sightseer|Holidaymaker
+TREASURE|2|Riches|Cherish
+UNIFORM|2|School outfit|Consistent
+VICTORY|2|Win|Triumph
+WARRIOR|2|Fighter|Soldier
+WELCOME|2|Greeting|Receive gladly
+ADVENTURE|2|Exciting journey|Escapade
+CHAMPION|2|Winner|Defender
+ELEPHANT|2|Animal with a trunk|Big grey mammal
+EXERCISE|2|Workout|Practise
+FESTIVAL|2|Celebration|Fair
+FIREWORK|2|Bonfire night display|Rocket in the sky
+HOMEWORK|2|School assignment|Preparation
+LANGUAGE|2|Tongue|Speech
+MOUNTAIN|2|Very high hill|Everest, for one
+PAINTING|2|Artwork|Canvas
+PRINCESS|2|King's daughter|Royal lady
+QUESTION|2|Query|Doubt
+SHOULDER|2|Joint below the neck|Bear, as a burden
+STRENGTH|2|Power|Might
+SURPRISE|2|Unexpected event|Astonish
+TOGETHER|2|With each other|United
+VOLCANO|2|Erupting mountain|Etna, for one
+WATERFALL|2|Cascade|Niagara, for one
+ACCENT|3|Way of speaking|Emphasis
+ARCADE|3|Covered walkway|Amusement hall
+BEACON|3|Signal light|Guiding light
+CANOPY|3|Overhead covering|Forest top layer
+CHORUS|3|Refrain|Group of singers
+CIPHER|3|Code|Nonentity
+COBWEB|3|Old spider's web|Dusty strand
+DECADE|3|Ten years|Period of the sixties, say
+ENIGMA|3|Mystery|Riddle
+FATHOM|3|Six feet of depth|Understand
+GARLAND|3|Wreath|Flower ring
+GLIMPSE|3|Brief look|Glance
+HAMMOCK|3|Hanging bed|Swinging seat
+LABYRINTH|3|Maze|Intricate network
+MOSAIC|3|Tile picture|Medley
+NECTAR|3|Bee's sweet drink|Drink of the gods
+ORACLE|3|Prophet|Source of wisdom
+PARADE|3|Procession|Show off
+QUARTZ|3|Common crystal|Watch mineral
+RIDDLE|3|Puzzle question|Pepper with holes
+SAPPHIRE|3|Blue gem|September birthstone
+SATCHEL|3|School bag|Shoulder bag
+SCROLL|3|Rolled parchment|Move down a page
+SPHINX|3|Egyptian statue|Enigmatic person
+TAPESTRY|3|Woven wall hanging|Rich mixture
+THIMBLE|3|Sewing finger guard|Tiny cup
+TRINKET|3|Small ornament|Bauble
+VOYAGER|3|Traveller|Space probe launched in 1977
+WHISPER|3|Speak softly|Rumour
+ZEPHYR|3|Gentle breeze|West wind

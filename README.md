@@ -27,3 +27,9 @@ make the change, then lock it again before committing (the password is not store
 `surveyor/` (ritwiksportfolio.com/surveyor/) is a standalone tool for Chhatrapal Sao's valuation and pre-inspection
 reports. The four templates are described as data in `surveyor/templates.js`; the on-screen form, the PDF export and
 the Word export are all built from that file. Libraries live in `surveyor/vendor/`. It is not linked from the home page.
+
+## Crossword game
+
+`crossword/` (ritwiksportfolio.com/crossword/) is a standalone, offline-capable crossword game with a Daily puzzle
+and a 150-level Journey. It shares nothing with the other games (own storage keys, own service worker scope). See
+`crossword/README.md`. Before deploying a change to it, run `node crossword/tools/bump-version.mjs`.
