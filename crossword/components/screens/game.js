@@ -1,17 +1,17 @@
 // The play screen. Shared by Daily and Journey; the mode only changes the header and what
 // happens on completion (app.onSolved).
-import { h, toast } from '../dom.js?v=mx39f0ny';
-import { ICONS } from '../icons.js?v=mx39f0ny';
-import { buildModel, pickGivens } from '../../engine/puzzle.js?v=mx39f0ny';
-import { createGame, HINT_COST, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx39f0ny';
-import { formatTime } from '../../engine/dates.js?v=mx39f0ny';
-import { createGrid } from '../grid.js?v=mx39f0ny';
-import { createKeyboard } from '../keyboard.js?v=mx39f0ny';
-import { createClueBar, createClueList } from '../clues.js?v=mx39f0ny';
-import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx39f0ny';
-import { openModal, hasModal } from '../modal.js?v=mx39f0ny';
-import { rewards } from '../rewards.js?v=mx39f0ny';
-import { worldScenery } from '../scenery.js?v=mx39f0ny';
+import { h, toast } from '../dom.js?v=mx3a8b2f';
+import { ICONS } from '../icons.js?v=mx3a8b2f';
+import { buildModel, pickGivens } from '../../engine/puzzle.js?v=mx3a8b2f';
+import { createGame, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx3a8b2f';
+import { formatTime } from '../../engine/dates.js?v=mx3a8b2f';
+import { createGrid } from '../grid.js?v=mx3a8b2f';
+import { createKeyboard } from '../keyboard.js?v=mx3a8b2f';
+import { createClueBar, createClueList } from '../clues.js?v=mx3a8b2f';
+import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx3a8b2f';
+import { openModal, hasModal } from '../modal.js?v=mx3a8b2f';
+import { rewards } from '../rewards.js?v=mx3a8b2f';
+import { worldScenery } from '../scenery.js?v=mx3a8b2f';
 
 /**
  * params: { puzzle, slot, title, subtitle, readOnly, record(result) -> info, showResult(info, screen), onReview(screen) }
@@ -149,23 +149,25 @@ export function GameScreen(app, params) {
   function openHints() {
     if (game.solved || celebrating) return;
     const cur = game.current();
-    const opt = (kind, icon, label, note, fn) => h('button', {
-      class: 'cw-hint-opt', type: 'button', disabled: !game.canHint(kind),
+    const opt = (kind, icon, label, note, fn, tag) => h('button', {
+      class: `cw-hint-opt cw-hint-opt--${kind}`, type: 'button', disabled: !game.canHint(kind),
       onclick: () => { close(); fn(); },
     }, h('span', { class: 'cw-hint-ico', html: icon }), h('span', { class: 'cw-hint-txt' }, h('b', {}, label), h('small', {}, note)),
-    h('span', { class: 'cw-hint-cost' }, HINT_COST[kind] === 1 ? '1 hint' : `${HINT_COST[kind]} hints`));
+    tag || h('span', { class: 'cw-hint-cost' }, '1 hint'));
+    // Reveal word is unlocked by a rewarded ad. Without an ad provider (the website today) it
+    // isn't offered at all, so nothing pretends to be an ad.
+    const adWord = rewards.available()
+      ? opt('word', ICONS.word, 'Reveal word', 'Watch a short ad to fill in the whole answer', adRevealWord,
+        h('span', { class: 'cw-hint-cost cw-hint-cost--ad', html: `${ICONS.play}<span>Ad</span>` }))
+      : null;
     const close = openModal([
       h('h2', { class: 'cw-modal-title' }, 'Hints'),
-      h('p', { class: 'cw-modal-sub' }, `${cur.n} ${cur.d === 'A' ? 'Across' : 'Down'} · ${game.hintsLeft} of ${HINTS_PER_PUZZLE} left for this puzzle`),
+      h('p', { class: 'cw-modal-sub' }, `${cur.n} ${cur.d === 'A' ? 'Across' : 'Down'} · ${game.hintsLeft} of ${HINTS_PER_PUZZLE} hints left for this puzzle`),
       h('div', { class: 'cw-hint-list' },
         opt('check', ICONS.target, 'Check word', 'Wrong letters are cleared', doCheck),
         opt('letter', ICONS.letter, 'Reveal letter', 'Fill in the selected square', doLetter),
-        opt('word', ICONS.word, 'Reveal word', 'Fill in the whole answer', doWord)),
+        adWord),
       game.hintsLeft === 0 ? h('p', { class: 'cw-modal-note' }, 'You\'re out of hints for this puzzle, but you can keep going. Every crossing letter helps!') : null,
-      game.hintsLeft < HINT_COST.word && rewards.available() ? h('button', {
-        class: 'cw-btn cw-btn--blue cw-btn--block', type: 'button',
-        onclick: async () => { close(); if (await rewards.show()) { game.grantHints(1); update(); persist(); toast('+1 hint'); } },
-      }, 'Watch an ad for +1 hint') : null,
       h('button', { class: 'cw-btn cw-btn--ghost cw-btn--block', type: 'button', onclick: () => close() }, 'Keep solving'),
     ], { label: 'Hints', className: 'cw-modal--sheet' });
   }
@@ -176,6 +178,16 @@ export function GameScreen(app, params) {
     app.fx.hint();
     grid.flash(res.cells, 'cw-reveal', { ms: 520 });
     afterChange(res);
+  }
+  async function adRevealWord() {
+    const e = game.current();
+    if (!e || e.cells.every((i) => game.isLocked(i))) { toast('That word is already solved'); return; }
+    const k = e.k;
+    const ok = await rewards.show('reveal_word');
+    if (destroyed || game.solved) return;
+    if (!ok) { toast('The ad didn\'t finish, so the word stays hidden'); return; }
+    game.selectEntry(k);
+    doWord();
   }
   function doWord() {
     const res = game.revealWord();

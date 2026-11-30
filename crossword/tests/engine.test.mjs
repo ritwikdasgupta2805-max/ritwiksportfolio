@@ -152,7 +152,7 @@ test('solving the whole grid reports solved once', () => {
   assert.equal(g.input('X').changed, false, 'no edits after solving');
 });
 
-test('hints: reveal letter, reveal word, check word, limits', () => {
+test('hints: reveal letter and check word use points; reveal word (ad) does not', () => {
   const g = createGame(buildModel(P));
   pick(g, 0, 'A');
   const a = g.revealLetter();
@@ -169,12 +169,14 @@ test('hints: reveal letter, reveal word, check word, limits', () => {
   assert.ok(g.isLocked(6), 'right letter confirmed');
   assert.equal(g.hintsLeft, HINTS_PER_PUZZLE - 2);
 
-  assert.equal(g.revealWord(), null, 'reveal word costs 2, only 1 left');
   pick(g, 7, 'A');
   assert.ok(g.revealLetter());
   assert.equal(g.hintsLeft, 0);
-  assert.equal(g.revealLetter(), null);
-  assert.equal(g.hintsUsed, 3);
+  assert.equal(g.revealLetter(), null, 'no points left');
+  assert.equal(g.checkWord(), null);
+  pick(g, 5, 'D');
+  assert.ok(g.revealWord(), 'reveal word still works with no points (it is paid for by an ad)');
+  assert.equal(g.hintsUsed, 4);
 });
 
 test('reveal word fills a whole answer', () => {
@@ -183,7 +185,7 @@ test('reveal word fills a whole answer', () => {
   const r = g.revealWord();
   assert.deepEqual(r.cells, [6, 7, 8]);
   assert.equal([6, 7, 8].map((i) => g.fills[i]).join(''), 'BEE');
-  assert.equal(g.hintsLeft, 1);
+  assert.equal(g.hintsLeft, HINTS_PER_PUZZLE, 'no hint points used');
 });
 
 test('state survives serialize / restore', () => {

@@ -168,25 +168,39 @@ await scenario('all three hints work and are limited', async () => {
   assert.equal(await game(page, 'return s.game.fills[a.i] === s.model.cells[a.i].solution;', { i: e.cells[1] }), true);
   assert.equal(await page.locator('.cw-cell.is-revealed').count(), 1);
   await page.click('.cw-hint-btn');
-  assert.ok(await page.locator('.cw-hint-opt:has-text("Reveal word")').isDisabled(), 'reveal word costs 2, only 1 left');
+  assert.equal(await page.locator('.cw-hint-opt--word').count(), 0, 'no Reveal word without an ad provider (no fake ad buttons)');
   await page.click('text=Reveal letter');
   await page.waitForSelector('.cw-modal-layer', { state: 'detached' });
   await page.click('.cw-hint-btn');
-  assert.equal(await page.locator('.cw-hint-opt:not([disabled])').count(), 0, 'all hints spent');
+  assert.equal(await page.locator('.cw-hint-opt:not([disabled])').count(), 0, 'all hint points spent');
   assert.ok(await page.locator('text=out of hints').isVisible());
-  assert.equal(await page.locator('text=Watch an ad').count(), 0, 'no ad buttons by default');
   await page.click('text=Keep solving');
   await page.waitForSelector('.cw-modal-layer', { state: 'detached' });
-  // the rewarded-hint hook: once a provider exists, the sheet offers it and it grants a hint
-  await page.evaluate(async () => {
+  // with an ad provider plugged in, Reveal word appears behind an ad and works even with 0 points
+  const shown = await page.evaluate(async () => {
     const v = localStorage.getItem('crossword_version');
     const m = await import(`/crossword/components/rewards.js?v=${v}`);
-    m.setRewardProvider({ available: () => true, show: async () => true });
+    window.__adCalls = [];
+    m.setRewardProvider({ available: () => true, show: async (p) => { window.__adCalls.push(p); return window.__adOk !== false; } });
+    return true;
   });
+  assert.ok(shown);
+  const target = await game(page, 'const e = s.model.entries.find((x) => x.cells.some((i) => !s.game.isLocked(i))); s.game.selectEntry(e.k); return e.k;');
+  // a skipped ad reveals nothing
+  await page.evaluate(() => { window.__adOk = false; });
   await page.click('.cw-hint-btn');
-  await page.click('text=Watch an ad for +1 hint');
+  assert.match(await page.locator('.cw-hint-opt--word').innerText(), /Ad/);
+  await page.click('.cw-hint-opt--word');
+  await page.waitForSelector('.cw-toast');
+  assert.equal(await game(page, 'return s.model.entries[a].cells.every((i) => s.game.isLocked(i));', target), false);
   await page.waitForSelector('.cw-modal-layer', { state: 'detached' });
-  assert.equal(await page.locator('.cw-hint-count').innerText(), '1');
+  // a finished ad reveals the word
+  await page.evaluate(() => { window.__adOk = true; });
+  await page.click('.cw-hint-btn');
+  await page.click('.cw-hint-opt--word');
+  await page.waitForFunction((k) => window.__crossword.screen.game.model.entries[k].cells.every((i) => window.__crossword.screen.game.isLocked(i)), target);
+  assert.deepEqual(await page.evaluate(() => window.__adCalls), ['reveal_word', 'reveal_word']);
+  assert.equal(await page.locator('.cw-hint-count').innerText(), '0', 'reveal word used no hint points');
   // reveal word on a fresh puzzle
   await game(page, 's.game.selectEntry(0);');
   assert.deepEqual(errors, []);

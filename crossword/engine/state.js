@@ -2,7 +2,9 @@
 // Pure logic with no DOM, so it is fully testable in Node.
 
 export const HINTS_PER_PUZZLE = 3;
-export const HINT_COST = { letter: 1, check: 1, word: 2 };
+// Check word and Reveal letter use the puzzle's hint points. Reveal word costs no points: the game
+// only offers it after a rewarded ad (see components/rewards.js).
+export const HINT_COST = { letter: 1, check: 1, word: 0 };
 
 export function createGame(model, saved = null, { givens = [] } = {}) {
   const n = model.cells.length;
