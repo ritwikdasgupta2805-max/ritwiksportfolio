@@ -1,5 +1,5 @@
 // Reusable crossword grid. Renders any puzzle model; the game feeds it a state object.
-import { h } from './dom.js?v=mx3a8b2f';
+import { h } from './dom.js?v=mx3dweri';
 
 export function createGrid(model, { onTap } = {}) {
   const el = h('div', {

@@ -491,7 +491,6 @@
   width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #fff;
   background: linear-gradient(180deg, #7FE2FF, var(--sky) 55%, #1BA9DE); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 3px 0 #127FB0;
 }
-.cw-hint-opt:nth-child(2) .cw-hint-ico { background: linear-gradient(180deg, #FFE57A, #FFC93A 55%, #FFAE1A); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 3px 0 #D9840A; }
 .cw-hint-opt--word .cw-hint-ico { background: linear-gradient(180deg, #C9A8FF, var(--lavender) 55%, #7F52D9); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 3px 0 #5A35A8; }
 .cw-hint-ico svg { width: 24px; height: 24px; filter: drop-shadow(0 1.5px 0 rgba(0, 0, 0, .2)); }
 .cw-hint-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
@@ -606,3 +605,77 @@
 
 .cw-hint-cost--ad { display: inline-flex; align-items: center; gap: 4px; background: linear-gradient(#7FE2FF, #1BA9DE); box-shadow: 0 2px 0 #127FB0; }
 .cw-hint-cost--ad svg { width: 11px; height: 11px; }
+
+/* ═════════ Colour assignment ═════════
+   Same GRID POP colour set, given different jobs (Nov 2026):
+   buttons coral · selection lavender · correct words gold · Journey solved sky / current coral.
+   Each glossy colour is listed as top / mid / bottom / base (the darker edge underneath). */
+.cw-app {
+  --coral-g: #FF8C99, #FF5E73 55%, #EC3D55; --coral-base: #B82640;
+  --sky-g: #7FE2FF, #3CCBF0 55%, #1BA9DE; --sky-base: #127FB0;
+  --gold-g: #FFE57A, #FFC93A 55%, #FFAE1A; --gold-base: #D9840A;
+  --lav-g: #C9A8FF, #A97CF5 55%, #7F52D9; --lav-base: #5A35A8;
+  --peach-g: #FFB070, #FF9B45 55%, #F07A1E; --peach-base: #C25A12;
+  --leaf-g: #93EE5A, #62D63A 55%, #3FB926; --leaf-base: #2C8F1A;
+}
+
+/* buttons */
+.cw-btn--primary, .cw-btn--lime, .cw-btn--blue { --g-top: #FF8C99; --g-mid: #FF5E73; --g-bot: #EC3D55; --g-base: #B82640; --g-glow: rgba(150, 20, 40, .35); }
+.cw-btn--sky { --g-top: #7FE2FF; --g-mid: #3CCBF0; --g-bot: #1BA9DE; --g-base: #127FB0; --g-glow: rgba(10, 90, 140, .35); }
+.cw-switch-input:checked + .cw-switch { background: linear-gradient(#3CCBF0, #1BA9DE); }
+
+/* home */
+.cw-mode--journey .cw-mode-badge { --g-top: #C9A8FF; --g-mid: #A97CF5; --g-bot: #7F52D9; --g-base: #5A35A8; --g-glow: rgba(70, 30, 140, .3); }
+.cw-mode--levels .cw-mode-badge { --g-top: #93EE5A; --g-mid: #62D63A; --g-bot: #3FB926; --g-base: #2C8F1A; --g-glow: rgba(30, 110, 20, .3); }
+.cw-mode--stats .cw-mode-badge { --g-top: #FFE57A; --g-mid: #FFC93A; --g-bot: #FFAE1A; --g-base: #D9840A; --g-glow: rgba(170, 100, 0, .3); }
+.cw-card--daily.is-done .cw-daily-status { color: var(--gold-base); }
+.cw-streak, .cw-streak-flame, .cw-result-streak { background: linear-gradient(180deg, var(--coral-g)); }
+.cw-streak { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--coral-base), 0 5px 10px rgba(150, 20, 40, .25); text-shadow: 0 1px 0 var(--coral-base); }
+.cw-streak-flame { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 4px 0 var(--coral-base); }
+.cw-result-streak { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 4px 0 var(--coral-base), 0 8px 16px rgba(150, 20, 40, .25); text-shadow: 0 1px 0 var(--coral-base); }
+
+/* journey */
+.cw-band-bar i { background: linear-gradient(#FF8C99, #FF5E73); }
+.cw-level.is-done { text-shadow: 0 2px 0 var(--sky-base); background: linear-gradient(180deg, var(--sky-g)); box-shadow: 0 0 0 3px #FFFFFF, 0 5px 0 3px var(--sky-base), 0 10px 18px 2px rgba(10, 60, 100, .35); }
+.cw-level.is-current { text-shadow: 0 2px 0 var(--coral-base); background: linear-gradient(180deg, var(--coral-g)); box-shadow: 0 0 0 3px #FFFFFF, 0 5px 0 3px var(--coral-base), 0 0 22px 6px rgba(255, 220, 230, .8), 0 12px 20px 2px rgba(90, 10, 30, .4); }
+.cw-level-flag { background: linear-gradient(var(--lav-g)); text-shadow: 0 1px 0 var(--lav-base); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--lav-base), 0 6px 12px rgba(0, 0, 0, .25); }
+.cw-level-flag::after { background: #7F52D9; }
+
+/* stats */
+.cw-day.is-done i { background: linear-gradient(#FFE57A, #FFAE1A); box-shadow: 0 2px 0 var(--gold-base); }
+.cw-day.is-today i { box-shadow: 0 0 0 2px #A97CF5; }
+.cw-stat.is-lime b { color: #7F52D9; }
+.cw-stat.is-cyan b { color: var(--leaf-base); }
+.cw-stat.is-coral b { color: #F07A1E; }
+.cw-stat.is-hero { background: linear-gradient(180deg, var(--sky-g)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 4px 0 var(--sky-base), 0 8px 16px rgba(10, 90, 140, .3); }
+.cw-stat.is-hero b { text-shadow: 0 2px 0 var(--sky-base); }
+.cw-stat.is-hero span { text-shadow: 0 1px 0 var(--sky-base); }
+
+/* the grid: lavender selection, gold for correct words, coral still means "not quite" */
+.cw-cell.is-word { --c: #E6DAFF; }
+.cw-cell.is-sel { --c: #A97CF5; }
+.cw-cell.is-locked { --c: #FFC93A; }
+.cw-cell.is-word.is-locked { --c: #FFD95E; }
+.cw-game.is-solved .cw-cell.is-sel, .cw-game.is-solved .cw-cell.is-word { --c: #FFC93A; }
+.cw-game.is-solved .cw-timer { color: #FFF1B8; }
+.cw-banner-main svg { background: linear-gradient(#FFE57A, #FFAE1A); box-shadow: 0 2px 0 var(--gold-base); }
+
+/* clue bar, clue list, keyboard */
+.cw-cluebar-num { background: linear-gradient(180deg, var(--lav-g)); text-shadow: 0 1px 0 var(--lav-base); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--lav-base); }
+.cw-clue.is-active { text-shadow: 0 1px 0 var(--lav-base); background: linear-gradient(180deg, var(--lav-g)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 3px 0 var(--lav-base); }
+.cw-clue.is-cross { background: rgba(169, 124, 245, .16); }
+.cw-clue.is-done:not(.is-active) b { color: var(--gold-base); }
+.cw-key--soft { --g-top: #C9A8FF; --g-mid: #A97CF5; --g-bot: #7F52D9; --g-base: #5A35A8; }
+.cw-key[aria-label="Delete"] { --g-top: #FFB070; --g-mid: #FF9B45; --g-bot: #F07A1E; --g-base: #C25A12; }
+
+/* hints */
+.cw-hint-opt--check .cw-hint-ico { background: linear-gradient(180deg, var(--leaf-g)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 3px 0 var(--leaf-base); }
+.cw-hint-opt--letter .cw-hint-ico { background: linear-gradient(180deg, var(--peach-g)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 3px 0 var(--peach-base); }
+.cw-hint-opt--word .cw-hint-ico { background: linear-gradient(180deg, var(--sky-g)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 3px 0 var(--sky-base); }
+.cw-hint-cost { background: linear-gradient(#C9A8FF, #A97CF5); box-shadow: 0 2px 0 var(--lav-base); }
+.cw-hint-cost--ad { background: linear-gradient(#FFB070, #F07A1E); box-shadow: 0 2px 0 var(--peach-base); }
+.cw-hint-btn .cw-badge { background: linear-gradient(#C9A8FF, #A97CF5); }
+
+/* result */
+.cw-result-burst { background: linear-gradient(180deg, var(--gold-g)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 5px 0 var(--gold-base), 0 0 0 8px rgba(255, 255, 255, .7), 0 12px 24px rgba(170, 100, 0, .35); }
+.cw-result-burst svg { filter: drop-shadow(0 2px 0 var(--gold-base)); }
