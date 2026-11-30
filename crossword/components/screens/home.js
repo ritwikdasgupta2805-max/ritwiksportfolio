@@ -1,19 +1,26 @@
-import { h } from '../dom.js?v=mx34fsq7';
-import { ICONS } from '../icons.js?v=mx34fsq7';
-import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx34fsq7';
-import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx34fsq7';
+import { h } from '../dom.js?v=mx383a3k';
+import { ICONS } from '../icons.js?v=mx383a3k';
+import { worldScenery } from '../scenery.js?v=mx383a3k';
+import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx383a3k';
+import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx383a3k';
 
-/** The CROSS / WORD logo: two words crossing on the shared O, like a tiny crossword. */
-export function logo() {
-  const tile = (ch, extra = '') => h('span', { class: `cw-logo-tile ${extra}` }, ch);
-  const grid = h('div', { class: 'cw-logo-grid', 'aria-hidden': 'true' });
-  // 5 columns × 4 rows: WORD runs down column 2, CROSS runs across row 1, sharing the O
-  const layout = Array(20).fill(null);
-  'WORD'.split('').forEach((ch, r) => { layout[r * 5 + 2] = [ch, r === 1 ? 'is-key' : '']; });
-  'CROSS'.split('').forEach((ch, c) => { layout[5 + c] = [ch, c === 2 ? 'is-key' : '']; });
-  layout.forEach((v) => grid.append(v ? tile(v[0], v[1]) : h('span', { class: 'cw-logo-gap' })));
-  [...grid.children].forEach((t, i) => t.style.setProperty('--i', i));
-  return h('div', { class: 'cw-logo' }, h('h1', { class: 'cw-sr' }, 'Crossword'), grid);
+const LOGO_COLORS = ['#FF5E73', '#FFC93A', '#3CCBF0', '#8FDB3A', '#A97CF5', '#FF9B45'];
+
+/** GRID POP-style glossy letter tiles: CROSS over WORD. */
+export function logo({ small = false } = {}) {
+  let i = 0;
+  const word = (w) => h('div', { class: 'cw-logo-word' }, ...w.split('').map((ch) => {
+    const k = i++;
+    return h('span', { class: 'cw-logo-tile', style: { '--c': LOGO_COLORS[k % LOGO_COLORS.length], '--tilt': `${[-4, 3, -2, 4, -3][k % 5]}deg`, '--i': k } }, ch);
+  }));
+  return h('div', { class: `cw-logo${small ? ' is-small' : ''}` }, h('h1', { class: 'cw-sr' }, 'Crossword'), h('div', { 'aria-hidden': 'true', class: 'cw-logo-words' }, word('CROSS'), word('WORD')));
+}
+
+/** A tiny crossword picture for the Daily card (drawn from today's real grid). */
+function miniGrid(p) {
+  const box = h('div', { class: 'cw-mini', style: { '--cols': p.width } });
+  for (const row of p.grid) for (const ch of row) box.append(h('i', { class: ch === '#' ? 'is-block' : '' }));
+  return box;
 }
 
 export function HomeScreen(app) {
@@ -23,53 +30,47 @@ export function HomeScreen(app) {
   const prog = st.progress(`daily:${today}`);
   const streak = st.streak(today);
 
-  // daily card
   const status = done ? 'done' : prog ? 'progress' : 'new';
-  const meta = h('span', { class: 'cw-daily-meta' }, ' ');
   const pct = prog && prog.fills ? Math.round(100 * (prog.fills.replace(/[#.]/g, '').length / Math.max(1, prog.fills.replace(/#/g, '').length))) : 0;
-  const chip = {
-    new: h('span', { class: 'cw-chip cw-chip--new' }, 'New puzzle'),
-    progress: h('span', { class: 'cw-chip cw-chip--prog' }, `In progress · ${pct}%`),
-    done: h('span', { class: 'cw-chip cw-chip--done', html: `${ICONS.check}<span>Solved in ${formatTime(done ? done.time : 0)}</span>` }),
-  }[status];
-  const dailyBtn = h('button', { class: `cw-btn ${done ? 'cw-btn--ghost' : 'cw-btn--lime'} cw-btn--block`, type: 'button', onclick: () => app.openDaily() },
-    done ? 'View solved puzzle' : prog ? 'Continue' : 'Play', h('span', { html: done ? ICONS.eye : ICONS.play }));
-  const daily = h('article', { class: `cw-card cw-card--daily is-${status}` },
-    h('div', { class: 'cw-card-head' },
-      h('span', { class: 'cw-card-kicker', html: `${ICONS.calendar}<span>Daily Crossword</span>` }),
-      streak ? h('span', { class: 'cw-streak', title: 'Daily streak', html: `${ICONS.flame}<b>${streak}</b>` }) : null),
-    h('h2', { class: 'cw-card-title' }, formatDate(today)),
-    h('div', { class: 'cw-card-row' }, chip, meta),
-    dailyBtn);
-  dailyFor(today).then((p) => { meta.textContent = `${p.width}×${p.height}${p.theme ? ` · ${p.theme}` : ''}`; }).catch(() => {});
+  const statusText = { new: 'New puzzle today', progress: `In progress · ${pct}%`, done: `Solved in ${formatTime(done ? done.time : 0)}` }[status];
 
-  // journey card
+  const thumb = h('div', { class: 'cw-hero-thumb', html: ICONS.calendar });
+  const meta = h('small', { class: 'cw-daily-status' }, statusText);
+  const hero = h('div', { class: `cw-hero cw-card--daily is-${status}` },
+    h('div', { class: 'cw-hero-info' },
+      thumb,
+      h('div', { class: 'cw-hero-text' },
+        h('span', {}, 'Daily Crossword'),
+        h('b', {}, formatDate(today, { weekday: 'long', day: 'numeric', month: 'short' })),
+        meta),
+      streak ? h('span', { class: 'cw-streak', title: 'Daily streak', 'aria-label': `${streak} day streak`, html: `${ICONS.flame}<b>${streak}</b>` }) : null),
+    h('button', { class: `cw-btn cw-play-btn ${done ? 'cw-btn--sky' : 'cw-btn--primary'} cw-btn--block`, type: 'button', onclick: () => app.openDaily() },
+      h('span', {}, done ? 'View' : prog ? 'Continue' : 'Play'), h('span', { html: done ? ICONS.eye : ICONS.play })));
+  dailyFor(today).then((p) => {
+    thumb.replaceChildren(miniGrid(p));
+    meta.textContent = p.theme && status !== 'done' ? `${statusText} · ${p.theme}` : statusText;
+  }).catch(() => {});
+
   const cur = st.currentLevel(JOURNEY_COUNT);
   const solvedN = st.journeyCount();
   const allDone = solvedN >= JOURNEY_COUNT;
-  const band = bandOf(cur);
-  const journey = h('article', { class: 'cw-card cw-card--journey' },
-    h('div', { class: 'cw-card-head' },
-      h('span', { class: 'cw-card-kicker', html: `${ICONS.path}<span>Journey</span>` }),
-      h('button', { class: 'cw-link', type: 'button', onclick: () => app.show('journey') }, 'All levels')),
-    h('h2', { class: 'cw-card-title' }, allDone ? 'Journey complete!' : `Level ${cur}`, h('small', {}, allDone ? '' : ` ${band.name}`)),
-    h('div', { class: 'cw-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': JOURNEY_COUNT, 'aria-valuenow': solvedN, 'aria-label': 'Journey progress' },
-      h('span', { style: { width: `${(100 * solvedN) / JOURNEY_COUNT}%` } })),
-    h('p', { class: 'cw-card-note' }, `${solvedN} of ${JOURNEY_COUNT} levels solved`),
-    h('button', { class: 'cw-btn cw-btn--blue cw-btn--block', type: 'button', onclick: () => (allDone ? app.show('journey') : app.openLevel(cur)) },
-      allDone ? 'Replay levels' : solvedN || st.progress(`journey:${cur}`) ? 'Continue' : 'Start', h('span', { html: ICONS.play })));
+  const tile = (kind, title, stat, icon, onclick) => h('button', { class: `cw-mode cw-mode--${kind}`, type: 'button', onclick },
+    h('span', { class: 'cw-mode-badge', html: icon }),
+    h('b', { class: 'cw-mode-title' }, title),
+    h('small', { class: 'cw-mode-stat' }, stat),
+    h('span', { class: 'cw-mode-go', html: ICONS.next }));
+  const modes = h('div', { class: 'cw-mode-list' },
+    tile('journey', 'Journey', allDone ? `${JOURNEY_COUNT}/${JOURNEY_COUNT} done` : `Level ${cur} · ${bandOf(cur).name}`, ICONS.map,
+      () => (allDone ? app.show('journey') : app.openLevel(cur))),
+    tile('levels', 'All levels', `${solvedN}/${JOURNEY_COUNT}`, ICONS.list, () => app.show('journey')),
+    tile('stats', 'Statistics', `${st.stats().solved} solved`, ICONS.stats, () => app.show('stats')));
 
-  const total = st.stats().solved;
-  const foot = h('button', { class: 'cw-home-foot', type: 'button', onclick: () => app.show('stats') },
-    h('span', {}, h('b', {}, total), total === 1 ? ' puzzle solved' : ' puzzles solved'),
-    h('span', { class: 'cw-dot' }),
-    h('span', {}, 'Best streak ', h('b', {}, st.bestStreak())));
+  const top = h('div', { class: 'cw-home-top' },
+    h('button', { class: 'cw-icon-btn', type: 'button', 'aria-label': 'How to play', html: ICONS.help, onclick: () => app.howTo() }),
+    h('button', { class: 'cw-icon-btn', type: 'button', 'aria-label': 'Settings', html: ICONS.gear, onclick: () => app.settings() }));
 
-  const topBar = h('div', { class: 'cw-home-top' },
-    h('button', { class: 'cw-icon-btn cw-icon-btn--glass', type: 'button', 'aria-label': 'Statistics', html: ICONS.stats, onclick: () => app.show('stats') }),
-    h('button', { class: 'cw-icon-btn cw-icon-btn--glass', type: 'button', 'aria-label': 'Settings', html: ICONS.gear, onclick: () => app.settings() }));
-
-  const el = h('section', { class: 'cw-screen cw-home' }, topBar,
-    h('div', { class: 'cw-home-body' }, logo(), h('p', { class: 'cw-tagline' }, 'A fresh puzzle every day.'), daily, journey, foot));
+  const scene = h('div', { class: 'cw-scene', 'aria-hidden': 'true', html: worldScenery({ id: 'garden' }, 900) });
+  const el = h('section', { class: 'cw-screen cw-home' }, scene, top,
+    h('div', { class: 'cw-home-body' }, h('div', { class: 'cw-logo-wrap' }, logo(), h('p', { class: 'cw-tagline' }, 'A fresh puzzle every day.')), hero, modes));
   return { el };
 }

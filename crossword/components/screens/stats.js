@@ -1,7 +1,8 @@
-import { h } from '../dom.js?v=mx34fsq7';
-import { ICONS } from '../icons.js?v=mx34fsq7';
-import { addDays, dateKey, formatTime, formatDate } from '../../engine/dates.js?v=mx34fsq7';
-import { JOURNEY_COUNT } from '../../data/index.js?v=mx34fsq7';
+import { h } from '../dom.js?v=mx383a3k';
+import { ICONS } from '../icons.js?v=mx383a3k';
+import { addDays, dateKey, formatTime, formatDate } from '../../engine/dates.js?v=mx383a3k';
+import { JOURNEY_COUNT } from '../../data/index.js?v=mx383a3k';
+import { worldScenery } from '../scenery.js?v=mx383a3k';
 
 export function StatsScreen(app) {
   const st = app.storage;
@@ -22,8 +23,9 @@ export function StatsScreen(app) {
   }));
 
   const el = h('section', { class: 'cw-screen cw-stats' },
+    h('div', { class: 'cw-scene', 'aria-hidden': 'true', html: worldScenery({ id: 'ocean' }, 900) }),
     h('header', { class: 'cw-bar' },
-      h('button', { class: 'cw-icon-btn cw-icon-btn--glass', type: 'button', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.back() }),
+      h('button', { class: 'cw-icon-btn', type: 'button', 'aria-label': 'Back', html: ICONS.back, onclick: () => app.back() }),
       h('h1', { class: 'cw-bar-title' }, 'Statistics'),
       h('span', { class: 'cw-icon-spacer' })),
     h('div', { class: 'cw-stats-body' },

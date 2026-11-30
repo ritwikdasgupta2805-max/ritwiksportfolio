@@ -83,8 +83,8 @@ await scenario('home loads on a phone with no console errors', async () => {
   assert.ok(await page.locator('.cw-modal--howto').isVisible(), 'how-to shows on first visit');
   await page.click('text=Let\'s play');
   assert.ok(await page.locator('.cw-card--daily').isVisible());
-  assert.ok(await page.locator('.cw-card--journey').isVisible());
-  assert.match(await page.locator('.cw-card--daily .cw-chip').innerText(), /New puzzle/);
+  assert.ok(await page.locator('.cw-mode--journey').isVisible());
+  assert.match(await page.locator('.cw-daily-status').innerText(), /New puzzle/);
   await page.reload(); await page.waitForFunction(() => window.__cwBooted); await page.waitForTimeout(400);
   assert.equal(await page.locator('.cw-modal--howto').count(), 0, 'how-to only once');
   assert.deepEqual(errors, []);
@@ -94,7 +94,7 @@ await scenario('home loads on a phone with no console errors', async () => {
 await scenario('selection, direction switching, typing, deleting, wrong and right words', async () => {
   const { ctx, page, errors } = await phone({ date: '2026-11-30T10:00:00' });
   await boot(page);
-  await page.click('.cw-card--journey .cw-btn');
+  await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
   // find a cell that belongs to both an across and a down word
   const both = await game(page, 'return s.model.cells.find((c) => !c.block && c.A >= 0 && c.D >= 0).i;');
@@ -144,7 +144,7 @@ await scenario('selection, direction switching, typing, deleting, wrong and righ
 await scenario('all three hints work and are limited', async () => {
   const { ctx, page, errors } = await phone();
   await boot(page);
-  await page.click('.cw-card--journey .cw-btn');
+  await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
   const e = await game(page, 's.game.selectEntry(1); const e = s.game.current(); return { cells: e.cells, ans: e.answer };');
   // type first letter right, second wrong
@@ -198,8 +198,8 @@ await scenario('daily: solve, celebrate once, streak, persistence, no reset on r
   const r = await solveAll(page, { skipLast: true });
   await page.waitForTimeout(400);
   await page.reload(); await page.waitForFunction(() => window.__cwBooted); await page.waitForTimeout(300);
-  assert.match(await page.locator('.cw-card--daily .cw-chip').innerText(), /In progress/);
-  assert.match(await page.locator('.cw-card--daily .cw-btn').innerText(), /Continue/);
+  assert.match(await page.locator('.cw-daily-status').innerText(), /In progress/);
+  assert.match(await page.locator('.cw-card--daily .cw-btn').innerText(), /Continue/i);
   await page.click('.cw-card--daily .cw-btn');
   await page.waitForSelector('.cw-grid');
   assert.equal(await game(page, 'return s.model.id;'), id, 'same puzzle all day');
@@ -217,7 +217,7 @@ await scenario('daily: solve, celebrate once, streak, persistence, no reset on r
   assert.match(await page.locator('.cw-result-line').innerText(), /30 November/);
   assert.match(await page.locator('.cw-result-streak').innerText(), /1 day streak/);
   await page.click('text=Back home');
-  assert.match(await page.locator('.cw-card--daily .cw-chip').innerText(), /Solved in/);
+  assert.match(await page.locator('.cw-daily-status').innerText(), /Solved in/);
   // refresh / reopen: still solved, no second celebration
   await page.reload(); await page.waitForFunction(() => window.__cwBooted); await page.waitForTimeout(300);
   await page.click('.cw-card--daily .cw-btn');
@@ -270,8 +270,8 @@ await scenario('daily dates: same date same puzzle, new date new puzzle, streaks
   await page.clock.setFixedTime(new Date('2026-12-04T12:00:00'));
   await boot(page);
   assert.equal(await page.locator('.cw-card--daily .cw-streak').count(), 0, 'missed day breaks the streak');
-  await page.click('[aria-label="Statistics"]');
-  assert.match(await page.locator('.cw-stat-grid').innerText(), /2\s*Daily puzzles/);
+  await page.click('.cw-mode--stats');
+  assert.match(await page.locator('.cw-stat-grid').innerText(), /2\s*Daily puzzles/i);
   assert.match(await page.locator('.cw-streak-best').innerText(), /2/);
   assert.equal(await page.locator('.cw-day.is-done').count(), 2, 'history kept');
   assert.deepEqual(errors, []);
@@ -281,7 +281,7 @@ await scenario('daily dates: same date same puzzle, new date new puzzle, streaks
 await scenario('journey: unlock, locked levels, replay does not change progression', async () => {
   const { ctx, page, errors } = await phone();
   await boot(page);
-  await page.click('.cw-card--journey .cw-btn');
+  await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
   assert.match(await page.locator('.cw-game-title').innerText(), /Level 1/);
   await solveAll(page);
@@ -316,7 +316,7 @@ await scenario('journey: unlock, locked levels, replay does not change progressi
   await page.waitForSelector('.cw-journey-list'); // back goes to where we came from
   await page.click('[aria-label="Back"]');
   await page.waitForSelector('.cw-home');
-  await page.click('.cw-card--journey .cw-btn');
+  await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
   assert.equal(await game(page, 'return s.game.fills.filter(Boolean).length;'), 1);
   assert.deepEqual(errors, []);
@@ -343,7 +343,7 @@ await scenario('settings: sound toggle, reduced motion, clear progress with conf
   // reduced motion: solving shows no confetti
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('crossword_save_v1')); d.settings.reduceMotion = true; d.seenHelp = true; localStorage.setItem('crossword_save_v1', JSON.stringify(d)); });
   await boot(page);
-  await page.click('.cw-card--journey .cw-btn');
+  await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
   await solveAll(page);
   await page.waitForSelector('.cw-modal--result', { timeout: 5000 });
@@ -411,10 +411,10 @@ await scenario('offline: after one online visit, Daily and Journey work with no 
   await page.waitForSelector('.cw-grid');
   await page.click('.cw-key[aria-label="A"]');
   await page.click('[aria-label="Back"]');
-  await page.click('.cw-card--journey .cw-btn');
+  await page.click('.cw-mode--journey');
   await page.waitForSelector('.cw-grid');
   await page.click('[aria-label="Back"]');
-  await page.click('.cw-link');
+  await page.click('.cw-mode--levels');
   await page.waitForSelector('.cw-journey-list');
   // a brand-new tab, still offline
   const p2 = await ctx.newPage();
