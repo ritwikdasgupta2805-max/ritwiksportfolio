@@ -72,13 +72,6 @@ const leafyTree = (x, y, s, leaf, dark) =>
   blob([[x - 20 * s, y - 50 * s, 22 * s], [x + 20 * s, y - 52 * s, 22 * s], [x, y - 74 * s, 27 * s], [x - 4 * s, y - 46 * s, 18 * s]], leaf, 3, dark);
 const bush = (x, y, s, fill, berry) => blob([[x - 14 * s, y - 8 * s, 12 * s], [x + 12 * s, y - 8 * s, 12 * s], [x, y - 16 * s, 14 * s]], fill, 3) +
   (berry ? `<circle cx="${f(x - 6 * s)}" cy="${f(y - 16 * s)}" r="${f(3 * s)}" fill="${berry}" ${ST(1.5)}/><circle cx="${f(x + 8 * s)}" cy="${f(y - 10 * s)}" r="${f(3 * s)}" fill="${berry}" ${ST(1.5)}/>` : '');
-const cottage = (x, y, s) =>
-  `<rect x="${f(x - 30 * s)}" y="${f(y - 44 * s)}" width="${f(60 * s)}" height="${f(44 * s)}" fill="#FFF3D6" ${ST(3)}/>` +
-  `<path d="M ${f(x - 40 * s)} ${f(y - 40 * s)} L ${f(x)} ${f(y - 78 * s)} L ${f(x + 40 * s)} ${f(y - 40 * s)} Z" fill="#FF596D" ${ST(3)}/>` +
-  `<rect x="${f(x + 14 * s)}" y="${f(y - 80 * s)}" width="${f(10 * s)}" height="${f(20 * s)}" fill="#9A5B34" ${ST(2.5)}/>` +
-  `<rect x="${f(x - 8 * s)}" y="${f(y - 26 * s)}" width="${f(16 * s)}" height="${f(26 * s)}" rx="${f(8 * s)}" fill="#9A5B34" ${ST(2.5)}/>` +
-  `<rect x="${f(x - 25 * s)}" y="${f(y - 34 * s)}" width="${f(12 * s)}" height="${f(12 * s)}" fill="#35CBEF" ${ST(2.5)}/>` +
-  `<rect x="${f(x + 13 * s)}" y="${f(y - 34 * s)}" width="${f(12 * s)}" height="${f(12 * s)}" fill="#35CBEF" ${ST(2.5)}/>`;
 const fence = (x, y, n) => {
   let p = `<rect x="${f(x - 4)}" y="${f(y - 18)}" width="${f(n * 16 + 4)}" height="5" fill="#FFF3D6" ${ST(2)}/>`;
   for (let i = 0; i < n; i++) p += `<path d="M ${f(x + i * 16)} ${f(y)} L ${f(x + i * 16)} ${f(y - 26)} L ${f(x + i * 16 + 5)} ${f(y - 31)} L ${f(x + i * 16 + 10)} ${f(y - 26)} L ${f(x + i * 16 + 10)} ${f(y)} Z" fill="#FFF3D6" ${ST(2)}/>`;
@@ -90,7 +83,7 @@ function gardenStrip(y0, i, r) {
   let g = hills(y0 + 150, '#C8F08A', 46, 11 + i) + hills(y0 + 225, '#A5ED35', 40, 23 + i);
   // left feature
   const lx = 46 + r() * 20, rx = 350 - r() * 18;
-  g += i % 2 === 0 ? cottage(lx + 8, y0 + 240, 0.95) + bush(lx + 52, y0 + 252, 0.8, '#7DD23A') : leafyTree(lx, y0 + 250, 1.05, '#7DD23A', '#B6F06A') + bush(lx + 40, y0 + 262, 0.75, '#5FBF2E', '#FF596D');
+  g += i % 2 === 0 ? leafyTree(lx + 4, y0 + 246, 0.95, '#5FBF2E', '#9BE35E') + bush(lx + 46, y0 + 258, 0.85, '#7DD23A', '#FF596D') : leafyTree(lx, y0 + 250, 1.05, '#7DD23A', '#B6F06A') + bush(lx + 40, y0 + 262, 0.75, '#5FBF2E', '#FF596D');
   g += i % 2 === 0 ? leafyTree(rx, y0 + 248, 1.1, '#5FBF2E', '#9BE35E') + leafyTree(rx - 40, y0 + 262, 0.75, '#7DD23A', '#B6F06A') : fence(rx - 52, y0 + 262, 4) + bush(rx + 14, y0 + 266, 0.85, '#5FBF2E');
   g += hills(y0 + 290, '#7DD23A', 24, 37 + i);
   for (let k = 0; k < 6; k++) {
@@ -123,13 +116,6 @@ const palm = (x, y, s) => {
   return p + `<circle cx="${f(tx - 4 * s)}" cy="${f(ty + 6 * s)}" r="${f(5 * s)}" fill="#9A5B34" ${ST(2)}/><circle cx="${f(tx + 6 * s)}" cy="${f(ty + 7 * s)}" r="${f(5 * s)}" fill="#9A5B34" ${ST(2)}/>`;
 };
 const island = (x, y, s) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(54 * s)}" ry="${f(16 * s)}" fill="#FFE3A3" ${ST(3)}/>` + palm(x - 8 * s, y - 4 * s, s);
-const lighthouse = (x, y, s) =>
-  rock(x, y + 6 * s, 1.6 * s, '#9C97B0') +
-  `<path d="M ${f(x - 16 * s)} ${f(y - 4 * s)} L ${f(x - 11 * s)} ${f(y - 86 * s)} L ${f(x + 11 * s)} ${f(y - 86 * s)} L ${f(x + 16 * s)} ${f(y - 4 * s)} Z" fill="#FFFFFF" ${ST(3)}/>` +
-  `<path d="M ${f(x - 14 * s)} ${f(y - 30 * s)} L ${f(x + 14 * s)} ${f(y - 30 * s)} L ${f(x + 13 * s)} ${f(y - 46 * s)} L ${f(x - 13 * s)} ${f(y - 46 * s)} Z" fill="#FF596D" ${ST(2.5)}/>` +
-  `<path d="M ${f(x - 12 * s)} ${f(y - 62 * s)} L ${f(x + 12 * s)} ${f(y - 62 * s)} L ${f(x + 11 * s)} ${f(y - 76 * s)} L ${f(x - 11 * s)} ${f(y - 76 * s)} Z" fill="#FF596D" ${ST(2.5)}/>` +
-  `<rect x="${f(x - 10 * s)}" y="${f(y - 102 * s)}" width="${f(20 * s)}" height="${f(16 * s)}" fill="#FFC83F" ${ST(2.5)}/>` +
-  `<path d="M ${f(x - 14 * s)} ${f(y - 102 * s)} L ${f(x)} ${f(y - 116 * s)} L ${f(x + 14 * s)} ${f(y - 102 * s)} Z" fill="#FF596D" ${ST(2.5)}/>`;
 const sailboat = (x, y, s) =>
   `<path d="M ${f(x - 30 * s)} ${f(y - 10 * s)} L ${f(x + 30 * s)} ${f(y - 10 * s)} L ${f(x + 20 * s)} ${f(y + 4 * s)} L ${f(x - 20 * s)} ${f(y + 4 * s)} Z" fill="#FF9B45" ${ST(3)}/>` +
   `<path d="M ${f(x)} ${f(y - 12 * s)} L ${f(x)} ${f(y - 62 * s)} L ${f(x + 26 * s)} ${f(y - 14 * s)} Z" fill="#FFFFFF" ${ST(3)}/>` +
@@ -140,7 +126,7 @@ const whaleTail = (x, y) => `<path d="M ${f(x)} ${f(y)} Q ${f(x - 2)} ${f(y - 20
 function oceanStrip(y0, i, r) {
   let g = waves(y0 + 140, '#9BE3F7', 51 + i);
   const lx = 58 + r() * 14, rx = 340 - r() * 14;
-  g += i % 2 === 0 ? lighthouse(lx, y0 + 230, 1) : island(lx + 4, y0 + 230, 1);
+  g += i % 2 === 0 ? sailboat(lx + 6, y0 + 232, 1) : island(lx + 4, y0 + 230, 1);
   g += i % 2 === 0 ? island(rx, y0 + 232, 0.95) : sailboat(rx, y0 + 224, 1.15);
   g += waves(y0 + 250, '#5FC8EC', 63 + i);
   g += fish(60 + r() * 100, y0 + 300, '#FFC83F', r() > 0.5) + fish(250 + r() * 110, y0 + 312, '#FF9B45', r() > 0.5);
@@ -167,12 +153,6 @@ const cane = (x, y, s) => {
   const d = `M ${f(x)} ${f(y)} L ${f(x)} ${f(y - 70 * s)} A ${f(14 * s)} ${f(14 * s)} 0 0 1 ${f(x + 28 * s)} ${f(y - 70 * s)}`;
   return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${f(16 * s)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${f(10 * s)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#FF596D" stroke-width="${f(10 * s)}" stroke-dasharray="${f(8 * s)} ${f(8 * s)}"/>`;
 };
-const cupcakeHouse = (x, y, s) =>
-  `<path d="M ${f(x - 34 * s)} ${f(y - 52 * s)} L ${f(x + 34 * s)} ${f(y - 52 * s)} L ${f(x + 26 * s)} ${f(y)} L ${f(x - 26 * s)} ${f(y)} Z" fill="#FFC8DE" ${ST(3)}/>` +
-  [-18, -6, 6, 18].map((d) => `<path d="M ${f(x + d * s)} ${f(y - 50 * s)} L ${f(x + d * 0.8 * s)} ${f(y - 2 * s)}" stroke="${INK}" stroke-width="2" opacity=".45"/>`).join('') +
-  blob([[x - 26 * s, y - 60 * s, 16 * s], [x + 26 * s, y - 60 * s, 16 * s], [x, y - 70 * s, 24 * s], [x - 10 * s, y - 88 * s, 14 * s], [x + 10 * s, y - 88 * s, 14 * s]], '#FFFFFF', 3) +
-  `<circle cx="${f(x)}" cy="${f(y - 106 * s)}" r="${f(8 * s)}" fill="#FF596D" ${ST(2.5)}/>` +
-  `<rect x="${f(x - 8 * s)}" y="${f(y - 24 * s)}" width="${f(16 * s)}" height="${f(24 * s)}" rx="${f(8 * s)}" fill="#A978F4" ${ST(2.5)}/>`;
 const donut = (x, y, s) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(22 * s)}" fill="#E0A066" ${ST(3)}/><circle cx="${f(x)}" cy="${f(y - 2 * s)}" r="${f(19 * s)}" fill="#FF8FC7"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(7 * s)}" fill="#FFDDE2" ${ST(3)}/>` +
   [0, 1, 2, 3, 4].map((k) => `<rect x="${f(x - 14 * s + k * 7 * s)}" y="${f(y - 14 * s + (k % 2) * 18 * s)}" width="${f(6 * s)}" height="${f(2.5 * s)}" rx="1" fill="${['#FFFFFF', '#FFC83F', '#35CBEF'][k % 3]}"/>`).join('');
 const gumdrop = (x, y, fill) => `<path d="M ${f(x - 14)} ${f(y)} Q ${f(x - 14)} ${f(y - 24)} ${f(x)} ${f(y - 24)} Q ${f(x + 14)} ${f(y - 24)} ${f(x + 14)} ${f(y)} Z" fill="${fill}" ${ST(2.5)}/><circle cx="${f(x - 5)}" cy="${f(y - 15)}" r="3" fill="#fff" opacity=".7"/>`;
@@ -180,8 +160,8 @@ const gumdrop = (x, y, fill) => `<path d="M ${f(x - 14)} ${f(y)} Q ${f(x - 14)} 
 function candyStrip(y0, i, r) {
   let g = gumdrops(y0 + 160, '#FFB7C9', 71 + i);
   const lx = 50 + r() * 16, rx = 348 - r() * 16;
-  g += i % 2 === 0 ? cupcakeHouse(lx + 6, y0 + 250, 1) : lollipop(lx, y0 + 256, 1, '#35CBEF', '#FFFFFF') + lollipop(lx + 36, y0 + 262, 0.7, '#FFC83F', '#FF596D');
-  g += i % 2 === 0 ? lollipop(rx, y0 + 254, 1.05, '#FF596D', '#FFFFFF') + cane(rx - 44, y0 + 262, 0.9) : cupcakeHouse(rx - 4, y0 + 252, 0.95);
+  g += i % 2 === 0 ? donut(lx + 4, y0 + 250, 1) + gumdrop(lx + 44, y0 + 262, '#FFC83F') : lollipop(lx, y0 + 256, 1, '#35CBEF', '#FFFFFF') + lollipop(lx + 36, y0 + 262, 0.7, '#FFC83F', '#FF596D');
+  g += i % 2 === 0 ? lollipop(rx, y0 + 254, 1.05, '#FF596D', '#FFFFFF') + cane(rx - 44, y0 + 262, 0.9) : lollipop(rx, y0 + 254, 1, '#A978F4', '#FFFFFF') + gumdrop(rx - 38, y0 + 264, '#35CBEF');
   g += gumdrops(y0 + 270, '#FF8FB0', 83 + i);
   g += donut(40 + r() * 40, y0 + 312, 0.85) + gumdrop(220 + r() * 40, y0 + 318, '#A5ED35') + gumdrop(320 + r() * 30, y0 + 322, '#A978F4');
   g += cloud(r() > 0.5 ? 80 : 320, y0 + 64, 0.8, '#FFF1F6');
