@@ -1,11 +1,11 @@
 // Puzzle packs. Content is plain data, separate from the engine; the files are bundled with the
 // game (and cached for offline play), so no network or API is ever needed to get a puzzle.
 // To add packs, see README → "Adding puzzles".
-import { dailyIndex } from '../engine/dates.js?v=mx3em3jg';
+import { dailyIndex } from '../engine/dates.js?v=mx3f72fk';
 
 let dailyP = null, journeyP = null;
-export const loadDaily = () => (dailyP ||= import('./daily.js?v=mx3em3jg').then((m) => m.DAILY));
-export const loadJourney = () => (journeyP ||= import('./journey.js?v=mx3em3jg').then((m) => m.JOURNEY));
+export const loadDaily = () => (dailyP ||= import('./daily.js?v=mx3f72fk').then((m) => m.DAILY));
+export const loadJourney = () => (journeyP ||= import('./journey.js?v=mx3f72fk').then((m) => m.JOURNEY));
 
 export const JOURNEY_COUNT = 150;
 

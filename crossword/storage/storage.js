@@ -1,7 +1,7 @@
 // Persistence. Everything lives in one localStorage record under the "crossword_" prefix, so it can't
 // collide with GRID POP ("patchwork_"), KAGE or anything else on the site. If storage is blocked
 // (private mode, disabled cookies) the game still runs from memory and says progress won't be kept.
-import { currentStreak, bestStreak, dayNumber } from '../engine/dates.js?v=mx3em3jg';
+import { currentStreak, bestStreak, dayNumber } from '../engine/dates.js?v=mx3f72fk';
 
 export const PREFIX = 'crossword_';
 export const SAVE_KEY = PREFIX + 'save_v1';
