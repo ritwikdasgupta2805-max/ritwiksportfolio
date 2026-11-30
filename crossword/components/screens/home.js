@@ -1,30 +1,15 @@
-import { h } from '../dom.js?v=mx3em3jg';
-import { ICONS } from '../icons.js?v=mx3em3jg';
-import { homeScene } from '../homeScene.js?v=mx3em3jg';
-import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx3em3jg';
-import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx3em3jg';
+import { h } from '../dom.js?v=mx3ioe23';
+import { LOGO_SVG } from '../logo.js?v=mx3ioe23';
+import { ICONS } from '../icons.js?v=mx3ioe23';
+import { homeScene } from '../homeScene.js?v=mx3ioe23';
+import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx3ioe23';
+import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx3ioe23';
 
-/**
- * The title as a real mini crossword: CROSS across and WORD down, crossing on the shared O.
- * Letters type themselves in, square by square, and the crossing square lights up gold.
- */
+/** The Let's Play Crossword emblem (see components/logo.js). */
 export function logo({ small = false } = {}) {
-  // 5 columns × 4 rows: WORD runs down column 2, CROSS runs across row 1
-  const cells = new Map();
-  'WORD'.split('').forEach((ch, r) => cells.set(`${r},2`, { ch }));
-  'CROSS'.split('').forEach((ch, c) => cells.set(`1,${c}`, { ch }));
-  cells.get('0,2').num = 1;
-  cells.get('1,0').num = 2;
-  cells.get('1,2').key = true;
-  const order = ['1,0', '1,1', '0,2', '1,2', '1,3', '1,4', '2,2', '3,2']; // typing order
-  const grid = h('div', { class: 'cw-logo-grid', 'aria-hidden': 'true' });
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
-    const k = `${r},${c}`, cell = cells.get(k);
-    if (!cell) { grid.append(h('span', { class: 'cw-logo-gap' })); continue; }
-    grid.append(h('span', { class: `cw-logo-cell${cell.key ? ' is-key' : ''}`, style: { '--i': order.indexOf(k) } },
-      cell.num ? h('i', {}, cell.num) : null, h('b', {}, cell.ch)));
-  }
-  return h('div', { class: `cw-logo${small ? ' is-small' : ''}` }, h('h1', { class: 'cw-sr' }, 'Crossword'), grid);
+  return h('div', { class: `cw-logo${small ? ' is-small' : ''}` },
+    h('h1', { class: 'cw-sr' }, 'Let\'s Play Crossword'),
+    h('div', { class: 'cw-logo-badge', 'aria-hidden': 'true', html: LOGO_SVG }));
 }
 
 /** A tiny crossword picture for the Daily card (drawn from today's real grid). */
@@ -82,6 +67,6 @@ export function HomeScreen(app) {
 
   const scene = h('div', { class: 'cw-scene cw-scene--home', 'aria-hidden': 'true', html: homeScene() });
   const el = h('section', { class: 'cw-screen cw-home' }, scene, top,
-    h('div', { class: 'cw-home-body' }, h('div', { class: 'cw-logo-wrap' }, logo(), h('p', { class: 'cw-tagline' }, 'A fresh puzzle every day.')), hero, modes));
+    h('div', { class: 'cw-home-body' }, h('div', { class: 'cw-logo-wrap' }, logo(), h('p', { class: 'cw-tagline' }, 'Daily Puzzles. Play Offline.')), hero, modes));
   return { el };
 }

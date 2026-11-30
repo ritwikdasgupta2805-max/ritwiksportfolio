@@ -1,20 +1,20 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx322s9i';
-import { ICONS } from './components/icons.js?v=mx322s9i';
-import { createStorage } from './storage/storage.js?v=mx322s9i';
-import { createFeedback } from './components/feedback.js?v=mx322s9i';
-import { createMonetization } from './components/monetization.js?v=mx322s9i';
-import { openModal, closeAllModals } from './components/modal.js?v=mx322s9i';
-import { HomeScreen } from './components/screens/home.js?v=mx322s9i';
-import { MapScreen } from './components/screens/map.js?v=mx322s9i';
-import { GameScreen } from './components/screens/game.js?v=mx322s9i';
-import { getLevel } from './levels/levels.js?v=mx322s9i';
-import { PAR } from './levels/par.js?v=mx322s9i';
-import { WORLDS } from './levels/worlds.js?v=mx322s9i';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx322s9i';
-import { boardFromRows } from './engine/board.js?v=mx322s9i';
-import { drawShapeThumb } from './components/shape.js?v=mx322s9i';
-import { dateKey } from './engine/rng.js?v=mx322s9i';
+import { h, toast } from './components/dom.js?v=mx3f72dv';
+import { ICONS } from './components/icons.js?v=mx3f72dv';
+import { createStorage } from './storage/storage.js?v=mx3f72dv';
+import { createFeedback } from './components/feedback.js?v=mx3f72dv';
+import { createMonetization } from './components/monetization.js?v=mx3f72dv';
+import { openModal, closeAllModals } from './components/modal.js?v=mx3f72dv';
+import { HomeScreen } from './components/screens/home.js?v=mx3f72dv';
+import { MapScreen } from './components/screens/map.js?v=mx3f72dv';
+import { GameScreen } from './components/screens/game.js?v=mx3f72dv';
+import { getLevel } from './levels/levels.js?v=mx3f72dv';
+import { PAR } from './levels/par.js?v=mx3f72dv';
+import { WORLDS } from './levels/worlds.js?v=mx3f72dv';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx3f72dv';
+import { boardFromRows } from './engine/board.js?v=mx3f72dv';
+import { drawShapeThumb } from './components/shape.js?v=mx3f72dv';
+import { dateKey } from './engine/rng.js?v=mx3f72dv';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {

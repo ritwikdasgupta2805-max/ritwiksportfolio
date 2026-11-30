@@ -50,7 +50,7 @@ async function boot(page, { skipHelp = true } = {}) {
   await page.goto(URL_);
   await page.waitForFunction(() => window.__cwBooted);
   await page.waitForTimeout(600); // the first-visit how-to opens shortly after boot
-  if (skipHelp && await page.locator('.cw-modal--howto').count()) { await page.click('text=Let\'s play'); await page.waitForSelector('.cw-modal-layer', { state: 'detached' }); }
+  if (skipHelp && await page.locator('.cw-modal--howto').count()) { await page.click('.cw-modal--howto button.cw-btn'); await page.waitForSelector('.cw-modal-layer', { state: 'detached' }); }
   await page.waitForTimeout(300);
 }
 const game = (page, fn, arg) => page.evaluate(([f, a]) => {
@@ -81,7 +81,7 @@ await scenario('home loads on a phone with no console errors', async () => {
   const { ctx, page, errors } = await phone();
   await boot(page, { skipHelp: false });
   assert.ok(await page.locator('.cw-modal--howto').isVisible(), 'how-to shows on first visit');
-  await page.click('text=Let\'s play');
+  await page.click('.cw-modal--howto button.cw-btn');
   assert.ok(await page.locator('.cw-card--daily').isVisible());
   assert.ok(await page.locator('.cw-mode--journey').isVisible());
   assert.match(await page.locator('.cw-daily-status').innerText(), /New puzzle/);
@@ -201,6 +201,17 @@ await scenario('all three hints work and are limited', async () => {
   await page.waitForFunction((k) => window.__crossword.screen.game.model.entries[k].cells.every((i) => window.__crossword.screen.game.isLocked(i)), target);
   assert.deepEqual(await page.evaluate(() => window.__adCalls), ['reveal_word', 'reveal_word']);
   assert.equal(await page.locator('.cw-hint-count').innerText(), '0', 'reveal word used no hint points');
+  // with free hints used up, Check word and Reveal letter are still there behind an ad
+  await game(page, 'const e = s.model.entries.find((x) => x.cells.some((i) => !s.game.isLocked(i))); s.game.selectEntry(e.k);');
+  const before = await game(page, 'return s.model.cells.filter((c) => s.game.isLocked(c.i)).length;');
+  await page.waitForSelector('.cw-modal-layer', { state: 'detached' });
+  await page.click('.cw-hint-btn');
+  assert.ok(await page.locator('.cw-hint-opt--letter.is-ad').isEnabled(), 'reveal letter offered behind an ad');
+  assert.ok(await page.locator('.cw-hint-opt--check.is-ad').isEnabled(), 'check word offered behind an ad');
+  await page.click('.cw-hint-opt--letter');
+  await page.waitForFunction((n) => window.__crossword.screen.model.cells.filter((c) => window.__crossword.screen.game.isLocked(c.i)).length > n, before);
+  assert.equal(await page.evaluate(() => window.__adCalls.slice(-1)[0]), 'reveal_letter');
+  assert.equal(await page.locator('.cw-hint-count').innerText(), '0', 'ad hints never add to the free count');
   // reveal word on a fresh puzzle
   await game(page, 's.game.selectEntry(0);');
   assert.deepEqual(errors, []);
@@ -424,7 +435,7 @@ await scenario('offline: after one online visit, Daily and Journey work with no 
   await ctx.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => window.__cwBooted, null, { timeout: 10000 });
-  const t = page.locator('text=Let\'s play'); if (await t.count()) await t.click();
+  const t = page.locator('.cw-modal--howto button.cw-btn'); if (await t.count()) await t.click();
   assert.ok(await page.locator('.cw-offline').isVisible(), 'offline indicator');
   await page.click('.cw-card--daily .cw-btn');
   await page.waitForSelector('.cw-grid');

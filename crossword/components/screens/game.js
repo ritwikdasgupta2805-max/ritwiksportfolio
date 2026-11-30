@@ -1,17 +1,17 @@
 // The play screen. Shared by Daily and Journey; the mode only changes the header and what
 // happens on completion (app.onSolved).
-import { h, toast } from '../dom.js?v=mx3em3jg';
-import { ICONS } from '../icons.js?v=mx3em3jg';
-import { buildModel, pickGivens } from '../../engine/puzzle.js?v=mx3em3jg';
-import { createGame, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx3em3jg';
-import { formatTime } from '../../engine/dates.js?v=mx3em3jg';
-import { createGrid } from '../grid.js?v=mx3em3jg';
-import { createKeyboard } from '../keyboard.js?v=mx3em3jg';
-import { createClueBar, createClueList } from '../clues.js?v=mx3em3jg';
-import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx3em3jg';
-import { openModal, hasModal } from '../modal.js?v=mx3em3jg';
-import { rewards } from '../rewards.js?v=mx3em3jg';
-import { worldScenery } from '../scenery.js?v=mx3em3jg';
+import { h, toast } from '../dom.js?v=mx3ioe23';
+import { ICONS } from '../icons.js?v=mx3ioe23';
+import { buildModel, pickGivens } from '../../engine/puzzle.js?v=mx3ioe23';
+import { createGame, HINTS_PER_PUZZLE } from '../../engine/state.js?v=mx3ioe23';
+import { formatTime } from '../../engine/dates.js?v=mx3ioe23';
+import { createGrid } from '../grid.js?v=mx3ioe23';
+import { createKeyboard } from '../keyboard.js?v=mx3ioe23';
+import { createClueBar, createClueList } from '../clues.js?v=mx3ioe23';
+import { celebrateGrid, confetti, variantFor } from '../celebrate.js?v=mx3ioe23';
+import { openModal, hasModal } from '../modal.js?v=mx3ioe23';
+import { rewards } from '../rewards.js?v=mx3ioe23';
+import { worldScenery } from '../scenery.js?v=mx3ioe23';
 
 /**
  * params: { puzzle, slot, title, subtitle, readOnly, record(result) -> info, showResult(info, screen), onReview(screen) }
@@ -149,25 +149,35 @@ export function GameScreen(app, params) {
   function openHints() {
     if (game.solved || celebrating) return;
     const cur = game.current();
-    const opt = (kind, icon, label, note, fn, tag) => h('button', {
-      class: `cw-hint-opt cw-hint-opt--${kind}`, type: 'button', disabled: !game.canHint(kind),
-      onclick: () => { close(); fn(); },
-    }, h('span', { class: 'cw-hint-ico', html: icon }), h('span', { class: 'cw-hint-txt' }, h('b', {}, label), h('small', {}, note)),
-    tag || h('span', { class: 'cw-hint-cost' }, '1 hint'));
-    // Reveal word is unlocked by a rewarded ad. Without an ad provider (the website today) it
-    // isn't offered at all, so nothing pretends to be an ad.
-    const adWord = rewards.available()
-      ? opt('word', ICONS.word, 'Reveal word', 'Watch a short ad to fill in the whole answer', adRevealWord,
-        h('span', { class: 'cw-hint-cost cw-hint-cost--ad', html: `${ICONS.play}<span>Ad</span>` }))
+    const adTag = () => h('span', { class: 'cw-hint-cost cw-hint-cost--ad', html: `${ICONS.play}<span>Ad</span>` });
+    const ads = rewards.available();
+    // Free while hint points last; after that, each hint is unlocked by a short rewarded ad.
+    // Without an ad provider (the website today) used-up hints are simply disabled.
+    const opt = (kind, icon, label, note, fn) => {
+      const free = game.canHint(kind);
+      const viaAd = !free && ads;
+      return h('button', {
+        class: `cw-hint-opt cw-hint-opt--${kind}${viaAd ? ' is-ad' : ''}`, type: 'button', disabled: !free && !viaAd,
+        onclick: () => { close(); viaAd ? adHint(kind, fn) : fn(); },
+      }, h('span', { class: 'cw-hint-ico', html: icon }), h('span', { class: 'cw-hint-txt' }, h('b', {}, label), h('small', {}, note)),
+      viaAd ? adTag() : h('span', { class: 'cw-hint-cost' }, '1 hint'));
+    };
+    const adWord = ads
+      ? h('button', { class: 'cw-hint-opt cw-hint-opt--word is-ad', type: 'button', onclick: () => { close(); adRevealWord(); } },
+        h('span', { class: 'cw-hint-ico', html: ICONS.word }),
+        h('span', { class: 'cw-hint-txt' }, h('b', {}, 'Reveal word'), h('small', {}, 'Watch a short ad to fill in the whole answer')), adTag())
       : null;
+    const out = game.hintsLeft === 0;
     const close = openModal([
       h('h2', { class: 'cw-modal-title' }, 'Hints'),
-      h('p', { class: 'cw-modal-sub' }, `${cur.n} ${cur.d === 'A' ? 'Across' : 'Down'} · ${game.hintsLeft} of ${HINTS_PER_PUZZLE} hints left for this puzzle`),
+      h('p', { class: 'cw-modal-sub' }, out
+        ? `${cur.n} ${cur.d === 'A' ? 'Across' : 'Down'} · free hints used up${ads ? ', more with a short ad' : ''}`
+        : `${cur.n} ${cur.d === 'A' ? 'Across' : 'Down'} · ${game.hintsLeft} of ${HINTS_PER_PUZZLE} free hints left`),
       h('div', { class: 'cw-hint-list' },
         opt('check', ICONS.target, 'Check word', 'Wrong letters are cleared', doCheck),
         opt('letter', ICONS.letter, 'Reveal letter', 'Fill in the selected square', doLetter),
         adWord),
-      game.hintsLeft === 0 ? h('p', { class: 'cw-modal-note' }, 'You\'re out of hints for this puzzle, but you can keep going. Every crossing letter helps!') : null,
+      out && !ads ? h('p', { class: 'cw-modal-note' }, 'You\'re out of hints for this puzzle, but you can keep going. Every crossing letter helps!') : null,
       h('button', { class: 'cw-btn cw-btn--ghost cw-btn--block', type: 'button', onclick: () => close() }, 'Keep solving'),
     ], { label: 'Hints', className: 'cw-modal--sheet' });
   }
@@ -178,6 +188,19 @@ export function GameScreen(app, params) {
     app.fx.hint();
     grid.flash(res.cells, 'cw-reveal', { ms: 520 });
     afterChange(res);
+  }
+  /** A hint paid for with a rewarded ad: the ad grants exactly one hint's worth, then it runs. */
+  async function adHint(kind, fn) {
+    const e = game.current();
+    const k = e && e.k, cell = game.sel.cell;
+    if (!e || e.cells.every((i) => game.isLocked(i))) { toast('That word is already solved'); return; }
+    const ok = await rewards.show(kind === 'check' ? 'check_word' : 'reveal_letter');
+    if (destroyed || game.solved) return;
+    if (!ok) { toast('The ad didn\'t finish, so no hint this time'); return; }
+    game.selectEntry(k); game.tap(cell); if (game.current().k !== k) game.toggleDir();
+    game.grantHints(1);
+    fn();
+    update();
   }
   async function adRevealWord() {
     const e = game.current();
