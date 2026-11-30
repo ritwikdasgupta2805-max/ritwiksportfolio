@@ -1,0 +1,250 @@
+# WORD|tier|easy clue|harder clue
+APE|1|Gorilla or chimp|Mimic
+BAY|1|Curved inlet of the sea|Howl like a hound
+BUD|1|Flower before it opens|Pal, in America
+COD|1|White fish in fish and chips|Fake, informally
+COW|1|Milk-giving farm animal|Intimidate
+CUB|1|Young bear|Junior scout
+DEW|1|Morning moisture on grass|Droplets at dawn
+DOE|1|Female deer|Female rabbit
+EEL|1|Snake-like fish|Slippery swimmer
+ELM|1|Shade tree|Tree hit by a Dutch disease
+ELK|1|Large deer|Moose, in Europe
+EMU|1|Big flightless Australian bird|Bird on Australia's coat of arms
+EWE|1|Female sheep|Lamb's mother
+FIG|1|Fruit of a famous leaf|Care, as in "not a ___"
+FIR|1|Christmas tree|Evergreen conifer
+FOX|1|Sly red animal|Baffle
+GNU|1|Wildebeest|African antelope
+HOG|1|Pig|Keep for yourself
+IVY|1|Climbing plant|League of US universities
+JAY|1|Noisy crow relative|Blue ___ (American bird)
+KOI|1|Ornamental pond carp|Japanese garden fish
+LOG|1|Fallen tree trunk|Diary
+MOO|1|Cow's call|Lowing sound
+OAK|1|Tree that grows acorns|Hardwood
+PEA|1|Green pod seed|Tiny green sphere
+PIG|1|Oinking farm animal|Greedy eater
+PUP|1|Young dog or seal|Young otter
+RAM|1|Male sheep|Computer memory
+RAT|1|Large rodent|Betray, with "on"
+SAP|1|Tree fluid|Gullible person
+SOW|1|Plant seeds|Female pig
+YEW|1|Evergreen often in churchyards|Tree for longbows
+BARK|1|Dog's sound|Tree's skin
+BEAR|1|Big furry animal|Carry
+BULL|1|Male cow|Optimistic investor
+BUSH|1|Shrub|Australian outback
+CALF|1|Baby cow|Back of the leg
+CAVE|1|Underground hollow|Give in, with "in"
+CLAY|1|Potter's earth|Tennis court surface
+CLAM|1|Shellfish|Shut up, with "up"
+COAL|1|Black fuel|Ember
+CORAL|1|Reef builder|Pinkish orange
+CRAB|1|Sideways walker|Grumpy person
+CROW|1|Black bird|Boast
+DEER|1|Animal with antlers|Stag or doe
+DOVE|1|Bird of peace|Pigeon relative
+DUCK|1|Quacking bird|Bend down quickly
+DUNE|1|Sand hill|Desert ridge
+FAWN|1|Baby deer|Light brown
+FERN|1|Leafy plant with fronds|Shade plant
+FISH|1|Swimmer with gills|Angle
+FROG|1|Pond hopper|Croaker
+GOAT|1|Bearded farm animal|Greatest of all time, in slang
+HARE|1|Long-eared runner|Rabbit's cousin
+HAWK|1|Bird of prey|Sell aggressively
+HERB|1|Basil or mint|Flavouring plant
+HILL|1|Small mountain|Slope
+LAKE|1|Inland water|Loch
+LAVA|1|Molten rock|Volcano's flow
+LEAF|1|Green part of a tree|Turn pages, with "through"
+LILY|1|White flower|Water ___ (pond plant)
+LION|1|King of the jungle|Brave person
+MANE|1|Lion's hair|Horse's neck hair
+MINK|1|Fur animal|Luxurious coat
+MIST|1|Light fog|Haze
+MOLE|1|Garden burrower|Spy within
+MOON|1|Earth's satellite|Show your bottom
+MOSS|1|Soft green plant on rocks|Rolling stone's lack
+MOTH|1|Night butterfly|Clothes eater
+MULE|1|Donkey-horse cross|Backless slipper
+NEWT|1|Small amphibian|Salamander
+PEAR|1|Bell-shaped fruit|Fruit that goes ___-shaped
+PINE|1|Needle tree|Long for
+POND|1|Small lake|The Atlantic, jokingly
+POOL|1|Swimming spot|Billiards
+REED|1|Marsh grass|Clarinet part
+REEF|1|Coral ridge|Sail-shortening part
+ROCK|1|Stone|Music genre
+ROOT|1|Underground plant part|Origin
+ROSE|1|Thorny flower|Got up
+SAND|1|Beach grains|Smooth with paper
+SEAL|1|Flippered mammal|Close tightly
+SEED|1|Plant starter|Tournament ranking
+SNOW|1|Winter flakes|Static on old TVs
+SOIL|1|Earth|Dirty
+SWAN|1|Graceful white bird|Ugly duckling, grown up
+TIDE|1|Rise and fall of the sea|Trend
+TOAD|1|Warty amphibian|Unpleasant person
+TREE|1|Oak or ash|Family diagram
+TUNA|1|Big ocean fish|Sandwich filling fish
+VINE|1|Grape plant|Creeper
+WASP|1|Striped stinger|Yellowjacket
+WAVE|1|Surf|Ripple
+WIND|1|Moving air|Coil
+WING|1|Bird's limb|Part of a building
+WOLF|1|Pack animal that howls|Eat greedily
+WOOD|1|Timber|Small forest
+WORM|1|Early bird's catch|Wriggle
+BEAVER|1|Dam-building rodent|Work hard, with "away"
+BEETLE|1|Hard-shelled insect|Scurry
+BREEZE|1|Gentle wind|Easy task
+CACTUS|1|Spiky desert plant|Prickly succulent
+CAMEL|1|Humped desert animal|Light brown
+CANYON|1|Deep gorge|Grand one in Arizona
+CHEETAH|1|Fastest land animal|Spotted sprinter
+DAISY|1|White and yellow flower|Fresh as a ___
+EAGLE|1|National bird of the USA|Two under par in golf
+FALCON|1|Fast bird of prey|Peregrine, for one
+FLOOD|1|Overflow of water|Deluge
+FROST|1|Icy morning coating|Ice a cake, in the US
+GECKO|1|Wall-climbing lizard|Sticky-footed reptile
+GOOSE|1|Honking bird|Silly person
+GRASS|1|Lawn plant|Informer
+HONEYBEE|1|Hive worker|Pollinator
+JELLYFISH|1|Stinging sea drifter|Medusa, in biology
+KOALA|1|Eucalyptus-eating marsupial|Australian tree dweller
+LEAVES|1|Autumn falls|Departs
+LIZARD|1|Scaly reptile|Iguana, for one
+MAPLE|1|Tree on Canada's flag|Syrup tree
+MONKEY|1|Banana-loving primate|Fiddle about
+MOOSE|1|Large antlered deer|Largest deer
+OTTER|1|Playful river mammal|Sea swimmer that uses tools
+PANDA|1|Black and white bear|Bamboo eater
+PARROT|1|Talking bird|Repeat mindlessly
+PEACH|1|Fuzzy fruit|Inform on
+PETAL|1|Part of a flower|Rose part
+POPPY|1|Red remembrance flower|Opium plant
+PUFFIN|1|Seabird with a colourful beak|Clown of the sea
+RAVEN|1|Large black bird|Glossy black
+ROBIN|1|Red-breasted bird|Batman's sidekick
+SALMON|1|Pink fish|Upstream swimmer
+SHARK|1|Ocean predator|Swindler
+SHELL|1|Snail's home|Bombard
+SKUNK|1|Smelly striped animal|Polecat, in the US
+SLOTH|1|Slow-moving tree dweller|Laziness
+SNAIL|1|Slow creature with a shell|Garden slime trailer
+SNAKE|1|Legless reptile|Wind, as a river
+SPIDER|1|Eight-legged spinner|Web designer
+SQUID|1|Ten-armed sea creature|Calamari source
+STORK|1|Bird said to deliver babies|Long-legged wader
+SWALLOW|1|Fork-tailed bird|Gulp
+THORN|1|Rose prickle|Constant annoyance
+TULIP|1|Dutch spring flower|Bulb flower
+TURTLE|1|Shelled reptile|Dove relative
+WHALE|1|Largest sea mammal|Have a ___ of a time
+ZEBRA|1|Striped horse|Pedestrian crossing
+BLOSSOM|1|Spring flowers on a tree|Develop
+BUTTERFLY|1|Colourful winged insect|Swimming stroke
+DOLPHIN|1|Clever sea mammal|Flipper, for one
+GIRAFFE|1|Tallest animal|Long-necked grazer
+GORILLA|1|Largest ape|Silverback
+HEDGEHOG|1|Spiny garden animal|Prickly hibernator
+KANGAROO|1|Hopping marsupial|Animal with a pouch
+LEOPARD|1|Spotted big cat|Can't change its spots
+OCTOPUS|1|Eight-armed sea creature|Ink squirter
+PENGUIN|1|Flightless bird in a tuxedo|Antarctic swimmer
+PEACOCK|1|Bird with a fancy tail|Show-off
+SEAWEED|1|Ocean plant|Kelp
+SNOWFLAKE|1|Unique ice crystal|Winter fall
+SQUIRREL|1|Nut-hiding rodent|Hoard, with "away"
+SUNFLOWER|1|Tall yellow bloom|Seed-bearing giant
+TORTOISE|1|Slow land reptile|Hare's rival
+ACORN|2|Oak seed|Squirrel's snack
+ALGAE|2|Pond scum|Seaweed, for example
+ASPEN|2|Quaking tree|Colorado ski resort
+BIRCH|2|White-barked tree|Silver tree
+BISON|2|American buffalo|Prairie beast
+BOULDER|2|Huge rock|Colorado city
+BROOK|2|Small stream|Tolerate
+CEDAR|2|Fragrant wood|Lebanon's tree
+CLIFF|2|Steep rock face|___-hanger (tense ending)
+COMET|2|Icy space wanderer|Halley's visitor
+CRANE|2|Long-necked bird|Building site lifter
+CREEK|2|Stream|Up the ___ (in trouble)
+DELTA|2|River mouth|Fourth Greek letter
+EGRET|2|White heron|Wading bird
+FJORD|2|Norwegian inlet|Glacial sea valley
+FLORA|2|Plant life|Fauna's partner
+GLACIER|2|River of ice|Slow mover
+GROVE|2|Small orchard|Cluster of trees
+GULLY|2|Small ravine|Cricket fielding position
+HAZEL|2|Nut tree|Greenish brown
+HERON|2|Grey wading bird|Fish-spearing bird
+HYENA|2|Laughing scavenger|African carnivore
+IGUANA|2|Large lizard|Green reptile
+JACKAL|2|Wild dog|Scavenger
+LARCH|2|Deciduous conifer|Tree that sheds needles
+LEMUR|2|Madagascar primate|Ring-tailed animal
+LOTUS|2|Sacred water flower|National flower of India
+LYNX|2|Tufted wild cat|Bobcat relative
+MARSH|2|Wetland|Swamp
+MEADOW|2|Grassy field|Lea
+MOLAR|2|Back tooth|Grinder
+MONSOON|2|Rainy season wind|Heavy rain season in India
+ORCHID|2|Exotic flower|Hothouse bloom
+OSPREY|2|Fish hawk|Fish-eating raptor
+PELICAN|2|Bird with a pouched bill|Big-beaked fisher
+PEBBLE|2|Small stone|Beach stone
+PRAIRIE|2|Grassland|Plain
+RAPIDS|2|White water|Fast river stretch
+REINDEER|2|Santa's sleigh puller|Caribou
+RHINO|2|Horned beast|Money, in old slang
+SHRUB|2|Bush|Hedge plant
+SPROUT|2|Brussels vegetable|Shoot up
+STAG|2|Male deer|Party for the groom
+SUMMIT|2|Mountain top|High-level meeting
+SWAMP|2|Bog|Overwhelm
+THICKET|2|Dense bushes|Undergrowth
+THISTLE|2|Scotland's prickly emblem|Spiky purple flower
+TIMBER|2|Lumber|Cry as a tree falls
+TUNDRA|2|Frozen treeless plain|Arctic landscape
+VALLEY|2|Dale|Glen
+VIOLET|2|Purple flower|Shrinking ___ (shy person)
+WALRUS|2|Tusked sea mammal|Moustache style
+WILLOW|2|Weeping tree|Cricket bat wood
+ANTELOPE|2|Graceful horned grazer|Springbok, for one
+BLUEBELL|2|Woodland spring flower|Nodding woodland bloom
+CATERPILLAR|2|Butterfly larva|Tracked vehicle
+CROCODILE|2|Big river reptile|Line of schoolchildren
+DANDELION|2|Weed with puffball seeds|Clock-blowing weed
+DRAGONFLY|2|Darting pond insect|Four-winged hunter
+EVERGREEN|2|Always in leaf|Timeless
+FLAMINGO|2|Pink wading bird|One-legged stander
+HURRICANE|2|Tropical storm|Cyclone
+LAVENDER|2|Purple fragrant herb|Pale purple
+MAGNOLIA|2|Flowering tree|Creamy white
+MEERKAT|2|Upright desert lookout|Mongoose relative
+OSTRICH|2|Largest bird|Head-in-sand bird
+PANTHER|2|Black big cat|Pink one in films
+RAINFOREST|2|Tropical jungle|Amazon habitat
+SPARROW|2|Small brown bird|Common songbird
+VULTURE|2|Scavenging bird|Predatory person
+WOODPECKER|2|Tree-tapping bird|Drumming bird
+BADLANDS|3|Eroded terrain|Barren landscape
+CONDOR|3|Huge Andean vulture|Large soaring bird
+CORAL|2|Reef material|Pinkish orange
+FERAL|3|Wild|Untamed
+GAZELLE|3|Swift antelope|Graceful runner
+HEATHER|3|Moorland plant|Scottish purple shrub
+IBIS|3|Sacred Egyptian bird|Curved-bill wader
+LICHEN|3|Rock crust organism|Fungus-alga partnership
+NARWHAL|3|Tusked Arctic whale|Unicorn of the sea
+OKAPI|3|Giraffe relative|Striped forest grazer
+PLATYPUS|3|Duck-billed mammal|Egg-laying swimmer
+QUAIL|3|Small game bird|Cower
+SEQUOIA|3|Giant redwood|Massive tree
+TAPIR|3|Snouted jungle mammal|Pig-like grazer
+TOUCAN|3|Big-billed tropical bird|Rainforest bird with a colourful beak
+WOMBAT|3|Burrowing marsupial|Australian digger

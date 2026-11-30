@@ -1,0 +1,156 @@
+# WORD|tier|easy clue|harder clue
+ATOM|1|Tiny building block of matter|Smallest unit of an element
+CELL|1|Basic unit of life|Battery
+DATA|1|Facts and figures|Information
+GAS|1|Not solid or liquid|Fuel, in America
+GENE|1|Unit of heredity|DNA segment
+GERM|1|Microbe|Seed of an idea
+LENS|1|Camera glass|Part of the eye
+MASS|1|Amount of matter|Church service
+OHM|1|Unit of resistance|Electrical unit
+ORB|1|Sphere|Globe
+STAR|1|Twinkler in the night sky|Celebrity
+VOLT|1|Unit of electric potential|Battery unit
+WATT|1|Unit of power|Light bulb rating
+ACID|1|Lemon juice, chemically|Sour substance
+APEX|2|Peak|Top point
+AXIS|1|Line of rotation|Alliance
+BONE|1|Skeleton part|Dog's treat
+CORE|1|Centre of the Earth|Apple's centre
+FUEL|1|Petrol|Stoke
+HEAT|1|Warmth|Qualifying race
+LASER|1|Focused light beam|Pointer light
+MAGNET|1|It attracts iron|Draw, as a crowd
+METAL|1|Iron or copper|Rock music genre
+ORBIT|1|Path around a planet|Circle
+PULSE|1|Heartbeat|Lentil, for one
+SOLAR|1|Of the Sun|Kind of panel
+SPACE|1|Outer cosmos|Gap
+SPEED|1|How fast|Rate
+STEAM|1|Water vapour|Power for old trains
+TOOTH|1|Biting part|Comb point
+VAPOUR|1|Mist|Gas from a liquid
+ENERGY|1|Power|Capacity for work
+FOSSIL|1|Ancient remains in rock|Old-fashioned person
+GRAVITY|1|Force that keeps us grounded|Seriousness
+LIQUID|1|Water, for one|Easily turned into cash
+PLANET|1|World orbiting a star|Jupiter, for one
+ROCKET|1|Spacecraft launcher|Soar
+SKELETON|1|Bone frame|Bare framework
+COMPUTER|1|PC|Laptop
+ELECTRIC|1|Powered by current|Thrilling
+MICROSCOPE|1|Tool for seeing cells|Lab magnifier
+TELESCOPE|1|Stargazer's tool|Instrument for distant views
+ASTRONAUT|1|Space traveller|Cosmonaut
+BATTERY|1|Power cell|Assault, legally
+OXYGEN|1|O in the periodic table|Breath of life
+CARBON|2|Element C|Copy type
+COPPER|2|Reddish metal|Police officer, informally
+NEON|2|Glowing sign gas|Element Ne
+ARGON|2|Inert gas|Element Ar
+BORON|2|Element B|Metalloid in heat-proof glass
+ZINC|2|Galvanising metal|Element Zn
+LEAD|2|Heavy metal|Guide
+GOLD|2|Precious yellow metal|Element Au
+SOLID|2|Not liquid or gas|Firm
+ALLOY|2|Mixed metal|Bronze, for one
+ACIDIC|2|Sour, chemically|Low in pH
+AMOEBA|2|Shapeshifting microbe|Single-celled organism
+ANATOMY|2|Study of the body|Structure
+ATLAS|2|Book of maps|Titan who held up the sky
+BIOLOGY|2|Study of life|Life science
+BOTANY|2|Study of plants|Plant science
+CLIMATE|2|Long-term weather|Atmosphere, figuratively
+COSMOS|2|Universe|Garden flower
+CRATER|2|Moon hollow|Volcano's mouth
+CURRENT|2|Electric flow|Present
+DECIBEL|2|Unit of loudness|Noise measure
+DIGIT|2|Number from 0 to 9|Finger
+ECLIPSE|2|Sun blocked by the Moon|Overshadow
+ENZYME|2|Biological catalyst|Digestive protein
+EROSION|2|Wearing away of rock|Gradual decline
+FACTOR|2|Divisor|Element
+FORMULA|2|Chemical recipe|Racing class
+FRICTION|2|Rubbing resistance|Conflict
+FUNGUS|2|Mushroom, for one|Mould
+GALAXY|2|Star system|Milky Way, for one
+GENOME|2|Full set of genes|Genetic code
+HELIUM|2|Balloon gas|Element He
+HORMONE|2|Chemical messenger|Insulin, for one
+HYDROGEN|2|Lightest element|Element H
+INERTIA|2|Resistance to motion change|Sluggishness
+ISOTOPE|2|Atom variant|Carbon-14, for one
+KELVIN|2|Temperature scale|Absolute unit
+LUNAR|2|Of the Moon|Moon-related
+MATTER|2|Stuff of the universe|Be important
+MERCURY|2|Planet nearest the Sun|Liquid metal
+METEOR|2|Shooting star|Rapid rise
+MINERAL|2|Quartz, for one|Kind of water
+MOLECULE|2|Group of bonded atoms|H2O, for one
+MUSCLE|2|Biceps|Strength
+NEBULA|2|Cloud of space dust|Stellar nursery
+NERVE|2|Signal-carrying fibre|Courage
+NEURON|2|Nerve cell|Brain cell
+NUCLEUS|2|Cell centre|Core
+PHOTON|2|Light particle|Quantum of light
+PISTON|2|Engine part|Cylinder plunger
+PLASMA|2|Fourth state of matter|Blood fluid
+POLLEN|2|Hay fever cause|Flower dust
+PRISM|2|Rainbow maker|Light splitter
+PROTEIN|2|Body-building nutrient|Amino acid chain
+PROTON|2|Positive particle|Nucleus member
+QUARTZ|2|Crystal in watches|Silica mineral
+RADAR|2|Plane detector|Palindromic tracker
+RADIUS|2|Half the diameter|Forearm bone
+RATIO|2|Proportion|Fraction
+SATURN|2|Ringed planet|Sixth planet
+SENSOR|2|Detector|Smoke alarm part
+SPINE|2|Backbone|Book's edge
+TISSUE|2|Group of cells|Paper hanky
+URANUS|2|Tilted ice giant|Seventh planet
+VACCINE|2|Jab|Immune booster
+VECTOR|2|Quantity with direction|Disease carrier
+VENUS|2|Second planet|Goddess of love
+VIRUS|2|Tiny infectious agent|Computer bug
+VOLUME|2|Loudness|Book
+JUPITER|2|Biggest planet|King of the Roman gods
+NEPTUNE|2|Eighth planet|God of the sea
+ASTEROID|2|Space rock|Minor planet
+CHEMICAL|2|Substance|Lab compound
+CRYSTAL|2|Ordered solid|Clear glass
+DIAMETER|2|Width of a circle|Line through the centre
+ELECTRON|2|Negative particle|Orbiter of a nucleus
+EQUATION|2|Maths statement with equals|Formula
+EVOLUTION|2|Darwin's theory|Development
+MAGNETIC|2|Attracting iron|Charismatic
+NITROGEN|2|Most of the air|Element N
+TRIANGLE|2|Three-sided shape|Love ___
+VELOCITY|2|Speed with direction|Rate of motion
+ALGEBRA|2|Maths with letters|Branch of maths
+ANGLE|2|Corner measure|Fish
+CUBE|2|Six-sided solid|Raise to the third power
+GRAPH|2|Chart|Plotted diagram
+PRIME|2|Number like 7 or 13|Best
+SQUARE|2|Number times itself|Four-sided shape
+SUM|1|Total|Addition
+ZERO|1|Nought|Freezing point in Celsius
+ALKALI|3|Opposite of an acid|Base
+ANTENNA|3|Insect feeler|Aerial
+AURORA|3|Northern lights|Dawn
+CATALYST|3|Reaction speeder|Agent of change
+CHLOROPHYLL|3|Green plant pigment|Leaf colouring
+CORTEX|3|Outer brain layer|Bark layer
+FISSION|3|Atom splitting|Division
+FUSION|3|Atoms joining|Blend
+GENETIC|3|Inherited|Of genes
+HELIX|3|Spiral|DNA shape
+KINETIC|3|Of motion|Energetic
+NEUTRON|3|Neutral particle|Uncharged particle
+OSMOSIS|3|Diffusion through a membrane|Unconscious absorption
+PARALLAX|3|Apparent shift in position|Distance-measuring effect
+POLYMER|3|Plastic, chemically|Long-chain molecule
+PULSAR|3|Spinning neutron star|Cosmic lighthouse
+QUASAR|3|Bright distant galaxy core|Radio star source
+SPECTRUM|3|Rainbow range|Range
+STATIC|3|Electric shock buildup|Unchanging
+TITANIUM|3|Light strong metal|Element Ti

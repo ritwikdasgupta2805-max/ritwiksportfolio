@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="CROSSWORD. A fresh crossword every day, and a 150-level Journey. Plays offline.">
+<meta name="theme-color" content="#3968F5">
+<meta property="og:title" content="CROSSWORD">
+<meta property="og:description" content="A fresh puzzle every day.">
+<title>CROSSWORD</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  html, body { height: 100%; margin: 0; background: #3968F5; overscroll-behavior: none; }
+  .cw-boot { position: fixed; inset: 0; display: grid; place-items: center; font: 700 18px/1 "Fredoka", ui-rounded, system-ui, sans-serif; letter-spacing: .3em; color: #fff; }
+</style>
+</head>
+<body>
+<div id="crossword-root"><div class="cw-boot">CROSSWORD</div></div>
+<script>
+  // If the game hasn't started after a few seconds (e.g. a stale cached file), offer a clean reload.
+  setTimeout(function () {
+    if (window.__cwBooted) return;
+    var root = document.getElementById('crossword-root');
+    root.innerHTML = '<button id="cw-reload" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 28px;border-radius:18px;border:0;box-shadow:0 4px 0 #7FC21C;background:#A5ED35;color:#20213F;font:700 20px/1 system-ui,sans-serif">Tap to reload</button>';
+    document.getElementById('cw-reload').onclick = function () { location.reload(); };
+  }, 8000);
+</script>
+<script>
+  // On every visit ask the server which version is current (bypassing caches) and load exactly
+  // that version's files. Offline, fall back to the last version this device played; the
+  // service worker serves those files from the device.
+  (function () {
+    var KEY = 'crossword_version';
+    function start(v) {
+      try { localStorage.setItem(KEY, v); } catch (e) {}
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'styles/crossword.css?v=' + v;
+      document.head.appendChild(css);
+      var js = document.createElement('script');
+      js.type = 'module';
+      js.src = 'main.js?v=' + v;
+      document.body.appendChild(js);
+    }
+    function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { start(j.v); })
+      .catch(function () { start(saved() || 'dev'); });
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+  })();
+</script>
+<noscript><p style="padding:40px;text-align:center;font-family:system-ui;color:#fff">CROSSWORD needs JavaScript to play.</p></noscript>
+</body>
+</html>

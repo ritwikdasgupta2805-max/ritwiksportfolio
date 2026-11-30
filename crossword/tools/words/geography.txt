@@ -1,0 +1,166 @@
+# WORD|tier|easy clue|harder clue
+NILE|1|Longest river in Africa|Cairo's river
+ROME|1|Italian capital|Eternal City
+PARIS|1|French capital|City of Light
+INDIA|1|Country with the Taj Mahal|Land of the Ganges
+CHINA|1|Most populous country until 2023|Porcelain
+JAPAN|1|Land of the rising sun|Tokyo's country
+NEPAL|1|Himalayan country|Kathmandu's nation
+PERU|1|Land of Machu Picchu|Lima's country
+CUBA|1|Caribbean island nation|Havana's island
+IRAN|1|Country formerly called Persia|Tehran's land
+IRAQ|1|Baghdad's country|Land of the Tigris
+OMAN|1|Arabian sultanate|Muscat's nation
+FIJI|1|Pacific island nation|Suva's country
+MALI|1|West African country|Timbuktu's land
+CHAD|1|African country named after a lake|N'Djamena's nation
+DELHI|1|India's capital region|Red Fort city
+GOA|1|Beach state of India|Former Portuguese colony in India
+AGRA|1|City of the Taj Mahal|City on the Yamuna
+PUNE|1|Maharashtra city|Oxford of the East
+OSLO|1|Norway's capital|City of the Nobel Peace Prize
+LIMA|1|Peru's capital|Bean type
+BERN|1|Swiss capital|City of bears
+LONDON|1|UK capital|City on the Thames
+MADRID|1|Spanish capital|Real football city
+BERLIN|1|German capital|City of a famous wall
+TOKYO|1|Japan's capital|Former Edo
+CAIRO|1|Egypt's capital|City of the pyramids
+SYDNEY|1|Opera House city|Largest Australian city
+MUMBAI|1|India's financial capital|Bollywood city
+KOLKATA|1|City of Joy|Capital of West Bengal
+CHENNAI|1|Capital of Tamil Nadu|Former Madras
+EGYPT|1|Land of the pharaohs|Nile nation
+SPAIN|1|Land of flamenco|Iberian nation
+ITALY|1|Boot-shaped country|Land of pasta
+GREECE|1|Land of Athens|Birthplace of the Olympics
+FRANCE|1|Land of the Eiffel Tower|Paris's country
+BRAZIL|1|Largest South American country|Samba nation
+CANADA|1|Maple leaf country|Ottawa's nation
+MEXICO|1|Land of tacos|Aztec homeland
+KENYA|1|Safari country|Nairobi's nation
+GHANA|1|Gold Coast, today|Accra's country
+CHILE|1|Long thin South American country|Santiago's nation
+ASIA|1|Largest continent|India's continent
+AFRICA|1|Continent of the Sahara|Kenya's continent
+EUROPE|1|Continent of France|Old World
+ARCTIC|1|Polar north|Very cold
+ALPS|1|Swiss mountains|Mont Blanc's range
+ANDES|1|South American mountains|Longest mountain range
+GANGES|1|Holy river of India|Ganga
+THAMES|1|London's river|River of Oxford
+AMAZON|1|South American river|Giant online retailer
+SAHARA|1|Biggest hot desert|North African desert
+EVEREST|1|Highest mountain|Peak on the Nepal border
+EQUATOR|1|Earth's middle line|Zero latitude
+ISLAND|1|Sri Lanka, for one|Isle
+COAST|1|Seashore|Glide
+CAPITAL|1|Seat of government|Upper-case letter
+NORTH|1|Compass point|Up on a map
+SOUTH|1|Opposite of north|Down on a map
+EAST|1|Where the sun rises|Orient
+WEST|1|Where the sun sets|Occident
+ATLAS|1|Book of maps|North African mountains
+GLOBE|1|World model|Shakespeare's theatre
+BORDER|1|Frontier|Edge
+OCEAN|1|Pacific, for one|Main
+PACIFIC|1|Largest ocean|Peaceful
+ATLANTIC|1|Ocean between Europe and America|Titanic's ocean
+INDIAN|1|Ocean south of Asia|Third-largest ocean
+KERALA|1|God's Own Country|Backwaters state
+PUNJAB|1|Land of five rivers|Northern Indian state
+ASSAM|1|Indian tea state|Guwahati's state
+BIHAR|1|Patna's state|State of Nalanda
+JAIPUR|1|Pink City|Rajasthan capital
+BHUTAN|1|Land of the Thunder Dragon|Himalayan kingdom
+DUBAI|1|City of the Burj Khalifa|Emirate
+QATAR|1|Doha's country|Gulf nation
+ATHENS|2|Greek capital|City of the Acropolis
+VIENNA|2|Austrian capital|City of waltzes
+PRAGUE|2|Czech capital|City of a hundred spires
+LISBON|2|Portuguese capital|City of trams
+DUBLIN|2|Irish capital|City on the Liffey
+OTTAWA|2|Canada's capital|City on the Rideau
+SEOUL|2|South Korea's capital|K-pop city
+HANOI|2|Vietnam's capital|City on the Red River
+DHAKA|2|Bangladesh's capital|City of rickshaws
+KABUL|2|Afghan capital|City in the Hindu Kush
+BAKU|2|Azerbaijan's capital|City on the Caspian
+RIGA|2|Latvian capital|Baltic port
+QUITO|2|Ecuador's capital|High Andean capital
+NAIROBI|2|Kenya's capital|Green City in the Sun
+MANILA|2|Philippine capital|Folder type
+BANGKOK|2|Thailand's capital|Krung Thep
+JAKARTA|2|Indonesia's capital|Java city
+HAVANA|2|Cuban capital|Cigar city
+WARSAW|2|Polish capital|City on the Vistula
+SICILY|2|Island off Italy's toe|Home of Etna
+BALI|2|Indonesian holiday island|Island of the Gods
+CRETE|2|Largest Greek island|Minoan island
+MALTA|2|Mediterranean island nation|Valletta's island
+TAHITI|2|French Polynesian island|Gauguin's island
+HAWAII|2|Pacific US state|Aloha State
+ALASKA|2|Largest US state|Last Frontier
+TEXAS|2|Lone Star State|Houston's state
+NEVADA|2|Las Vegas's state|Silver State
+YUKON|2|Canadian territory|Gold rush river
+SIBERIA|2|Vast Russian region|Remote frozen land
+TIBET|2|Roof of the World|Lhasa's region
+GOBI|2|Asian desert|Mongolian desert
+KALAHARI|2|Southern African desert|Botswana desert
+DANUBE|2|River through Vienna|Blue river of waltz fame
+RHINE|2|German river|Lorelei's river
+VOLGA|2|Europe's longest river|Russian river
+TIGRIS|2|Mesopotamian river|Baghdad's river
+INDUS|2|River of an ancient valley civilisation|River of Pakistan
+YAMUNA|2|River of Agra|Ganga's tributary
+KAVERI|2|South Indian river|River of Karnataka
+URALS|2|Mountains dividing Europe and Asia|Russian range
+ROCKIES|2|North American mountains|Range of Colorado
+HIMALAYA|2|Everest's range|Abode of snow
+ETNA|2|Sicilian volcano|Active Italian peak
+FUJI|2|Japanese volcano|Japan's highest peak
+KILIMANJARO|2|Africa's highest peak|Tanzanian volcano
+VESUVIUS|2|Volcano that buried Pompeii|Volcano near Naples
+TROPIC|2|Line of Cancer or Capricorn|Hot zone boundary
+LATITUDE|2|Distance from the equator|Freedom
+LONGITUDE|2|East-west position|Meridian measure
+PLATEAU|2|High flat land|Levelling off
+PENINSULA|2|Land almost surrounded by water|Cape
+ISTHMUS|2|Narrow land bridge|Panama's land link
+ARCHIPELAGO|2|Group of islands|Island chain
+LAGOON|2|Shallow coastal lake|Atoll's pool
+ESTUARY|2|Tidal river mouth|Where river meets sea
+OASIS|2|Desert water source|Haven
+STEPPE|2|Grassy plain|Eurasian grassland
+SAVANNA|2|African grassland|Tropical plain
+GEYSER|2|Hot spring that erupts|Old Faithful, for one
+CANAL|2|Artificial waterway|Suez, for one
+PANAMA|2|Canal country|Straw hat
+SUEZ|2|Egyptian canal|Canal to the Red Sea
+SCOTLAND|2|Country of lochs|Edinburgh's country
+WALES|2|Cardiff's country|Land of dragons
+IRELAND|2|Emerald Isle|Dublin's island
+NORWAY|2|Land of fjords|Oslo's country
+SWEDEN|2|IKEA's homeland|Stockholm's nation
+FINLAND|2|Country of a thousand lakes|Helsinki's nation
+POLAND|2|Warsaw's country|Chopin's homeland
+TURKEY|2|Ankara's country|Christmas bird
+RUSSIA|2|Largest country|Moscow's nation
+ARGENTINA|2|Land of tango|Buenos Aires's nation
+COLOMBIA|2|Bogota's country|Coffee nation
+NIGERIA|2|Most populous African country|Lagos's nation
+MOROCCO|2|Rabat's country|Marrakesh's nation
+VIETNAM|2|Hanoi's country|Pho's homeland
+THAILAND|2|Country of smiles|Bangkok's country
+LANKA|2|Sri ___|Island of Ceylon
+MALDIVES|2|Coral island nation|Male's nation
+SINGAPORE|2|Lion City|City-state at Malaysia's tip
+AUSTRALIA|2|Island continent|Land Down Under
+TOBAGO|3|Trinidad's partner|Caribbean island
+ANTARCTIC|2|Polar south|South Pole region
+SHIMLA|3|Himalayan hill station|Former summer capital
+OOTY|3|Nilgiri hill station|Udhagamandalam
+LADAKH|3|Land of high passes|Leh's region
+SIKKIM|3|Gangtok's state|Organic state
+MYSORE|3|Palace city of Karnataka|Mysuru

@@ -1,0 +1,172 @@
+# WORD|tier|easy clue|harder clue
+BUN|1|Burger bread|Hair knot
+DAL|1|Indian lentil dish|Lentil curry
+EAT|1|Have a meal|Consume
+GUM|1|Chewy sweet|Tooth's support
+HAM|1|Pork from the leg|Over-actor
+LIME|1|Small green citrus|Chalky substance
+OAT|1|Porridge grain|Grain for horses
+PIE|1|Pastry dish|Chart with slices
+RYE|1|Bread grain|Whisky grain
+SIP|1|Small drink|Taste
+SOY|1|Sauce bean|Tofu source
+YAM|1|Sweet potato relative|Tuber
+BEEF|1|Cow meat|Complaint
+BEET|1|Red root vegetable|Borscht base
+BOIL|1|Heat until bubbling|Seethe
+BRAN|1|Cereal husk|Fibre source
+BREW|1|Make tea|Concoction
+CHOP|1|Cut into pieces|Lamb cut
+CORN|1|Maize|Old joke
+CRUMB|1|Bread fragment|Tiny bit
+CURD|1|Yoghurt-like dairy|Cottage cheese part
+CURRY|1|Spicy dish|Seek favour, with "favour"
+DOSA|1|South Indian crepe|Rice and lentil pancake
+DOUGH|1|Unbaked bread|Money, in slang
+FEAST|1|Big meal|Banquet
+FLOUR|1|Ground wheat for baking|Baker's powder
+FUDGE|1|Soft sweet|Evade
+GHEE|1|Clarified butter|Indian cooking fat
+GRAPE|1|Vine fruit|Wine source
+GRAVY|1|Meat sauce|Easy money
+GUAVA|1|Tropical fruit|Pink-fleshed fruit
+HONEY|1|Sweet from bees|Darling
+KALE|1|Leafy green|Curly cabbage
+KIWI|1|Fuzzy green fruit|New Zealander
+LEEK|1|Onion relative|Welsh emblem
+LOAF|1|Bread shape|Laze
+MANGO|1|King of fruits|Alphonso, for one
+MEAT|1|Butcher's product|Substance
+MELON|1|Juicy fruit|Head, in slang
+MENU|1|List of dishes|Computer options
+MINT|1|Fresh herb|Coin factory
+NAAN|1|Indian flatbread|Tandoor bread
+NOODLE|1|Ramen strand|Head, informally
+OLIVE|1|Fruit for oil|Branch of peace
+ONION|1|Tear-jerking bulb|Layered vegetable
+OVEN|1|Baking chamber|Stove
+PASTA|1|Spaghetti, for one|Italian staple
+PEANUT|1|Groundnut|Monkey nut
+PIZZA|1|Cheesy flatbread|Margherita, for one
+PLUM|1|Purple fruit|Choice, as a job
+PORK|1|Pig meat|Bacon source
+RICE|1|Grain for biryani|Paddy crop
+ROTI|1|Indian bread|Chapati
+SALAD|1|Leafy dish|Mixed greens
+SALT|1|Table seasoning|Sailor
+SAUCE|1|Ketchup or gravy|Cheek
+SOUP|1|Hot liquid dish|Broth
+STEW|1|Slow-cooked dish|Fret
+TACO|1|Mexican folded shell|Tortilla snack
+TART|1|Fruit pastry|Sour
+TOFU|1|Soy curd|Bean curd
+WAFFLE|1|Gridded breakfast cake|Ramble
+APPLE|1|Orchard fruit|Tech giant
+BACON|1|Breakfast rasher|Bring home the ___
+BAGEL|1|Ring-shaped bread|Doughnut-shaped roll
+BANANA|1|Yellow fruit|Go ___s (go crazy)
+BERRY|1|Small juicy fruit|Blackcurrant, for one
+BREAD|1|Baked loaf|Money, in slang
+BURGER|1|Patty in a bun|Fast food staple
+BUTTER|1|Dairy spread|Flatter, with "up"
+CARROT|1|Orange root|Reward incentive
+CELERY|1|Crunchy green stalk|Soup vegetable
+CHEESE|1|Cheddar or brie|Say it for a photo
+CHERRY|1|Small red fruit|Top of a sundae
+CHILLI|1|Hot pepper|Spicy stew
+COCOA|1|Chocolate drink|Cacao powder
+COCONUT|1|Hairy tropical nut|Palm fruit
+DONUT|1|Ring-shaped pastry|Doughnut, US-style
+GARLIC|1|Pungent bulb|Vampire repellent
+GINGER|1|Spicy root|Red-haired
+GRAVY|1|Roast dinner sauce|Easy money
+LENTIL|1|Dal pulse|Small legume
+MUFFIN|1|Small cake|English breakfast bread
+OMELETTE|1|Folded egg dish|Eggy dish
+PANCAKE|1|Flat breakfast stack|Treat on Shrove Tuesday
+PAPAYA|1|Tropical orange fruit|Melon-like fruit
+PEPPER|1|Table spice|Capsicum
+POPCORN|1|Cinema snack|Puffed kernels
+RAISIN|1|Dried grape|Sultana's cousin
+SAMOSA|1|Fried triangular snack|Stuffed pastry
+SPINACH|1|Popeye's vegetable|Palak
+SUSHI|1|Japanese rice dish|Raw fish roll
+TOMATO|1|Red salad fruit|Ketchup base
+WALNUT|1|Brain-shaped nut|Furniture wood
+ALMOND|2|Marzipan nut|Oval nut
+APRICOT|2|Orange stone fruit|Dried fruit
+AVOCADO|2|Guacamole fruit|Butter pear
+BASIL|2|Pesto herb|Tulsi relative
+BISCUIT|2|Cookie|Tea-time snack
+BROTH|2|Clear soup|Stock
+CANDY|1|Sweets, in America|Cotton ___ (fairground treat)
+CASHEW|2|Curved nut|Kaju
+CHUTNEY|2|Indian relish|Mango pickle relative
+CINNAMON|2|Bark spice|Sweet spice
+CLOVE|2|Spice bud|Garlic segment
+CREAM|2|Rich dairy|The best part
+CRUST|2|Pie edge|Earth's outer layer
+CUMIN|2|Jeera|Earthy spice
+CUSTARD|2|Sweet sauce|Egg pudding
+DUMPLING|2|Momo|Filled dough ball
+FENNEL|2|Aniseed vegetable|Saunf
+FILLET|2|Boneless cut|Debone
+GRANOLA|2|Oat breakfast mix|Muesli cousin
+GRILL|2|Barbecue|Interrogate
+HONEYDEW|2|Green melon|Pale melon
+JALEBI|2|Spiral Indian sweet|Syrupy swirl
+KEBAB|2|Skewered meat|Shish ___
+KETCHUP|2|Tomato sauce|Red table sauce
+LADDOO|2|Round Indian sweet|Festival sweet ball
+LYCHEE|2|Rough-skinned fruit|Litchi
+MACARONI|2|Tube pasta|___ cheese
+MASALA|2|Spice mix|Garam ___
+MAYO|2|Sandwich spread|Creamy dressing, briefly
+MOCHA|2|Coffee with chocolate|Arabian coffee
+MUESLI|2|Swiss breakfast cereal|Granola cousin
+MUSTARD|2|Hot-dog topping|Yellow seed
+NUTMEG|2|Grated spice|Football trick through the legs
+OATMEAL|2|Porridge|Greyish beige
+PANEER|2|Indian cottage cheese|Tikka ingredient
+PAPRIKA|2|Red powder spice|Hungarian spice
+PASTRY|2|Baked dough|Croissant, for one
+PICKLE|2|Preserved vegetable|Predicament
+PRAWN|2|Shrimp|Shellfish
+PUDDING|2|Dessert|Sweet course
+QUICHE|2|Savoury egg tart|Lorraine dish
+RADISH|2|Small red root|Peppery salad root
+RASPBERRY|2|Red bramble fruit|Blowing sound
+SAFFRON|2|Costly spice|Orange-yellow
+SAUSAGE|2|Banger|Link
+SCONE|2|Cream tea bake|Rock cake relative
+SORBET|2|Fruit ice|Palate cleanser
+SPROUTS|2|Christmas greens|Germinated seeds
+SQUASH|2|Pumpkin relative|Racquet sport
+SYRUP|2|Pancake topping|Thick liquid
+TAMARIND|2|Sour pod fruit|Imli
+TOFFEE|2|Chewy sweet|Butterscotch cousin
+TRUFFLE|2|Chocolate sweet|Prized fungus
+TURMERIC|2|Yellow spice|Haldi
+VANILLA|2|Ice cream flavour|Plain, figuratively
+VINEGAR|2|Sour liquid|Pickling acid
+BIRYANI|2|Layered rice dish|Hyderabadi speciality
+CROISSANT|2|Crescent pastry|French breakfast roll
+LASAGNE|2|Layered pasta|Baked pasta dish
+PISTACHIO|2|Green nut|Pale green
+SPAGHETTI|2|Long pasta|Thin noodles
+ARTICHOKE|3|Thistle vegetable|Globe vegetable
+CAPER|3|Pickled bud|Escapade
+CHIVE|3|Onion herb|Garnish blade
+COMPOTE|3|Stewed fruit|Fruit preserve
+DILL|3|Pickle herb|Feathery herb
+FONDUE|3|Melted cheese dish|Swiss dip
+GNOCCHI|3|Potato dumplings|Italian dumplings
+MERINGUE|3|Whipped egg white|Pavlova base
+OREGANO|3|Pizza herb|Marjoram relative
+PARSLEY|3|Garnish herb|Flat-leaf herb
+PESTO|3|Basil sauce|Genoa sauce
+RISOTTO|3|Creamy rice dish|Arborio dish
+SOUFFLE|3|Puffed baked dish|Risen egg dish
+THYME|3|Fragrant herb|Herb that sounds like what clocks keep
+WASABI|3|Green Japanese paste|Hot horseradish
+ZUCCHINI|3|Courgette|Green summer squash
