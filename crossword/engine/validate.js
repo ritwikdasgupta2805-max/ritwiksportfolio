@@ -1,5 +1,5 @@
 // Puzzle validation. Runs in Node (tools/validate.mjs, tests) and can run in the browser.
-import { BLOCK, DIRS, deriveRuns } from './puzzle.js?v=mx3ioe23';
+import { BLOCK, DIRS, deriveRuns } from './puzzle.js?v=mx3jm2yn';
 
 export const DIFFICULTIES = ['beginner', 'easy', 'medium', 'medium-hard', 'hard', 'expert'];
 

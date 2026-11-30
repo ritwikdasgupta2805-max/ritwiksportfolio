@@ -1,9 +1,9 @@
-import { h } from '../dom.js?v=mx3ioe23';
-import { LOGO_SVG } from '../logo.js?v=mx3ioe23';
-import { ICONS } from '../icons.js?v=mx3ioe23';
-import { homeScene } from '../homeScene.js?v=mx3ioe23';
-import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx3ioe23';
-import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx3ioe23';
+import { h } from '../dom.js?v=mx3jm2yn';
+import { LOGO_SVG } from '../logo.js?v=mx3jm2yn';
+import { ICONS } from '../icons.js?v=mx3jm2yn';
+import { homeScene } from '../homeScene.js?v=mx3jm2yn';
+import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx3jm2yn';
+import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx3jm2yn';
 
 /** The Let's Play Crossword emblem (see components/logo.js). */
 export function logo({ small = false } = {}) {

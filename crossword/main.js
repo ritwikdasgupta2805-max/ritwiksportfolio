@@ -1,16 +1,16 @@
 // CROSSWORD entry point: app shell, navigation, Daily/Journey flows and shared dialogs.
-import { h, toast, prefersReducedMotion } from './components/dom.js?v=mx3ioe23';
-import { ICONS } from './components/icons.js?v=mx3ioe23';
-import { createStorage } from './storage/storage.js?v=mx3ioe23';
-import { createFeedback } from './components/feedback.js?v=mx3ioe23';
-import { openModal, closeAllModals, closeTopModal } from './components/modal.js?v=mx3ioe23';
-import { MESSAGES } from './components/celebrate.js?v=mx3ioe23';
-import { HomeScreen, logo } from './components/screens/home.js?v=mx3ioe23';
-import { JourneyScreen, worldForLevel } from './components/screens/journey.js?v=mx3ioe23';
-import { StatsScreen } from './components/screens/stats.js?v=mx3ioe23';
-import { GameScreen } from './components/screens/game.js?v=mx3ioe23';
-import { dateKey, formatDate, formatTime, addDays } from './engine/dates.js?v=mx3ioe23';
-import { dailyFor, journeyLevel, JOURNEY_COUNT, bandOf, loadDaily, loadJourney } from './data/index.js?v=mx3ioe23';
+import { h, toast, prefersReducedMotion } from './components/dom.js?v=mx3jm2yn';
+import { ICONS } from './components/icons.js?v=mx3jm2yn';
+import { createStorage } from './storage/storage.js?v=mx3jm2yn';
+import { createFeedback } from './components/feedback.js?v=mx3jm2yn';
+import { openModal, closeAllModals, closeTopModal } from './components/modal.js?v=mx3jm2yn';
+import { MESSAGES } from './components/celebrate.js?v=mx3jm2yn';
+import { HomeScreen, logo } from './components/screens/home.js?v=mx3jm2yn';
+import { JourneyScreen, worldForLevel } from './components/screens/journey.js?v=mx3jm2yn';
+import { StatsScreen } from './components/screens/stats.js?v=mx3jm2yn';
+import { GameScreen } from './components/screens/game.js?v=mx3jm2yn';
+import { dateKey, formatDate, formatTime, addDays } from './engine/dates.js?v=mx3jm2yn';
+import { dailyFor, journeyLevel, JOURNEY_COUNT, bandOf, loadDaily, loadJourney } from './data/index.js?v=mx3jm2yn';
 
 const SCREENS = { home: HomeScreen, journey: JourneyScreen, stats: StatsScreen, game: GameScreen };
 

@@ -138,11 +138,14 @@
 }
 
 /* ───────── home ───────── */
-.cw-home { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.cw-home-top { display: flex; justify-content: space-between; width: 100%; max-width: 440px; margin: 0 auto; }
-.cw-home-body { flex: 1; width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 6px 0 8px; }
-.cw-logo-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.cw-logo { --t: clamp(190px, 56vw, 240px); position: relative; display: flex; justify-content: center; }
+.cw-home { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 20px); }
+/* help + settings sit level with the top of the logo, not on a row of their own */
+.cw-home > .cw-home-top { position: absolute; z-index: 2; top: calc(var(--safe-top) + 16px); left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 40px)); display: flex; justify-content: space-between; pointer-events: none; }
+.cw-home-top > * { pointer-events: auto; }
+.cw-home-body { flex: 1; width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.cw-logo-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cw-logo { --t: clamp(110px, min(56vw, calc(100vh - 450px)), 240px); position: relative; display: flex; justify-content: center; }
+@supports (height: 100dvh) { .cw-home .cw-logo { --t: clamp(110px, min(56vw, calc(100dvh - 450px)), 240px); } }
 .cw-logo-badge { width: var(--t); height: var(--t); filter: drop-shadow(0 10px 18px rgba(20, 50, 110, .3)); animation: cw-badge-in .6s cubic-bezier(.3, 1.5, .5, 1) both; }
 .cw-logo-badge svg { width: 100%; height: 100%; }
 @keyframes cw-badge-in { from { opacity: 0; transform: scale(.6) rotate(-6deg); } }
@@ -567,8 +570,8 @@
   .cw-cluebar { min-height: 56px; }
   .cw-cluebar-text { font-size: 16px; }
   .cw-timer { font-size: 28px; }
-  .cw-home-body { gap: 14px; }
-  .cw-home .cw-logo { --t: 160px; }
+  .cw-home-body { gap: 12px; }
+  .cw-mode { min-height: 54px; }
   .cw-hero { gap: 10px; padding: 12px; }
   .cw-play-btn { min-height: 56px; font-size: 26px; }
   .cw-mode { min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
