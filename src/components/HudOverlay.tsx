@@ -54,8 +54,13 @@ export default function HudOverlay({ hud, onPause, muted = false, onMute, best, 
             <span className="text-[10.5px] font-bold tracking-[0.22em] text-gold">BEST</span>
             <span className="tabular font-comic text-[17px] leading-none text-paper">{top.toLocaleString()}</span>
           </div>
-          <div className="hud-score mt-1 whitespace-nowrap text-[10.5px] font-bold tracking-[0.22em] text-paper/75">
-            {hud.distance} M · {hud.kills} 討
+          <div className="hud-score mt-1 flex items-center gap-3 whitespace-nowrap">
+            <span className="flex gap-0.5" aria-label={`${hud.lives} lives`}>
+              {Array.from({ length: Math.max(3, hud.lives) }, (_, i) => i).map((i) => (
+                <span key={i} className={`font-brush text-[15px] leading-none ${i < hud.lives ? "text-vermilion" : "text-paper/25"}`}>命</span>
+              ))}
+            </span>
+            <span className="text-[10.5px] font-bold tracking-[0.22em] text-paper/75">{hud.distance} M · {hud.kills} 討</span>
           </div>
         </div>
         {hud.combo >= 2 && (

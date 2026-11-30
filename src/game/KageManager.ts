@@ -60,6 +60,11 @@ export interface OverStats {
   livesLeft: number;
   /** where a continue would resume */
   checkpointStage: number;
+  /** kills since the last fall that ended in this card (a run carried on after an ad is not counted twice) */
+  freshKills: number;
+  /** this run went on after an earlier card (lives from an ad), and when it began */
+  continued: boolean;
+  runAt: number;
   level: number;
   resumeLabel: string;
 }
@@ -161,8 +166,19 @@ export class KageManager {
   lives = KageManager.LIVES;
   /** falls this level (the stars count these, not lives left: an extra life from an ad buys no stars) */
   private deaths = 0;
-  /** this attempt's second chance (an ad's life when out of lives) has been used */
-  adChanceUsed = false;
+  /** ads watched this attempt for lives (the first gives three, each after that one) */
+  adsWatched = 0;
+  /** the life for the last fall is already spent (the over that follows takes no other) */
+  private lifeSpent = false;
+  /** the run in progress: kills already recorded, whether it went on after a card, when it began */
+  private killsBanked = 0;
+  private runContinued = false;
+  private runAt = 0;
+  private freshRun() {
+    this.killsBanked = 0;
+    this.runContinued = false;
+    this.runAt = Date.now();
+  }
   /** this attempt's weapon is boosted (an ad watched) */
   private armsBoost = false;
   private checkpoint: Checkpoint = { ...EMPTY_CP };
@@ -232,6 +248,7 @@ export class KageManager {
           onEvent: (e: SimEvent, sim: Sim) => this.onSimEvent(e, sim),
           onFrame: (sim: Sim) => this.onFrame(sim),
           onOver: (sim: Sim) => this.onOver(sim),
+          spendLife: () => this.spendLife(),
           onComplete: (sim: Sim) => this.onComplete(sim),
         },
       },
@@ -406,7 +423,7 @@ export class KageManager {
     if (!this.scene) return;
     this.level = null;
     this.weapon = weapon;
-    this.scene.newRun(randomSeed(), true, false, undefined, this.endlessOpts(weapon));
+    (this.freshRun(), this.scene).newRun(randomSeed(), true, false, undefined, this.endlessOpts(weapon));
     this.playing = true;
     this.paused = false;
     this.netWait = false;
@@ -444,13 +461,14 @@ export class KageManager {
     this.duelReached = false;
     this.lives = KageManager.LIVES + (extraLife ? 1 : 0);
     this.deaths = 0;
-    this.adChanceUsed = false;
+    this.adsWatched = 0;
+    this.lifeSpent = false;
     this.checkpoint = { ...EMPTY_CP };
     this.scene.sprintHeld = false;
     // (an ad's boost: 6 uses and a 5 s recharge, for this whole attempt, continues included)
     this.armsBoost = doubleArms;
     if (doubleArms) this.carry = { charges: ARMS_BOOST.charges, cd: 0 };
-    this.scene.newRun(randomSeed(), true, false, undefined, this.levelOpts(lvl));
+    (this.freshRun(), this.scene).newRun(randomSeed(), true, false, undefined, this.levelOpts(lvl));
     this.scene.setTeach(teach);
     this.playing = true;
     this.paused = false;
@@ -462,7 +480,8 @@ export class KageManager {
   private newJourney() {
     this.lives = KageManager.LIVES;
     this.deaths = 0;
-    this.adChanceUsed = false;
+    this.adsWatched = 0;
+    this.lifeSpent = false;
     const st = this.scene?.sim.st;
     this.checkpoint = { ...EMPTY_CP, stage: st?.stage ?? 0 };
   }
@@ -474,7 +493,7 @@ export class KageManager {
     if (!this.scene || !this.level?.bosses) return;
     this.bossStart = Math.min(this.level.bosses.length - 1, this.bossStart + 1);
     this.scene.sprintHeld = false;
-    this.scene.newRun(randomSeed(), true, false, undefined, this.levelOpts(this.level));
+    (this.freshRun(), this.scene).newRun(randomSeed(), true, false, undefined, this.levelOpts(this.level));
     this.playing = true;
     this.paused = false;
     this.netWait = false;
@@ -482,12 +501,41 @@ export class KageManager {
     this.announceStage();
   }
 
-  /** a rewarded ad's second chance: one life back when there were none (once per attempt) */
-  grantLife() {
-    if (this.adChanceUsed) return false;
-    this.adChanceUsed = true;
-    this.lives = Math.max(this.lives, 0) + 1;
-    return true;
+  /** what the next ad gives: three lives the first time this attempt, one each time after */
+  get adLives() {
+    return this.adsWatched === 0 ? 3 : 1;
+  }
+  /** a rewarded ad watched when out of lives: its lives added */
+  grantLives() {
+    this.lives = Math.max(this.lives, 0) + this.adLives;
+    this.adsWatched++;
+  }
+
+  /** a fall in the running: one life spent; true if any are left (he gets up a little way back) */
+  private spendLife() {
+    this.lives = Math.max(0, this.lives - 1);
+    this.deaths++;
+    this.lifeSpent = true;
+    this.pushHudNow();
+    return this.lives > 0;
+  }
+  private pushHudNow() {
+    if (this.scene) this.pushHud(this.scene.sim, true);
+  }
+
+  /** Carry on after lives were added: from where he fell (a fall in the running), else as a continue. */
+  revive() {
+    if (this.scene?.revive()) {
+      audio.unlock();
+      audio.setWind(true);
+      this.scene.sprintHeld = false;
+      this.lifeSpent = true;
+      this.runContinued = true;
+      this.playing = true;
+      this.paused = false;
+      return;
+    }
+    this.continueJourney();
   }
 
   /** Spend a life: carry on from the last milestone crossed (endless) or the level / second duel (campaign). */
@@ -496,8 +544,8 @@ export class KageManager {
     audio.setWind(true);
     if (!this.scene || this.lives <= 0) return;
     this.scene.sprintHeld = false;
-    if (this.level) this.scene.newRun(randomSeed(), true, false, undefined, this.levelOpts(this.level));
-    else this.scene.newRun(randomSeed(), true, false, this.checkpoint, this.endlessOpts(this.weapon));
+    if (this.level) (this.freshRun(), this.scene).newRun(randomSeed(), true, false, undefined, this.levelOpts(this.level));
+    else (this.freshRun(), this.scene).newRun(randomSeed(), true, false, this.checkpoint, this.endlessOpts(this.weapon));
     this.playing = true;
     this.paused = false;
     this.netWait = false;
@@ -516,7 +564,7 @@ export class KageManager {
       this.startLevel(this.level.n, this.weapon, this.prevPalette, this.scene.teaching);
       return;
     }
-    this.scene.newRun(randomSeed(), true, false, undefined, this.endlessOpts(this.weapon));
+    (this.freshRun(), this.scene).newRun(randomSeed(), true, false, undefined, this.endlessOpts(this.weapon));
     this.playing = true;
     this.paused = false;
     this.netWait = false;
@@ -551,8 +599,8 @@ export class KageManager {
       this.bossStart = Number(q.get("boss")) || 0;
       // ?duel=1: start a run-then-duel level at its duel (testing)
       this.duelReached = q.get("duel") === "1";
-      this.scene.newRun(randomSeed(), true, true, undefined, this.levelOpts(this.level));
-    } else this.scene?.newRun(randomSeed(), true, true, undefined, this.endlessOpts(w));
+      (this.freshRun(), this.scene).newRun(randomSeed(), true, true, undefined, this.levelOpts(this.level));
+    } else (this.freshRun(), this.scene)?.newRun(randomSeed(), true, true, undefined, this.endlessOpts(w));
     this.playing = true;
     this.announceStage();
   }
@@ -1179,9 +1227,14 @@ export class KageManager {
     settle();
     this.playing = false;
     this.keepWeapon(sim);
-    this.lives = Math.max(0, this.lives - 1);
-    this.deaths++;
+    if (!this.lifeSpent) {
+      this.lives = Math.max(0, this.lives - 1);
+      this.deaths++;
+    }
+    this.lifeSpent = false;
     audio.duel(false);
+    const banked = this.killsBanked;
+    this.killsBanked = sim.st.kills;
     const resume = this.level
       ? this.level.kind === "boss" && (this.bossStart > 0 || this.duelReached) ? ((nm: string) => (/^the /i.test(nm) ? nm : `the ${nm}`))(BOSSES[this.level.bosses![this.bossStart]].name) : `the start of Level ${this.level.n}`
       : stageAt(this.checkpoint.stage).name;
@@ -1196,6 +1249,9 @@ export class KageManager {
         stage: sim.st.stage,
         cause: sim.st.player.cause,
         livesLeft: this.lives,
+        freshKills: Math.max(0, sim.st.kills - banked),
+        continued: this.runContinued,
+        runAt: this.runAt,
         checkpointStage: this.checkpoint.stage,
         level: this.level?.n ?? 0,
         resumeLabel: resume,

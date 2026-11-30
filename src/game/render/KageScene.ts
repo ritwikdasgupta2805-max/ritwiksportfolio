@@ -82,6 +82,8 @@ export interface SceneHooks {
   onEvent: (e: SimEvent, sim: Sim) => void;
   onFrame: (sim: Sim) => void;
   onOver: (sim: Sim) => void;
+  /** a fall he could get up from: spend a life (true: one was left, so he gets up) */
+  spendLife: (sim: Sim) => boolean;
   onComplete: (sim: Sim) => void;
 }
 
@@ -161,6 +163,15 @@ export class KageScene extends Phaser.Scene {
   private camClock = 0;
   private camHeld: { x: number; y: number; z: number; r: number } | null = null;
   private overSent = false;
+  /** lives were bought after a fall (an ad): he gets up without spending one */
+  private reviving = false;
+  /** after a fall he could get up from: get him up (lives were added); false if the run cannot go on that way */
+  revive() {
+    if (!this.overSent || !this.sim.canRespawn) return false;
+    this.overSent = false;
+    this.reviving = true;
+    return true;
+  }
 
   private bgLayer!: Phaser.GameObjects.Layer;
   private bgNearLayer!: Phaser.GameObjects.Layer;
@@ -1611,7 +1622,9 @@ export class KageScene extends Phaser.Scene {
       }
       if (sim.st.over && !this.overSent && p.deadT > 1.0) {
         // in the running he gets back up a little way back; in a duel or a fight the run ends as before
-        if (!this.respawn()) {
+        const free = this.reviving;
+        this.reviving = false;
+        if (!(sim.canRespawn && (free || this.hooks.spendLife(sim)) && this.respawn())) {
           this.overSent = true;
           this.hooks.onOver(sim);
         }

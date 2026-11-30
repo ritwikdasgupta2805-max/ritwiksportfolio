@@ -5,7 +5,7 @@ import { audio } from "@/game/audio/AudioManager";
 
 const SECONDS = 5;
 const WHAT: Record<AdPlacement, string> = {
-  "second-chance": "one more life",
+  "second-chance": "more lives",
   "extra-life": "a fourth life for this level",
   "double-arms": "six weapon uses to start this level",
   "level-end": "",

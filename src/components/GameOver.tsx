@@ -30,14 +30,16 @@ interface Props {
   onRestart: () => void;
   onContinue: () => void;
   onHome: () => void;
-  /** out of lives: an ad the player may choose to watch for one more life (once per attempt; absent when used) */
+  /** out of lives: an ad the player may choose to watch for more lives (as often as they like) */
   onSecondChance?: () => void;
+  /** how many lives that ad gives (three the first time, one after) */
+  adLives?: number;
   /** campaign: back to the map instead of home */
   homeLabel?: string;
 }
 
 /** A fall: continue from the last milestone while lives remain, otherwise the journey ends. */
-export default function GameOver({ stats, newBest, prevBest, save, onRestart, onContinue, onHome, onSecondChance, homeLabel = "HOME" }: Props) {
+export default function GameOver({ stats, newBest, prevBest, save, onRestart, onContinue, onHome, onSecondChance, adLives = 3, homeLabel = "HOME" }: Props) {
   const campaign = stats.level > 0;
   const canContinue = stats.livesLeft > 0;
   const resume = stageAt(stats.checkpointStage);
@@ -140,13 +142,13 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
             </>
           ) : (
             <>
-              {/* a second chance, if they want it: one more life for a short ad (the run carries on as a continue) */}
+              {/* more lives, if they want them: three for the first ad, one for each after (the run carries on) */}
               {onSecondChance && (
                 <RewardButton
                   className="mt-4"
-                  title="ONE MORE LIFE"
+                  title={adLives === 1 ? "ONE MORE LIFE" : `${adLives} MORE LIVES`}
                   sub="Watch a short ad to carry on"
-                  reward={<span className="font-brush text-[24px] leading-none text-vermilion">命</span>}
+                  reward={<span className="flex items-baseline gap-0.5"><span className="font-brush text-[24px] leading-none text-vermilion">命</span><span className="tabular font-comic text-[15px] leading-none text-paper/85">×{adLives}</span></span>}
                   onClick={() => (audio.tap(), onSecondChance())}
                 />
               )}

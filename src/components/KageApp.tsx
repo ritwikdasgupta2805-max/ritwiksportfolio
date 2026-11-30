@@ -365,15 +365,12 @@ export default function KageApp() {
         else if (e.type === "over") {
           const prev = saveRef.current ?? loadSave();
           if (e.stats.level === 0) {
-            const r = recordRun(prev, e.stats);
+            const r = recordRun(prev, e.stats, { fresh: e.stats.freshKills, at: e.stats.runAt, again: e.stats.continued });
             setSave(award(r.save));
-            // the Nightmare: no game-over screen; the next run starts at once from the beginning
-            setTitle(null);
-            setHud(EMPTY_HUD);
-            mgrRef.current?.restart();
-            return;
+            // the Nightmare out of lives: the same card as the campaign (an ad for more lives, a new run, home)
+            setOver({ stats: e.stats, newBest: r.newBestScore, prevBest: prev.bestScore });
           } else {
-            setSave(award(addCombat(prev, e.stats.kills, e.stats.bestCombo)));
+            setSave(award(addCombat(prev, e.stats.freshKills, e.stats.bestCombo)));
             setOver({ stats: e.stats, newBest: false, prevBest: 0 });
           }
           setScreen("over");
@@ -587,6 +584,15 @@ export default function KageApp() {
     // a campaign level restarts from its beginning: its story panels play again
     if (levelRef.current > 0) scheduleThought(levelRef.current);
   }, [mgr, scheduleThought]);
+
+  /** lives bought with an ad: back to the run (from where he fell, if he can get up there) */
+  const revive = useCallback(() => {
+    if (!mgr) return;
+    setOver(null);
+    setPaused(false);
+    setScreen("play");
+    mgr.revive();
+  }, [mgr]);
 
   const home = useCallback(() => {
     if (!mgr) return;
@@ -963,16 +969,16 @@ export default function KageApp() {
           prevBest={over.prevBest}
           save={save}
           onSecondChance={
-            over.stats.livesLeft === 0 && mgr && !mgr.adChanceUsed
+            over.stats.livesLeft === 0 && mgr
               ? async () => {
                   if (!(await rewarded("second-chance"))) return;
-                  if (mgr.grantLife()) {
-                    audio.resumeCue();
-                    cont();
-                  }
+                  mgr.grantLives();
+                  audio.resumeCue();
+                  revive();
                 }
               : undefined
           }
+          adLives={mgr?.adLives ?? 3}
           onRestart={() => (audio.begin(), restart())} onContinue={() => (audio.resumeCue(), cont())} onHome={() => (audio.tap(), (inCampaign ? openMap : home)())} homeLabel={inCampaign ? "CAMPAIGN MAP" : "HOME"} />
       )}
       {screen === "round" && round && (

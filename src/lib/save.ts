@@ -79,17 +79,19 @@ export interface RunResult {
   cause: string;
 }
 
-export function recordRun(d: SaveData, r: RunResult) {
+/** an endless run ended (or, carried on after an ad, ended again: `cont`, its kills only those since, its top-runs entry replaced) */
+export function recordRun(d: SaveData, r: RunResult, cont?: { fresh: number; at: number; again: boolean }) {
+  const at = cont?.at ?? Date.now();
   const next: SaveData = {
     ...d,
-    runs: d.runs + 1,
-    totalKills: d.totalKills + r.kills,
+    runs: d.runs + (cont?.again ? 0 : 1),
+    totalKills: d.totalKills + (cont ? cont.fresh : r.kills),
     bestScore: Math.max(d.bestScore, r.score),
     bestDistance: Math.max(d.bestDistance, r.distance),
     bestCombo: Math.max(d.bestCombo, r.bestCombo),
     furthestStage: Math.max(d.furthestStage, r.stage),
     seenTutorial: true,
-    topRuns: [...(d.topRuns ?? []), { score: r.score, distance: r.distance, kills: r.kills, at: Date.now() }]
+    topRuns: [...(d.topRuns ?? []).filter((x) => !cont?.again || x.at !== at), { score: r.score, distance: r.distance, kills: r.kills, at }]
       .filter((x) => x.score > 0 || x.distance > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, 10),
