@@ -1,10 +1,10 @@
-import { h, fmt } from '../dom.js?v=mx2qkcmb';
-import { ICONS, LOGO_COLORS } from '../icons.js?v=mx2qkcmb';
-import { WORLDS } from '../../levels/worlds.js?v=mx2qkcmb';
-import { getLevel } from '../../levels/levels.js?v=mx2qkcmb';
-import { dateKey } from '../../engine/rng.js?v=mx2qkcmb';
-import { drawShapeThumb } from '../shape.js?v=mx2qkcmb';
-import { worldScenery } from '../scenery.js?v=mx2qkcmb';
+import { h, fmt } from '../dom.js?v=mx30zac4';
+import { ICONS, LOGO_COLORS } from '../icons.js?v=mx30zac4';
+import { WORLDS } from '../../levels/worlds.js?v=mx30zac4';
+import { getLevel } from '../../levels/levels.js?v=mx30zac4';
+import { dateKey } from '../../engine/rng.js?v=mx30zac4';
+import { drawShapeThumb } from '../shape.js?v=mx30zac4';
+import { worldScenery } from '../scenery.js?v=mx30zac4';
 
 export function HomeScreen(app) {
   const st = app.storage;

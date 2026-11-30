@@ -1,229 +1,430 @@
-// Illustrated world landscapes for the Journey map. Everything is original vector art in the
-// game's sticker style: flat colours, thick ink outlines, layered terrain stacked down the card.
-// Each world is built from "strips" (≈330px tall): far hills, near hills, a big feature on each
-// side, and small details, so the whole card reads as one continuous landscape.
+// Painted world landscapes (Journey map, home and gameplay backdrops).
+// Travel-Town style: no outlines. Depth comes from layered terrain, each layer with its own
+// gradient, a soft rim light along its top edge and darker, cooler tones in the distance.
+// Every world mixes several silhouette types (round hills, peaks, mesas, dunes, frosting,
+// waves, floating islands) so no two bands repeat. No houses or buildings anywhere.
 
-const INK = 'rgba(90, 55, 25, .38)';
 const W = 400;
-const STRIP = 330;
+const BAND = 300; // one terrace of scenery; bands stack down the card
 
 function rng(seed) {
   let s = seed >>> 0 || 1;
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 const f = (n) => Math.round(n * 10) / 10;
-const ST = (w = 3) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 
-// circles merged into one outlined blob (canopies, clouds, bushes)
-function blob(circles, fill, w = 3, shade = null) {
-  const outline = circles.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" ${ST(w)}/>`).join('');
-  const inner = circles.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r - w / 2)}" fill="${fill}"/>`).join('');
-  const hi = shade ? circles.slice(0, 2).map(([x, y, r]) => `<circle cx="${f(x - r * 0.3)}" cy="${f(y - r * 0.35)}" r="${f(r * 0.35)}" fill="${shade}"/>`).join('') : '';
-  return outline + inner + hi;
+// ── gradients (collected per svg, ids namespaced by world) ───────────────
+let DEFS = [];
+let NS = 'w';
+let GID = 0;
+function vgrad(top, bottom, mid = null) {
+  const id = `${NS}-g${GID++}`;
+  const stops = mid
+    ? `<stop offset="0" stop-color="${top}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${bottom}"/>`
+    : `<stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/>`;
+  DEFS.push(`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient>`);
+  return `url(#${id})`;
+}
+function rgrad(inner, outer, innerOpacity = 1) {
+  const id = `${NS}-r${GID++}`;
+  DEFS.push(`<radialGradient id="${id}"><stop offset="0" stop-color="${inner}" stop-opacity="${innerOpacity}"/><stop offset="1" stop-color="${outer}" stop-opacity="0"/></radialGradient>`);
+  return `url(#${id})`;
 }
 
-// a rolling band of terrain from y, filled down past the strip so layers stack
-function hills(y, fill, amp, seed, w = 3) {
-  const r = rng(seed);
+// ── terrain silhouettes ─────────────────────────────────────────────────
+// Each returns the top edge as a list of path commands starting at x=-20, so it can be both
+// filled (closed down to the bottom) and stroked (rim light).
+function ridge(kind, y, amp, r) {
   let d = `M -20 ${f(y)}`;
   let x = -20;
-  while (x < W + 20) {
-    const nx = x + 90 + r() * 70;
-    const cy = y - amp * (0.4 + r() * 0.8);
-    d += ` Q ${f((x + nx) / 2)} ${f(cy)} ${f(nx)} ${f(y + (r() - 0.5) * amp * 0.5)}`;
-    x = nx;
+  const peaks = [];
+  if (kind === 'round') {
+    while (x < W + 20) {
+      const nx = x + 110 + r() * 90;
+      const top = y - amp * (0.5 + r() * 0.7);
+      d += ` C ${f(x + (nx - x) * 0.25)} ${f(top)} ${f(x + (nx - x) * 0.75)} ${f(top)} ${f(nx)} ${f(y + (r() - 0.5) * amp * 0.3)}`;
+      x = nx;
+    }
+  } else if (kind === 'peak') {
+    while (x < W + 20) {
+      const w = 70 + r() * 80;
+      const px = x + w * (0.4 + r() * 0.2);
+      const py = y - amp * (0.6 + r() * 0.7);
+      peaks.push([px, py, x, x + w]);
+      d += ` Q ${f((x + px) / 2 - 6)} ${f((y + py) / 2 - 4)} ${f(px - 5)} ${f(py + 4)} Q ${f(px)} ${f(py - 3)} ${f(px + 5)} ${f(py + 4)} Q ${f((px + x + w) / 2 + 6)} ${f((y + py) / 2 - 4)} ${f(x + w)} ${f(y + (r() - 0.5) * 10)}`;
+      x += w;
+    }
+  } else if (kind === 'mesa') {
+    while (x < W + 20) {
+      const gap = 30 + r() * 40, w = 60 + r() * 80;
+      const top = y - amp * (0.6 + r() * 0.5);
+      d += ` L ${f(x + gap)} ${f(y)} Q ${f(x + gap + 8)} ${f(top)} ${f(x + gap + 22)} ${f(top)} L ${f(x + gap + w - 22)} ${f(top)} Q ${f(x + gap + w - 8)} ${f(top)} ${f(x + gap + w)} ${f(y)}`;
+      x += gap + w;
+    }
+  } else if (kind === 'dune') {
+    while (x < W + 20) {
+      const nx = x + 120 + r() * 90;
+      const crest = x + (nx - x) * (0.65 + r() * 0.15);
+      const top = y - amp * (0.5 + r() * 0.6);
+      d += ` Q ${f(x + (crest - x) * 0.5)} ${f(top + amp * 0.1)} ${f(crest)} ${f(top)} Q ${f(crest + 10)} ${f(top + 4)} ${f(nx)} ${f(y)}`;
+      x = nx;
+    }
+  } else if (kind === 'wave') {
+    const len = 46 + r() * 20;
+    while (x < W + 20) {
+      d += ` q ${f(len / 4)} ${f(-amp)} ${f(len / 2)} 0 q ${f(len / 4)} ${f(amp * 0.6)} ${f(len / 2)} 0`;
+      x += len;
+    }
+  } else if (kind === 'frost') { // candy frosting: scallops
+    while (x < W + 20) {
+      const w = 38 + r() * 30;
+      d += ` a ${f(w / 2)} ${f(amp * (0.6 + r() * 0.5))} 0 0 1 ${f(w)} 0`;
+      x += w;
+    }
+  } else if (kind === 'pines') { // forest silhouette: jagged tree tops
+    while (x < W + 20) {
+      const w = 16 + r() * 18, h = amp * (0.5 + r() * 0.9);
+      d += ` L ${f(x + w / 2)} ${f(y - h)} L ${f(x + w)} ${f(y - r() * 8)}`;
+      x += w;
+    }
   }
-  d += ` L ${W + 20} ${f(y + 700)} L -20 ${f(y + 700)} Z`;
-  return `<path d="${d}" fill="${fill}" ${ST(w)}/>`;
+  return { d, peaks };
 }
 
-// ── shared props ────────────────────────────────────────────────
-const cloud = (x, y, s = 1, fill = '#FFFFFF') => blob([[x - 22 * s, y + 4 * s, 16 * s], [x, y - 8 * s, 22 * s], [x + 24 * s, y + 2 * s, 17 * s], [x + 6 * s, y + 10 * s, 15 * s]], fill, 3);
-const sun = (x, y, s = 1) => {
-  let rays = '';
-  for (let i = 0; i < 10; i++) rays += `<rect x="${f(x - 4 * s)}" y="${f(y - 50 * s)}" width="${f(8 * s)}" height="${f(16 * s)}" rx="${f(4 * s)}" fill="#FFC83F" ${ST(2.5)} transform="rotate(${i * 36} ${f(x)} ${f(y)})"/>`;
-  return rays + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(28 * s)}" fill="#FFC83F" ${ST(3)}/><circle cx="${f(x - 9 * s)}" cy="${f(y - 9 * s)}" r="${f(8 * s)}" fill="#FFE58A"/>`;
-};
-const bird = (x, y, s = 1) => `<path d="M ${f(x - 10 * s)} ${f(y)} Q ${f(x - 5 * s)} ${f(y - 7 * s)} ${f(x)} ${f(y)} Q ${f(x + 5 * s)} ${f(y - 7 * s)} ${f(x + 10 * s)} ${f(y)}" fill="none" ${ST(2.5)}/>`;
-const tuft = (x, y, fill) => `<path d="M ${f(x - 8)} ${f(y)} L ${f(x - 4)} ${f(y - 12)} L ${f(x)} ${f(y - 3)} L ${f(x + 4)} ${f(y - 14)} L ${f(x + 8)} ${f(y)} Z" fill="${fill}" ${ST(2.5)}/>`;
-const rock = (x, y, s = 1, fill = '#B9B4C9') => `<path d="M ${f(x - 22 * s)} ${f(y)} Q ${f(x - 20 * s)} ${f(y - 22 * s)} ${f(x - 2 * s)} ${f(y - 24 * s)} Q ${f(x + 20 * s)} ${f(y - 22 * s)} ${f(x + 24 * s)} ${f(y)} Z" fill="${fill}" ${ST(3)}/><path d="M ${f(x - 8 * s)} ${f(y - 16 * s)} q ${f(6 * s)} ${f(-4 * s)} ${f(12 * s)} 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
-const flower = (x, y, petal, s = 1) => {
-  let p = `<path d="M ${f(x)} ${f(y)} L ${f(x)} ${f(y - 16 * s)}" stroke="${INK}" stroke-width="3"/>`;
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    p += `<circle cx="${f(x + Math.cos(a) * 6 * s)}" cy="${f(y - 20 * s + Math.sin(a) * 6 * s)}" r="${f(5 * s)}" fill="${petal}" ${ST(2)}/>`;
+// a full terrain layer: gradient body, mountain shading, rim light
+function layer(kind, y, amp, r, top, bottom, { rim = 'rgba(255,255,255,.55)', shade = true, snow = null, depth = 700 } = {}) {
+  const { d, peaks } = ridge(kind, y, amp, r);
+  let out = `<path d="${d} L ${W + 20} ${f(y + depth)} L -20 ${f(y + depth)} Z" fill="${vgrad(top, bottom)}"/>`;
+  if (shade && peaks.length) {
+    for (const [px, py, , x1] of peaks) {
+      out += `<path d="M ${f(px)} ${f(py)} Q ${f((px + x1) / 2 + 4)} ${f((py + y) / 2)} ${f(x1)} ${f(y + 2)} L ${f(px + 8)} ${f(y + 40)} Z" fill="rgba(30,20,60,.10)"/>`;
+      if (snow) out += `<path d="M ${f(px - 14)} ${f(py + 22)} Q ${f(px - 6)} ${f(py + 2)} ${f(px)} ${f(py)} Q ${f(px + 6)} ${f(py + 2)} ${f(px + 14)} ${f(py + 22)} q -5 -4 -9 2 q -5 -6 -10 0 q -5 -5 -9 -2 Z" fill="${snow}"/>`;
+    }
   }
-  return p + `<circle cx="${f(x)}" cy="${f(y - 20 * s)}" r="${f(4 * s)}" fill="#FFC83F" ${ST(2)}/>`;
-};
-const star = (x, y, r, fill = '#FFE58A') => {
+  if (rim) out += `<path d="${d}" fill="none" stroke="${rim}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return out;
+}
+
+// soft horizontal mist band to separate depth
+const mist = (y, h = 60, color = '#FFFFFF', o = 0.45) => `<ellipse cx="${W / 2}" cy="${f(y)}" rx="${W * 0.8}" ry="${f(h / 2)}" fill="${rgrad(color, color, o)}"/>`;
+
+// ── props (all shaded, no outlines) ─────────────────────────────────────
+const shadowE = (x, y, rx, o = 0.18) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(rx * 0.28)}" fill="rgba(30,30,60,${o})"/>`;
+
+function cloud(x, y, s = 1, base = '#FFFFFF', under = '#DCEBFA') {
+  const parts = [[-26, 6, 18], [-6, -6, 24], [20, 0, 20], [36, 8, 13], [-40, 10, 11]];
+  const body = parts.map(([dx, dy, r]) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="${f(r * s)}" fill="${base}"/>`).join('');
+  return `<ellipse cx="${f(x)}" cy="${f(y + 14 * s)}" rx="${f(50 * s)}" ry="${f(10 * s)}" fill="${under}"/>` + body
+    + `<ellipse cx="${f(x - 2 * s)}" cy="${f(y + 15 * s)}" rx="${f(44 * s)}" ry="${f(6 * s)}" fill="${under}" opacity=".7"/>`;
+}
+
+function sunGlow(x, y, s, core, glow) {
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(90 * s)}" fill="${rgrad(glow, glow, 0.55)}"/>`
+    + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(30 * s)}" fill="${vgrad('#FFF6C8', core)}"/>`
+    + `<circle cx="${f(x - 9 * s)}" cy="${f(y - 10 * s)}" r="${f(9 * s)}" fill="#FFFFFF" opacity=".55"/>`;
+}
+
+function roundTree(x, y, s, dark, light, trunk = '#8A5A35') {
+  return shadowE(x, y + 2, 26 * s)
+    + `<rect x="${f(x - 4 * s)}" y="${f(y - 26 * s)}" width="${f(8 * s)}" height="${f(28 * s)}" rx="${f(3 * s)}" fill="${trunk}"/>`
+    + [[-14, -38, 17], [12, -40, 18], [0, -56, 20], [-2, -36, 18]].map(([dx, dy, r]) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="${f(r * s)}" fill="${dark}"/>`).join('')
+    + [[-10, -46, 12], [4, -60, 13]].map(([dx, dy, r]) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="${f(r * s)}" fill="${light}"/>`).join('')
+    + `<circle cx="${f(x - 6 * s)}" cy="${f(y - 64 * s)}" r="${f(4 * s)}" fill="#FFFFFF" opacity=".35"/>`;
+}
+
+function pine(x, y, s, dark, light, trunk = '#7A4A2A') {
+  let out = shadowE(x, y + 2, 18 * s) + `<rect x="${f(x - 3 * s)}" y="${f(y - 12 * s)}" width="${f(6 * s)}" height="${f(14 * s)}" fill="${trunk}"/>`;
+  [[0, 34, 22], [-18, 28, 18], [-34, 22, 13]].forEach(([dy, w, h]) => {
+    const by = y - 8 * s + dy * s, ty = by - h * 1.6 * s;
+    out += `<path d="M ${f(x - w * s)} ${f(by)} Q ${f(x)} ${f(by + 6 * s)} ${f(x + w * s)} ${f(by)} L ${f(x)} ${f(ty)} Z" fill="${dark}"/>`;
+    out += `<path d="M ${f(x - w * s)} ${f(by)} Q ${f(x - w * 0.4 * s)} ${f(by + 4 * s)} ${f(x)} ${f(by + 3 * s)} L ${f(x)} ${f(ty)} Z" fill="${light}"/>`;
+  });
+  return out;
+}
+
+function bush(x, y, s, dark, light, berry = null) {
+  let out = shadowE(x, y + 1, 24 * s, 0.14)
+    + [[-14, -8, 12], [0, -14, 15], [15, -8, 12]].map(([dx, dy, r]) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="${f(r * s)}" fill="${dark}"/>`).join('')
+    + `<circle cx="${f(x - 4 * s)}" cy="${f(y - 19 * s)}" r="${f(7 * s)}" fill="${light}"/>`;
+  if (berry) [[-10, -10], [6, -16], [13, -6]].forEach(([dx, dy]) => { out += `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="${f(2.6 * s)}" fill="${berry}"/>`; });
+  return out;
+}
+
+function flowerDots(x, y, r, colors, n = 7, spread = 40) {
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const fx = x + (r() - 0.5) * spread * 2, fy = y + (r() - 0.5) * 14;
+    out += `<circle cx="${f(fx)}" cy="${f(fy)}" r="${f(2.4 + r() * 1.6)}" fill="${colors[i % colors.length]}"/>`;
+  }
+  return out;
+}
+
+const grass = (x, y, c) => `<path d="M ${f(x - 7)} ${f(y)} Q ${f(x - 6)} ${f(y - 8)} ${f(x - 9)} ${f(y - 13)} Q ${f(x - 2)} ${f(y - 8)} ${f(x)} ${f(y - 15)} Q ${f(x + 2)} ${f(y - 8)} ${f(x + 9)} ${f(y - 12)} Q ${f(x + 6)} ${f(y - 6)} ${f(x + 7)} ${f(y)} Z" fill="${c}"/>`;
+
+function butterfly(x, y, a, b) {
+  return `<g transform="translate(${f(x)} ${f(y)}) rotate(-12)"><ellipse cx="-6" cy="-4" rx="7" ry="9" fill="${a}"/><ellipse cx="6" cy="-4" rx="7" ry="9" fill="${a}"/><ellipse cx="-5" cy="6" rx="5" ry="6" fill="${b}"/><ellipse cx="5" cy="6" rx="5" ry="6" fill="${b}"/><rect x="-1.2" y="-8" width="2.4" height="18" rx="1.2" fill="#5A3E5E"/></g>`;
+}
+
+function palmIsland(x, y, s, water) {
+  let out = `<ellipse cx="${f(x)}" cy="${f(y + 4 * s)}" rx="${f(62 * s)}" ry="${f(10 * s)}" fill="${water}" opacity=".5"/>`
+    + `<path d="M ${f(x - 56 * s)} ${f(y)} Q ${f(x)} ${f(y - 30 * s)} ${f(x + 56 * s)} ${f(y)} Z" fill="${vgrad('#FFF0C2', '#F2CD86')}"/>`
+    + `<path d="M ${f(x - 4 * s)} ${f(y - 14 * s)} Q ${f(x + 6 * s)} ${f(y - 50 * s)} ${f(x + 18 * s)} ${f(y - 78 * s)}" stroke="#A8743F" stroke-width="${f(7 * s)}" fill="none" stroke-linecap="round"/>`;
+  const cx = x + 18 * s, cy = y - 78 * s;
+  [[-40, 8], [-22, -14], [6, -20], [30, -6], [38, 14]].forEach(([dx, dy], i) => {
+    out += `<path d="M ${f(cx)} ${f(cy)} Q ${f(cx + dx * 0.5 * s)} ${f(cy + (dy - 18) * s)} ${f(cx + dx * s)} ${f(cy + dy * s)} Q ${f(cx + dx * 0.45 * s)} ${f(cy + (dy - 4) * s)} ${f(cx)} ${f(cy)} Z" fill="${i % 2 ? '#4FB84A' : '#6DD15A'}"/>`;
+  });
+  return out + `<circle cx="${f(cx - 3 * s)}" cy="${f(cy + 4 * s)}" r="${f(4 * s)}" fill="#8A5A2B"/><circle cx="${f(cx + 4 * s)}" cy="${f(cy + 5 * s)}" r="${f(4 * s)}" fill="#7A4A22"/>`;
+}
+
+function rockArch(x, y, s) {
+  return `<path d="M ${f(x - 40 * s)} ${f(y)} Q ${f(x - 44 * s)} ${f(y - 60 * s)} ${f(x)} ${f(y - 66 * s)} Q ${f(x + 46 * s)} ${f(y - 62 * s)} ${f(x + 40 * s)} ${f(y)} L ${f(x + 18 * s)} ${f(y)} Q ${f(x + 16 * s)} ${f(y - 30 * s)} ${f(x)} ${f(y - 32 * s)} Q ${f(x - 16 * s)} ${f(y - 30 * s)} ${f(x - 18 * s)} ${f(y)} Z" fill="${vgrad('#C9B8A6', '#8E7C6C')}"/>`
+    + `<path d="M ${f(x - 32 * s)} ${f(y - 48 * s)} Q ${f(x - 10 * s)} ${f(y - 60 * s)} ${f(x + 14 * s)} ${f(y - 58 * s)}" stroke="#E6DACB" stroke-width="${f(4 * s)}" fill="none" stroke-linecap="round" opacity=".8"/>`;
+}
+
+function sailboat(x, y, s) {
+  return `<path d="M ${f(x - 26 * s)} ${f(y - 8 * s)} L ${f(x + 26 * s)} ${f(y - 8 * s)} Q ${f(x + 20 * s)} ${f(y + 4 * s)} ${f(x)} ${f(y + 4 * s)} Q ${f(x - 20 * s)} ${f(y + 4 * s)} ${f(x - 26 * s)} ${f(y - 8 * s)} Z" fill="#FF6B7E"/>`
+    + `<path d="M ${f(x + 2 * s)} ${f(y - 12 * s)} L ${f(x + 2 * s)} ${f(y - 60 * s)} L ${f(x + 26 * s)} ${f(y - 14 * s)} Z" fill="#FFFFFF"/>`
+    + `<path d="M ${f(x - 2 * s)} ${f(y - 14 * s)} L ${f(x - 2 * s)} ${f(y - 48 * s)} L ${f(x - 20 * s)} ${f(y - 14 * s)} Z" fill="#FFE9A8"/>`
+    + `<path d="M ${f(x - 30 * s)} ${f(y + 6 * s)} q 10 -4 20 0 t 20 0 t 20 0" stroke="#FFFFFF" stroke-width="2.5" fill="none" opacity=".8" stroke-linecap="round"/>`;
+}
+
+function coral(x, y, s, c) {
+  const br = (dx, h) => `<path d="M ${f(x + dx * s)} ${f(y)} Q ${f(x + (dx - 4) * s)} ${f(y - h * 0.5 * s)} ${f(x + (dx + 2) * s)} ${f(y - h * s)}" stroke="${c}" stroke-width="${f(6 * s)}" fill="none" stroke-linecap="round"/>`;
+  return br(-10, 26) + br(0, 38) + br(10, 22) + br(-4, 16);
+}
+
+function fish(x, y, s, c, flip = false) {
+  return `<g transform="translate(${f(x)} ${f(y)}) scale(${flip ? -s : s} ${s})"><ellipse cx="0" cy="0" rx="12" ry="7" fill="${c}"/><path d="M 10 0 L 20 -7 L 20 7 Z" fill="${c}"/><circle cx="-6" cy="-2" r="1.8" fill="#2A2A40"/><path d="M -2 -6 q 4 -3 8 0" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/></g>`;
+}
+
+function lollipop(x, y, s, a, b) {
+  return shadowE(x, y + 2, 14 * s) + `<rect x="${f(x - 2.5 * s)}" y="${f(y - 46 * s)}" width="${f(5 * s)}" height="${f(48 * s)}" rx="2" fill="#FFFFFF"/>`
+    + `<circle cx="${f(x)}" cy="${f(y - 62 * s)}" r="${f(22 * s)}" fill="${a}"/>`
+    + `<path d="M ${f(x)} ${f(y - 62 * s)} m ${f(-14 * s)} 0 a ${f(14 * s)} ${f(14 * s)} 0 1 1 ${f(14 * s)} ${f(14 * s)} a ${f(9 * s)} ${f(9 * s)} 0 1 1 ${f(-9 * s)} ${f(-9 * s)}" stroke="${b}" stroke-width="${f(5 * s)}" fill="none" stroke-linecap="round"/>`
+    + `<circle cx="${f(x - 9 * s)}" cy="${f(y - 72 * s)}" r="${f(5 * s)}" fill="#FFFFFF" opacity=".55"/>`;
+}
+
+function gumdrop(x, y, s, c, light) {
+  return shadowE(x, y + 1, 18 * s) + `<path d="M ${f(x - 18 * s)} ${f(y)} Q ${f(x - 18 * s)} ${f(y - 30 * s)} ${f(x)} ${f(y - 30 * s)} Q ${f(x + 18 * s)} ${f(y - 30 * s)} ${f(x + 18 * s)} ${f(y)} Z" fill="${c}"/>`
+    + `<ellipse cx="${f(x - 6 * s)}" cy="${f(y - 20 * s)}" rx="${f(5 * s)}" ry="${f(7 * s)}" fill="${light}"/>`
+    + [[-8, -8], [6, -14], [10, -4], [-2, -22]].map(([dx, dy]) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="${f(1.4 * s)}" fill="#FFFFFF" opacity=".8"/>`).join('');
+}
+
+function iceCreamHill(x, y, s) {
+  return `<path d="M ${f(x - 46 * s)} ${f(y)} Q ${f(x - 50 * s)} ${f(y - 40 * s)} ${f(x - 20 * s)} ${f(y - 48 * s)} Q ${f(x - 10 * s)} ${f(y - 80 * s)} ${f(x + 12 * s)} ${f(y - 64 * s)} Q ${f(x + 44 * s)} ${f(y - 60 * s)} ${f(x + 46 * s)} ${f(y)} Z" fill="${vgrad('#FFF4E8', '#FFD9C2')}"/>`
+    + `<path d="M ${f(x - 46 * s)} ${f(y - 14 * s)} q 10 12 20 0 q 10 14 22 2 q 10 12 24 0 q 10 10 26 -4 L ${f(x + 46 * s)} ${f(y)} L ${f(x - 46 * s)} ${f(y)} Z" fill="${vgrad('#FF9CC2', '#F06E9F')}"/>`
+    + `<circle cx="${f(x + 8 * s)}" cy="${f(y - 74 * s)}" r="${f(8 * s)}" fill="#FF4D6A"/><circle cx="${f(x + 5 * s)}" cy="${f(y - 77 * s)}" r="${f(2.5 * s)}" fill="#fff" opacity=".7"/>`;
+}
+
+function candyCane(x, y, s) {
+  const d = `M ${f(x)} ${f(y)} L ${f(x)} ${f(y - 50 * s)} a ${f(11 * s)} ${f(11 * s)} 0 0 1 ${f(22 * s)} 0`;
+  return shadowE(x + 4, y + 2, 12 * s) + `<path d="${d}" stroke="#FFFFFF" stroke-width="${f(8 * s)}" fill="none" stroke-linecap="round"/>`
+    + `<path d="${d}" stroke="#FF5E73" stroke-width="${f(8 * s)}" fill="none" stroke-linecap="round" stroke-dasharray="${f(6 * s)} ${f(6 * s)}"/>`;
+}
+
+function sprinkles(x0, y0, w, h, r, n = 10) {
+  const cs = ['#FFFFFF', '#FFC93A', '#3CCBF0', '#A97CF5', '#8FDB3A'];
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const x = x0 + r() * w, y = y0 + r() * h, a = r() * 180;
+    out += `<rect x="${f(x - 5)}" y="${f(y - 1.6)}" width="10" height="3.2" rx="1.6" fill="${cs[i % cs.length]}" transform="rotate(${f(a)} ${f(x)} ${f(y)})" opacity=".85"/>`;
+  }
+  return out;
+}
+
+function mushroom(x, y, s) {
+  return shadowE(x, y + 1, 14 * s) + `<path d="M ${f(x - 6 * s)} ${f(y)} Q ${f(x - 7 * s)} ${f(y - 14 * s)} ${f(x - 4 * s)} ${f(y - 18 * s)} L ${f(x + 4 * s)} ${f(y - 18 * s)} Q ${f(x + 7 * s)} ${f(y - 14 * s)} ${f(x + 6 * s)} ${f(y)} Z" fill="#FFF1DC"/>`
+    + `<path d="M ${f(x - 18 * s)} ${f(y - 16 * s)} Q ${f(x - 16 * s)} ${f(y - 38 * s)} ${f(x)} ${f(y - 38 * s)} Q ${f(x + 16 * s)} ${f(y - 38 * s)} ${f(x + 18 * s)} ${f(y - 16 * s)} Q ${f(x)} ${f(y - 12 * s)} ${f(x - 18 * s)} ${f(y - 16 * s)} Z" fill="#E8503A"/>`
+    + [[-8, -28, 3.5], [6, -31, 3], [10, -22, 2.4]].map(([dx, dy, rr]) => `<circle cx="${f(x + dx * s)}" cy="${f(y + dy * s)}" r="${f(rr * s)}" fill="#FFF3E4"/>`).join('');
+}
+
+function pumpkin(x, y, s) {
+  return shadowE(x, y + 1, 18 * s) + [[-9, 13], [9, 13], [0, 15]].map(([dx, rx]) => `<ellipse cx="${f(x + dx * s)}" cy="${f(y - 12 * s)}" rx="${f(rx * s)}" ry="${f(13 * s)}" fill="${dx ? '#F28C28' : '#FFA040'}"/>`).join('')
+    + `<rect x="${f(x - 2 * s)}" y="${f(y - 30 * s)}" width="${f(4 * s)}" height="${f(7 * s)}" rx="1.5" fill="#6B8A2E"/>`
+    + `<ellipse cx="${f(x - 4 * s)}" cy="${f(y - 18 * s)}" rx="${f(3 * s)}" ry="${f(5 * s)}" fill="#FFD08A" opacity=".6"/>`;
+}
+
+function leaf(x, y, a, c) {
+  return `<path d="M ${f(x)} ${f(y)} q 6 -8 0 -14 q -6 6 0 14 Z" fill="${c}" transform="rotate(${f(a)} ${f(x)} ${f(y - 7)})"/>`;
+}
+
+function starShape(x, y, rr, c, o = 1) {
   let d = '';
   for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rr = i % 2 ? r * 0.45 : r;
-    d += `${i ? 'L' : 'M'} ${f(x + Math.cos(a) * rr)} ${f(y + Math.sin(a) * rr)} `;
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rad = i % 2 ? rr * 0.45 : rr;
+    d += `${i ? 'L' : 'M'} ${f(x + Math.cos(a) * rad)} ${f(y + Math.sin(a) * rad)} `;
   }
-  return `<path d="${d}Z" fill="${fill}" ${ST(2.5)}/>`;
+  return `<path d="${d}Z" fill="${c}" opacity="${o}"/>`;
+}
+
+function floatIsland(x, y, s, top, side, r) {
+  let out = `<ellipse cx="${f(x)}" cy="${f(y + 40 * s)}" rx="${f(40 * s)}" ry="${f(8 * s)}" fill="${rgrad('#C9A8FF', '#C9A8FF', 0.4)}"/>`
+    + `<path d="M ${f(x - 46 * s)} ${f(y)} Q ${f(x - 30 * s)} ${f(y + 30 * s)} ${f(x - 6 * s)} ${f(y + 52 * s)} Q ${f(x + 2 * s)} ${f(y + 58 * s)} ${f(x + 8 * s)} ${f(y + 46 * s)} Q ${f(x + 34 * s)} ${f(y + 26 * s)} ${f(x + 46 * s)} ${f(y)} Z" fill="${vgrad(side, '#3B2C7A')}"/>`
+    + `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(48 * s)}" ry="${f(12 * s)}" fill="${top}"/>`
+    + `<ellipse cx="${f(x - 10 * s)}" cy="${f(y - 3 * s)}" rx="${f(26 * s)}" ry="${f(5 * s)}" fill="#FFFFFF" opacity=".25"/>`;
+  if (r() > 0.4) out += `<circle cx="${f(x + 18 * s)}" cy="${f(y - 18 * s)}" r="${f(12 * s)}" fill="#7FE0C8"/><circle cx="${f(x + 10 * s)}" cy="${f(y - 12 * s)}" r="${f(9 * s)}" fill="#5CC9B0"/><rect x="${f(x + 15 * s)}" y="${f(y - 8 * s)}" width="${f(4 * s)}" height="${f(9 * s)}" fill="#6A4A8A"/>`;
+  return out;
+}
+
+function planet(x, y, s, a, b) {
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(60 * s)}" fill="${rgrad(a, a, 0.35)}"/>`
+    + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(24 * s)}" fill="${vgrad(a, b)}"/>`
+    + `<ellipse cx="${f(x)}" cy="${f(y + 2 * s)}" rx="${f(40 * s)}" ry="${f(8 * s)}" fill="none" stroke="#FFE7A8" stroke-width="${f(3.5 * s)}" opacity=".85" transform="rotate(-14 ${f(x)} ${f(y)})"/>`
+    + `<circle cx="${f(x - 8 * s)}" cy="${f(y - 9 * s)}" r="${f(6 * s)}" fill="#FFFFFF" opacity=".35"/>`;
+}
+
+function moon(x, y, s) {
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(80 * s)}" fill="${rgrad('#FFF3C4', '#FFF3C4', 0.35)}"/>`
+    + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(28 * s)}" fill="#FFF1B8"/><circle cx="${f(x + 12 * s)}" cy="${f(y - 8 * s)}" r="${f(24 * s)}" fill="#3A2F86"/>`;
+}
+
+// ── worlds ──────────────────────────────────────────────────────────────
+// Each world: sky gradient, a top scene, and a list of band builders used in turn.
+// Side props sit at the edges (x < 70 or x > 330); the middle stays calm for the level path.
+const WORLDS = {
+  garden: {
+    sky: ['#7CCBFF', '#D9F3FF'],
+    top: (r) => sunGlow(330, 70, 1, '#FFD34D', '#FFF2A8') + cloud(90, 70, 1) + cloud(250, 120, 0.6) + cloud(360, 170, 0.5),
+    bands: [
+      (y, r) => layer('peak', y + 70, 90, r, '#C8DCF2', '#DDEBF7', { snow: '#FFFFFF', rim: 'rgba(255,255,255,.7)' })
+        + layer('round', y + 150, 50, r, '#BDE77C', '#A6DA5E')
+        + layer('round', y + 230, 40, r, '#8ED24C', '#70BD36')
+        + roundTree(30, y + 250, 1.1, '#4FA82E', '#7ACB46') + roundTree(372, y + 236, 0.9, '#5DB536', '#8AD653')
+        + bush(345, y + 285, 0.8, '#59B233', '#86D24E', '#FF5E73') + flowerDots(200, y + 280, r, ['#FFFFFF', '#FF8FB1', '#FFD34D'], 9, 160),
+      (y, r) => layer('mesa', y + 80, 60, r, '#A9D7A0', '#C3E5B6', { rim: 'rgba(255,255,255,.6)' })
+        + layer('dune', y + 160, 46, r, '#A8DD5E', '#8CCB45')
+        + `<path d="M -20 ${y + 205} C 120 ${y + 185} 260 ${y + 240} 420 ${y + 215} L 420 ${y + 240} C 260 ${y + 262} 120 ${y + 212} -20 ${y + 232} Z" fill="${vgrad('#8FE3FF', '#4CC2F0')}"/>`
+        + `<path d="M 10 ${y + 214} q 30 -6 60 -2 M 300 ${y + 226} q 30 -5 60 0" stroke="#FFFFFF" stroke-width="2.5" fill="none" opacity=".75" stroke-linecap="round"/>`
+        + layer('round', y + 250, 34, r, '#7DCB42', '#5DB22E')
+        + pine(28, y + 200, 0.9, '#3E8E3A', '#5BB04A') + pine(56, y + 214, 0.7, '#3E8E3A', '#5BB04A')
+        + butterfly(360, y + 120, '#FF8FB1', '#FFC93A') + bush(370, y + 280, 0.9, '#4FA82E', '#7ACB46', '#FFC93A')
+        + grass(150, y + 290, '#4FA82E') + grass(260, y + 285, '#4FA82E'),
+      (y, r) => layer('pines', y + 90, 60, r, '#7FB7A0', '#9CCBB6', { rim: null })
+        + mist(y + 110, 70, '#FFFFFF', 0.45)
+        + layer('round', y + 170, 56, r, '#B2E268', '#96D24C')
+        + layer('round', y + 250, 30, r, '#86D04A', '#66B934')
+        + roundTree(368, y + 180, 1.2, '#4FA82E', '#7ACB46') + roundTree(26, y + 262, 0.95, '#5DB536', '#8AD653')
+        + flowerDots(120, y + 290, r, ['#FFFFFF', '#FF8FB1', '#A97CF5'], 8, 70) + flowerDots(300, y + 286, r, ['#FFD34D', '#FFFFFF'], 6, 50)
+        + cloud(330, y + 40, 0.55),
+    ],
+  },
+  ocean: {
+    sky: ['#68C8F5', '#CFF2FF'],
+    top: (r) => sunGlow(70, 70, 0.95, '#FFD34D', '#FFF2A8') + cloud(300, 66, 0.9) + cloud(200, 140, 0.5),
+    bands: [
+      (y, r) => layer('peak', y + 70, 70, r, '#9FC9E8', '#BFDDF2', { rim: 'rgba(255,255,255,.6)' })
+        + layer('wave', y + 120, 8, r, '#7FD8F5', '#4FC0EC', { rim: 'rgba(255,255,255,.8)', shade: false })
+        + palmIsland(330, y + 190, 0.9, '#2E9FD6') + sailboat(70, y + 175, 0.9)
+        + layer('wave', y + 235, 9, r, '#45B6E6', '#2D97D2', { rim: 'rgba(255,255,255,.85)', shade: false })
+        + fish(40, y + 280, 0.9, '#FFB547') + fish(360, y + 270, 0.8, '#FF7A8C', true),
+      (y, r) => layer('dune', y + 90, 40, r, '#FFE6B0', '#F7D08A', { rim: 'rgba(255,255,255,.8)' })
+        + rockArch(350, y + 120, 0.9)
+        + layer('wave', y + 150, 8, r, '#6CD0F2', '#3FB3E6', { rim: 'rgba(255,255,255,.85)', shade: false })
+        + coral(36, y + 250, 1, '#FF7A8C') + coral(60, y + 256, 0.7, '#FFB547') + coral(370, y + 252, 0.9, '#A97CF5')
+        + fish(330, y + 200, 0.8, '#FFD34D', true) + fish(80, y + 210, 0.7, '#7FE0C8')
+        + layer('wave', y + 260, 7, r, '#3AA9DD', '#2489C4', { rim: 'rgba(255,255,255,.7)', shade: false }),
+      (y, r) => layer('wave', y + 70, 7, r, '#86DBF6', '#5CC6EE', { rim: 'rgba(255,255,255,.8)', shade: false })
+        + palmIsland(50, y + 140, 0.75, '#2E9FD6')
+        + `<path d="M 300 ${y + 150} Q 340 ${y + 96} 390 ${y + 150} Z" fill="${vgrad('#B8C3CF', '#8896A6')}"/><path d="M 330 ${y + 150} Q 360 ${y + 110} 410 ${y + 150} Z" fill="${vgrad('#A9B6C4', '#7A8999')}"/>`
+        + layer('wave', y + 170, 8, r, '#4CBCEA', '#2F9FD6', { rim: 'rgba(255,255,255,.85)', shade: false })
+        + sailboat(350, y + 230, 0.7)
+        + layer('dune', y + 270, 22, r, '#FFE6B0', '#F2C67E', { rim: 'rgba(255,255,255,.8)' })
+        + `<circle cx="60" cy="${y + 290}" r="5" fill="#FF8FA3"/><circle cx="330" cy="${y + 288}" r="4" fill="#FFFFFF"/>`,
+    ],
+  },
+  candy: {
+    sky: ['#FFC1DA', '#FFF0F6'],
+    top: (r) => `<circle cx="320" cy="80" r="70" fill="${rgrad('#FFFFFF', '#FFFFFF', 0.6)}"/>` + cloud(90, 70, 1, '#FFFFFF', '#FFD9E8') + cloud(320, 90, 0.7, '#FFFFFF', '#FFD9E8'),
+    bands: [
+      (y, r) => layer('round', y + 80, 70, r, '#E9C6F5', '#F3DBFA', { rim: 'rgba(255,255,255,.7)' })
+        + iceCreamHill(200, y + 150, 1.1)
+        + layer('frost', y + 170, 18, r, '#FFB3CF', '#FF94BA')
+        + lollipop(34, y + 250, 1, '#FF6B8F', '#FFFFFF') + gumdrop(370, y + 250, 1, '#A97CF5', '#C9A8FF')
+        + layer('frost', y + 255, 14, r, '#FF8DB8', '#F0679C')
+        + sprinkles(20, y + 260, 360, 40, r, 12),
+      (y, r) => layer('mesa', y + 90, 50, r, '#FFD6B8', '#FFE7D4', { rim: 'rgba(255,255,255,.7)' })
+        + layer('frost', y + 140, 16, r, '#B58A6A', '#8E5E44', { rim: 'rgba(255,255,255,.35)' })
+        + `<path d="M -20 ${y + 150} ${Array.from({ length: 12 }, (_, i) => `L ${i * 38} ${y + 150} q 6 ${18 + (i % 3) * 10} 12 0`).join(' ')} L 420 ${y + 150} L 420 ${y + 140} L -20 ${y + 140} Z" fill="#8E5E44"/>`
+        + candyCane(40, y + 230, 1) + candyCane(362, y + 222, 0.9)
+        + layer('frost', y + 230, 16, r, '#C9A3F0', '#AE82E6')
+        + gumdrop(300, y + 280, 0.9, '#3CCBF0', '#9FE6FA') + gumdrop(80, y + 284, 0.8, '#FFC93A', '#FFE58A')
+        + sprinkles(20, y + 240, 360, 50, r, 10),
+      (y, r) => layer('dune', y + 80, 60, r, '#FFC7DD', '#FFDCEA', { rim: 'rgba(255,255,255,.75)' })
+        + cloud(70, y + 60, 0.6, '#FFFFFF', '#FFD9E8')
+        + layer('frost', y + 160, 20, r, '#FFE59A', '#FFCF5C')
+        + lollipop(360, y + 230, 1.1, '#3CCBF0', '#FFFFFF') + lollipop(30, y + 220, 0.8, '#A97CF5', '#FFFFFF')
+        + layer('frost', y + 240, 16, r, '#FF9CC2', '#F27AA8')
+        + sprinkles(20, y + 250, 360, 40, r, 12),
+    ],
+  },
+  autumn: {
+    sky: ['#FFC98A', '#FFF0DA'],
+    top: (r) => sunGlow(320, 80, 1, '#FFB547', '#FFE2A8') + cloud(90, 70, 0.9, '#FFF8EE', '#FFE2C4'),
+    bands: [
+      (y, r) => layer('peak', y + 70, 90, r, '#E6B39A', '#F0CDB8', { rim: 'rgba(255,255,255,.6)' })
+        + mist(y + 110, 60, '#FFF4E4', 0.55)
+        + layer('pines', y + 150, 46, r, '#8EA35A', '#A9B86C', { rim: null })
+        + layer('round', y + 210, 40, r, '#F4A85C', '#E48A3C')
+        + roundTree(36, y + 250, 1.1, '#E8662E', '#FF9A4A') + pine(360, y + 252, 1, '#5E7E3A', '#7C9E48')
+        + pumpkin(330, y + 290, 0.9) + mushroom(80, y + 292, 0.8)
+        + leaf(150, y + 180, 30, '#FF8C3A') + leaf(250, y + 120, -20, '#E8503A') + leaf(200, y + 260, 60, '#FFC93A'),
+      (y, r) => layer('mesa', y + 90, 60, r, '#E9A27A', '#F2BE9C', { rim: 'rgba(255,255,255,.55)' })
+        + layer('dune', y + 170, 44, r, '#E9C46A', '#D9A848')
+        + roundTree(362, y + 190, 1.2, '#D9472E', '#F2733E') + roundTree(330, y + 206, 0.8, '#F2A03A', '#FFC56A')
+        + layer('round', y + 250, 30, r, '#D9823F', '#BF6A2E')
+        + pine(30, y + 262, 1.1, '#5E7E3A', '#7C9E48') + pine(62, y + 272, 0.8, '#5E7E3A', '#7C9E48')
+        + mushroom(300, y + 292, 0.9) + leaf(120, y + 140, 10, '#E8503A') + leaf(280, y + 120, -40, '#FFC93A'),
+      (y, r) => layer('pines', y + 80, 70, r, '#B98A6A', '#CFA486', { rim: null })
+        + mist(y + 100, 80, '#FFF4E4', 0.6)
+        + layer('round', y + 160, 50, r, '#F7B870', '#EE9C4E')
+        + layer('dune', y + 240, 30, r, '#E58A3A', '#C96F2A')
+        + roundTree(30, y + 180, 1.1, '#F2A03A', '#FFC56A') + pine(372, y + 250, 1.1, '#5E7E3A', '#7C9E48')
+        + pumpkin(60, y + 290, 1) + pumpkin(96, y + 294, 0.7)
+        + leaf(220, y + 200, 120, '#FF8C3A') + leaf(170, y + 70, 20, '#FFC93A'),
+    ],
+  },
+  dream: {
+    sky: ['#24215E', '#5A3EA6'],
+    top: (r) => moon(320, 70, 1.1) + `<circle cx="80" cy="130" r="120" fill="${rgrad('#FF8FD8', '#FF8FD8', 0.25)}"/>`,
+    bands: [
+      (y, r) => layer('peak', y + 120, 80, r, '#4A3A9A', '#5B47B0', { rim: 'rgba(200,180,255,.45)' })
+        + planet(60, y + 60, 0.9, '#FF9AD5', '#C45AA8')
+        + floatIsland(340, y + 150, 0.9, '#7FE0C8', '#6A55C8', r)
+        + layer('round', y + 230, 40, r, '#6B55C9', '#5240A8', { rim: 'rgba(220,200,255,.5)' })
+        + starShape(200, y + 40, 7, '#FFF1B8', 0.9) + starShape(150, y + 110, 4, '#FFFFFF', 0.8),
+      (y, r) => `<circle cx="200" cy="${y + 120}" r="160" fill="${rgrad('#7FD4FF', '#7FD4FF', 0.18)}"/>`
+        + floatIsland(60, y + 110, 0.8, '#FF9AD5', '#7A5AD0', r) + floatIsland(320, y + 70, 0.6, '#FFE07A', '#6A55C8', r)
+        + layer('mesa', y + 200, 50, r, '#5A46B8', '#4A38A0', { rim: 'rgba(220,200,255,.45)' })
+        + planet(360, y + 250, 0.7, '#7FE0FF', '#4A9AD0')
+        + starShape(110, y + 30, 5, '#FFF1B8') + starShape(250, y + 160, 6, '#FFFFFF', 0.85),
+      (y, r) => layer('dune', y + 110, 60, r, '#3E3090', '#4C3BA6', { rim: 'rgba(200,180,255,.4)' })
+        + floatIsland(60, y + 180, 1, '#7FE0C8', '#6A55C8', r)
+        + `<path d="M 300 ${y + 80} q 40 -30 90 -10" stroke="#FFE7A8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="296" cy="${y + 82}" r="5" fill="#FFF1B8"/>`
+        + layer('round', y + 250, 34, r, '#6550C2', '#4F3DA6', { rim: 'rgba(220,200,255,.5)' })
+        + starShape(350, y + 200, 6, '#FFF1B8') + starShape(200, y + 60, 4, '#FFFFFF', 0.7),
+    ],
+  },
 };
-const sparkle = (x, y, r, fill = '#FFFFFF') => `<path d="M ${f(x)} ${f(y - r)} Q ${f(x + r * 0.15)} ${f(y - r * 0.15)} ${f(x + r)} ${f(y)} Q ${f(x + r * 0.15)} ${f(y + r * 0.15)} ${f(x)} ${f(y + r)} Q ${f(x - r * 0.15)} ${f(y + r * 0.15)} ${f(x - r)} ${f(y)} Q ${f(x - r * 0.15)} ${f(y - r * 0.15)} ${f(x)} ${f(y - r)} Z" fill="${fill}"/>`;
 
-// ── SUNNY GARDEN ────────────────────────────────────────────────
-const leafyTree = (x, y, s, leaf, dark) =>
-  `<path d="M ${f(x - 7 * s)} ${f(y)} L ${f(x - 5 * s)} ${f(y - 42 * s)} L ${f(x + 5 * s)} ${f(y - 42 * s)} L ${f(x + 7 * s)} ${f(y)} Z" fill="#9A5B34" ${ST(3)}/>` +
-  blob([[x - 20 * s, y - 50 * s, 22 * s], [x + 20 * s, y - 52 * s, 22 * s], [x, y - 74 * s, 27 * s], [x - 4 * s, y - 46 * s, 18 * s]], leaf, 3, dark);
-const bush = (x, y, s, fill, berry) => blob([[x - 14 * s, y - 8 * s, 12 * s], [x + 12 * s, y - 8 * s, 12 * s], [x, y - 16 * s, 14 * s]], fill, 3) +
-  (berry ? `<circle cx="${f(x - 6 * s)}" cy="${f(y - 16 * s)}" r="${f(3 * s)}" fill="${berry}" ${ST(1.5)}/><circle cx="${f(x + 8 * s)}" cy="${f(y - 10 * s)}" r="${f(3 * s)}" fill="${berry}" ${ST(1.5)}/>` : '');
-const fence = (x, y, n) => {
-  let p = `<rect x="${f(x - 4)}" y="${f(y - 18)}" width="${f(n * 16 + 4)}" height="5" fill="#FFF3D6" ${ST(2)}/>`;
-  for (let i = 0; i < n; i++) p += `<path d="M ${f(x + i * 16)} ${f(y)} L ${f(x + i * 16)} ${f(y - 26)} L ${f(x + i * 16 + 5)} ${f(y - 31)} L ${f(x + i * 16 + 10)} ${f(y - 26)} L ${f(x + i * 16 + 10)} ${f(y)} Z" fill="#FFF3D6" ${ST(2)}/>`;
-  return p;
-};
-const butterfly = (x, y, s = 1) => `<g transform="translate(${f(x)} ${f(y)}) rotate(-12) scale(${s})"><ellipse cx="-7" cy="-4" rx="8" ry="10" fill="#A978F4" ${ST(2)}/><ellipse cx="7" cy="-4" rx="8" ry="10" fill="#A978F4" ${ST(2)}/><ellipse cx="-6" cy="8" rx="6" ry="6" fill="#FF8FC7" ${ST(2)}/><ellipse cx="6" cy="8" rx="6" ry="6" fill="#FF8FC7" ${ST(2)}/><rect x="-2" y="-10" width="4" height="22" rx="2" fill="${INK}"/></g>`;
-
-function gardenStrip(y0, i, r) {
-  let g = hills(y0 + 150, '#C8F08A', 46, 11 + i) + hills(y0 + 225, '#A5ED35', 40, 23 + i);
-  // left feature
-  const lx = 46 + r() * 20, rx = 350 - r() * 18;
-  g += i % 2 === 0 ? leafyTree(lx + 4, y0 + 246, 0.95, '#5FBF2E', '#9BE35E') + bush(lx + 46, y0 + 258, 0.85, '#7DD23A', '#FF596D') : leafyTree(lx, y0 + 250, 1.05, '#7DD23A', '#B6F06A') + bush(lx + 40, y0 + 262, 0.75, '#5FBF2E', '#FF596D');
-  g += i % 2 === 0 ? leafyTree(rx, y0 + 248, 1.1, '#5FBF2E', '#9BE35E') + leafyTree(rx - 40, y0 + 262, 0.75, '#7DD23A', '#B6F06A') : fence(rx - 52, y0 + 262, 4) + bush(rx + 14, y0 + 266, 0.85, '#5FBF2E');
-  g += hills(y0 + 290, '#7DD23A', 24, 37 + i);
-  for (let k = 0; k < 6; k++) {
-    const x = 20 + r() * 360, y = y0 + 305 + r() * 18;
-    g += k % 3 === 0 ? tuft(x, y, '#5FBF2E') : flower(x, y, ['#FF596D', '#FFFFFF', '#A978F4', '#FF9B45'][k % 4], 0.9);
-  }
-  if (r() > 0.4) g += butterfly(60 + r() * 280, y0 + 90 + r() * 60, 0.9);
-  g += cloud(r() > 0.5 ? 70 : 330, y0 + 60 + r() * 30, 0.8);
-  return g;
+function starfield(height, r) {
+  let out = '';
+  for (let i = 0; i < height / 12; i++) out += `<circle cx="${f(r() * W)}" cy="${f(r() * height)}" r="${f(0.8 + r() * 1.6)}" fill="#FFFFFF" opacity="${f(0.3 + r() * 0.6)}"/>`;
+  return out;
 }
 
-// ── OCEAN DAYS ──────────────────────────────────────────────────
-function waves(y, fill, seed) {
-  const r = rng(seed);
-  let d = `M -20 ${f(y)}`;
-  for (let x = -20; x < W + 20; x += 40) d += ` q 10 ${f(-10 - r() * 5)} 20 0 t 20 0`;
-  d += ` L ${W + 20} ${f(y + 700)} L -20 ${f(y + 700)} Z`;
-  let crest = '';
-  for (let k = 0; k < 5; k++) { const x = 20 + r() * 360, yy = y + 30 + r() * 50; crest += `<path d="M ${f(x)} ${f(yy)} q 7 -7 14 0 t 14 0" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".85"/>`; }
-  return `<path d="${d}" fill="${fill}" ${ST(3)}/>` + crest;
-}
-const palm = (x, y, s) => {
-  let p = `<path d="M ${f(x)} ${f(y)} Q ${f(x - 6 * s)} ${f(y - 40 * s)} ${f(x + 10 * s)} ${f(y - 78 * s)}" fill="none" stroke="${INK}" stroke-width="${f(13 * s)}" stroke-linecap="round"/>` +
-    `<path d="M ${f(x)} ${f(y)} Q ${f(x - 6 * s)} ${f(y - 40 * s)} ${f(x + 10 * s)} ${f(y - 78 * s)}" fill="none" stroke="#C98A52" stroke-width="${f(8 * s)}" stroke-linecap="round"/>`;
-  const tx = x + 10 * s, ty = y - 80 * s;
-  for (const a of [-160, -120, -60, -20, 20]) {
-    const rad = (a * Math.PI) / 180, ex = tx + Math.cos(rad) * 44 * s, ey = ty + Math.sin(rad) * 30 * s + 18 * s;
-    p += `<path d="M ${f(tx)} ${f(ty)} Q ${f((tx + ex) / 2)} ${f(ty - 24 * s)} ${f(ex)} ${f(ey)} Q ${f((tx + ex) / 2)} ${f(ty - 6 * s)} ${f(tx)} ${f(ty)} Z" fill="#4CC94A" ${ST(2.5)}/>`;
-  }
-  return p + `<circle cx="${f(tx - 4 * s)}" cy="${f(ty + 6 * s)}" r="${f(5 * s)}" fill="#9A5B34" ${ST(2)}/><circle cx="${f(tx + 6 * s)}" cy="${f(ty + 7 * s)}" r="${f(5 * s)}" fill="#9A5B34" ${ST(2)}/>`;
-};
-const island = (x, y, s) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(54 * s)}" ry="${f(16 * s)}" fill="#FFE3A3" ${ST(3)}/>` + palm(x - 8 * s, y - 4 * s, s);
-const sailboat = (x, y, s) =>
-  `<path d="M ${f(x - 30 * s)} ${f(y - 10 * s)} L ${f(x + 30 * s)} ${f(y - 10 * s)} L ${f(x + 20 * s)} ${f(y + 4 * s)} L ${f(x - 20 * s)} ${f(y + 4 * s)} Z" fill="#FF9B45" ${ST(3)}/>` +
-  `<path d="M ${f(x)} ${f(y - 12 * s)} L ${f(x)} ${f(y - 62 * s)} L ${f(x + 26 * s)} ${f(y - 14 * s)} Z" fill="#FFFFFF" ${ST(3)}/>` +
-  `<path d="M ${f(x - 3 * s)} ${f(y - 14 * s)} L ${f(x - 3 * s)} ${f(y - 48 * s)} L ${f(x - 22 * s)} ${f(y - 14 * s)} Z" fill="#FFE3A3" ${ST(3)}/>`;
-const fish = (x, y, fill, flip) => `<g transform="translate(${f(x)} ${f(y)}) scale(${flip ? -1 : 1} 1)"><ellipse cx="0" cy="0" rx="12" ry="7" fill="${fill}" ${ST(2.5)}/><path d="M 10 0 L 20 -7 L 20 7 Z" fill="${fill}" ${ST(2.5)}/><circle cx="-6" cy="-2" r="1.8" fill="${INK}"/></g>`;
-const whaleTail = (x, y) => `<path d="M ${f(x)} ${f(y)} Q ${f(x - 2)} ${f(y - 20)} ${f(x - 22)} ${f(y - 30)} Q ${f(x - 6)} ${f(y - 34)} ${f(x + 2)} ${f(y - 22)} Q ${f(x + 10)} ${f(y - 34)} ${f(x + 26)} ${f(y - 30)} Q ${f(x + 6)} ${f(y - 20)} ${f(x + 6)} ${f(y)} Z" fill="#5B8DEF" ${ST(3)}/>`;
-
-function oceanStrip(y0, i, r) {
-  let g = waves(y0 + 140, '#9BE3F7', 51 + i);
-  const lx = 58 + r() * 14, rx = 340 - r() * 14;
-  g += i % 2 === 0 ? sailboat(lx + 6, y0 + 232, 1) : island(lx + 4, y0 + 230, 1);
-  g += i % 2 === 0 ? island(rx, y0 + 232, 0.95) : sailboat(rx, y0 + 224, 1.15);
-  g += waves(y0 + 250, '#5FC8EC', 63 + i);
-  g += fish(60 + r() * 100, y0 + 300, '#FFC83F', r() > 0.5) + fish(250 + r() * 110, y0 + 312, '#FF9B45', r() > 0.5);
-  if (i % 2 === 1) g += whaleTail(200 + (r() - 0.5) * 120, y0 + 290);
-  g += rock(30 + r() * 30, y0 + 322, 0.8) + rock(360 - r() * 30, y0 + 318, 0.7);
-  g += cloud(r() > 0.5 ? 90 : 300, y0 + 60 + r() * 30, 0.75) + bird(150 + r() * 100, y0 + 50, 1) + bird(170 + r() * 100, y0 + 70, 0.8);
-  return g;
-}
-
-// ── CANDY TOWN ──────────────────────────────────────────────────
-function gumdrops(y, fill, seed) {
-  const r = rng(seed);
-  let d = `M -20 ${f(y)}`;
-  for (let x = -20; x < W + 20;) { const w = 60 + r() * 40; d += ` a ${f(w / 2)} ${f(26 + r() * 16)} 0 0 1 ${f(w)} 0`; x += w; }
-  d += ` L ${W + 40} ${f(y + 700)} L -20 ${f(y + 700)} Z`;
-  let dots = '';
-  for (let k = 0; k < 14; k++) dots += `<rect x="${f(r() * 400)}" y="${f(y + 6 + r() * 70)}" width="9" height="4" rx="2" fill="${['#FFFFFF', '#FFC83F', '#35CBEF', '#A978F4'][k % 4]}" transform="rotate(${Math.round(r() * 180)} ${f(r() * 400)} ${f(y + 30)})"/>`;
-  return `<path d="${d}" fill="${fill}" ${ST(3)}/>` + dots;
-}
-const lollipop = (x, y, s, c1, c2) => `<rect x="${f(x - 3 * s)}" y="${f(y - 70 * s)}" width="${f(6 * s)}" height="${f(70 * s)}" rx="${f(3 * s)}" fill="#FFFFFF" ${ST(2.5)}/>` +
-  `<circle cx="${f(x)}" cy="${f(y - 86 * s)}" r="${f(26 * s)}" fill="${c1}" ${ST(3)}/>` +
-  `<path d="M ${f(x)} ${f(y - 86 * s)} m ${f(-16 * s)} 0 a ${f(16 * s)} ${f(16 * s)} 0 1 1 ${f(16 * s)} ${f(16 * s)} a ${f(10 * s)} ${f(10 * s)} 0 1 1 ${f(-10 * s)} ${f(-10 * s)}" fill="none" stroke="${c2}" stroke-width="${f(6 * s)}" stroke-linecap="round"/>`;
-const cane = (x, y, s) => {
-  const d = `M ${f(x)} ${f(y)} L ${f(x)} ${f(y - 70 * s)} A ${f(14 * s)} ${f(14 * s)} 0 0 1 ${f(x + 28 * s)} ${f(y - 70 * s)}`;
-  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${f(16 * s)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${f(10 * s)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#FF596D" stroke-width="${f(10 * s)}" stroke-dasharray="${f(8 * s)} ${f(8 * s)}"/>`;
-};
-const donut = (x, y, s) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(22 * s)}" fill="#E0A066" ${ST(3)}/><circle cx="${f(x)}" cy="${f(y - 2 * s)}" r="${f(19 * s)}" fill="#FF8FC7"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(7 * s)}" fill="#FFDDE2" ${ST(3)}/>` +
-  [0, 1, 2, 3, 4].map((k) => `<rect x="${f(x - 14 * s + k * 7 * s)}" y="${f(y - 14 * s + (k % 2) * 18 * s)}" width="${f(6 * s)}" height="${f(2.5 * s)}" rx="1" fill="${['#FFFFFF', '#FFC83F', '#35CBEF'][k % 3]}"/>`).join('');
-const gumdrop = (x, y, fill) => `<path d="M ${f(x - 14)} ${f(y)} Q ${f(x - 14)} ${f(y - 24)} ${f(x)} ${f(y - 24)} Q ${f(x + 14)} ${f(y - 24)} ${f(x + 14)} ${f(y)} Z" fill="${fill}" ${ST(2.5)}/><circle cx="${f(x - 5)}" cy="${f(y - 15)}" r="3" fill="#fff" opacity=".7"/>`;
-
-function candyStrip(y0, i, r) {
-  let g = gumdrops(y0 + 160, '#FFB7C9', 71 + i);
-  const lx = 50 + r() * 16, rx = 348 - r() * 16;
-  g += i % 2 === 0 ? donut(lx + 4, y0 + 250, 1) + gumdrop(lx + 44, y0 + 262, '#FFC83F') : lollipop(lx, y0 + 256, 1, '#35CBEF', '#FFFFFF') + lollipop(lx + 36, y0 + 262, 0.7, '#FFC83F', '#FF596D');
-  g += i % 2 === 0 ? lollipop(rx, y0 + 254, 1.05, '#FF596D', '#FFFFFF') + cane(rx - 44, y0 + 262, 0.9) : lollipop(rx, y0 + 254, 1, '#A978F4', '#FFFFFF') + gumdrop(rx - 38, y0 + 264, '#35CBEF');
-  g += gumdrops(y0 + 270, '#FF8FB0', 83 + i);
-  g += donut(40 + r() * 40, y0 + 312, 0.85) + gumdrop(220 + r() * 40, y0 + 318, '#A5ED35') + gumdrop(320 + r() * 30, y0 + 322, '#A978F4');
-  g += cloud(r() > 0.5 ? 80 : 320, y0 + 64, 0.8, '#FFF1F6');
-  return g;
-}
-
-// ── AUTUMN FOREST ───────────────────────────────────────────────
-const pine = (x, y, s, fill) => `<rect x="${f(x - 5 * s)}" y="${f(y - 18 * s)}" width="${f(10 * s)}" height="${f(18 * s)}" fill="#7A4A2E" ${ST(2.5)}/>` +
-  [[0, 44, 34], [-26, 36, 28], [-48, 26, 20]].map(([dy, w, hgt]) => `<path d="M ${f(x - w * s)} ${f(y - 16 * s + dy * s)} L ${f(x)} ${f(y - 16 * s + dy * s - hgt * 1.6 * s)} L ${f(x + w * s)} ${f(y - 16 * s + dy * s)} Z" fill="${fill}" ${ST(3)}/>`).join('');
-const mushroom = (x, y, s) => `<rect x="${f(x - 7 * s)}" y="${f(y - 20 * s)}" width="${f(14 * s)}" height="${f(20 * s)}" rx="${f(5 * s)}" fill="#FFF3D6" ${ST(2.5)}/><path d="M ${f(x - 22 * s)} ${f(y - 18 * s)} Q ${f(x)} ${f(y - 48 * s)} ${f(x + 22 * s)} ${f(y - 18 * s)} Z" fill="#FF596D" ${ST(3)}/><circle cx="${f(x - 8 * s)}" cy="${f(y - 28 * s)}" r="${f(3.5 * s)}" fill="#fff"/><circle cx="${f(x + 7 * s)}" cy="${f(y - 31 * s)}" r="${f(3 * s)}" fill="#fff"/>`;
-const pumpkin = (x, y, s) => `<ellipse cx="${f(x - 9 * s)}" cy="${f(y - 12 * s)}" rx="${f(11 * s)}" ry="${f(12 * s)}" fill="#FF9B45" ${ST(2.5)}/><ellipse cx="${f(x + 9 * s)}" cy="${f(y - 12 * s)}" rx="${f(11 * s)}" ry="${f(12 * s)}" fill="#FF9B45" ${ST(2.5)}/><ellipse cx="${f(x)}" cy="${f(y - 12 * s)}" rx="${f(10 * s)}" ry="${f(13 * s)}" fill="#FFAE5E" ${ST(2.5)}/><rect x="${f(x - 2 * s)}" y="${f(y - 30 * s)}" width="${f(4 * s)}" height="${f(8 * s)}" fill="#4C8C2B" ${ST(2)}/>`;
-const leaf = (x, y, a, fill) => `<path d="M 0 -7 Q 6 0 0 7 Q -6 0 0 -7 Z" fill="${fill}" ${ST(2)} transform="translate(${f(x)} ${f(y)}) rotate(${a})"/>`;
-const log = (x, y, s) => `<rect x="${f(x - 30 * s)}" y="${f(y - 16 * s)}" width="${f(60 * s)}" height="${f(16 * s)}" rx="${f(8 * s)}" fill="#9A5B34" ${ST(3)}/><ellipse cx="${f(x + 30 * s)}" cy="${f(y - 8 * s)}" rx="${f(6 * s)}" ry="${f(8 * s)}" fill="#E0A066" ${ST(2.5)}/>`;
-
-function autumnStrip(y0, i, r) {
-  let g = hills(y0 + 150, '#FFC98F', 44, 91 + i);
-  const lx = 44 + r() * 18, rx = 352 - r() * 18;
-  g += leafyTree(lx, y0 + 248, 1.05, '#FF9B45', '#FFC07A') + pine(lx + 42, y0 + 262, 0.8, '#3E8F4B');
-  g += i % 2 === 0 ? leafyTree(rx, y0 + 246, 1.1, '#FF596D', '#FF8C99') + mushroom(rx - 42, y0 + 266, 1) : pine(rx, y0 + 252, 1.05, '#2F7A3E') + leafyTree(rx - 46, y0 + 262, 0.8, '#FFC83F', '#FFE07A');
-  g += hills(y0 + 285, '#F2A35E', 22, 103 + i);
-  g += pumpkin(50 + r() * 60, y0 + 318, 0.9) + log(250 + r() * 60, y0 + 322, 0.85) + mushroom(180 + r() * 30, y0 + 320, 0.7);
-  for (let k = 0; k < 7; k++) g += leaf(20 + r() * 360, y0 + 100 + r() * 220, Math.round(r() * 360), ['#FF596D', '#FF9B45', '#FFC83F'][k % 3]);
-  g += cloud(r() > 0.5 ? 90 : 310, y0 + 60, 0.75, '#FFF6EA');
-  return g;
-}
-
-// ── DREAMSCAPE ──────────────────────────────────────────────────
-const floatIsland = (x, y, s) => `<path d="M ${f(x - 40 * s)} ${f(y)} Q ${f(x - 30 * s)} ${f(y + 30 * s)} ${f(x)} ${f(y + 52 * s)} Q ${f(x + 30 * s)} ${f(y + 30 * s)} ${f(x + 40 * s)} ${f(y)} Z" fill="#8E6BD8" ${ST(3)}/>` +
-  `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(44 * s)}" ry="${f(12 * s)}" fill="#A5ED35" ${ST(3)}/>` + leafyTree(x + 8 * s, y - 2 * s, 0.6 * s, '#35CBEF', '#9BE9FA') +
-  `<circle cx="${f(x - 18 * s)}" cy="${f(y - 4 * s)}" r="${f(4 * s)}" fill="#FFC83F" ${ST(2)}/>`;
-const planet = (x, y, s, fill) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(44 * s)}" ry="${f(12 * s)}" fill="none" stroke="${INK}" stroke-width="${f(9 * s)}"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(24 * s)}" fill="${fill}" ${ST(3)}/><path d="M ${f(x - 44 * s)} ${f(y)} A ${f(44 * s)} ${f(12 * s)} 0 0 0 ${f(x + 44 * s)} ${f(y)}" fill="none" stroke="${INK}" stroke-width="${f(9 * s)}"/><path d="M ${f(x - 44 * s)} ${f(y)} A ${f(44 * s)} ${f(12 * s)} 0 0 0 ${f(x + 44 * s)} ${f(y)}" fill="none" stroke="#FFC83F" stroke-width="${f(4 * s)}"/><circle cx="${f(x - 8 * s)}" cy="${f(y - 9 * s)}" r="${f(6 * s)}" fill="#fff" opacity=".45"/>`;
-const moon = (x, y, s) => `<path d="M ${f(x + 10 * s)} ${f(y - 30 * s)} A ${f(32 * s)} ${f(32 * s)} 0 1 0 ${f(x + 30 * s)} ${f(y + 14 * s)} A ${f(24 * s)} ${f(24 * s)} 0 1 1 ${f(x + 10 * s)} ${f(y - 30 * s)} Z" fill="#FFE58A" ${ST(3)}/>`;
-const comet = (x, y) => `<path d="M ${f(x)} ${f(y)} L ${f(x - 60)} ${f(y + 30)}" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".55"/>` + star(x, y, 9, '#FFE58A');
-
-function dreamStrip(y0, i, r) {
-  let g = '';
-  for (let k = 0; k < 16; k++) g += sparkle(r() * 400, y0 + r() * 330, 3 + r() * 6, '#FFFFFF');
-  const lx = 64 + r() * 14, rx = 336 - r() * 14;
-  g += i % 2 === 0 ? floatIsland(lx, y0 + 200, 1) + planet(rx, y0 + 120, 0.9, '#FF8FC7') : planet(lx, y0 + 130, 0.85, '#35CBEF') + floatIsland(rx, y0 + 210, 0.95);
-  g += i % 3 === 0 ? moon(rx - 10, y0 + 290, 0.9) : star(rx - 20, y0 + 300, 14) + star(lx + 20, y0 + 70, 10, '#FF8FC7');
-  g += cloud(lx + 10, y0 + 310, 0.75, '#D9C8FF') + cloud(rx + 10, y0 + 40, 0.6, '#D9C8FF');
-  if (r() > 0.5) g += comet(150 + r() * 100, y0 + 80 + r() * 60);
-  return g;
-}
-
-const WORLDS_ART = {
-  garden: { sky: '#BFEFFF', strip: gardenStrip, top: () => sun(335, 70, 1) + cloud(110, 60, 1) },
-  ocean: { sky: '#C9F1FF', strip: oceanStrip, top: () => sun(70, 66, 0.9) + cloud(300, 58, 1) },
-  candy: { sky: '#FFDDE8', strip: candyStrip, top: () => cloud(110, 56, 1, '#FFF1F6') + cloud(320, 80, 0.8, '#FFF1F6') },
-  autumn: { sky: '#FFE2C4', strip: autumnStrip, top: () => sun(330, 70, 0.9) + cloud(100, 60, 0.9, '#FFF6EA') },
-  dream: { sky: '#2E2A6E', strip: dreamStrip, top: () => moon(320, 60, 1.1) },
-};
-
-/** Full illustrated landscape for one world card's map field. */
 export function worldScenery(world, height) {
-  const art = WORLDS_ART[world.id] || WORLDS_ART.garden;
+  const art = WORLDS[world.id] || WORLDS.garden;
+  NS = 'pw-' + world.id + '-' + height;
+  DEFS = [];
+  GID = 0;
   const r = rng([...world.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
-  let body = '';
-  const strips = Math.ceil(height / STRIP);
-  for (let i = 0; i < strips; i++) body += art.strip(i * STRIP, i, r);
-  const bg = world.id === 'dream'
-    ? `<defs><linearGradient id="pw-dream-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2A6E"/><stop offset="1" stop-color="#5B3FA8"/></linearGradient></defs><rect width="${W}" height="${height}" fill="url(#pw-dream-sky)"/>`
-    : `<rect width="${W}" height="${height}" fill="${art.sky}"/>`;
-  return `<svg class="pw-wdecor" viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${bg}${art.top()}${body}</svg>`;
+  let body = art.top(r);
+  if (world.id === 'dream') body = starfield(height, r) + body;
+  const n = Math.ceil(height / BAND);
+  for (let i = 0; i < n; i++) body += art.bands[i % art.bands.length](i * BAND, r);
+  // a soft light veil down the middle keeps level tiles crisp against busy scenery
+  const veil = `<linearGradient id="${NS}-veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="${world.id === 'dream' ? 0.06 : 0.16}"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>`;
+  const sky = vgrad(art.sky[0], art.sky[1]);
+  return `<svg class="pw-wdecor" viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs>${DEFS.join('')}${veil}</defs>`
+    + `<rect width="${W}" height="${height}" fill="${sky}"/>${body}<rect x="40" width="${W - 80}" height="${height}" fill="url(#${NS}-veil)"/></svg>`;
 }

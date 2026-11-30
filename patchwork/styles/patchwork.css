@@ -427,7 +427,7 @@
   position: absolute; z-index: 2; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 24px;
   display: grid; place-items: center;
   background: linear-gradient(180deg, #FFFDF6, var(--pw-cream) 55%, var(--pw-cream-2));
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .8), 0 6px 0 var(--pw-cream-base), 0 12px 20px rgba(30, 40, 80, .35);
+  box-shadow: 0 0 0 4px #FFFFFF, 0 6px 0 4px var(--pw-cream-base), 0 14px 24px 2px rgba(20, 30, 70, .45);
   transition: transform .12s;
 }
 .pw-lv:active { transform: translateY(4px); }
@@ -441,7 +441,7 @@
 }
 .pw-lv-stars { position: absolute; right: -12px; top: -12px; display: flex; padding: 3px 6px; border-radius: 999px; }
 .pw-lv-stars svg { width: 14px; height: 14px; }
-.pw-lv.is-current { background: linear-gradient(180deg, var(--pw-green-1), var(--pw-green-2) 55%, var(--pw-green-3)); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .5), 0 6px 0 var(--pw-green-base), 0 12px 22px rgba(30, 110, 20, .45); animation: pw-bob 1.6s ease-in-out infinite; }
+.pw-lv.is-current { background: linear-gradient(180deg, var(--pw-green-1), var(--pw-green-2) 55%, var(--pw-green-3)); box-shadow: 0 0 0 4px #FFFFFF, 0 6px 0 4px var(--pw-green-base), 0 0 26px 8px rgba(255, 255, 200, .7), 0 14px 24px 2px rgba(20, 60, 20, .45); animation: pw-bob 1.6s ease-in-out infinite; }
 @keyframes pw-bob { 50% { transform: translateY(-5px); } }
 .pw-lv-flag {
   position: absolute; top: -36px; left: 50%; transform: translateX(-50%);
@@ -450,7 +450,7 @@
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 3px 0 #B82640, 0 6px 12px rgba(0, 0, 0, .25);
 }
 .pw-lv-flag::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: #EC3D55; transform: rotate(45deg); border-radius: 2px; z-index: -1; }
-.pw-lv.is-locked { background: linear-gradient(#F2F1EE, #DCD8D0); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .6), 0 5px 0 #B8B2A6, 0 10px 16px rgba(0, 0, 0, .2); }
+.pw-lv.is-locked { background: linear-gradient(#F4F3F0, #DEDAD2); box-shadow: 0 0 0 4px rgba(255, 255, 255, .95), 0 5px 0 4px #B8B2A6, 0 12px 20px 2px rgba(20, 30, 70, .35); }
 .pw-lv.is-locked .pw-lv-num { background: linear-gradient(#D9D6CF, #B8B2A6); box-shadow: 0 2px 0 #9C968A; text-shadow: none; }
 .pw-lv-lock { color: #A39D90; }
 .pw-lv-lock svg { width: 24px; height: 24px; }
