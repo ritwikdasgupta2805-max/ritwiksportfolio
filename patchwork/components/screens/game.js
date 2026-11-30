@@ -1,22 +1,24 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx2paax3';
-import { ICONS } from '../icons.js?v=mx2paax3';
-import { Session } from '../../engine/session.js?v=mx2paax3';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2paax3';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx2paax3';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2paax3';
-import { hint as solverHint } from '../../engine/solver.js?v=mx2paax3';
-import { setRotation } from '../../engine/pieces.js?v=mx2paax3';
-import { getLevel } from '../../levels/levels.js?v=mx2paax3';
-import { PAR } from '../../levels/par.js?v=mx2paax3';
-import { worldScenery } from '../scenery.js?v=mx2paax3';
-import { WORLDS } from '../../levels/worlds.js?v=mx2paax3';
-import { openModal } from '../modal.js?v=mx2paax3';
-import { dateKey } from '../../engine/rng.js?v=mx2paax3';
-import { shareText } from '../share.js?v=mx2paax3';
-import { drawSilhouette } from '../shape.js?v=mx2paax3';
+import { h, fmt } from '../dom.js?v=mx2pj3s0';
+import { ICONS } from '../icons.js?v=mx2pj3s0';
+import { Session } from '../../engine/session.js?v=mx2pj3s0';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2pj3s0';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx2pj3s0';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2pj3s0';
+import { hint as solverHint } from '../../engine/solver.js?v=mx2pj3s0';
+import { setRotation } from '../../engine/pieces.js?v=mx2pj3s0';
+import { getLevel } from '../../levels/levels.js?v=mx2pj3s0';
+import { PAR } from '../../levels/par.js?v=mx2pj3s0';
+import { worldScenery } from '../scenery.js?v=mx2pj3s0';
+import { WORLDS } from '../../levels/worlds.js?v=mx2pj3s0';
+import { openModal } from '../modal.js?v=mx2pj3s0';
+import { dateKey } from '../../engine/rng.js?v=mx2pj3s0';
+import { shareText } from '../share.js?v=mx2pj3s0';
+import { drawSilhouette } from '../shape.js?v=mx2pj3s0';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
+const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
+let praiseIx = 0;
 const PAD = 10;      // white margin around the cells inside the board outline
 const SHADOW = 7;    // hard drop shadow under the board
 
@@ -107,11 +109,11 @@ export function GameScreen(app, params) {
       + padY + rowGap * (parts.length - 1) + 12;
     const availH = el.clientHeight - fixed - trayH;
     gap = vw < 360 ? 2 : 3;
-    // consistent cell size: fit an 8×8 reference (or the board, if bigger) in the space
-    const refW = Math.max(8, b.w), refH = Math.max(8, b.h);
-    const byW = (Math.min(vw, 560) - 2 * PAD - 8 - gap * (refW - 1)) / refW;
+    // size cells to the actual board so it fills the width (tiny boards capped at a 5-cell reference)
+    const refW = Math.max(5, b.w), refH = Math.max(5, b.h);
+    const byW = (Math.min(vw, 600) - 2 * PAD - 8 - gap * (refW - 1)) / refW;
     const byH = (availH - 2 * PAD - 8 - SHADOW - gap * (refH - 1)) / refH;
-    cell = Math.max(18, Math.floor(Math.min(byW, byH, 58)));
+    cell = Math.max(18, Math.floor(Math.min(byW, byH, 72)));
     pitch = cell + gap;
     el.style.setProperty('--pw-cell', cell + 'px');
     el.style.setProperty('--pw-gap', gap + 'px');
@@ -124,7 +126,7 @@ export function GameScreen(app, params) {
     gridEl.style.gridTemplateColumns = `repeat(${b.w}, ${cell}px)`;
     gridEl.style.gridTemplateRows = `repeat(${b.h}, ${cell}px)`;
     drawSilhouette(shapeCanvas, b, { cell, gap, pad: PAD, shadow: SHADOW });
-    const trayW = Math.min(vw, Math.max(gw + 2 * PAD, 8 * pitch + 2 * PAD) + 24);
+    const trayW = Math.min(vw, Math.max(gw + 2 * PAD, 340));
     tray.style.maxWidth = trayW + 'px';
     tray.style.width = '100%';
     tray.style.marginLeft = 'auto';
@@ -314,13 +316,25 @@ export function GameScreen(app, params) {
     drag.moving = true;
     const pe = drag.slotEl.querySelector('.pw-piece');
     pe && pe.classList.add('is-dragging');
-    const g = renderPiece(drag.p, '--pw-cell');
-    g.className = 'pw-drag';
-    g.style.gap = 'var(--pw-gap)';
-    el.append(g);
+    const inner = renderPiece(drag.p, '--pw-cell');
+    inner.className = 'pw-drag-piece';
+    // lift: start at the tray size and grow to board size
+    const mini = pe ? pe.getBoundingClientRect().width / Math.max(1, drag.p.w * pitch - gap) : 0.5;
+    inner.style.setProperty('--s0', Math.min(1, mini).toFixed(3));
+    const g = h('div', { class: 'pw-drag' }, inner);
+    g.style.setProperty('--pw-cell', cell + 'px');
+    g.style.setProperty('--pw-gap', gap + 'px');
+    document.body.append(g);
     drag.ghost = g;
     app.fx.pickup();
     moveDrag(e);
+  }
+
+  let rafId = 0, pending = null;
+  function queueMove(e) {
+    pending = { clientX: e.clientX, clientY: e.clientY };
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; if (drag && drag.moving && pending) moveDrag(pending); });
   }
 
   function moveDrag(e) {
@@ -329,7 +343,7 @@ export function GameScreen(app, params) {
     const lift = drag.touch ? Math.max(cell * 1.4, 56) : 0;
     const x = e.clientX - w / 2;
     const y = drag.touch ? e.clientY - hgt - lift + cell * 0.4 : e.clientY - hgt / 2;
-    ghost.style.transform = `translate(${x}px, ${y}px)`;
+    ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     const o = gridOrigin();
     const c = Math.round((x - o.x) / pitch);
     const r = Math.round((y - o.y) / pitch);
@@ -349,25 +363,39 @@ export function GameScreen(app, params) {
     if (!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
     if (!drag.moving) {
-      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) startDrag(e);
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) startDrag(e);
       return;
     }
-    moveDrag(e);
+    queueMove(e);
   }
 
   function onPointerUp(e) {
     if (!drag || e.pointerId !== drag.id) return;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (pending && drag.moving && e.type !== 'pointercancel') moveDrag(pending);
+    pending = null;
     const d = drag;
     drag = null;
     if (!d.moving) {
       if (performance.now() - d.t < 450 && d.p.canRotate) rotateSlot(d.slot);
       return;
     }
-    clearPreview();
     if (d.anchor && e.type !== 'pointercancel') {
-      d.ghost.remove();
-      commit(d.slot, d.anchor[0], d.anchor[1]);
+      // glide the piece into its exact cell, then commit
+      const o = gridOrigin();
+      const [ar, ac] = d.anchor;
+      busy = true;
+      d.ghost.classList.add('is-snap');
+      d.ghost.style.transform = `translate3d(${o.x + ac * pitch}px, ${o.y + ar * pitch}px, 0)`;
+      setTimeout(() => {
+        busy = false;
+        d.ghost.remove();
+        if (destroyed) return;
+        clearPreview();
+        commit(d.slot, ar, ac);
+      }, 90);
     } else {
+      clearPreview();
       const bad = d.ghost.classList.contains('is-bad');
       returnGhost(d);
       if (e.type !== 'pointercancel' && bad) { app.fx.invalid(); boardEl.classList.remove('is-shake'); void boardEl.offsetWidth; boardEl.classList.add('is-shake'); }
@@ -379,8 +407,10 @@ export function GameScreen(app, params) {
     const target = pe ? pe.getBoundingClientRect() : d.slotEl.getBoundingClientRect();
     d.ghost.classList.add('is-return');
     const scale = target.width / (d.p.w * pitch - gap);
+    const inner = d.ghost.firstChild;
+    if (inner) inner.style.animation = 'none';
     d.ghost.style.transformOrigin = '0 0';
-    d.ghost.style.transform = `translate(${target.left}px, ${target.top}px) scale(${scale})`;
+    d.ghost.style.transform = `translate3d(${target.left}px, ${target.top}px, 0) scale(${scale})`;
     d.ghost.style.opacity = '.4';
     setTimeout(() => { d.ghost.remove(); pe && pe.classList.remove('is-dragging'); }, 220);
   }
@@ -429,6 +459,10 @@ export function GameScreen(app, params) {
     result.collected.forEach(({ i, color }) => { const { x, y } = center(i); for (let s = 0; s < 3; s++) spark(x, y, color); });
 
     if (result.lines) {
+      for (const rr of result.rows || []) sweep('row', rr, prevBoard);
+      for (const cc of result.cols || []) sweep('col', cc, prevBoard);
+      boardEl.classList.remove('is-glow'); void boardEl.offsetWidth; boardEl.classList.add('is-glow');
+      setTimeout(() => boardEl.classList.remove('is-glow'), 700);
       app.fx.clear(result.lines, scoreInfo.streak);
       if (scoreInfo.streak > 1) app.fx.combo(scoreInfo.streak);
       if (result.lines >= 3) { boardEl.classList.remove('is-shake'); void boardEl.offsetWidth; boardEl.classList.add('is-shake'); }
@@ -438,8 +472,9 @@ export function GameScreen(app, params) {
 
     const mid = center((r + Math.floor(ev.piece.h / 2)) * prevBoard.w + c + Math.floor(ev.piece.w / 2));
     floatText(`+${scoreInfo.gained}`, mid.x, mid.y);
-    if (result.lines >= 2) banner(MULTI_WORDS[Math.min(result.lines, 6)]);
-    else if (scoreInfo.streak >= 2 && result.lines) banner(`Combo ×${scoreInfo.mult % 1 ? scoreInfo.mult.toFixed(1) : scoreInfo.mult}`);
+    if (result.lines >= 2) banner(MULTI_WORDS[Math.min(result.lines, 6)], result.lines);
+    else if (scoreInfo.streak >= 2 && result.lines) banner(`Combo ×${scoreInfo.mult % 1 ? scoreInfo.mult.toFixed(1) : scoreInfo.mult}`, 2);
+    else if (result.lines) banner(PRAISE[(praiseIx++) % PRAISE.length], 1);
     if (ev.cleanSweep) setTimeout(() => banner('Clean sweep! +300'), 500);
 
     if (ev.morph) {
@@ -469,14 +504,32 @@ export function GameScreen(app, params) {
     }
   }
 
-  function spark(x, y, color) {
-    const s = h('div', { class: `pw-spark pw-c${color}` });
-    const a = Math.random() * Math.PI * 2, d = cell * (0.8 + Math.random() * 1.2);
+  function spark(x, y, color, star = false) {
+    const s = h('div', { class: `pw-spark pw-c${color}${star ? ' is-star' : ''}` });
+    const a = Math.random() * Math.PI * 2, d = cell * (0.9 + Math.random() * 1.6);
     Object.assign(s.style, { left: x + 'px', top: y + 'px' });
     s.style.setProperty('--dx', Math.cos(a) * d + 'px');
     s.style.setProperty('--dy', Math.sin(a) * d + 'px');
     fxLayer.append(s);
     setTimeout(() => s.remove(), 650);
+  }
+
+  // a glowing bar that sweeps along a cleared row or column
+  function sweep(kind, k, b) {
+    const cellsIn = (kind === 'row' ? b.rowCells(k) : b.colCells(k)).filter((i) => b.kind[i] !== VOID);
+    if (!cellsIn.length) return;
+    const pts = cellsIn.map((i) => ({ r: Math.floor(i / b.w), c: i % b.w }));
+    const r0 = Math.min(...pts.map((p) => p.r)), r1 = Math.max(...pts.map((p) => p.r));
+    const c0 = Math.min(...pts.map((p) => p.c)), c1 = Math.max(...pts.map((p) => p.c));
+    const bar = h('div', { class: `pw-sweep is-${kind}` });
+    Object.assign(bar.style, {
+      left: PAD + c0 * pitch - 3 + 'px', top: PAD + r0 * pitch - 3 + 'px',
+      width: (c1 - c0 + 1) * pitch - gap + 6 + 'px', height: (r1 - r0 + 1) * pitch - gap + 6 + 'px',
+    });
+    fxLayer.append(bar);
+    setTimeout(() => bar.remove(), 700);
+    // confetti along the line
+    pts.forEach((p, j) => { if (j % 2 === 0) for (let s = 0; s < 2; s++) spark(PAD + p.c * pitch + cell / 2, PAD + p.r * pitch + cell / 2, (j + s) % 6, true); });
   }
 
   function floatText(text, x, y) {
@@ -486,9 +539,9 @@ export function GameScreen(app, params) {
     setTimeout(() => f.remove(), 950);
   }
 
-  function banner(text) {
+  function banner(text, tier = 2) {
     boardWrap.querySelectorAll('.pw-banner').forEach((b) => b.remove());
-    const b = h('div', { class: 'pw-banner' }, text);
+    const b = h('div', { class: `pw-banner is-t${Math.min(tier, 4)}` }, text);
     boardWrap.append(b);
     setTimeout(() => b.remove(), 1050);
   }
@@ -580,7 +633,7 @@ export function GameScreen(app, params) {
     close = openModal([
       h('h2', {}, level.id === 60 ? 'Champion!' : 'Complete!'),
       starsEl(s),
-      h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `${session.moves} moves`), h('span', { class: 'pw-pill' }, `${fmt(session.score.score)} pts`)),
+      h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `${session.moves} ${session.moves === 1 ? "move" : "moves"}`), h('span', { class: 'pw-pill' }, `${fmt(session.score.score)} pts`)),
       unlockedWorld ? h('div', { class: 'pw-world-unlock', style: { '--wc': unlockedWorld.accent } }, h('span', { html: ICONS.map }), h('div', {}, h('small', {}, 'World unlocked'), h('b', {}, unlockedWorld.name))) : null,
       h('div', { class: 'pw-modal-actions' },
         next ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: async () => { close(); await app.monetization.afterLevel(); app.levelIntro(next); } }, 'Next level', h('span', { html: ICONS.play })) : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.show('map'); } }, 'World map'),

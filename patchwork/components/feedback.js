@@ -5,6 +5,7 @@ const NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5, 1
 export function createFeedback(settings) {
   let ctx = null;
   let master = null;
+  let wet = null;
 
   function ensure() {
     if (!settings().sound) return null;
@@ -16,6 +17,12 @@ export function createFeedback(settings) {
         master = ctx.createGain();
         master.gain.value = 0.32;
         master.connect(ctx.destination);
+        // a soft echo bus so chimes ring out instead of stopping dead
+        wet = ctx.createGain(); wet.gain.value = 0.5;
+        const delay = ctx.createDelay(1); delay.delayTime.value = 0.13;
+        const fb = ctx.createGain(); fb.gain.value = 0.32;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+        wet.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(master);
       }
       if (ctx.state === 'suspended') ctx.resume();
       return ctx;
@@ -36,6 +43,40 @@ export function createFeedback(settings) {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master);
     o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  // bell: fundamental plus a bright partial, fast attack, long ring, sent to the echo bus
+  function bell(freq, { at = 0, dur = 0.5, vol = 0.4 } = {}) {
+    const c = ensure();
+    if (!c) return;
+    const t = c.currentTime + at;
+    for (const [mult, v, type] of [[1, 1, 'sine'], [2, 0.35, 'sine'], [3.01, 0.12, 'triangle']]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq * mult, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol * v, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur / mult);
+      o.connect(g); g.connect(master); if (wet) g.connect(wet);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+
+  // filtered noise that sweeps upward: a "whoosh"
+  function whoosh({ at = 0, dur = 0.35, vol = 0.22, from = 600, to = 5000 } = {}) {
+    const c = ensure();
+    if (!c) return;
+    const t = c.currentTime + at;
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.5;
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t); src.stop(t + dur + 0.02);
   }
 
   function noise({ at = 0, dur = 0.08, vol = 0.25, freq = 2000 } = {}) {
@@ -63,23 +104,28 @@ export function createFeedback(settings) {
   return {
     unlock: () => ensure(),
     pickup() { tone(660, { dur: 0.07, type: 'triangle', vol: 0.35, slide: 220 }); buzz(8); },
-    place() { tone(330, { dur: 0.09, type: 'triangle', vol: 0.55, slide: -80 }); noise({ dur: 0.05, vol: 0.12, freq: 900 }); buzz(14); },
+    place() { tone(260, { dur: 0.1, type: 'sine', vol: 0.7, slide: -110 }); tone(520, { dur: 0.05, type: 'triangle', vol: 0.18, slide: -200 }); noise({ dur: 0.03, vol: 0.1, freq: 1400 }); buzz(12); },
     invalid() { tone(200, { dur: 0.14, type: 'square', vol: 0.12, slide: -60 }); buzz([10, 40, 10]); },
     rotate() { tone(880, { dur: 0.05, type: 'sine', vol: 0.25, slide: 200 }); buzz(5); },
     clear(lines, streak = 1) {
+      // whoosh + rising bell arpeggio; more lines and longer streaks climb higher and ring longer
       const base = Math.min(streak - 1, 3);
-      const n = Math.min(lines, 4) + 1;
-      for (let i = 0; i < n; i++) tone(NOTES[Math.min(base + i, NOTES.length - 1)], { at: i * 0.06, dur: 0.18, type: 'triangle', vol: 0.45 });
-      noise({ at: 0.02, dur: 0.12, vol: 0.18, freq: 3500 });
-      buzz(lines > 1 ? [20, 30, 30] : 22);
+      const n = Math.min(lines, 4) + 2;
+      whoosh({ dur: 0.3 + lines * 0.05, vol: 0.16 + lines * 0.03 });
+      tone(110, { dur: 0.22, type: 'sine', vol: 0.5, slide: -40 });
+      for (let i = 0; i < n; i++) bell(NOTES[Math.min(base + i, NOTES.length - 1)], { at: 0.04 + i * 0.065, dur: 0.55, vol: 0.32 });
+      // sparkle tail
+      for (let i = 0; i < 3 + lines; i++) bell(NOTES[4 + ((i * 3 + base) % 5)] * 2, { at: 0.12 + n * 0.065 + i * 0.045, dur: 0.25, vol: 0.07 });
+      if (lines >= 2) bell(NOTES[Math.min(base + n, 8)] * 1.5, { at: 0.06 + n * 0.065, dur: 0.9, vol: 0.28 });
+      buzz(lines > 1 ? [20, 30, 30, 30, 40] : [18, 20, 18]);
     },
     combo(streak) {
-      tone(NOTES[Math.min(4 + streak, 8)], { at: 0.18, dur: 0.22, type: 'sine', vol: 0.4 });
-      tone(NOTES[Math.min(2 + streak, 8)] * 2, { at: 0.24, dur: 0.18, type: 'sine', vol: 0.2 });
+      bell(NOTES[Math.min(4 + streak, 8)], { at: 0.3, dur: 0.6, vol: 0.3 });
+      bell(NOTES[Math.min(2 + streak, 8)] * 2, { at: 0.36, dur: 0.5, vol: 0.14 });
     },
     collect() { tone(1174.66, { dur: 0.1, type: 'sine', vol: 0.35 }); tone(1567.98, { at: 0.06, dur: 0.14, type: 'sine', vol: 0.3 }); },
     ice() { noise({ dur: 0.15, vol: 0.3, freq: 5000 }); tone(1500, { dur: 0.12, type: 'sine', vol: 0.2, slide: -600 }); },
-    win() { [0, 2, 4, 5, 7].forEach((k, i) => tone(NOTES[Math.min(k, 8)], { at: i * 0.1, dur: 0.3, type: 'triangle', vol: 0.45 })); buzz([30, 50, 30, 50, 60]); },
+    win() { whoosh({ dur: 0.5, vol: 0.2 }); [0, 2, 4, 5, 7].forEach((k, i) => bell(NOTES[Math.min(k, 8)], { at: i * 0.1, dur: 0.7, vol: 0.38 })); buzz([30, 50, 30, 50, 60]); },
     lose() { [4, 2, 0].forEach((k, i) => tone(NOTES[k] / 2, { at: i * 0.14, dur: 0.28, type: 'triangle', vol: 0.35 })); buzz(60); },
     star(k = 0) { tone(NOTES[Math.min(4 + k * 2, 8)], { dur: 0.22, type: 'triangle', vol: 0.45 }); tone(NOTES[Math.min(4 + k * 2, 8)] * 2, { at: 0.05, dur: 0.2, type: 'sine', vol: 0.18 }); buzz(18); },
     levelUp() { [0, 2, 4, 7].forEach((k, i) => tone(NOTES[Math.min(k, 8)] * 1.5, { at: i * 0.07, dur: 0.22, type: 'sine', vol: 0.3 })); buzz([20, 40, 30]); },
