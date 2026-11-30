@@ -221,7 +221,14 @@
 .pw-hud-label { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pw-score { font-size: 44px; line-height: 1.05; transition: transform .15s; }
 .pw-score.is-bump { transform: scale(1.15); }
-.pw-hud-side { width: 52px; display: flex; justify-content: center; flex: none; }
+.pw-hud > .pw-icon-btn { margin-right: 26px; }
+.pw-hud-side { width: 74px; display: flex; justify-content: center; flex: none; }
+.pw-star-goal { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 74px; height: 52px; border-radius: 16px;
+  background: linear-gradient(180deg, #FFFDF6, var(--pw-cream-2));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), 0 3px 0 var(--pw-cream-base), 0 6px 12px rgba(60, 40, 10, .2); }
+.pw-star-goal-stars { display: flex; gap: 1px; }
+.pw-star-goal-stars svg { width: 19px; height: 19px; display: block; }
+.pw-star-goal > span { font-size: 11px; font-weight: 800; color: var(--pw-brown-soft); white-space: nowrap; line-height: 1; }
 .pw-moves { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; height: 50px; border-radius: 16px; line-height: 1; }
 .pw-moves b { font: 700 20px/1 "Fredoka", sans-serif; }
 .pw-moves span { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--pw-brown-soft); margin-top: 3px; }
@@ -492,9 +499,11 @@
 .pw-obj-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .pw-obj-list .pw-obj { justify-content: flex-start; padding: 10px 14px 10px 10px; border-radius: 18px; font-size: 15px; }
 .pw-obj-list .pw-obj i { width: 26px; height: 26px; font-size: 14px; }
-.pw-thresholds { display: flex; justify-content: center; gap: 14px; font-size: 13px; color: var(--pw-brown-soft); }
-.pw-thresholds span { display: inline-flex; align-items: center; gap: 3px; }
-.pw-thresholds svg { width: 14px; height: 14px; }
+.pw-thresholds { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-radius: 18px; text-align: left; background: rgba(221, 187, 134, .22); }
+.pw-thresholds div { display: flex; align-items: center; gap: 10px; }
+.pw-thresholds div > span { width: 54px; display: flex; justify-content: flex-end; flex: none; }
+.pw-thresholds svg { width: 19px; height: 19px; }
+.pw-thresholds b { font-size: 14px; font-weight: 800; color: var(--pw-brown); }
 .pw-intro-shape { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .pw-intro-shape canvas { display: block; }
 .pw-intro-shape span { font-size: 13px; font-weight: 800; color: var(--pw-brown-soft); text-transform: uppercase; letter-spacing: .08em; }

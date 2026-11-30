@@ -1,20 +1,20 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx2q3e1e';
-import { ICONS } from './components/icons.js?v=mx2q3e1e';
-import { createStorage } from './storage/storage.js?v=mx2q3e1e';
-import { createFeedback } from './components/feedback.js?v=mx2q3e1e';
-import { createMonetization } from './components/monetization.js?v=mx2q3e1e';
-import { openModal, closeAllModals } from './components/modal.js?v=mx2q3e1e';
-import { HomeScreen } from './components/screens/home.js?v=mx2q3e1e';
-import { MapScreen } from './components/screens/map.js?v=mx2q3e1e';
-import { GameScreen } from './components/screens/game.js?v=mx2q3e1e';
-import { getLevel } from './levels/levels.js?v=mx2q3e1e';
-import { PAR } from './levels/par.js?v=mx2q3e1e';
-import { WORLDS } from './levels/worlds.js?v=mx2q3e1e';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx2q3e1e';
-import { boardFromRows } from './engine/board.js?v=mx2q3e1e';
-import { drawShapeThumb } from './components/shape.js?v=mx2q3e1e';
-import { dateKey } from './engine/rng.js?v=mx2q3e1e';
+import { h, toast } from './components/dom.js?v=mx2q9rse';
+import { ICONS } from './components/icons.js?v=mx2q9rse';
+import { createStorage } from './storage/storage.js?v=mx2q9rse';
+import { createFeedback } from './components/feedback.js?v=mx2q9rse';
+import { createMonetization } from './components/monetization.js?v=mx2q9rse';
+import { openModal, closeAllModals } from './components/modal.js?v=mx2q9rse';
+import { HomeScreen } from './components/screens/home.js?v=mx2q9rse';
+import { MapScreen } from './components/screens/map.js?v=mx2q9rse';
+import { GameScreen } from './components/screens/game.js?v=mx2q9rse';
+import { getLevel } from './levels/levels.js?v=mx2q9rse';
+import { PAR } from './levels/par.js?v=mx2q9rse';
+import { WORLDS } from './levels/worlds.js?v=mx2q9rse';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx2q9rse';
+import { boardFromRows } from './engine/board.js?v=mx2q9rse';
+import { drawShapeThumb } from './components/shape.js?v=mx2q9rse';
+import { dateKey } from './engine/rng.js?v=mx2q9rse';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -99,9 +99,9 @@ function boot() {
         lv.intro ? h('p', { class: 'pw-sub' }, lv.intro) : null,
         h('div', { class: 'pw-obj-list' }, ...objs.map((o) => h('div', { class: 'pw-obj' }, h('i', {}, objIcon(o)), h('span', {}, objectiveText(o))))),
         par ? h('div', { class: 'pw-thresholds' },
-          h('span', { html: starRow(3) }, `≤ ${par.three}`),
-          h('span', { html: starRow(2) }, `≤ ${par.two}`),
-          h('span', { html: starRow(1) }, 'finish')) : null,
+          h('div', {}, h('span', { html: starRow(3) }), h('b', {}, `Finish in ${par.three} moves or fewer`)),
+          h('div', {}, h('span', { html: starRow(2) }), h('b', {}, `Finish in ${par.two} moves or fewer`)),
+          h('div', {}, h('span', { html: starRow(1) }), h('b', {}, 'Finish the goal'))) : null,
         h('div', { class: 'pw-modal-actions' },
           h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.playLevel(id); } }, 'Play', h('span', { html: ICONS.play }))),
       ], { dismissible: true, label: `Level ${id}` });

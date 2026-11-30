@@ -1,8 +1,8 @@
 // Piece generation: fair random trays for Endless, fixed seeded sequences for Daily and Journey.
-import { makePiece, parsePieceToken, COLORS } from './pieces.js?v=mx2q3e1e';
-import { createRng, hashString } from './rng.js?v=mx2q3e1e';
-import { boardFromRows } from './board.js?v=mx2q3e1e';
-import { SHAPES, DAILY_SHAPES } from '../levels/shapes.js?v=mx2q3e1e';
+import { makePiece, parsePieceToken, COLORS } from './pieces.js?v=mx2q9rse';
+import { createRng, hashString } from './rng.js?v=mx2q9rse';
+import { boardFromRows } from './board.js?v=mx2q9rse';
+import { SHAPES, DAILY_SHAPES } from '../levels/shapes.js?v=mx2q9rse';
 
 // Relative frequency of each shape in Endless.
 export const ENDLESS_WEIGHTS = {

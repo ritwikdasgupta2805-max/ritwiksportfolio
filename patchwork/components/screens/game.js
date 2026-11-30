@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx2q3e1e';
-import { ICONS } from '../icons.js?v=mx2q3e1e';
-import { Session } from '../../engine/session.js?v=mx2q3e1e';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2q3e1e';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx2q3e1e';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2q3e1e';
-import { hint as solverHint } from '../../engine/solver.js?v=mx2q3e1e';
-import { setRotation } from '../../engine/pieces.js?v=mx2q3e1e';
-import { getLevel } from '../../levels/levels.js?v=mx2q3e1e';
-import { PAR } from '../../levels/par.js?v=mx2q3e1e';
-import { worldScenery } from '../scenery.js?v=mx2q3e1e';
-import { WORLDS } from '../../levels/worlds.js?v=mx2q3e1e';
-import { openModal } from '../modal.js?v=mx2q3e1e';
-import { dateKey } from '../../engine/rng.js?v=mx2q3e1e';
-import { shareText } from '../share.js?v=mx2q3e1e';
-import { drawSilhouette } from '../shape.js?v=mx2q3e1e';
+import { h, fmt } from '../dom.js?v=mx2q9rse';
+import { ICONS } from '../icons.js?v=mx2q9rse';
+import { Session } from '../../engine/session.js?v=mx2q9rse';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx2q9rse';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx2q9rse';
+import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx2q9rse';
+import { hint as solverHint } from '../../engine/solver.js?v=mx2q9rse';
+import { setRotation } from '../../engine/pieces.js?v=mx2q9rse';
+import { getLevel } from '../../levels/levels.js?v=mx2q9rse';
+import { PAR } from '../../levels/par.js?v=mx2q9rse';
+import { worldScenery } from '../scenery.js?v=mx2q9rse';
+import { WORLDS } from '../../levels/worlds.js?v=mx2q9rse';
+import { openModal } from '../modal.js?v=mx2q9rse';
+import { dateKey } from '../../engine/rng.js?v=mx2q9rse';
+import { shareText } from '../share.js?v=mx2q9rse';
+import { drawSilhouette } from '../shape.js?v=mx2q9rse';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -42,12 +42,23 @@ export function GameScreen(app, params) {
   const label = mode === 'level' ? `Level ${level.id}` : mode === 'daily' ? 'Daily' : 'Endless';
   const shapeLabel = h('span', { class: 'pw-shape-name' }, session.shapeName);
   const movesEl = h('div', { class: 'pw-obj pw-obj-moves', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, 'moves left'));
+  const levelPar = level ? PAR[level.id] : null;
+  const starGoal = h('div', { class: 'pw-star-goal', 'aria-live': 'polite' }, h('div', { class: 'pw-star-goal-stars' }), h('span', {}, ''));
+  function renderStarGoal() {
+    if (!levelPar) return;
+    const m = session.moves;
+    const n = m < levelPar.three ? 3 : m < levelPar.two ? 2 : 1; // stars still reachable with the next move
+    const limit = n === 3 ? levelPar.three : n === 2 ? levelPar.two : null;
+    starGoal.firstChild.innerHTML = [1, 2, 3].map((k) => `<span class="${k <= n ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('');
+    starGoal.lastChild.textContent = limit ? `in ${limit} moves` : 'finish';
+    starGoal.setAttribute('aria-label', limit ? `${n} stars if you finish within ${limit} moves` : '1 star for finishing');
+  }
   const bestEl = h('div', { class: 'pw-moves', 'aria-label': 'Personal best' }, h('b', { style: { fontSize: '14px' } }, ''), h('span', {}, 'best'));
 
   const hud = h('div', { class: 'pw-hud' },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Pause', html: ICONS.pause, onclick: () => pause() }),
     h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, label, ' · ', shapeLabel), scoreEl, comboMeter),
-    h('div', { class: 'pw-hud-side' }, mode === 'endless' ? bestEl : null));
+    h('div', { class: 'pw-hud-side' }, mode === 'endless' ? bestEl : levelPar ? starGoal : null));
 
   const objRow = h('div', { class: 'pw-objectives' });
 
@@ -251,6 +262,7 @@ export function GameScreen(app, params) {
 
   function renderHud() {
     renderScore();
+    renderStarGoal();
     if (mode !== 'endless') {
       const left = session.movesLeft;
       movesEl.firstChild.textContent = String(left);
@@ -635,6 +647,7 @@ export function GameScreen(app, params) {
     close = openModal([
       h('h2', {}, level.id === 60 ? 'Champion!' : 'Complete!'),
       starsEl(s),
+      s < 3 && par ? h('p', { class: 'pw-sub' }, `Finish in ${s === 2 ? par.three : par.two} moves or fewer for ${s === 2 ? 3 : 2} stars.`) : null,
       h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `${session.moves} ${session.moves === 1 ? "move" : "moves"}`), h('span', { class: 'pw-pill' }, `${fmt(session.score.score)} pts`)),
       unlockedWorld ? h('div', { class: 'pw-world-unlock', style: { '--wc': unlockedWorld.accent } }, h('span', { html: ICONS.map }), h('div', {}, h('small', {}, 'World unlocked'), h('b', {}, unlockedWorld.name))) : null,
       h('div', { class: 'pw-modal-actions' },
