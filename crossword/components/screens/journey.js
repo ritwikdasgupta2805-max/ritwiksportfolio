@@ -1,7 +1,7 @@
-import { h, toast } from '../dom.js?v=mx3f72fk';
-import { ICONS } from '../icons.js?v=mx3f72fk';
-import { worldScenery } from '../scenery.js?v=mx3f72fk';
-import { BANDS, JOURNEY_COUNT } from '../../data/index.js?v=mx3f72fk';
+import { h, toast } from '../dom.js?v=mx3fb6pu';
+import { ICONS } from '../icons.js?v=mx3fb6pu';
+import { worldScenery } from '../scenery.js?v=mx3fb6pu';
+import { BANDS, JOURNEY_COUNT } from '../../data/index.js?v=mx3fb6pu';
 
 // Each difficulty band gets one of GRID POP's painted worlds and accent colours.
 export const BAND_WORLDS = [

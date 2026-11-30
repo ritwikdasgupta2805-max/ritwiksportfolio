@@ -2,7 +2,7 @@
 // named "crossword-…", so it never touches GRID POP's, KAGE's or the portfolio's files.
 // After the first visit every game file (code, styles, fonts, icons and all puzzle packs) is kept
 // on the device, so Daily and Journey both open and play with no connection.
-const VERSION = 'mx3f72fk'; // stamped by tools/bump-version.mjs
+const VERSION = 'mx3fb6pu'; // stamped by tools/bump-version.mjs
 const CACHE = 'crossword-' + VERSION;
 
 self.addEventListener('install', (e) => {

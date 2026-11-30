@@ -27,9 +27,10 @@ and tap one to jump to it.
 A word turns lime green when it's right (and locks so it can't be overwritten by accident). A full word that's
 wrong gives a short coral shake. Each puzzle opens with a few starter letters filled in (about 30% of squares on
 beginner puzzles down to 12% on expert; never more than a third of a word; the same for everyone). Each puzzle has
-**3 hints**: *Check word* (clears wrong letters) and *Reveal letter*, 1 each. *Reveal word* costs no hints but is
-unlocked by a rewarded ad, so it only appears once an ad provider is plugged in (`components/rewards.js`, placement
-`reveal_word`); on the website today it isn't shown. There are no lives or energy, so a player is never blocked.
+**3 free hints**: *Check word* (clears wrong letters) and *Reveal letter*, 1 each. Once they're used up, both stay
+available behind a short rewarded ad (placements `check_word`, `reveal_letter`), and *Reveal word* is always behind an
+ad (`reveal_word`). Ads only appear once an ad provider is plugged in (`components/rewards.js`); on the website today
+there are no ads, so used-up hints are disabled and Reveal word isn't shown. There are no lives or energy, so a player is never blocked.
 
 Desktop keys: letters, Backspace/Delete, arrow keys, Tab / Shift+Tab (next/previous clue), Enter (next clue),
 Space (switch direction), Esc (close a dialog).

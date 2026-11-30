@@ -201,6 +201,17 @@ await scenario('all three hints work and are limited', async () => {
   await page.waitForFunction((k) => window.__crossword.screen.game.model.entries[k].cells.every((i) => window.__crossword.screen.game.isLocked(i)), target);
   assert.deepEqual(await page.evaluate(() => window.__adCalls), ['reveal_word', 'reveal_word']);
   assert.equal(await page.locator('.cw-hint-count').innerText(), '0', 'reveal word used no hint points');
+  // with free hints used up, Check word and Reveal letter are still there behind an ad
+  await game(page, 'const e = s.model.entries.find((x) => x.cells.some((i) => !s.game.isLocked(i))); s.game.selectEntry(e.k);');
+  const before = await game(page, 'return s.model.cells.filter((c) => s.game.isLocked(c.i)).length;');
+  await page.waitForSelector('.cw-modal-layer', { state: 'detached' });
+  await page.click('.cw-hint-btn');
+  assert.ok(await page.locator('.cw-hint-opt--letter.is-ad').isEnabled(), 'reveal letter offered behind an ad');
+  assert.ok(await page.locator('.cw-hint-opt--check.is-ad').isEnabled(), 'check word offered behind an ad');
+  await page.click('.cw-hint-opt--letter');
+  await page.waitForFunction((n) => window.__crossword.screen.model.cells.filter((c) => window.__crossword.screen.game.isLocked(c.i)).length > n, before);
+  assert.equal(await page.evaluate(() => window.__adCalls.slice(-1)[0]), 'reveal_letter');
+  assert.equal(await page.locator('.cw-hint-count').innerText(), '0', 'ad hints never add to the free count');
   // reveal word on a fresh puzzle
   await game(page, 's.game.selectEntry(0);');
   assert.deepEqual(errors, []);
