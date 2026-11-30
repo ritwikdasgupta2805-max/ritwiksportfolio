@@ -20,6 +20,22 @@ function walk(dir) {
   }
 }
 walk(root);
-// index.html stays the same forever; it reads the current version from version.json.
-writeFileSync(join(root, 'version.json'), JSON.stringify({ v }) + '\n');
+
+// Every file the game needs at runtime, for the offline cache (sw.js precaches these).
+const files = [];
+const skipFiles = new Set(['README.md', 'version.json', 'sw.js', 'index.html', 'manifest.webmanifest']);
+(function list(dir, rel) {
+  for (const name of readdirSync(dir).sort()) {
+    const p = join(dir, name), r = rel ? `${rel}/${name}` : name;
+    if (statSync(p).isDirectory()) { if (!skip.has(name)) list(p, r); continue; }
+    if (skipFiles.has(r) || name.startsWith('.') || name.endsWith('.txt')) continue;
+    files.push(r);
+  }
+})(root, '');
+
+// index.html reads the current version from version.json on every visit.
+writeFileSync(join(root, 'version.json'), JSON.stringify({ v, files }) + '\n');
+// a byte change in sw.js makes phones install the new offline copy
+const swPath = join(root, 'sw.js');
+writeFileSync(swPath, readFileSync(swPath, 'utf8').replace(/const VERSION = '[^']*';/, `const VERSION = '${v}';`));
 console.log('PATCHWORK version', v);

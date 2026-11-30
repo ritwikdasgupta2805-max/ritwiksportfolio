@@ -62,3 +62,11 @@ writes `version.json`, so ritwiksportfolio.com/patchwork/ always opens the lates
 purchases**. Placements ready for later: an interstitial between levels (every 3rd completion, 3+ minutes apart,
 never during play), rewarded `undo` / `hint` / `rescue_piece`, and a `remove_ads` product. Until then, undo uses free
 daily tokens and each game includes one free hint.
+
+## Offline
+
+After the first visit the game works with no connection. `sw.js` (scope `/patchwork/`) precaches every file listed
+in `version.json` (written by `tools/bump-version.mjs`, which also stamps the version into `sw.js` so phones install
+the new copy). The page and `version.json` are network-first; everything else is cache-first. The loader remembers
+the last version in `localStorage` (`patchwork_version`) to start offline. Fonts (Fredoka, Nunito; SIL OFL) are
+bundled in `assets/fonts/`. `manifest.webmanifest` makes it installable and is the base for a Play Store wrapper (TWA).
