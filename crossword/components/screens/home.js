@@ -1,19 +1,30 @@
-import { h } from '../dom.js?v=mx3dweri';
-import { ICONS } from '../icons.js?v=mx3dweri';
-import { worldScenery } from '../scenery.js?v=mx3dweri';
-import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx3dweri';
-import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx3dweri';
+import { h } from '../dom.js?v=mx3em3jg';
+import { ICONS } from '../icons.js?v=mx3em3jg';
+import { homeScene } from '../homeScene.js?v=mx3em3jg';
+import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx3em3jg';
+import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx3em3jg';
 
-const LOGO_COLORS = ['#FF5E73', '#FFC93A', '#3CCBF0', '#8FDB3A', '#A97CF5', '#FF9B45'];
-
-/** GRID POP-style glossy letter tiles: CROSS over WORD. */
+/**
+ * The title as a real mini crossword: CROSS across and WORD down, crossing on the shared O.
+ * Letters type themselves in, square by square, and the crossing square lights up gold.
+ */
 export function logo({ small = false } = {}) {
-  let i = 0;
-  const word = (w) => h('div', { class: 'cw-logo-word' }, ...w.split('').map((ch) => {
-    const k = i++;
-    return h('span', { class: 'cw-logo-tile', style: { '--c': LOGO_COLORS[k % LOGO_COLORS.length], '--tilt': `${[-4, 3, -2, 4, -3][k % 5]}deg`, '--i': k } }, ch);
-  }));
-  return h('div', { class: `cw-logo${small ? ' is-small' : ''}` }, h('h1', { class: 'cw-sr' }, 'Crossword'), h('div', { 'aria-hidden': 'true', class: 'cw-logo-words' }, word('CROSS'), word('WORD')));
+  // 5 columns × 4 rows: WORD runs down column 2, CROSS runs across row 1
+  const cells = new Map();
+  'WORD'.split('').forEach((ch, r) => cells.set(`${r},2`, { ch }));
+  'CROSS'.split('').forEach((ch, c) => cells.set(`1,${c}`, { ch }));
+  cells.get('0,2').num = 1;
+  cells.get('1,0').num = 2;
+  cells.get('1,2').key = true;
+  const order = ['1,0', '1,1', '0,2', '1,2', '1,3', '1,4', '2,2', '3,2']; // typing order
+  const grid = h('div', { class: 'cw-logo-grid', 'aria-hidden': 'true' });
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
+    const k = `${r},${c}`, cell = cells.get(k);
+    if (!cell) { grid.append(h('span', { class: 'cw-logo-gap' })); continue; }
+    grid.append(h('span', { class: `cw-logo-cell${cell.key ? ' is-key' : ''}`, style: { '--i': order.indexOf(k) } },
+      cell.num ? h('i', {}, cell.num) : null, h('b', {}, cell.ch)));
+  }
+  return h('div', { class: `cw-logo${small ? ' is-small' : ''}` }, h('h1', { class: 'cw-sr' }, 'Crossword'), grid);
 }
 
 /** A tiny crossword picture for the Daily card (drawn from today's real grid). */
@@ -69,7 +80,7 @@ export function HomeScreen(app) {
     h('button', { class: 'cw-icon-btn', type: 'button', 'aria-label': 'How to play', html: ICONS.help, onclick: () => app.howTo() }),
     h('button', { class: 'cw-icon-btn', type: 'button', 'aria-label': 'Settings', html: ICONS.gear, onclick: () => app.settings() }));
 
-  const scene = h('div', { class: 'cw-scene', 'aria-hidden': 'true', html: worldScenery({ id: 'garden' }, 900) });
+  const scene = h('div', { class: 'cw-scene cw-scene--home', 'aria-hidden': 'true', html: homeScene() });
   const el = h('section', { class: 'cw-screen cw-home' }, scene, top,
     h('div', { class: 'cw-home-body' }, h('div', { class: 'cw-logo-wrap' }, logo(), h('p', { class: 'cw-tagline' }, 'A fresh puzzle every day.')), hero, modes));
   return { el };
