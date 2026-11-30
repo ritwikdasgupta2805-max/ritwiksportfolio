@@ -863,3 +863,65 @@
 /* world titles: room for the outlined letters */
 .pw-wtitle h2 { line-height: 1.3; overflow: visible; padding: 2px 4px 0 2px; margin: -4px 0 -2px; white-space: normal; }
 .pw-lv { box-shadow: 0 6px 0 var(--pw-ink), 0 10px 18px rgba(32, 33, 63, .18); }
+
+/* ════════ Glossy candy buttons (shine, depth, shadow) ════════
+   Each button: top-to-bottom shading, a glass shine across the top, a sparkle,
+   an inner bottom shade, a thick ink base and a soft drop shadow. */
+.pw-btn, .pw-icon-btn, .pw-play-btn, .pw-rot {
+  --g-top: #FFFFFF; --g-mid: #F4F6FF; --g-bot: #D8DEF5;
+  position: relative; isolation: isolate;
+  background: linear-gradient(180deg, var(--g-top) 0%, var(--g-mid) 52%, var(--g-bot) 100%);
+  box-shadow:
+    inset 0 -6px 0 rgba(32, 33, 63, .14),
+    inset 0 2px 0 rgba(255, 255, 255, .9),
+    0 5px 0 var(--pw-ink),
+    0 10px 16px rgba(10, 14, 60, .28);
+}
+/* glass shine across the upper half */
+.pw-btn::before, .pw-icon-btn::before, .pw-play-btn::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 8%; right: 8%; top: 4px; height: 42%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .12));
+}
+/* little sparkle near the top-left */
+.pw-btn::after, .pw-play-btn::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 7%; top: 18%; width: 14px; height: 8px; border-radius: 50%;
+  background: rgba(255, 255, 255, .95); transform: rotate(-20deg);
+  box-shadow: 14px -2px 0 -2px rgba(255, 255, 255, .8);
+}
+.pw-btn:active, .pw-icon-btn:active, .pw-play-btn:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 -3px 0 rgba(32, 33, 63, .14), inset 0 2px 0 rgba(255, 255, 255, .9), 0 1px 0 var(--pw-ink), 0 3px 6px rgba(10, 14, 60, .25);
+}
+
+/* colour variants keep the PATCHWORK palette */
+.pw-btn--primary, .pw-btn--mint, .pw-play-btn { --g-top: #D9FF8F; --g-mid: #A5ED35; --g-bot: #73C21A; }
+.pw-btn--sky { --g-top: #FFE7A0; --g-mid: #FFC83F; --g-bot: #F0A11A; }
+.pw-btn--ghost { --g-top: #FFFFFF; --g-mid: #F4F6FF; --g-bot: #D8DEF5; }
+.pw-btn--primary, .pw-btn--mint, .pw-play-btn {
+  box-shadow: inset 0 -7px 0 rgba(60, 110, 0, .28), inset 0 2px 0 rgba(255, 255, 255, .85), 0 6px 0 var(--pw-ink), 0 12px 18px rgba(10, 14, 60, .3);
+}
+.pw-btn--sky { box-shadow: inset 0 -7px 0 rgba(170, 90, 0, .25), inset 0 2px 0 rgba(255, 255, 255, .85), 0 5px 0 var(--pw-ink), 0 10px 16px rgba(10, 14, 60, .28); }
+
+/* labels on coloured buttons: white with an ink outline and a drop shadow */
+.pw-btn--primary, .pw-btn--mint, .pw-btn--sky, .pw-play-btn {
+  color: #fff; -webkit-text-stroke: 5px var(--pw-ink); paint-order: stroke fill;
+  text-shadow: 0 3px 0 rgba(32, 33, 63, .35);
+}
+.pw-btn--primary svg, .pw-btn--sky svg, .pw-play-btn svg { color: #fff; filter: drop-shadow(0 0 0 var(--pw-ink)) drop-shadow(1.5px 1.5px 0 var(--pw-ink)) drop-shadow(-1.5px -1.5px 0 var(--pw-ink)) drop-shadow(1.5px -1.5px 0 var(--pw-ink)) drop-shadow(-1.5px 1.5px 0 var(--pw-ink)); }
+.pw-play-btn small { color: #fff; -webkit-text-stroke: 3.5px var(--pw-ink); opacity: 1; }
+.pw-hero .pw-play-btn { font-size: 34px; -webkit-text-stroke-width: 7px; }
+
+/* icon buttons and the rotate chip get the same finish, smaller */
+.pw-icon-btn::before { left: 12%; right: 12%; top: 3px; height: 40%; }
+.pw-rot { box-shadow: inset 0 -3px 0 rgba(32, 33, 63, .14), inset 0 1px 0 #fff, 0 3px 0 var(--pw-ink), 0 5px 8px rgba(10, 14, 60, .25); }
+.pw-icon-btn[disabled] { opacity: .5; }
+/* glossy finish for the small icon badges on home */
+.pw-mode-badge, .pw-hero-chev { position: relative; isolation: isolate; overflow: hidden; }
+.pw-mode-badge::before, .pw-hero-chev::before {
+  content: ""; position: absolute; z-index: -1; left: 10%; right: 10%; top: 3px; height: 40%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .1)); pointer-events: none;
+}
+.pw-mode-badge { box-shadow: inset 0 -4px 0 rgba(32, 33, 63, .18), 0 3px 0 var(--pw-ink), 0 6px 10px rgba(10, 14, 60, .2); }
+.pw-mode { box-shadow: 0 5px 0 var(--pw-ink), 0 10px 16px rgba(10, 14, 60, .22); }

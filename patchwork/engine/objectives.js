@@ -1,7 +1,7 @@
 // Level objectives. Each objective type knows how to describe itself and how to update
 // from a placement result. Objectives never touch the board directly.
-import { ICE, THAWED } from './board.js?v=mx29nb1b';
-import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx29nb1b';
+import { ICE, THAWED } from './board.js?v=mx2olcvt';
+import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx2olcvt';
 
 export const COLOR_NAMES = ['coral', 'yellow', 'blue', 'mint', 'lavender', 'peach'];
 

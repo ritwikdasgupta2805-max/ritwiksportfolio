@@ -1,5 +1,5 @@
 // Draws board silhouettes: the full-size board backdrop and small shape thumbnails.
-import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx29nb1b';
+import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx2olcvt';
 
 const INK = '#20213F';
 const PIECE = ['#FF596D', '#FFC83F', '#35CBEF', '#A5ED35', '#A978F4', '#FF9B45'];
