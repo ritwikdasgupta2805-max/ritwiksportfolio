@@ -34,7 +34,7 @@
     t: 'table', cols: [52, 48], rows: [
       [{ c: title, span: 2, cls: 'title' }],
       [{ c: ['Report No.: ', F('reportNo', { w: 70 }), '/' + FY] }, { c: ['Date : ', F('reportDate')] }],
-      [{ c: ['Insurer / Broker : ', F('insurer', { bold: true })] }, { c: ['Proposer : ', F('proposer')] }],
+      [{ c: ['Insurer / Broker : ', F('insurer', { bold: true, list: 'insurer' })] }, { c: ['Proposer : ', F('proposer')] }],
       [{ c: ['Req. by: ', F('reqBy')] }, { c: ['Address : ', F('address')] }],
     ],
   });
@@ -52,7 +52,7 @@
 
   /* ---------------- Commercial vehicle ---------------- */
   const commercial = {
-    id: 'commercial', name: 'Commercial Vehicle', kind: 'Pre-inspection', theme: 'khaki', art: 'commercial', style: 'pre',
+    id: 'commercial', name: 'Truck / Tanker / Tipper / Bus', kind: 'Pre-inspection · Commercial', theme: 'khaki', art: 'commercial', style: 'pre', parent: 'commercial',
     defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. , RJN', recommended: 'YES', rcVerified: 'YES' },
     blocks: [
       { t: 'letterhead' },
@@ -68,7 +68,7 @@
         ['Chassis No.', F('chassisNo'), 'Type of Body', F('bodyType')],
         ['Engine No.', F('engineNo'), 'Year of Manufacturing', F('mfgYear')],
         ['Date of Registration', F('regDate'), 'Colour', F('colour')],
-        ['Fuel Used', F('fuel'), 'Odometer Reading', F('odometer')],
+        ['Fuel Used', F('fuel', { list: 'fuel' }), 'Odometer Reading', F('odometer')],
         [{ c: 'Body Parts', span: 4, cls: 'band u' }],
         ['Cowl/Dash Board', O('cowl', 'Intact/Damaged'), { c: 'Truck / Tanker / Tipper', span: 2, cls: 'band u' }],
         ['Bonnet/Front Grill', O('bonnet', 'Intact/Damaged'), { c: ['Cabin ( ', O('cabinMat', 'Steel/Wooden'), ')'] }, O('cabin', 'Good/Average/Poor')],
@@ -154,7 +154,7 @@
           ['Date of Reg.', F('regDate')],
           ['Year of Manufacturing', F('mfgYear')],
           ['Type of Body', F('bodyType', { bold: true })],
-          ['Fuel Used', F('fuel')],
+          ['Fuel Used', F('fuel', { list: 'fuel' })],
           ['Colour', F('colour')],
           ['Odometer Reading', F('odometer')],
           hdr('M-Cycle'),
@@ -208,7 +208,7 @@
         [B('Vehicle No.'), F('vehicleNo'), 'Make/Model/Variant', F('makeModel')],
         ['Chassis No.', F('chassisNo'), 'Type of Body', F('bodyType')],
         ['Engine No.', F('engineNo'), 'Year of Manufacturing', F('mfgYear')],
-        ['Fuel Used', F('fuel'), 'Colour', F('colour')],
+        ['Fuel Used', F('fuel', { list: 'fuel' }), 'Colour', F('colour')],
         ['Date of Registration', F('regDate'), 'Odometer Reading', F('odometer')],
         [{ c: 'Body Parts', cls: 'band' }, { c: 'Description', cls: 'band' }, { c: 'Body Parts', cls: 'band' }, { c: 'Description', cls: 'band' }],
         ...(() => {
@@ -312,7 +312,7 @@
         pair('Manufacturer', F('manufacturer'), 'Model', F('model')),
         pair('Class of Vehicle', F('vehicleClass'), 'Owner Serial No.', F('ownerSerial')),
         pair('Date of Registration', F('regDate'), 'Colour', F('colour')),
-        pair('Month & Year Of Manufacturing', F('mfgYear'), 'Type of Fuel', F('fuel')),
+        pair('Month & Year Of Manufacturing', F('mfgYear'), 'Type of Fuel', F('fuel', { list: 'fuel' })),
         pair('Type of Body', F('bodyType'), 'Odometer Reading', F('odometer')),
         pair('Permit Valid upto', F('permitUpto'), 'Fitness Valid upto', F('fitnessUpto')),
         full('Hypothecation Details ( if any)', F('hypothecation')),
@@ -347,12 +347,320 @@
     ],
   };
 
+
+  /* ---------- Forms added from his Excel masters ---------- */
+  const NIA = 'The New India Assu. Co. Ltd. , RJN';
+  const opt = (label, key, opts, cls) => [{ c: label, cls: 'lab' }, cls ? { c: O(key, opts), cls } : O(key, opts)];
+  const hdr2 = (t, cls = 'band') => [{ c: t, span: 2, cls }];
+  // two side-by-side tables with a small gap, padded to the same height
+  function split(L, R) {
+    const n = Math.max(L.length, R.length);
+    const pad = (a) => { const out = a.slice(); while (out.length < n) out.push([{ c: '', span: 2, cls: 'blank' }]); return out; };
+    const l = pad(L), r = pad(R);
+    return l.map((row, i) => [...row, { c: '', cls: 'gap' }, ...r[i]]);
+  }
+  // "Vehicle No. : ____ | Date of Reg. : ____" style block used by the tractor, harvester and mixer sheets
+  const kvPairs = (pairs) => ({ t: 'table', cols: [50, 50], cls: 'kv', rows: pairs.map(([l1, f1, l2, f2]) => [
+    { c: [l1, F(f1)] }, { c: l2 ? [l2, F(f2)] : '' },
+  ]) });
+  const inspection3 = { t: 'table', cols: [25, 25, 50], rows: [
+    [{ c: 'INSPECTION', span: 3, cls: 'band c' }],
+    [{ c: ['Date : ', F('inspDate')] }, { c: ['Time : ', F('inspTime')] }, { c: ['Place : ', F('inspPlace')] }],
+  ] };
+  const ownerRow = { t: 'table', cols: [100], rows: [[{ c: ['Name & address of registered owner : ', F('owner')], cls: 'own' }]] };
+  const valueRows = [
+    { t: 'table', cols: [100], rows: [[{ c: [B('Value as on date : '), F('value')] }]] },
+    { t: 'table', cols: [50, 50], rows: [[
+      { c: [{ b: 'Recommended for insurance' }, '   :   ', O('recommended', 'YES/NO')], cls: 'band big' },
+      { c: [B('R/c Verified'), '   :   ', O('rcVerified', 'YES/NO')], cls: 'band' },
+    ]] },
+  ];
+  const vehicleKV = kvPairs([
+    ['Vehicle No.   : ', 'vehicleNo', 'Date of Reg.   : ', 'regDate'],
+    ['Chassis No.  : ', 'chassisNo', 'Make/Model/Variant   : ', 'makeModel'],
+    ['Engine No.    : ', 'engineNo', 'Type of Body   : ', 'bodyType'],
+    ['Fuel Used     : ', 'fuel', 'Year of Manufacturing : ', 'mfgYear'],
+    ['Colour          : ', 'colour', 'Odometer Reading   : ', 'odometer'],
+  ]);
+  vehicleKV.rows[3][0].c = ['Fuel Used     : ', F('fuel', { list: 'fuel' })];
+
+  const tractorLeft = (h) => [
+    [{ c: 'Body Parts', cls: h }, { c: 'Description', cls: h }],
+    opt('Dash Board', 'dash', 'Intact/Damaged'),
+    opt('Bonnet/Front Grill', 'bonnet', 'Intact/Damaged'),
+    opt('Control panel/Instrument Panel', 'controlPanel', 'Intact/Broken'),
+    opt('Bumper', 'bumper', 'Intact/Damaged'),
+    opt('Headlight', 'headlight', 'Intact/Broken'),
+    opt('Mud guards', 'mudguards', 'Intact/Damaged'),
+    hdr2('Truck/Tipper/Bus/Excavator/Crane - NA', h),
+    opt('Left Body', 'leftBody', 'Intact/Scratch/Accidental'),
+    opt('Left Window Glasses', 'leftGlass', 'Intact/Broken'),
+    opt('Right Body', 'rightBody', 'Intact/Scratch/Accidental'),
+    opt('Right Window Glasses', 'rightGlass', 'Intact/Broken'),
+    opt('Qtr. Glasses (both side)', 'qtrGlass', 'Intact/Broken'),
+    opt('Rear Body', 'rearBody', 'Intact/Damaged'),
+    opt('Back Glasses', 'backGlass', 'Intact/Broken/NF'),
+    opt('Seats (2x2 / 3x2)', 'seats', 'Good/Average/Poor'),
+    opt('Interior', 'interior', 'Good/Average/Damaged'),
+  ];
+  const GWO = 'Good working order/Damaged';
+  const tractorRight = (h) => [
+    hdr2('Tractor', h),
+    opt('I. C. Engine', 'trEngine', GWO, 'sm'),
+    opt('Clutch', 'trClutch', GWO, 'sm'),
+    opt('Transmission Gears', 'trGears', GWO, 'sm'),
+    opt('Differential unit', 'trDiff', GWO, 'sm'),
+    opt('Front & Rear Axle', 'trAxle', 'Intact/Damaged'),
+    opt('Front & Rear wheels', 'trWheels', 'Intact/Cracked/Repaired/Rusted', 'sm'),
+    opt('Tyres', 'tyres', 'Good/Average/Poor'),
+    opt('Steering mechanism', 'trSteering', GWO, 'sm'),
+    opt('Brakes', 'trBrakes', GWO, 'sm'),
+    opt('Hydraulic control & hitch system', 'trHydraulic', GWO, 'sm'),
+    opt('Power take-off unit', 'trPto', GWO, 'sm'),
+    opt('Tractor pulley', 'trPulley', 'Intact/Damaged'),
+    opt('Fuel Tank', 'fuelTank', 'Intact/Damaged'),
+    opt('Canopy / Hood', 'canopy', 'Intact/Damaged'),
+    [{ c: ['Other', F('anyOther', { area: true, rows: 2 })], span: 2, rowspan: 2, cls: 'top' }],
+  ];
+  const sectionTable = (L, R) => ({ t: 'table', cols: [24, 24, 1.5, 25.5, 25], cls: 'split', rows: split(L, R) });
+
+  const tractor = {
+    id: 'tractor', name: 'Tractor', kind: 'Pre-inspection · Commercial', theme: 'gold', art: 'tractor', style: 'pre', parent: 'commercial',
+    defaults: { ...defaultsPre, insurer: NIA },
+    blocks: [
+      { t: 'letterhead' },
+      head('COMMERCIAL VEHICLE/ TRACTOR INSPECTION REPORT', ''),
+      inspection3, ownerRow, vehicleKV,
+      sectionTable(tractorLeft('band'), tractorRight('band')),
+      ...tail(valueRows),
+      { t: 'footer' },
+    ],
+  };
+
+  const trolley = {
+    id: 'trolley', name: 'Tractor + Trolley', kind: 'Pre-inspection · Commercial', theme: 'gold', art: 'trolley', style: 'pre', parent: 'commercial',
+    defaults: { ...defaultsPre, insurer: NIA },
+    blocks: [
+      { t: 'letterhead' },
+      head('COMMERCIAL VEHICLE/ TRACTOR INSPECTION REPORT', ''),
+      inspection3, ownerRow,
+      { t: 'table', cols: [50, 50], cls: 'kv', rows: [
+        [{ c: [B('Vehicle No.   : Tractor : '), F('vehicleNo')] }, { c: [B('Vehicle No.   : Trolly   : '), F('trlVehicleNo')] }],
+        [{ c: ['Chassis No.  : ', F('chassisNo')] }, { c: ['Chassis No.   : ', F('trlChassisNo')] }],
+        [{ c: ['Engine No.    : ', F('engineNo')] }, { c: ['Date of Reg.   : ', F('trlRegDate')] }],
+        [{ c: ['Date of Reg. : ', F('regDate')] }, { c: ['Make/Model/Variant   : ', F('trlMakeModel')] }],
+        [{ c: ['Make/Model/Variant : ', F('makeModel')] }, { c: ['Type of Body   : ', F('bodyType')] }],
+        [{ c: ['Fuel Used     : ', F('fuel', { list: 'fuel' })] }, { c: ['Year of Manufacturing : ', F('mfgYear')] }],
+        [{ c: ['Colour          : ', F('colour')] }, { c: ['Odometer Reading   : ', F('odometer')] }],
+      ] },
+      sectionTable(tractorLeft('band'), tractorRight('band')),
+      ...tail(valueRows),
+      { t: 'footer' },
+    ],
+  };
+
+  const truckSection = (h) => [
+    hdr2('Truck/ Trailler/Bus', h),
+    opt('Cowl/Dashboard', 'cowl', 'Intact/Scratch/Accidental'),
+    opt('Right & Left Window Glasses', 'windowGlass', 'Intact/Broken'),
+    opt('Right & Left Body', 'body', 'Intact/Scratch/Accidental'),
+    opt('Bonnet/Front Grill', 'bonnet', 'Intact/Broken'),
+    opt('Bumpers', 'bumpers', 'Intact/Broken'),
+    opt('Load Body', 'loadBody', 'Intact/Damaged'),
+    opt('Mudguard', 'mudguard', 'Intact/Broken/NF'),
+    opt('Seats', 'seats', 'Good/Average/Poor'),
+    opt('Interior', 'interior', 'Good/Average/Damaged'),
+  ];
+  const craneSection = (h) => [
+    hdr2('Excavator / Crane', h),
+    opt('Engine Outer Body', 'exEngine', 'Intact/Damaged'),
+    opt('Boom', 'exBoom', 'Intact/Damaged'),
+    opt('Bucket', 'exBucket', 'Intact/Damaged'),
+    opt('Cabin', 'exCabin', 'Intact/Damaged'),
+    [{ c: ['Any Other', F('anyOther', { area: true, rows: 2 })], span: 2, rowspan: 2, cls: 'top' }],
+  ];
+  const YN = 'Yes / No';
+
+  const harvester = {
+    id: 'harvester', name: 'Harvester', kind: 'Pre-inspection · Commercial', theme: 'grey', art: null, icon: 'harvester', style: 'pre', parent: 'commercial',
+    defaults: { ...defaultsPre, insurer: NIA },
+    blocks: [
+      { t: 'letterhead' },
+      head('COMMERCIAL VEHICLE (HARVESTER) INSPECTION REPORT', ''),
+      inspection3, ownerRow, vehicleKV,
+      sectionTable([
+        hdr2('Front Show', 'sec'),
+        opt('Grain Tank & Feeder House', 'grainTank', 'Intact/Damaged'),
+        opt('Threshing Covers', 'threshing', 'Intact/Damaged'),
+        opt('Head Lamps', 'headLamps', 'Intact/Broken'),
+        opt('Chassis Frame', 'chassisFrame', 'Intact/Repaired/Rewelded', 'sm'),
+        opt('Chopper/Spreader', 'chopper', 'Intact/Damaged'),
+        opt('Control Meters', 'controlMeters', 'Intact/Damaged'),
+        ...truckSection('sec'),
+      ], [
+        hdr2('Harveter', 'sec'),
+        opt('Engine & Gear Box Working', 'hvEngine', YN),
+        opt('Hyaudralic System Working', 'hvHydraulic', YN),
+        opt('Reel Tine  & Sieves Working', 'hvReel', YN),
+        opt('Cutter Blades & Auger Working', 'hvCutter', YN),
+        opt('Pulley & Sprockets Working', 'hvPulley', YN),
+        opt('Conveyer/Elevator/Working', 'hvConveyor', YN),
+        opt('Wheel Rims & Hub', 'wheelRims', 'Intact/Cracked/Repaired/Rusted', 'sm'),
+        opt('Tyres', 'tyres', 'Good/Average/Poor'),
+        opt('Pre Cleaner', 'preCleaner', 'Intact/Damaged'),
+        ...craneSection('sec'),
+      ]),
+      ...tail(valueRows),
+      { t: 'footer' },
+    ],
+  };
+
+  const mixer = {
+    id: 'mixer', name: 'Concrete Mixer', kind: 'Pre-inspection · Commercial', theme: 'grey', art: null, icon: 'mixer', style: 'pre', parent: 'commercial',
+    defaults: { ...defaultsPre, insurer: NIA, mxDrum: 'OK', mxLiners: 'OK', mxPaint: 'OK' },
+    blocks: [
+      { t: 'letterhead' },
+      head('COMMERCIAL VEHICLE (MIXER MACHINE) INSPECTION REPORT', ''),
+      inspection3, ownerRow, vehicleKV,
+      sectionTable([
+        hdr2('Front Show', 'sec'),
+        opt('Cabin', 'cabin', 'Intact/Damaged'),
+        opt('Hopper (for loading)', 'hopper', 'Intact/Damaged'),
+        opt('Head Lamps', 'headLamps', 'Intact/Broken'),
+        opt('Chassis Frame', 'chassisFrame', 'Intact/Repaired/Rewelded', 'sm'),
+        opt('Discharge chute', 'chute', 'Intact/Damaged'),
+        opt('Control Meters', 'controlMeters', 'Intact/Damaged'),
+        ...truckSection('sec'),
+      ], [
+        hdr2('Concrete Mixure Machine', 'sec bigsec'),
+        opt('Engine & Gear Box Working', 'mxEngine', YN),
+        opt('Hyaudralic System Working', 'mxHydraulic', YN),
+        ['Drum & internal mixing blades', F('mxDrum', { list: 'ok' })],
+        ['Liners, Scraper Blades', F('mxLiners', { list: 'ok' })],
+        opt('Electrical Controls System Working', 'mxElectrical', YN, 'sm'),
+        ['Paint  ( internal/External)', F('mxPaint', { list: 'ok' })],
+        opt('Wheel Rims & Hub', 'wheelRims', 'Intact/Cracked/Repaired/Rusted', 'sm'),
+        opt('Tyres', 'tyres', 'Good/Average/Poor'),
+        opt('Battery Working', 'mxBattery', YN),
+        ...craneSection('sec'),
+      ]),
+      ...tail(valueRows),
+      { t: 'footer' },
+    ],
+  };
+
+  const IBD = 'Intact/Bent/Damaged';
+  const excavator = {
+    id: 'excavator', name: 'Excavator / Crane / Loader', kind: 'Pre-inspection · Commercial', theme: 'gold', art: 'excavator', style: 'pre', parent: 'commercial',
+    defaults: { ...defaultsPre, insurer: NIA },
+    blocks: [
+      { t: 'letterhead' },
+      head('COMMERCIAL VEHICLE (Hydraulic Excavator/Crane/Loader) INSPECTION REPORT', ''),
+      inspection3,
+      { t: 'table', cols: [16, 33, 22, 29], rows: [
+        [{ c: ['Name & address of registered owner: ', F('owner')], span: 4, cls: 'own' }],
+        [{ c: 'VEHICLE DETAILS', span: 4, cls: 'band' }],
+        ['Vehicle No.', F('vehicleNo'), 'Make/Model/Variant', F('makeModel')],
+        ['Chassis No.', F('chassisNo'), 'Type of Body', F('bodyType')],
+        ['Engine No.', F('engineNo'), 'Year of Manufacturing', F('mfgYear')],
+        ['Date of Registration', F('regDate'), 'Colour', F('colour')],
+        ['Fuel Used', F('fuel', { list: 'fuel' }), 'Odometer Reading', F('odometer')],
+        [{ c: 'Body Parts - Excavator / Crane/Loader', span: 4, cls: 'band u' }],
+        ['Cabin', O('cabin', 'Intact/Damaged'), 'Boom', O('boom', IBD)],
+        ['Cabin Glasses', O('cabinGlass', 'Intact/Broken/Cracked'), 'Lift Arm/Rocker', O('liftArm', IBD)],
+        ['Lamps', O('lamps', 'Intact/Broken'), 'Engine & Transmission', O('engineTrans', GWO)],
+        ['Control Panel', O('controlPanel', 'Intact/Damaged'), 'Control Meters', O('controlMeters', GWO)],
+        ['Engine Hood', O('engineHood', 'Intact/Damaged'), 'Control Levers', O('controlLevers', GWO)],
+        ['Frame/ Chassis', O('frame', IBD), 'Steering System', O('steering', GWO)],
+        ['Fuel Tank', O('fuelTank', 'Intact/Damaged'), 'Hydraulic System', O('hydraulic', GWO)],
+        ['Track Pads, Chain', O('trackPads', 'Intact/Damaged/NA'), 'Til/Lift/Rocker Cylinder', O('cylinder', GWO)],
+        ['Wheel Rims & Tyres', O('wheelRims', 'Intact/Damaged/NA'), { c: 'Swing Drive & Motor - Excavator', cls: 'sm' }, O('swingDrive', GWO)],
+        ['Axles', O('axles', IBD), 'Boom Head- Crane', O('boomHead', GWO)],
+        ['Bucket/ Loader', O('bucket', 'Intact/Damaged'), 'Hook Block - Crane', O('hookBlock', GWO)],
+        [{ c: 'Truck / Tanker / Tipper/Bus', span: 2, cls: 'band u' }, { c: 'Bus Body', span: 2, cls: 'band u' }],
+        ['Cowl/Dash Board', F('tkCowl'), 'LH / RH/Rear Bus Body', F('bsBody')],
+        ['Bonnet/Front Grill', F('tkBonnet'), 'W S Glass/Back Glass', F('bsGlass')],
+        ['Bumper', F('tkBumper'), 'RH/LH Window Glasses', F('bsWindow')],
+        ['Headlight', F('tkHeadlight'), 'Seats (2x2 / 3x2)', F('bsSeats')],
+        ['Chassis Frame', F('tkChassis'), 'Interior', F('bsInterior')],
+        ['Shock Absorber', F('tkShock'), { c: 'Truck / Tanker / Tipper', span: 2, cls: 'band u' }],
+        ['Wheel Rims & Tyres', F('tkWheels'), 'Cabin ( Steel/Wooden)', F('tkCabin')],
+        ['FR & Rear Axle', F('tkAxle'), 'Load Body ( Steel/Wooden)', F('tkLoadBody')],
+        ['Spring Assy', F('tkSpring'), 'W/S Glass/Glasses', O('tkWsGlass', 'Intact/Broken')],
+      ] },
+      ...tail(valueRows),
+      { t: 'footer' },
+    ],
+  };
+
+  const threeRows = [
+    ['Front Show Panel', 'Intact/Dented/Pressed', 'Cabin - Steel', 'Intact/Dented/Pressed/Damaged'],
+    ['Front W.S. Glass', 'Intact/Scratch/Broken/Cracked', 'Front Show Panel', 'Intact/Dented/Pressed'],
+    ['W S Glass Frame', 'Intact/Dented/Bent/Broken', 'Front W.S. Glass', 'Intact/Scratch/Broken/Cracked'],
+    ['Front Grill', 'Intact/Scratch/Broken/Cracked', 'W S Glass Frame', 'Intact/Dented/Bent/Broken'],
+    ['FR Mudguard', 'Intact/Bent/Dented/ Broken/Not Fitted', 'Front Grill', 'Intact/Scratch/Broken/Cracked'],
+    ['Rear Side Mudguard  (LT/RT)', 'Intact/Bent/Dented/ Broken/Not Fitted', 'FR Mudguard', 'Intact/Bent/Dented/ Broken/Not Fitted'],
+    ['Roof/Hood Pipe Frame', 'Intact/Bent/Broken', 'LT Front Door', 'Intact/Dented/Scratch / Not Fitted'],
+    ['Roof Panel/Hood Cloth', 'Intact/Bent/Dented/Torn', 'RT Front Door', 'Intact/Dented/Scratch / Not Fitted'],
+    ['Three Wheeler Body Floor', 'Intact/Dented/Bent/Broken', 'Door Glass  (LT/RT)', 'Intact/Broken/Not Fitted'],
+    ['Front Door (LT/RT)', 'Intact/Dented/Scratch / Not Fitted', 'Cabin Back Panel', 'Intact/Dented/Scratched/Pressed'],
+    ['Rear Door (LT/RT)', 'Intact/Dented/Scratch/Not Fitted', 'Seat', 'Intact/Damaged/Torn'],
+    ['Rear Side/Qtr. Panel (LT/RT)', 'Intact/Dented/Scratch', 'Side Turn Light (LT/RT)', 'Intact/Broken/Not Fitted'],
+    ['Rear Bumper', 'Intact/Bent/Dented/Scratch/Broken/Not Fitted', 'Head Lamp (LT/RT)', 'Intact/Broken/Cracked'],
+    ['Back Panel / Door', 'Intact/Dented/Scratched/Pressed', 'Mirror (LT/RT)', 'Intact/Broken/Not Fitted'],
+    ['Seat', 'Intact/Damaged/Torn', 'Tail Lamp (LT/RT)', 'Intact/Broken/Not Fitted'],
+    ['Side Turn Light (LT/RT)', 'Intact/Broken/Not Fitted', 'Front Fork', 'Intact/Damaged/bent/Broken'],
+    ['Head Lamp (LT/RT)', 'Intact/Broken/Cracked', 'Under Carriage', 'Intact/Damaged'],
+    ['Tail Lamp (LT/RT)', 'Intact/Broken/Not Fitted', 'Wheels', 'Intact/Damaged/bent/Broken'],
+    ['Mirror (LT/RT)', 'Intact/Broken', 'Tyre', 'Good/Poor/Average'],
+    ['Front Fork', 'Intact/Damaged/bent/Broken', 'Load Body - Steel', 'Intact/Dented/Pressed/Damaged'],
+    ['Under Carriage', 'Intact/Damaged', 'Side Mudguard  (LT/RT)', 'Intact/Bent/Dented/ Broken/Not Fitted'],
+    ['Wheels', 'Intact/Damaged/bent/Broken', 'Rear Bumper', 'Intact/Bent/Dented/Scratch/Broken/Not Fitted'],
+    ['Tyre', 'Good/Poor/Average', 'Load Body Floor', 'Intact/Dented/Bent/Broken'],
+    ['Chassis Frame', 'Intact/bent/Broken', 'Chassis Frame', 'Intact/bent/Broken'],
+    ['Engine Working', 'Yes/No', 'Engine Working', 'Yes/No'],
+  ];
+  const keyOf = (pre, label) => pre + label.replace(/[^A-Za-z]/g, '');
+  const smIf = (o) => (o.length > 30 ? 'sm' : '');
+  const threewheeler = {
+    id: 'threewheeler', name: 'Three Wheeler', kind: 'Pre-inspection', theme: 'green', art: null, icon: 'three', style: 'pre',
+    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. RJN' },
+    blocks: [
+      { t: 'letterhead' },
+      head('THREE WHEELER ( Passenger/Goods) INSPECTION REPORT', ''),
+      { t: 'table', cols: [100], rows: [
+        [{ c: 'INSPECTION', cls: 'band c' }],
+        [{ c: ['Date : ', F('inspDate', { w: 150 }), '   Time : ', F('inspTime', { w: 150 }), '   Place : ', F('inspPlace')] }],
+        [{ c: [B('Name & address of registered owner: '), F('owner')], cls: 'own' }],
+      ] },
+      { t: 'table', cols: [19, 31, 19, 31], cls: 'tw', rows: [
+        [{ c: 'Vehicle Particulars', span: 4, cls: 'band c' }],
+        [B('Vehicle No.'), F('vehicleNo'), 'Make/Model/Variant', F('makeModel')],
+        ['Chassis No.', F('chassisNo'), 'Type of Body', F('bodyType')],
+        ['Engine No.', F('engineNo'), 'Year of Manufacturing', F('mfgYear')],
+        ['Fuel Used', F('fuel', { list: 'fuel' }), 'Colour', F('colour')],
+        ['Date of Registration', F('regDate'), 'Odometer Reading', F('odometer')],
+        [{ c: 'THREE WHEELER ( Passenger)', span: 2, cls: 'band' }, { c: 'THREE WHEELER ( Goods)', span: 2, cls: 'band' }],
+        [{ c: 'Body Parts', cls: 'band' }, { c: 'Description', cls: 'band' }, { c: 'Body Parts', cls: 'band' }, { c: 'Description', cls: 'band' }],
+        ...threeRows.map(([l1, o1, l2, o2]) => [
+          { c: l1, cls: 'lab' }, { c: O(keyOf('p', l1), o1), cls: smIf(o1) },
+          { c: l2, cls: 'lab' }, { c: O(keyOf('g', l2), o2), cls: smIf(o2) },
+        ]),
+      ] },
+      ...tail(valueRows),
+      { t: 'footer' },
+    ],
+  };
+
   const LISTS = {
     cond: ['Good', 'Average', 'Poor', 'Good working order', 'O.K.', 'Make - Exide', 'MRF', 'Not Provided', 'NA'],
     yn: ['Yes', 'No', 'Not Provided', 'NA'],
+    insurer: ['The New India Assu. Co. Ltd. , RJN', 'The Oriental Insu. Co. Ltd. , RJN', 'National Insurance Co. Ltd. , DURG'],
+    fuel: ['Diesel', 'Petrol', 'CNG', 'LPG', 'Petrol/CNG', 'Electric'],
+    ok: ['OK', 'Not OK'],
   };
 
-  window.SV_TEMPLATES = { valuation, commercial, twowheeler, car };
+  window.SV_TEMPLATES = { valuation, commercial, twowheeler, car, threewheeler, tractor, trolley, harvester, mixer, excavator };
   window.SV_LISTS = LISTS;
   window.SV_FY = FY;
 })();

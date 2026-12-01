@@ -148,6 +148,9 @@ button { font: inherit; color: inherit; }
 .theme-khaki { --band: #ede4c2; }
 .theme-slate { --band: #d6dce7; }
 .theme-sage { --band: #dde4cc; }
+.theme-gold { --band: #fff2cc; }
+.theme-grey { --band: #ededed; }
+.theme-green { --band: #e2efda; }
 .theme-plain { --band: transparent; }
 
 /* letterheads */
@@ -405,3 +408,12 @@ button.op:hover { background: rgba(29, 58, 143, .08); }
 .tb td { overflow: visible; }
 .style-val .fi.line, .style-val .pv.wrap { line-height: 17px; min-height: 17px; }
 .pv.wrap, .style-val .pv.wrap { height: auto; overflow: visible; }
+
+/* forms from the Excel masters */
+.tb td.sec { font-weight: 700; }
+.tb td.sec.bigsec { font-size: 13px; }
+.tb.kv td { height: 20px; }
+.tb td.blank { border-left-color: transparent; border-bottom-color: transparent; }
+.tb.tw td { height: 17px; }
+.tb.tw td.lab { font-size: 10.4px; letter-spacing: -.15px; }
+.tb.split td.lab { letter-spacing: -.1px; }

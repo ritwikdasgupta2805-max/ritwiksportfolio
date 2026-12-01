@@ -22,6 +22,37 @@
 
   /* ---------- Line-art illustrations for the letterheads ---------- */
   const ART = {
+    tractor: `<svg viewBox="0 0 200 80" fill="none" stroke="#777" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="58" cy="52" r="22"/><circle cx="58" cy="52" r="9"/><circle cx="154" cy="62" r="13"/><circle cx="154" cy="62" r="5"/>
+      <path d="M44 8h44"/><path d="M48 8v22M84 8v22"/><path d="M40 30h56l6 8h62l6 12v8h-8"/><path d="M96 38v-8"/><path d="M118 38V20h6v18"/>
+      <path d="M82 52h58"/><path d="M106 38v14M126 38v14M146 38v10"/>
+    </svg>`,
+    trolley: `<svg viewBox="0 0 240 80" fill="none" stroke="#777" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="42" cy="54" r="18"/><circle cx="42" cy="54" r="7"/><circle cx="104" cy="62" r="11"/>
+      <path d="M30 14h34"/><path d="M33 14v18M61 14v18"/><path d="M26 32h46l5 7h38l4 10v6h-5"/><path d="M92 39V24h5v15"/>
+      <path d="M118 52h14"/><path d="M132 26h96v26h-96z"/><path d="M132 34h96M132 42h96"/><circle cx="168" cy="62" r="11"/><circle cx="194" cy="62" r="11"/>
+    </svg>`,
+    harvester: `<svg viewBox="0 0 220 80" fill="none" stroke="#777" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M62 18h96v38H62z"/><path d="M118 18V6h28v12"/><path d="M122 10h20"/><path d="M158 26l30-10 6 4-28 14"/>
+      <path d="M8 44h46v14H8z"/><path d="M12 48h38M12 54h38"/><path d="M54 50l8-4"/><path d="M62 30h-20"/>
+      <circle cx="84" cy="60" r="14"/><circle cx="84" cy="60" r="5"/><circle cx="148" cy="64" r="9"/>
+    </svg>`,
+    mixer: `<svg viewBox="0 0 220 80" fill="none" stroke="#777" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M150 26h30l12 14v16h-42z"/><path d="M156 30h20l8 10h-28z"/><path d="M16 56h176"/>
+      <path d="M36 50c-14-6-18-22-8-32 12-12 52-14 82-6 20 6 30 18 28 28-2 10-20 14-44 14-24 0-44-2-58-4z"/>
+      <path d="M58 14l10 38M84 12l8 40M110 16l6 34"/><path d="M28 22l-12-8"/>
+      <circle cx="44" cy="62" r="9"/><circle cx="68" cy="62" r="9"/><circle cx="170" cy="62" r="9"/>
+    </svg>`,
+    excavator: `<svg viewBox="0 0 220 80" fill="none" stroke="#777" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="20" y="58" width="100" height="16" rx="8"/><circle cx="32" cy="66" r="4"/><circle cx="108" cy="66" r="4"/><path d="M44 66h52"/>
+      <path d="M30 58V40h40l6-14h22v32"/><path d="M80 30h14v12H80z"/><path d="M30 40h-6v10h6"/>
+      <path d="M98 34l46-24 28 18"/><path d="M100 42l46-26"/><path d="M172 28l4 20"/><path d="M176 48l-16 4 2 10 22-4z"/>
+    </svg>`,
+    three: `<svg viewBox="0 0 200 80" fill="none" stroke="#777" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M40 54V30c0-12 14-20 40-20h40c18 0 30 8 34 20l8 24"/><path d="M40 30h126"/><path d="M96 30v24"/><path d="M128 10l-4 44"/>
+      <path d="M40 54h132"/><path d="M150 54l10-22"/><path d="M60 54V38h28v16"/>
+      <circle cx="62" cy="62" r="11"/><circle cx="62" cy="62" r="4"/><circle cx="166" cy="62" r="11"/><circle cx="166" cy="62" r="4"/>
+    </svg>`,
     commercial: `<svg viewBox="0 0 300 70" fill="none" stroke="#777" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
       <path d="M8 18h56v34H8z"/><path d="M12 22h48M12 30h48M12 38h48M12 46h48"/><path d="M64 26h18l10 12v14H64"/><path d="M68 30h11l7 9H68z"/>
       <path d="M8 52h86"/><circle cx="24" cy="56" r="7"/><circle cx="24" cy="56" r="2.5"/><circle cx="80" cy="56" r="7"/><circle cx="80" cy="56" r="2.5"/>
@@ -279,17 +310,36 @@
     </main>`;
   }
 
+  const card = (id, title, sub, href) => `<a class="choice v" href="${href || '#/form/' + id}"><span class="ci art">${ART[(T[id] && (T[id].icon || T[id].art)) || id]}</span><span class="ct"><b>${title}</b><small>${sub}</small></span><span class="chev">›</span></a>`;
+
   function viewPre() {
     setViewport();
-    const card = (id, title, sub) => `<a class="choice v" href="#/form/${id}"><span class="ci art">${ART[T[id].art]}</span><span class="ct"><b>${title}</b><small>${sub}</small></span>${hasDraft(id) ? '<span class="draft">Draft</span>' : ''}<span class="chev">›</span></a>`;
     app.innerHTML = `<main class="home">
       ${brandHTML('#/')}
       <h1>Pre-inspection report</h1>
       <p class="h-sub">Pick the vehicle type</p>
       <div class="choices">
-        ${card('commercial', 'Commercial vehicle', 'Truck, tanker, tipper, bus, excavator or crane')}
         ${card('twowheeler', 'Two wheeler', 'Motorcycle or scooter')}
+        ${card('threewheeler', 'Three wheeler', 'Passenger or goods')}
         ${card('car', 'Motor car', 'Private car')}
+        ${card('commercial', 'Commercial vehicle', 'Truck, bus, tractor, harvester, mixer, excavator…', '#/pre/commercial')}
+      </div>
+    </main>`;
+  }
+
+  function viewCommercial() {
+    setViewport();
+    app.innerHTML = `<main class="home">
+      ${brandHTML('#/pre')}
+      <h1>Commercial vehicle</h1>
+      <p class="h-sub">Pick the form</p>
+      <div class="choices">
+        ${card('commercial', 'Truck / Tanker / Tipper / Bus', 'Goods carrier, tanker, tipper or bus')}
+        ${card('tractor', 'Tractor', 'Tractor only')}
+        ${card('trolley', 'Tractor + Trolley', 'Tractor and trolley on one report')}
+        ${card('harvester', 'Harvester', 'Combine harvester')}
+        ${card('mixer', 'Concrete mixer', 'Mixer machine (Ajax)')}
+        ${card('excavator', 'Excavator / Crane / Loader', 'Hydraulic excavator, crane or loader')}
       </div>
     </main>`;
   }
@@ -300,11 +350,11 @@
     state = loadState(tpl);
     setViewport();
     document.title = `${tpl.name} · Survey Reports`;
-    const back = tpl.style === 'val' ? '#/' : '#/pre';
+    const back = tpl.style === 'val' ? '#/' : tpl.parent === 'commercial' ? '#/pre/commercial' : '#/pre';
     app.innerHTML = `<div class="formview">
       <header class="bar">
         <a class="bar-back" href="${back}" aria-label="Back">‹</a>
-        <div class="bar-t"><small>${esc(tpl.kind)}</small><b><span class="t-long">${esc(tpl.style === 'val' ? 'Valuation report' : tpl.name)}</span><span class="t-short">${esc({ valuation: 'Valuation', commercial: 'Commercial', twowheeler: 'Two wheeler', car: 'Motor car' }[tpl.id])}</span></b></div>
+        <div class="bar-t"><small>${esc(tpl.kind)}</small><b><span class="t-long">${esc(tpl.style === 'val' ? 'Valuation report' : tpl.name)}</span><span class="t-short">${esc({ valuation: 'Valuation', commercial: 'Truck / Bus', twowheeler: 'Two wheeler', car: 'Motor car', threewheeler: 'Three wheeler', tractor: 'Tractor', trolley: 'Tractor + Trolley', harvester: 'Harvester', mixer: 'Mixer', excavator: 'Excavator' }[tpl.id] || tpl.name)}</span></b></div>
         <button type="button" class="chip ai-btn" id="aiBtn"></button>
         <span class="bar-sep"></span>
         <button type="button" class="btn ghost icon-btn" id="clear" title="Clear the form">${ICON.trash}<span>Clear</span></button>
@@ -775,7 +825,7 @@
     const m = h.match(/^\/form\/(\w+)/);
     window.scrollTo(0, 0);
     if (m) viewForm(m[1]);
-    else { tpl = null; state = null; if (h.startsWith('/pre')) viewPre(); else viewHome(); }
+    else { tpl = null; state = null; if (h.startsWith('/pre/commercial')) viewCommercial(); else if (h.startsWith('/pre')) viewPre(); else viewHome(); }
     currentHash = location.hash;
     downloadedSnapshot = null;
   }

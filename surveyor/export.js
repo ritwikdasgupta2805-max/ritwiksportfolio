@@ -14,7 +14,7 @@
   function fileName(tpl, state, ext) {
     const d = state.data;
     const id = (d.vehicleNo || d.regNo || '').replace(/[^A-Za-z0-9]/g, '');
-    const kind = tpl.style === 'val' ? 'Valuation' : 'PreInspection-' + tpl.name.replace(/\s+/g, '');
+    const kind = tpl.style === 'val' ? 'Valuation' : 'PreInspection-' + tpl.name.replace(/[^A-Za-z0-9]+/g, '');
     const today = new Date();
     const dt = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
     return `${kind}${id ? '-' + id : ''}-${dt}.${ext}`;
@@ -69,7 +69,7 @@
   }
 
   /* ---------------- Word ---------------- */
-  const THEME = { khaki: 'EDE4C2', slate: 'D6DCE7', sage: 'DDE4CC', plain: 'FFFFFF' };
+  const THEME = { khaki: 'EDE4C2', slate: 'D6DCE7', sage: 'DDE4CC', gold: 'FFF2CC', grey: 'EDEDED', green: 'E2EFDA', plain: 'FFFFFF' };
   const INK = '14206B';
 
   async function svgToPng(svg, w, h) {
@@ -138,9 +138,9 @@
     function cellParas(content, cls = '', tcls = '') {
       const c = cls.split(' ');
       const base = {
-        bold: c.includes('band') || c.includes('title') || c.includes('strong') || c.includes('big'),
+        bold: c.includes('band') || c.includes('sec') || c.includes('title') || c.includes('strong') || c.includes('big'),
         underline: c.includes('u'),
-        size: c.includes('title') ? 22 : c.includes('big') ? 19 : c.includes('sm') ? 12 : c.includes('v13') ? 21 : tcls.includes('split') ? 15 : /\bv(t|acc)\b/.test(tcls) ? 20 : undefined,
+        size: c.includes('title') ? 22 : c.includes('big') ? 19 : c.includes('sm') ? 12 : c.includes('v13') ? 21 : tcls.includes('split') || tcls.includes('tw') ? 15 : /\bv(t|acc)\b/.test(tcls) ? 20 : undefined,
       };
       const align = c.includes('c') || c.includes('title') ? AlignmentType.CENTER : c.includes('r') ? AlignmentType.RIGHT : AlignmentType.LEFT;
       const { runs, areas } = partsRuns(content, base);
@@ -213,12 +213,12 @@
       } else {
         const artW = tpl.art === 'commercial' ? 186 : tpl.art === 'bike' ? 120 : 150;
         const artH = tpl.art === 'commercial' ? 44 : 48;
-        const png = await svgToPng(api.ART[tpl.art], artW, artH);
+        const png = tpl.art ? await svgToPng(api.ART[tpl.art], artW, artH) : null;
         const widths = [Math.round(CW * 0.4), Math.round(CW * 0.3)];
         widths.push(CW - widths[0] - widths[1]);
         colW = widths;
         cells.push(new TableCell({ children: leftParas, width: { size: widths[0], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.BOTTOM }));
-        cells.push(new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: 'png', data: png, transformation: { width: artW, height: artH } })] })], width: { size: widths[1], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.CENTER }));
+        cells.push(new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: png ? [new ImageRun({ type: 'png', data: png, transformation: { width: artW, height: artH } })] : [run('')] })], width: { size: widths[1], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.CENTER }));
         cells.push(new TableCell({ children: rightParas, width: { size: widths[2], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.BOTTOM }));
       }
       return new Table({ rows: [new TableRow({ children: cells })], width: { size: CW, type: WidthType.DXA }, layout: TableLayoutType.FIXED, columnWidths: colW });
