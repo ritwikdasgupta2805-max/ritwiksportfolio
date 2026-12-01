@@ -1,20 +1,20 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx535jvd';
-import { ICONS } from './components/icons.js?v=mx535jvd';
-import { createStorage } from './storage/storage.js?v=mx535jvd';
-import { createFeedback } from './components/feedback.js?v=mx535jvd';
-import { createMonetization } from './components/monetization.js?v=mx535jvd';
-import { openModal, closeAllModals } from './components/modal.js?v=mx535jvd';
-import { HomeScreen } from './components/screens/home.js?v=mx535jvd';
-import { MapScreen } from './components/screens/map.js?v=mx535jvd';
-import { GameScreen } from './components/screens/game.js?v=mx535jvd';
-import { getLevel } from './levels/levels.js?v=mx535jvd';
-import { PAR } from './levels/par.js?v=mx535jvd';
-import { WORLDS } from './levels/worlds.js?v=mx535jvd';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx535jvd';
-import { boardFromRows } from './engine/board.js?v=mx535jvd';
-import { drawShapeThumb } from './components/shape.js?v=mx535jvd';
-import { dateKey } from './engine/rng.js?v=mx535jvd';
+import { h, toast } from './components/dom.js?v=mx53cx71';
+import { ICONS } from './components/icons.js?v=mx53cx71';
+import { createStorage } from './storage/storage.js?v=mx53cx71';
+import { createFeedback } from './components/feedback.js?v=mx53cx71';
+import { createMonetization } from './components/monetization.js?v=mx53cx71';
+import { openModal, closeAllModals } from './components/modal.js?v=mx53cx71';
+import { HomeScreen } from './components/screens/home.js?v=mx53cx71';
+import { MapScreen } from './components/screens/map.js?v=mx53cx71';
+import { GameScreen } from './components/screens/game.js?v=mx53cx71';
+import { getLevel } from './levels/levels.js?v=mx53cx71';
+import { PAR } from './levels/par.js?v=mx53cx71';
+import { WORLDS } from './levels/worlds.js?v=mx53cx71';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx53cx71';
+import { boardFromRows } from './engine/board.js?v=mx53cx71';
+import { drawShapeThumb } from './components/shape.js?v=mx53cx71';
+import { dateKey } from './engine/rng.js?v=mx53cx71';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -156,7 +156,7 @@ function boot() {
   function confirmReset() { try { return window.confirm('Reset all GRID POP progress? This cannot be undone.'); } catch { return false; } }
 
   // Unlock audio on the first interaction (browser autoplay rules).
-  root.addEventListener('pointerdown', () => fx.unlock(), { once: true });
+  root.addEventListener('pointerdown', () => fx.unlock());
 
   app.show('home');
 

@@ -7,26 +7,65 @@ export function createFeedback(settings) {
   let master = null;
   let wet = null;
 
+  function build() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.32;
+    master.connect(ctx.destination);
+    // a soft echo bus so chimes ring out instead of stopping dead
+    wet = ctx.createGain(); wet.gain.value = 0.5;
+    const delay = ctx.createDelay(1); delay.delayTime.value = 0.13;
+    const fb = ctx.createGain(); fb.gain.value = 0.32;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+    wet.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(master);
+    return ctx;
+  }
+
   function ensure() {
     if (!settings().sound) return null;
     try {
-      if (!ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        ctx = new AC();
-        master = ctx.createGain();
-        master.gain.value = 0.32;
-        master.connect(ctx.destination);
-        // a soft echo bus so chimes ring out instead of stopping dead
-        wet = ctx.createGain(); wet.gain.value = 0.5;
-        const delay = ctx.createDelay(1); delay.delayTime.value = 0.13;
-        const fb = ctx.createGain(); fb.gain.value = 0.32;
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
-        wet.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(master);
-      }
-      if (ctx.state === 'suspended') ctx.resume();
+      if (!ctx || ctx.state === 'closed') build();
+      if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
       return ctx;
     } catch { return null; }
+  }
+
+  // Phones pause web audio when the screen locks or the app goes to the background, and
+  // iPhones only let it start again from a tap. So: pause it ourselves when hidden, and on
+  // every tap make sure it is running again — rebuilding it if the phone left it stuck.
+  let stuckSince = 0;
+  function wake() {
+    if (!settings().sound) return;
+    try {
+      if (!ctx || ctx.state === 'closed') build();
+      if (!ctx) return;
+      if (ctx.state !== 'running') {
+        ctx.resume().catch(() => {});
+        // a silent blip started inside the tap is what really unlocks iOS
+        const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+        src.buffer = b; src.connect(ctx.destination); src.start(0);
+        if (!stuckSince) stuckSince = performance.now();
+        else if (performance.now() - stuckSince > 400) {
+          // still not running after a previous tap: start over with a fresh context
+          try { ctx.close(); } catch { /* ignore */ }
+          ctx = null; stuckSince = 0;
+          build();
+          if (ctx) { ctx.resume().catch(() => {}); const b2 = ctx.createBuffer(1, 1, 22050), s2 = ctx.createBufferSource(); s2.buffer = b2; s2.connect(ctx.destination); s2.start(0); }
+        }
+      } else stuckSince = 0;
+    } catch { /* no audio here */ }
+  }
+  if (typeof document !== 'undefined') {
+    const opts = { capture: true, passive: true };
+    for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, wake, opts);
+    document.addEventListener('visibilitychange', () => {
+      if (!ctx) return;
+      if (document.hidden) ctx.suspend().catch(() => {});
+      else ctx.resume().catch(() => {});
+    });
+    window.addEventListener('pageshow', () => { if (ctx) ctx.resume().catch(() => {}); });
   }
 
   function tone(freq, { at = 0, dur = 0.12, type = 'sine', vol = 0.6, slide = 0, attack = 0.005 } = {}) {
@@ -163,7 +202,7 @@ export function createFeedback(settings) {
   }
 
   return {
-    unlock: () => ensure(),
+    unlock: () => wake(),
     pickup() { tone(660, { dur: 0.07, type: 'triangle', vol: 0.35, slide: 220 }); buzz(8); },
     place() { tone(260, { dur: 0.1, type: 'sine', vol: 0.7, slide: -110 }); tone(520, { dur: 0.05, type: 'triangle', vol: 0.18, slide: -200 }); noise({ dur: 0.03, vol: 0.1, freq: 1400 }); buzz(12); },
     invalid() { tone(200, { dur: 0.14, type: 'square', vol: 0.12, slide: -60 }); buzz([10, 40, 10]); },
