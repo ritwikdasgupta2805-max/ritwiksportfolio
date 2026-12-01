@@ -447,6 +447,14 @@
     $('#aiBtn').addEventListener('click', openAiSettings);
     paintAiBtn();
     $('#dlBtn').addEventListener('click', openDownload);
+    $('.bar-back').addEventListener('click', async (e) => {
+      if (!isDirty()) return;
+      e.preventDefault();
+      const href = e.currentTarget.getAttribute('href');
+      if ((await confirmLeave()) !== 'leave') return;
+      allowNext = true;
+      location.hash = href;
+    });
   }
 
   /* ---------- Download sheet: pick a format, see the file name, confirm it was saved ---------- */
@@ -491,6 +499,7 @@
         try {
           const blob = fmt === 'pdf' ? await window.SV_EXPORT.pdf(tpl, state, api) : await window.SV_EXPORT.docx(tpl, state, api);
           window.SV_EXPORT.download(blob, name);
+          downloadedSnapshot = JSON.stringify(state.data);
           showDone(card, blob, name, fmt);
         } catch (err) {
           console.error(err);
@@ -711,18 +720,75 @@
     if (msg) busyEl.querySelector('.busy-t').textContent = msg;
   }
 
+  /* ---------- Leaving a filled-in form ---------- */
+  // true when the form has something the user would lose (changes since the last download)
+  let downloadedSnapshot = null;
+  function isDirty() {
+    if (!tpl || !state) return false;
+    const snap = JSON.stringify(state.data);
+    if (downloadedSnapshot === snap) return false;
+    return Object.keys(state.data).some((k) => (state.data[k] || '').trim() !== (tpl.defaults[k] || '').trim());
+  }
+
+  function confirmLeave() {
+    return new Promise((resolve) => {
+      const m = document.createElement('div');
+      m.className = 'modal sheet-modal';
+      m.innerHTML = `<div class="modal-card leave-card" role="alertdialog" aria-label="Leave this form?">
+        <span class="leave-ic">!</span>
+        <b class="leave-t">Leave and clear this form?</b>
+        <p class="modal-s">Everything you've entered will be cleared. Nothing is saved on this device, so download the report first if you need it.</p>
+        <div class="leave-actions">
+          <button type="button" class="btn danger leave-go">Leave and clear</button>
+          <button type="button" class="btn leave-dl">${ICON.download}<span>Download first</span></button>
+          <button type="button" class="btn dark leave-stay">Stay on this form</button>
+        </div></div>`;
+      const done = (v) => { m.remove(); resolve(v); };
+      m.addEventListener('click', (e) => {
+        if (e.target === m || e.target.closest('.leave-stay')) return done('stay');
+        if (e.target.closest('.leave-go')) return done('leave');
+        if (e.target.closest('.leave-dl')) { done('stay'); openDownload(); }
+      });
+      document.body.appendChild(m);
+      m.querySelector('.leave-stay').focus();
+    });
+  }
+
+  // closing the tab or reloading: the browser shows its own "Leave site?" message
+  window.addEventListener('beforeunload', (e) => {
+    if (location.hash.startsWith('#/form/') && isDirty()) { e.preventDefault(); e.returnValue = ''; }
+  });
+
   /* ---------- Router ---------- */
-  function route() {
+  let currentHash = location.hash;
+  let allowNext = false;
+  function render() {
     const h = location.hash.replace(/^#/, '') || '/';
     const m = h.match(/^\/form\/(\w+)/);
     window.scrollTo(0, 0);
     if (m) viewForm(m[1]);
-    else if (h.startsWith('/pre')) viewPre();
-    else viewHome();
+    else { tpl = null; state = null; if (h.startsWith('/pre')) viewPre(); else viewHome(); }
+    currentHash = location.hash;
+    downloadedSnapshot = null;
+  }
+  async function route() {
+    if (location.hash === currentHash) return;
+    const wasForm = /^#\/form\//.test(currentHash);
+    if (wasForm && !allowNext && isDirty()) {
+      // browser/phone back: put the form back on top of the history while asking
+      history.pushState(null, '', currentHash);
+      const ans = await confirmLeave();
+      if (ans !== 'leave') return;
+      allowNext = true;
+      history.back();
+      return;
+    }
+    allowNext = false;
+    render();
   }
   window.addEventListener('hashchange', route);
 
   const api = { sheetHTML: (t, s) => { const keep = state; state = s; const h = sheetHTML(t, 'print'); state = keep; return h; }, LH, ART, getStamp: () => stamp, words, inr };
   window.SV = api;
-  route();
+  render();
 })();

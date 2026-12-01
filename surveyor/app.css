@@ -400,3 +400,14 @@ body.zoomed .modal-h b { font-size: 19px; }
 body.zoomed .fmt-t b { font-size: 16.5px; }
 body.zoomed .fmt-t small { font-size: 14px; }
 body.zoomed .fn-in, body.zoomed .fn-ext, body.zoomed .ai-in { font-size: 16px; }
+
+/* leave confirmation */
+.leave-card { width: min(420px, 100%); text-align: center; display: grid; justify-items: center; }
+.leave-ic { width: 52px; height: 52px; border-radius: 50%; background: #fdecea; color: #b42318; display: grid; place-items: center; font-size: 26px; font-weight: 800; margin: 4px 0 10px; }
+.leave-t { font-size: 19px; letter-spacing: -.01em; }
+.leave-card .modal-s { margin: 8px 0 18px; }
+.leave-actions { display: grid; gap: 8px; width: 100%; }
+.leave-actions .btn { width: 100%; padding: 13px; font-size: 15.5px; border-radius: 13px; }
+.btn.danger { color: #b42318; border-color: #f3c7c2; background: #fff; }
+.btn.danger:hover { background: #fdf1ef; border-color: #eaa59d; }
+body.zoomed .leave-card { width: calc(100vw / var(--ui-scale)); }
