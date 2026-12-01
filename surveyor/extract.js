@@ -508,11 +508,58 @@
     return x;
   }
 
+  /* ---------- Excel, CSV, Word and text files ---------- */
+  function kindOf(file) {
+    const n = (file.name || '').toLowerCase(), t = (file.type || '').toLowerCase();
+    if (/\.pdf$/.test(n) || t.includes('pdf')) return 'pdf';
+    if (/\.(xlsx|xlsm|xls|ods|csv|tsv)$/.test(n) || /spreadsheet|excel|csv/.test(t)) return 'sheet';
+    if (/\.docx$/.test(n) || t.includes('wordprocessingml')) return 'word';
+    if (/\.doc$/.test(n) || t === 'application/msword') return 'oldword';
+    if (/\.(txt|text)$/.test(n) || t.startsWith('text/')) return 'text';
+    if (t.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?)$/.test(n)) return 'image';
+    return 'unknown';
+  }
+  const row = (cells, i) => ({ mid: i * 10, h: 8, segs: cells.map((c, j) => ({ x0: j * 100, x1: j * 100 + 90, text: String(c ?? '').replace(/\s+/g, ' ').trim() })).filter((sg) => sg.text) });
+
+  async function officeLines(file, kind) {
+    const lines = [];
+    if (kind === 'sheet') {
+      if (!window.XLSX) await loadScript(BASE + 'vendor/office/xlsx.full.min.js');
+      const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true, dateNF: 'dd/mm/yyyy' });
+      wb.SheetNames.slice(0, 5).forEach((name) => {
+        const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false, defval: '', blankrows: false });
+        rows.slice(0, 400).forEach((r) => lines.push(row(r, lines.length)));
+      });
+    } else if (kind === 'word') {
+      if (!window.mammoth) await loadScript(BASE + 'vendor/office/mammoth.browser.min.js');
+      const { value } = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+      const doc = new DOMParser().parseFromString(value, 'text/html');
+      doc.body.querySelectorAll('tr, p, li, h1, h2, h3, h4').forEach((el) => {
+        if (el.tagName !== 'TR' && el.closest('table')) return;
+        if (el.tagName === 'TR') lines.push(row([...el.children].map((td) => td.textContent), lines.length));
+        else lines.push(row(el.textContent.split(/\t| {3,}/), lines.length));
+      });
+    } else {
+      (await file.text()).split(/\r?\n/).forEach((ln) => lines.push(row(ln.split(/\t| {3,}|\s*[;|]\s*/), lines.length)));
+    }
+    const kept = lines.filter((l) => l.segs.length);
+    return { lines: kept, text: kept.map((l) => l.segs.map((sg) => sg.text).join(' | ')).join('\n') };
+  }
+
   async function fromFile(file, progress, opts = {}) {
     let aiError = '';
+    const kind = kindOf(file);
+    if (kind === 'oldword') throw new Error('Old Word files (.doc) can\'t be read. Open it in Word and save it as .docx or PDF.');
+    if (kind === 'unknown') throw new Error('This kind of file can\'t be read. Use a photo, PDF, Excel, Word or text file.');
+    let office = null;
+    if (kind === 'sheet' || kind === 'word' || kind === 'text') {
+      progress && progress('Opening the file…');
+      office = await officeLines(file, kind);
+      opts = { ...opts, text: office.text };
+    }
     if (window.SV_AI && window.SV_AI.available()) {
       try {
-        const { json, model, text } = await window.SV_AI.read(file, { formFields: opts.formFields || [], progress });
+        const { json, model, text } = await window.SV_AI.read(file, { formFields: opts.formFields || [], progress, text: opts.text });
         const x = cleanAi(json.vehicle || {});
         const form = {};
         Object.entries(json.form || {}).forEach(([k, val]) => { if (val && String(val).trim()) form[k] = String(val).trim(); });
@@ -528,13 +575,18 @@
           : e.kind === 'network' ? 'No internet' : 'The AI reader failed (' + (e.message || 'error') + ')';
       }
     }
-    const x = await offline(file, progress);
+    let x;
+    if (office) {
+      const r = analyse([{ rows: office.lines }]);
+      x = r.x; x._raw = r.raw; x._how = 'text';
+      window.SV_LAST_EXTRACT = { raw: r.raw, x, text: office.text, how: 'text', file: file.name };
+    } else x = await offline(file, progress);
     if (aiError) { x._aiError = aiError; window.SV_LAST_EXTRACT.aiError = aiError; }
     return x;
   }
 
   async function offline(file, progress) {
-    const isPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
+    const isPdf = kindOf(file) === 'pdf';
     let result, how;
     if (isPdf) {
       const doc = await openPdf(file);

@@ -268,8 +268,8 @@
         <button type="button" class="btn dark" id="dlPdf">PDF</button>
       </header>
       <div class="stage"><div id="sheetWrap">${sheetHTML(tpl, 'edit')}</div></div>
-      <button type="button" class="fab" id="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Upload PDF</span></button>
-      <input type="file" id="pdfIn" accept="application/pdf,image/*" hidden>
+      <button type="button" class="fab" id="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Upload file</span></button>
+      <input type="file" id="pdfIn" accept="image/*,.heic,.heif,application/pdf,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.docx,.doc,.txt,text/plain" hidden>
       <input type="file" id="stampIn" accept="image/*" hidden>
       ${Object.entries(LISTS).map(([k, arr]) => `<datalist id="dl-${k}">${arr.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
     </div>`;

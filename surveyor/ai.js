@@ -121,7 +121,14 @@
     // shrink big photos: faster upload, same accuracy
     let src;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-    catch (e) { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new AiError('That image could not be opened.', 'other')); i.src = URL.createObjectURL(file); }); }
+    catch (e) {
+      try { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+      catch (e2) {
+        // this browser can't open it (e.g. HEIC on Windows); Gemini can, so send it as it is
+        if (file.size > 18 * 1024 * 1024) throw new AiError('This photo is too large.', 'other');
+        return { inline_data: { mime_type: file.type || (/\.hei[cf]$/i.test(file.name) ? 'image/heic' : 'image/jpeg'), data: await b64(file) } };
+      }
+    }
     const s = Math.min(1, 2200 / Math.max(src.width, src.height));
     const c = document.createElement('canvas');
     c.width = Math.round(src.width * s); c.height = Math.round(src.height * s);
@@ -132,10 +139,12 @@
     return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new AiError('Could not read the file.', 'other')); r.readAsDataURL(file); });
   }
 
-  async function read(file, { formFields = [], progress } = {}) {
+  async function read(file, { formFields = [], progress, text } = {}) {
     if (!getKey()) throw new AiError('No AI key saved.', 'key');
     progress && progress('Sending to the AI reader…');
-    const part = await fileToPart(file);
+    const part = text != null
+      ? { text: `The document is the file "${file.name}", converted to text below (table cells separated by |):\n\n${text.slice(0, 60000)}` }
+      : await fileToPart(file);
     const body = JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt(formFields) }, part] }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json' },
