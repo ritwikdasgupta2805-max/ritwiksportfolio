@@ -676,3 +676,8 @@
 .cwh-float { animation: cwh-float 5.5s ease-in-out infinite; }
 @keyframes cwh-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
 @media (prefers-reduced-motion: reduce) { .cwh-float { animation: none; } }
+
+/* Journey as hero (after today's daily is solved) */
+.cw-card--journey .cw-journey-status { color: var(--gold-base); }
+.cw-card--journey .cw-hero-thumb > svg { width: 32px; height: 32px; }
+.cw-mode--daily .cw-mode-badge { --g-top: #7FE2FF; --g-mid: #3CCBF0; --g-bot: #1BA9DE; --g-base: #127FB0; --g-glow: rgba(10, 90, 140, .3); }
