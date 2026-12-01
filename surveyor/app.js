@@ -206,33 +206,35 @@
 
   /* ---------- Views ---------- */
   const app = $('#app');
-  /* Phones: lay the form page out at 860px (the whole A4 sheet visible, as on desktop) and
-     scale the buttons, bar and pop-ups back up so they are normal phone size. */
-  function setViewport(form) {
-    const meta = $('meta[name=viewport]');
-    const sw = Math.min(screen.width, screen.height > screen.width ? screen.width : screen.width);
-    const phone = !!form && sw < 700;
-    meta.setAttribute('content', phone ? 'width=860' : 'width=device-width, initial-scale=1');
-    document.body.classList.toggle('zoomed', phone);
-    document.documentElement.style.setProperty('--ui-scale', phone ? String(860 / sw) : '1');
+  function setViewport() {
+    $('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1');
+    document.body.classList.remove('zoomed');
   }
 
-  /* Desktop: enlarge the A4 sheet a little on big screens so the small print is readable. */
+  /* The A4 sheet is laid out at 794px and shrunk (phones) or enlarged (big screens) with a
+     plain CSS transform, which every browser, including iPhone Safari, handles the same way.
+     The frame around it takes the scaled size so the page scrolls correctly. */
+  let sheetObserver;
   function fitSheet() {
-    const wrap = $('#sheetWrap');
-    if (!wrap) return;
-    if (document.body.classList.contains('zoomed')) { wrap.style.zoom = ''; return; }
+    const wrap = $('#sheetWrap'), frame = $('#sheetFrame');
+    if (!wrap || !frame) return;
     const vw = document.documentElement.clientWidth;
-    wrap.style.zoom = vw >= 900 ? Math.min(1.3, (vw - 96) / 794) : '';
+    const s = vw < 700 ? (vw - 16) / 794 : vw >= 900 ? Math.min(1.3, (vw - 96) / 794) : Math.min(1, (vw - 32) / 794);
+    wrap.style.transform = s === 1 ? '' : `scale(${s})`;
+    const size = () => { frame.style.width = Math.round(794 * s) + 'px'; frame.style.height = Math.ceil(wrap.offsetHeight * s) + 'px'; };
+    size();
+    if (!sheetObserver && window.ResizeObserver) sheetObserver = new ResizeObserver(() => fitSheet.size && fitSheet.size());
+    fitSheet.size = size;
+    if (sheetObserver) { sheetObserver.disconnect(); sheetObserver.observe(wrap); }
   }
   window.addEventListener('resize', () => fitSheet());
 
   const ICON = {
     val: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9.5 13.5h6M9.5 17h4"/><path d="M9.5 10h2.5"/></svg>',
     pre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6v3H9z"/><path d="M15 5h3v16H6V5h3"/><path d="M9 12.5l2 2 4-4"/><path d="M9 17.5h6"/></svg>',
-    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
-    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
-    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5v-11"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 20h14"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 20h14"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.8c0-.4.3-.8.8-.8h3.4c.5 0 .8.4.8.8V7"/><path d="M6.5 7l.8 12.2c0 .5.5.8 1 .8h7.4c.5 0 1-.3 1-.8L17.5 7"/><path d="M10 11v5.5M14 11v5.5"/></svg>',
     zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 7.5v6M7.5 10.5h6"/></svg>',
     fit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -293,7 +295,7 @@
     tpl = T[id];
     if (!tpl) { location.hash = '#/'; return; }
     state = loadState(tpl);
-    setViewport(true);
+    setViewport();
     document.title = `${tpl.name} · Survey Reports`;
     const back = tpl.style === 'val' ? '#/' : '#/pre';
     app.innerHTML = `<div class="formview">
@@ -305,7 +307,7 @@
         <button type="button" class="btn ghost icon-btn" id="clear" title="Clear the form">${ICON.trash}<span>Clear</span></button>
         <button type="button" class="btn dark dl-btn" id="dlBtn">${ICON.download}<span>Download</span></button>
       </header>
-      <div class="stage"><div id="sheetWrap">${sheetHTML(tpl, 'edit')}</div></div>
+      <div class="stage"><div id="sheetFrame"><div id="sheetWrap">${sheetHTML(tpl, 'edit')}</div></div></div>
       <button type="button" class="fab" id="fab">${ICON.upload}<span class="fab-t"><b>Upload file</b><small>Photo, PDF, Excel or Word</small></span></button>
       <input type="file" id="pdfIn" accept="image/*,.heic,.heif,application/pdf,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.docx,.doc,.txt,text/plain" hidden>
       <input type="file" id="stampIn" accept="image/*" hidden>
@@ -319,6 +321,7 @@
   function rerenderSheet() {
     const y = window.scrollY;
     $('#sheetWrap').innerHTML = sheetHTML(tpl, 'edit');
+    fitSheet();
     autosizeAll();
     window.scrollTo(0, y);
   }
