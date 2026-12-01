@@ -339,3 +339,16 @@ test('a colour dot only accepts a block of its own colour', () => {
   assert.equal(b.canPlace(yellow, 0, 0), true);
   assert.equal(b.canPlace(coral, 1, 1), true);
 });
+
+test('ordered dots: a dot already covered by its colour counts when its turn comes', () => {
+  // coral first, then yellow. Yellow dot covered early, then coral finished.
+  const level = { id: 999, world: 2, shape: 'x', board: ['r..', '.y.', '...'], pieces: ['1:y', '1:r', '1:b', '1:b'], rotate: false, objectives: [{ type: 'colorseq', order: 'ry' }] };
+  const s = new Session({ mode: 'level', level });
+  const yi = s.tray.findIndex((p) => p && p.colors[0] === 1);
+  s.place(yi, 1, 1);                       // yellow onto the yellow dot: too early, waits
+  assert.equal(s.objectives[0].progress, 0);
+  const ri = s.tray.findIndex((p) => p && p.colors[0] === 0);
+  const ev = s.place(ri, 0, 0);            // coral done: the waiting yellow counts now
+  assert.equal(ev.result.collected.length, 2);
+  assert.equal(s.status, 'won');
+});

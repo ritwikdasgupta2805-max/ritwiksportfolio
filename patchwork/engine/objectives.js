@@ -1,7 +1,7 @@
 // Level objectives. Each objective type knows how to describe itself and how to update
 // from a placement result. Objectives never touch the board directly.
-import { ICE, THAWED } from './board.js?v=mx52190k';
-import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx52190k';
+import { ICE, THAWED } from './board.js?v=mx526w29';
+import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx526w29';
 
 export const COLOR_NAMES = ['coral', 'yellow', 'blue', 'mint', 'lavender', 'peach'];
 
@@ -56,10 +56,13 @@ export function createObjectives(defs, board) {
 export function collectFilter(objectives, board) {
   const cs = objectives.find((o) => o.type === 'colorseq');
   if (!cs) return null;
-  // skip colours already finished
-  while (cs.index < cs.order.length && board.targetsLeft(cs.order[cs.index]) === 0) cs.index++;
-  const allowed = cs.order[cs.index];
-  return (color) => color === allowed;
+  // the colour whose turn it is, worked out live so that finishing one colour
+  // immediately opens the next (without touching the objective's own state)
+  return (color) => {
+    let k = cs.index;
+    while (k < cs.order.length && board.targetsLeft(cs.order[k]) === 0) k++;
+    return color === cs.order[k];
+  };
 }
 
 /**

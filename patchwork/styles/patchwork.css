@@ -348,7 +348,6 @@
 .pw-teach b { font: 700 28px/1 "Fredoka", sans-serif; color: var(--pw-brown-soft); }
 .pw-teach-ok { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 700 28px/1 "Fredoka", sans-serif; color: #fff; background: linear-gradient(var(--pw-green-1), var(--pw-green-3)); box-shadow: 0 3px 0 var(--pw-green-base); }
 .pw-target.is-locked::before { opacity: .35; animation: none; }
-.pw-cell.is-block .pw-target { display: none; }
 @keyframes pw-target { 50% { transform: scale(.86); } }
 
 .pw-cell.is-ghost { background: linear-gradient(180deg, color-mix(in srgb, var(--pw-c) 45%, #fff), color-mix(in srgb, var(--pw-c) 75%, #fff)); opacity: .75; border-radius: 24%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
@@ -819,3 +818,7 @@
 .pw-ribbon::before { left: -14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
 .pw-ribbon::after { right: -14px; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
 .pw-ribbon > span { display: inline-block; animation: pw-letter .5s cubic-bezier(.3, 1.8, .5, 1) both; }
+
+/* a dot hidden under a block shows as a small badge, so it is never forgotten */
+.pw-cell.is-block .pw-target { display: grid; inset: auto; right: -4px; top: -4px; width: 46%; height: 46%; z-index: 3; background: none; box-shadow: none; border-radius: 50%; }
+.pw-cell.is-block .pw-target::before { width: 100%; height: 100%; animation: none; box-shadow: 0 0 0 2px #fff, 0 2px 4px rgba(0, 0, 0, .35); }

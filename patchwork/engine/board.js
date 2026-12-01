@@ -109,6 +109,21 @@ export class Board {
         this.target[i] = -1;
       }
     }
+    // Dots already covered by their own colour count as soon as their turn comes
+    // (ordered levels), so an early placement is never wasted.
+    if (opts.canCollect) {
+      for (let changed = true; changed;) {
+        changed = false;
+        for (let i = 0; i < this.n; i++) {
+          const t = this.target[i];
+          if (t >= 0 && this.kind[i] === BLOCK && this.color[i] === t && opts.canCollect(t)) {
+            collected.push({ i, color: t });
+            this.target[i] = -1;
+            changed = true;
+          }
+        }
+      }
+    }
 
     const rows = [];
     const cols = [];

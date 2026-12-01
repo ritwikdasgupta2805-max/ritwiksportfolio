@@ -35,7 +35,7 @@ export const PAR = {
   "32":{"solution":9,"three":11,"two":14},
   "33":{"solution":4,"three":5,"two":7},
   "34":{"solution":7,"three":9,"two":11},
-  "35":{"solution":19,"three":22,"two":22},
+  "35":{"solution":7,"three":9,"two":11},
   "36":{"solution":7,"three":9,"two":11},
   "37":{"solution":1,"three":2,"two":4},
   "38":{"solution":9,"three":11,"two":14},
