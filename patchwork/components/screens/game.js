@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx533rn0';
-import { ICONS } from '../icons.js?v=mx533rn0';
-import { Session } from '../../engine/session.js?v=mx533rn0';
-import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx533rn0';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx533rn0';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx533rn0';
-import { hint as solverHint } from '../../engine/solver.js?v=mx533rn0';
-import { setRotation } from '../../engine/pieces.js?v=mx533rn0';
-import { getLevel } from '../../levels/levels.js?v=mx533rn0';
-import { PAR } from '../../levels/par.js?v=mx533rn0';
-import { worldScenery } from '../scenery.js?v=mx533rn0';
-import { WORLDS } from '../../levels/worlds.js?v=mx533rn0';
-import { openModal } from '../modal.js?v=mx533rn0';
-import { dateKey } from '../../engine/rng.js?v=mx533rn0';
-import { shareText } from '../share.js?v=mx533rn0';
-import { drawSilhouette } from '../shape.js?v=mx533rn0';
+import { h, fmt } from '../dom.js?v=mx535jvd';
+import { ICONS } from '../icons.js?v=mx535jvd';
+import { Session } from '../../engine/session.js?v=mx535jvd';
+import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx535jvd';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx535jvd';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx535jvd';
+import { hint as solverHint } from '../../engine/solver.js?v=mx535jvd';
+import { setRotation } from '../../engine/pieces.js?v=mx535jvd';
+import { getLevel } from '../../levels/levels.js?v=mx535jvd';
+import { PAR } from '../../levels/par.js?v=mx535jvd';
+import { worldScenery } from '../scenery.js?v=mx535jvd';
+import { WORLDS } from '../../levels/worlds.js?v=mx535jvd';
+import { openModal } from '../modal.js?v=mx535jvd';
+import { dateKey } from '../../engine/rng.js?v=mx535jvd';
+import { shareText } from '../share.js?v=mx535jvd';
+import { drawSilhouette } from '../shape.js?v=mx535jvd';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -800,6 +800,15 @@ export function GameScreen(app, params) {
     setTimeout(() => { if (!destroyed) onLose(); }, 1500);
   }
 
+  // wipe every trace of an explosion (cracks, smoke, scorch marks) for a fresh start
+  function clearAftermath() {
+    boardEl.querySelectorAll('.pw-cracks').forEach((x) => x.remove());
+    fxLayer.textContent = '';
+    for (const c of cells) c.classList.remove('is-scorched', 'is-blown', 'is-armed', 'is-danger');
+    el.classList.remove('is-boom', 'is-quake');
+    cellSig.fill('');
+  }
+
   // jagged cracks running out from the blast across the wooden board
   function crackBoard(x, y) {
     const w = boardEl.clientWidth, hgt = boardEl.clientHeight;
@@ -978,6 +987,7 @@ export function GameScreen(app, params) {
   function restart() {
     if (mode === 'endless') commitEndless();
     session.reset();
+    clearAftermath();
     busy = false; freeHints = 1; committed = { lines: 0, counted: false };
     shownScore = 0;
     buildBoard(); layout();

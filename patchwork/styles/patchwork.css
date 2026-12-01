@@ -851,7 +851,7 @@
 @keyframes pw-bomb-blown { to { transform: scale(2.2); opacity: 0; } }
 .pw-cell.is-scorched { background: radial-gradient(circle at 50% 50%, #3A2A22, #6B4A35 70%) !important; transition: background .2s; }
 .pw-cell.is-scorched > .pw-candy { filter: brightness(.35) saturate(.4); }
-.pw-cracks { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: visible; }
+.pw-cracks { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; border-radius: 16px; }
 .pw-cracks path { fill: none; stroke: #3A2414; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: pw-crack-draw .45s ease-out forwards; }
 .pw-cracks path.is-shadow { stroke: rgba(255, 240, 210, .55); transform: translate(1px, 1.5px); }
 @keyframes pw-crack-draw { to { stroke-dashoffset: 0; } }
