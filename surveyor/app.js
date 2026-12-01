@@ -88,20 +88,16 @@
 
   function freshState(t) { return { data: { ...t.defaults }, auto: {}, wordsManual: false }; }
   function loadState(t) {
-    const s = store.get('form:' + t.id);
-    return s && s.data ? { auto: {}, wordsManual: false, ...s } : freshState(t);
+    return freshState(t); // nothing is kept: every visit starts with an empty form
   }
   let saveTimer;
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { state.updatedAt = Date.now(); store.set('form:' + tpl.id, state); setSaved(); }, 300);
+    // form data lives only while the page is open
   }
-  function hasDraft(id) {
-    const s = store.get('form:' + id);
-    if (!s || !s.data) return false;
-    const d = T[id].defaults;
-    return Object.keys(s.data).some((k) => s.data[k] && s.data[k] !== d[k]);
-  }
+  // remove drafts saved by earlier versions
+  try { Object.keys(localStorage).filter((k) => k.startsWith(STORE + 'form:')).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+  const hasDraft = () => false;
 
   /* ---------- Rendering ---------- */
   function isCell(x) { return x && typeof x === 'object' && !Array.isArray(x) && 'c' in x; }
@@ -255,22 +251,6 @@
     return new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   }
 
-  function draftsHTML() {
-    const ids = ['valuation', 'commercial', 'twowheeler', 'car'].filter(hasDraft);
-    if (!ids.length) return '';
-    const items = ids.map((id) => {
-      const s = store.get('form:' + id), d = s.data;
-      const veh = d.vehicleNo || d.regNo || '';
-      const who = (d.owner || d.regOwner || d.proposer || '').replace(/^MR\.?\s*/i, '').split(',')[0].trim();
-      const t = T[id];
-      return { t: s.updatedAt || 0, html: `<a class="draft-row" href="#/form/${id}">
-        <span class="dr-ic ${t.style === 'val' ? 'val' : 'pre'}">${t.style === 'val' ? ICON.val : ICON.pre}</span>
-        <span class="dr-t"><b>${esc(veh || 'No vehicle no. yet')}</b><small>${esc(t.style === 'val' ? 'Valuation' : t.name)}${who ? ' · ' + esc(who) : ''}</small></span>
-        <span class="dr-when">${esc(ago(s.updatedAt))}</span><span class="chev">›</span></a>` };
-    }).sort((p, q) => q.t - p.t);
-    return `<section class="drafts"><h2>Continue a draft</h2><div class="draft-list">${items.map((i) => i.html).join('')}</div></section>`;
-  }
-
   function brandHTML(back) {
     return `<div class="brand">${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : ''}<span class="mark">${MARK}</span><span class="brand-t"><b>Survey Reports</b><small>Chhatrapal Sao · Surveyor &amp; Loss Assessor</small></span></div>`;
   }
@@ -285,13 +265,12 @@
         <a class="choice" href="#/form/valuation"><span class="ci">${ICON.val}</span><span class="ct"><b>Valuation report</b><small>Market value for financing and the insurer's IDV</small></span><span class="chev">›</span></a>
         <a class="choice" href="#/pre"><span class="ci pre">${ICON.pre}</span><span class="ct"><b>Pre-inspection report</b><small>Commercial vehicle, two wheeler or motor car</small></span><span class="chev">›</span></a>
       </div>
-      ${draftsHTML()}
       <div class="how">
         <div class="how-i"><span>1</span><p><b>Pick a report</b>The form opens exactly like the paper one.</p></div>
         <div class="how-i"><span>2</span><p><b>Upload a file</b>RC photo, PDF, Excel or Word. The form fills itself.</p></div>
         <div class="how-i"><span>3</span><p><b>Check and download</b>Save it as PDF or Word.</p></div>
       </div>
-      <p class="h-note">Drafts are saved on this device as you type.</p>
+      <p class="h-note">Nothing is saved on this device. When you leave a form, it is cleared, so download the report first.</p>
     </main>`;
   }
 
@@ -321,7 +300,6 @@
       <header class="bar">
         <a class="bar-back" href="${back}" aria-label="Back">‹</a>
         <div class="bar-t"><small>${esc(tpl.kind)}</small><b><span class="t-long">${esc(tpl.style === 'val' ? 'Valuation report' : tpl.name)}</span><span class="t-short">${esc({ valuation: 'Valuation', commercial: 'Commercial', twowheeler: 'Two wheeler', car: 'Motor car' }[tpl.id])}</span></b></div>
-        <span class="saved" id="saved">${ICON.check}<span>Saved</span></span>
         <button type="button" class="chip ai-btn" id="aiBtn"></button>
         <span class="bar-sep"></span>
         <button type="button" class="btn ghost icon-btn" id="clear" title="Clear the form">${ICON.trash}<span>Clear</span></button>
@@ -438,7 +416,7 @@
         return;
       }
       clear.classList.remove('confirm'); clear.lastElementChild.textContent = 'Clear';
-      state = freshState(tpl); store.del('form:' + tpl.id); rerenderSheet(); toast('Form cleared');
+      state = freshState(tpl); rerenderSheet(); toast('Form cleared');
     });
 
     $('#fab').addEventListener('click', () => $('#pdfIn').click());
@@ -636,7 +614,6 @@
       if (cur && cur !== def && !state.auto[k]) return;
       state.data[k] = v; state.auto[k] = true; n++;
     });
-    store.set('form:' + tpl.id, state);
     rerenderSheet();
     return n;
   }
