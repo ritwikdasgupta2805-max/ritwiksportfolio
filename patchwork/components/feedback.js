@@ -101,6 +101,20 @@ export function createFeedback(settings) {
     try { navigator.vibrate && navigator.vibrate(pattern); } catch { /* unsupported */ }
   }
 
+  // Each candy sounds like what it is made of.
+  // 0 coral jelly: soft bloop · 1 lemon drop: crisp crunch · 2 gumball: glassy tink
+  // 3 mint hex: woody click · 4 lavender flower: sparkle · 5 peach drop: round pop
+  function voice(color, at = 0, v = 1) {
+    switch (color % 6) {
+      case 0: tone(340, { at, dur: 0.12, type: 'sine', vol: 0.4 * v, slide: -180 }); break;
+      case 1: noise({ at, dur: 0.05, vol: 0.18 * v, freq: 4200 }); tone(1500, { at, dur: 0.05, type: 'triangle', vol: 0.14 * v, slide: -300 }); break;
+      case 2: bell(1318.5, { at, dur: 0.3, vol: 0.16 * v }); break;
+      case 3: tone(950, { at, dur: 0.03, type: 'triangle', vol: 0.25 * v }); tone(1250, { at: at + 0.035, dur: 0.03, type: 'triangle', vol: 0.2 * v }); break;
+      case 4: [2093, 2637, 3136].forEach((f, j) => bell(f, { at: at + j * 0.03, dur: 0.18, vol: 0.06 * v })); break;
+      default: tone(560, { at, dur: 0.08, type: 'sine', vol: 0.35 * v, slide: 420 }); break;
+    }
+  }
+
   return {
     unlock: () => ensure(),
     pickup() { tone(660, { dur: 0.07, type: 'triangle', vol: 0.35, slide: 220 }); buzz(8); },
@@ -131,13 +145,10 @@ export function createFeedback(settings) {
     levelUp() { [0, 2, 4, 7].forEach((k, i) => tone(NOTES[Math.min(k, 8)] * 1.5, { at: i * 0.07, dur: 0.22, type: 'sine', vol: 0.3 })); buzz([20, 40, 30]); },
     reveal() { for (let i = 0; i < 6; i++) tone(NOTES[(i * 2) % 9] * 1.0, { at: i * 0.07, dur: 0.25, type: 'sine', vol: 0.25 }); },
     patch() { tone(NOTES[Math.floor(Math.random() * 9)] * 2, { dur: 0.06, type: 'sine', vol: 0.08 }); },
-    // landing thud: low body + soft tap
-    land(n = 1) { tone(180, { dur: 0.12, type: 'sine', vol: 0.55, slide: -70 }); noise({ dur: 0.04, vol: 0.12, freq: 700 }); buzz(10 + n * 2); },
-    // candy crumbs: one tiny pop per cleared colour, each colour its own pitch, rippling outward
-    crumbs(colors) {
-      const PITCH = [740, 880, 988, 1175, 1319, 830]; // coral, yellow, blue, mint, lavender, peach
-      colors.slice(0, 8).forEach((c, i) => tone(PITCH[c % 6] * (1 + (i % 3) * 0.06), { at: 0.03 + i * 0.035, dur: 0.07, type: 'sine', vol: 0.16, slide: 260 }));
-    },
+    // landing thud: low body + soft tap, plus a hint of the candy's own voice
+    land(n = 1, color = null) { tone(180, { dur: 0.12, type: 'sine', vol: 0.55, slide: -70 }); noise({ dur: 0.04, vol: 0.12, freq: 700 }); if (color != null) voice(color, 0.02, 0.45); buzz(10 + n * 2); },
+    // clears: every candy pops in its own voice, rippling outward
+    crumbs(colors) { colors.slice(0, 8).forEach((c, i) => voice(c, 0.03 + i * 0.04, 1 - i * 0.06)); },
     stone() { tone(95, { dur: 0.2, type: 'sine', vol: 0.6, slide: -30 }); noise({ dur: 0.12, vol: 0.22, freq: 500 }); buzz([24, 30, 14]); },
     crack() { noise({ dur: 0.06, vol: 0.25, freq: 6000 }); tone(2400, { dur: 0.08, type: 'triangle', vol: 0.18, slide: -900 }); buzz(8); },
     shatter() { for (let i = 0; i < 5; i++) tone(2000 + Math.random() * 1800, { at: i * 0.025, dur: 0.06, type: 'triangle', vol: 0.12 }); noise({ dur: 0.18, vol: 0.2, freq: 7000 }); buzz([10, 20, 10]); },

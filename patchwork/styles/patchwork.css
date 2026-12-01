@@ -285,12 +285,12 @@
   content: ""; position: absolute; left: 16%; top: 10%; width: 46%; height: 26%; border-radius: 50%;
   background: linear-gradient(rgba(255, 255, 255, .85), rgba(255, 255, 255, .15)); transform: rotate(-8deg);
 }
-.pw-c0 { --pw-c: #FF5E73; }
-.pw-c1 { --pw-c: #FFC93A; }
-.pw-c2 { --pw-c: #3CCBF0; }
-.pw-c3 { --pw-c: #8FDB3A; }
-.pw-c4 { --pw-c: #A97CF5; }
-.pw-c5 { --pw-c: #FF9B45; }
+.pw-c0 { --pw-c: #FF1F4F; }
+.pw-c1 { --pw-c: #FFBF00; }
+.pw-c2 { --pw-c: #1C7BFF; }
+.pw-c3 { --pw-c: #22C629; }
+.pw-c4 { --pw-c: #B42BF0; }
+.pw-c5 { --pw-c: #FF7300; }
 .pw-cell.is-placed { animation: pw-land .36s ease-out both; transform-origin: 50% 100%; }
 @keyframes pw-land { 0% { transform: scale(1.16, .76); } 35% { transform: scale(.9, 1.12) translateY(-3px); } 65% { transform: scale(1.05, .96); } 100% { transform: none; } }
 /* idle shine across a block */
@@ -675,3 +675,81 @@
 .pw-hud-label b { display: block; font-weight: 700; }
 .pw-hud-label .pw-shape-name { display: block; font-size: .72em; opacity: .95; }
 .pw-hud.is-goal-mode .pw-hud-label { font-size: 22px; }
+
+/* ═════════ candies: every colour is its own sweet, with its own shape and habits ═════════
+   0 coral   jelly cube   · wobbles
+   1 yellow  lemon drop   · rocks side to side
+   2 blue    gumball      · hops
+   3 mint    hex mint     · turns
+   4 lavender berry flower · twirls
+   5 peach   peach drop   · glows
+   The cell shows the sand underneath; the candy sits on it with a soft shadow. */
+.pw-cell.is-block, .pw-pc, .pw-pop { box-shadow: none; border-radius: 5px; filter: drop-shadow(0 2px 1.5px rgba(80, 40, 10, .32)); }
+.pw-cell.is-block { background: var(--pw-cell-1); }
+.pw-cell.is-block.is-alt { background: var(--pw-cell-2); }
+.pw-pc, .pw-pop { background: transparent; }
+.pw-cell.is-block::after, .pw-pc::after, .pw-pop::after { content: none; }
+.pw-candy { position: absolute; inset: 4%; display: block; pointer-events: none; font-style: normal;
+  --hi: color-mix(in srgb, var(--pw-c) 70%, #fff); --lo: color-mix(in srgb, var(--pw-c) 68%, #000);
+  background: linear-gradient(165deg, var(--hi) 0%, var(--pw-c) 48%, var(--lo) 100%); }
+.pw-candy::after { content: ""; position: absolute; left: 18%; top: 12%; width: 40%; height: 24%; border-radius: 50%;
+  background: linear-gradient(rgba(255, 255, 255, .9), rgba(255, 255, 255, .15)); transform: rotate(-12deg); }
+
+/* 0 coral jelly cube: soft squircle with a jelly inner glow */
+.pw-c0 > .pw-candy { border-radius: 30%; box-shadow: inset 0 -3px 0 rgba(120, 10, 30, .22), inset 0 0 0 2px rgba(255, 255, 255, .25);
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--pw-c) 70%, #fff) 0 22%, transparent 55%), linear-gradient(165deg, var(--hi), var(--pw-c) 50%, var(--lo)); }
+/* 1 yellow lemon drop: a wide glossy oval with a candy ridge */
+.pw-c1 > .pw-candy { inset: 14% 3%; border-radius: 50%;
+  background: linear-gradient(90deg, transparent 47%, rgba(255, 255, 255, .45) 49% 51%, transparent 53%), linear-gradient(165deg, var(--hi), var(--pw-c) 50%, var(--lo)); }
+.pw-c1 > .pw-candy::after { left: 20%; top: 14%; width: 30%; height: 26%; }
+/* 2 blue gumball: a sphere with a shiny band */
+.pw-c2 > .pw-candy { inset: 5%; border-radius: 50%;
+  background: linear-gradient(175deg, transparent 44%, rgba(255, 255, 255, .35) 46% 52%, transparent 54%), radial-gradient(circle at 36% 30%, var(--hi) 0%, var(--pw-c) 52%, var(--lo) 100%); }
+.pw-c2 > .pw-candy::after { left: 22%; top: 14%; width: 30%; height: 20%; }
+/* 3 mint hex: a faceted hexagon */
+.pw-c3 > .pw-candy { inset: 3%; clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  background: linear-gradient(115deg, rgba(255, 255, 255, .28) 0 35%, transparent 35%), linear-gradient(165deg, var(--hi), var(--pw-c) 50%, var(--lo)); }
+.pw-c3 > .pw-candy::after { left: 26%; top: 14%; width: 34%; height: 18%; }
+/* 4 lavender berry flower: six petals around a sugary centre */
+.pw-c4 > .pw-candy { inset: 2%;
+  -webkit-mask: radial-gradient(circle at 50% 22%, #000 0 22%, transparent 23%), radial-gradient(circle at 76% 36%, #000 0 22%, transparent 23%), radial-gradient(circle at 76% 64%, #000 0 22%, transparent 23%), radial-gradient(circle at 50% 78%, #000 0 22%, transparent 23%), radial-gradient(circle at 24% 64%, #000 0 22%, transparent 23%), radial-gradient(circle at 24% 36%, #000 0 22%, transparent 23%), radial-gradient(circle at 50% 50%, #000 0 30%, transparent 31%);
+          mask: radial-gradient(circle at 50% 22%, #000 0 22%, transparent 23%), radial-gradient(circle at 76% 36%, #000 0 22%, transparent 23%), radial-gradient(circle at 76% 64%, #000 0 22%, transparent 23%), radial-gradient(circle at 50% 78%, #000 0 22%, transparent 23%), radial-gradient(circle at 24% 64%, #000 0 22%, transparent 23%), radial-gradient(circle at 24% 36%, #000 0 22%, transparent 23%), radial-gradient(circle at 50% 50%, #000 0 30%, transparent 31%);
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .35) 0 9%, transparent 10%), radial-gradient(circle at 38% 30%, var(--hi), var(--pw-c) 55%, var(--lo)); }
+.pw-c4 > .pw-candy::after { left: 36%; top: 10%; width: 26%; height: 16%; }
+/* 5 peach drop: a tall lozenge with a glowing core */
+.pw-c5 > .pw-candy { inset: 3% 15%; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 55%, transparent 0 26%, rgba(255, 255, 255, .35) 28% 33%, transparent 35%), linear-gradient(165deg, var(--hi), var(--pw-c) 50%, var(--lo)); }
+.pw-c5 > .pw-candy::after { left: 22%; top: 10%; width: 34%; height: 18%; }
+
+/* the shine sweeps across the candy, not the cell */
+.pw-cell.is-block.is-shine::before { content: none; }
+.pw-cell.is-shine > .pw-candy { overflow: hidden; }
+.pw-cell.is-shine > .pw-candy::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .85) 50%, transparent 65%); background-size: 260% 100%; animation: pw-shine .9s ease-out both; }
+
+/* idle habits */
+.pw-cell.is-idle.pw-c0 > .pw-candy { animation: pw-jelly 1.1s ease; }
+.pw-cell.is-idle.pw-c1 > .pw-candy { animation: pw-rock 1.1s ease; }
+.pw-cell.is-idle.pw-c2 > .pw-candy { animation: pw-hop .8s ease; }
+.pw-cell.is-idle.pw-c3 > .pw-candy { animation: pw-turn 1s ease; }
+.pw-cell.is-idle.pw-c4 > .pw-candy { animation: pw-twirl 1.2s ease; }
+.pw-cell.is-idle.pw-c5 > .pw-candy { animation: pw-glow-drop 1.2s ease; }
+@keyframes pw-jelly { 15% { transform: scale(1.1, .88); } 35% { transform: scale(.92, 1.08); } 55% { transform: scale(1.04, .97); } 75% { transform: scale(.98, 1.02); } }
+@keyframes pw-rock { 20% { transform: rotate(-12deg); } 50% { transform: rotate(9deg); } 75% { transform: rotate(-4deg); } }
+@keyframes pw-hop { 20% { transform: scale(1.08, .9) translateY(4%); } 45% { transform: translateY(-22%) scale(.95, 1.06); } 70% { transform: translateY(0) scale(1.08, .92); } 85% { transform: scale(.98, 1.02); } }
+@keyframes pw-turn { 60% { transform: rotate(60deg) scale(1.06); } 100% { transform: rotate(60deg); } }
+@keyframes pw-twirl { 50% { transform: rotate(40deg) scale(1.12); } 100% { transform: rotate(60deg); } }
+@keyframes pw-glow-drop { 40% { transform: scale(1.1); filter: brightness(1.25) saturate(1.2); } }
+
+/* landing: the cell squashes (shared); each candy adds its own follow-through */
+.pw-cell.is-placed.pw-c0 > .pw-candy { animation: pw-jelly .7s ease .12s; }
+.pw-cell.is-placed.pw-c2 > .pw-candy { animation: pw-hop .6s ease .1s; }
+.pw-cell.is-placed.pw-c1 > .pw-candy { animation: pw-rock .6s ease .1s; }
+
+/* dragging: candies jiggle while held */
+.pw-drag .pw-pc > .pw-candy { animation: pw-held 1.6s ease-in-out infinite; }
+.pw-drag .pw-pc:nth-child(2n) > .pw-candy { animation-delay: -.4s; }
+@keyframes pw-held { 50% { transform: scale(1.04, .97); } }
+
+/* ghost preview shows the candy shape faintly */
+.pw-cell.is-ghost { background: color-mix(in srgb, var(--pw-c) 30%, var(--pw-cell-1)); opacity: 1; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pw-c) 60%, #fff); }

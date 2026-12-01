@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx51kpzt';
-import { ICONS } from '../icons.js?v=mx51kpzt';
-import { Session } from '../../engine/session.js?v=mx51kpzt';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx51kpzt';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx51kpzt';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx51kpzt';
-import { hint as solverHint } from '../../engine/solver.js?v=mx51kpzt';
-import { setRotation } from '../../engine/pieces.js?v=mx51kpzt';
-import { getLevel } from '../../levels/levels.js?v=mx51kpzt';
-import { PAR } from '../../levels/par.js?v=mx51kpzt';
-import { worldScenery } from '../scenery.js?v=mx51kpzt';
-import { WORLDS } from '../../levels/worlds.js?v=mx51kpzt';
-import { openModal } from '../modal.js?v=mx51kpzt';
-import { dateKey } from '../../engine/rng.js?v=mx51kpzt';
-import { shareText } from '../share.js?v=mx51kpzt';
-import { drawSilhouette } from '../shape.js?v=mx51kpzt';
+import { h, fmt } from '../dom.js?v=mx51qv4f';
+import { ICONS } from '../icons.js?v=mx51qv4f';
+import { Session } from '../../engine/session.js?v=mx51qv4f';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx51qv4f';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx51qv4f';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx51qv4f';
+import { hint as solverHint } from '../../engine/solver.js?v=mx51qv4f';
+import { setRotation } from '../../engine/pieces.js?v=mx51qv4f';
+import { getLevel } from '../../levels/levels.js?v=mx51qv4f';
+import { PAR } from '../../levels/par.js?v=mx51qv4f';
+import { worldScenery } from '../scenery.js?v=mx51qv4f';
+import { WORLDS } from '../../levels/worlds.js?v=mx51qv4f';
+import { openModal } from '../modal.js?v=mx51qv4f';
+import { dateKey } from '../../engine/rng.js?v=mx51qv4f';
+import { shareText } from '../share.js?v=mx51qv4f';
+import { drawSilhouette } from '../shape.js?v=mx51qv4f';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -164,6 +164,7 @@ export function GameScreen(app, params) {
       const c = cells[i];
       c.className = 'pw-cell' + ((((i / b.w) | 0) + (i % b.w)) % 2 ? ' is-alt' : '') + (k === VOID ? ' is-void' : k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : '');
       c.textContent = '';
+      if (k === BLOCK) c.append(h('i', { class: 'pw-candy' }));
       if (t >= 0) c.append(h('span', { class: `pw-target pw-c${t}${lockedColor != null && lockedColor !== t ? ' is-locked' : ''}` }));
     }
   }
@@ -173,7 +174,7 @@ export function GameScreen(app, params) {
     wrap.style.gridTemplateColumns = `repeat(${p.w}, var(${sizeVar}))`;
     wrap.style.gridTemplateRows = `repeat(${p.h}, var(${sizeVar}))`;
     p.cells.forEach(([r, c], k) => {
-      const pc = h('div', { class: `pw-pc pw-c${p.colors[k]}` });
+      const pc = h('div', { class: `pw-pc pw-c${p.colors[k]}` }, h('i', { class: 'pw-candy' }));
       pc.style.gridRow = String(r + 1);
       pc.style.gridColumn = String(c + 1);
       wrap.append(pc);
@@ -550,7 +551,9 @@ export function GameScreen(app, params) {
     const c = blocks[Math.floor(Math.random() * blocks.length)];
     c.classList.add('is-shine');
     setTimeout(() => c.classList.remove('is-shine'), 950);
-  }, 1700);
+    const d = blocks[Math.floor(Math.random() * blocks.length)];
+    if (d !== c) { d.classList.add('is-idle'); setTimeout(() => d.classList.remove('is-idle'), 1300); }
+  }, 1500);
   cleanupFns.push(() => clearInterval(shineTimer));
 
   // ───────── placing & effects ─────────
@@ -568,7 +571,7 @@ export function GameScreen(app, params) {
     const { result, scoreInfo } = ev;
     const center = (i) => ({ x: PAD + (i % prevBoard.w) * pitch + cell / 2, y: PAD + Math.floor(i / prevBoard.w) * pitch + cell / 2 });
     const mid = center((r + Math.floor(ev.piece.h / 2)) * prevBoard.w + c + Math.floor(ev.piece.w / 2));
-    app.fx.land(ev.piece.cells.length);
+    app.fx.land(ev.piece.cells.length, ev.piece.colors[0]);
 
     // landing: squash and bounce, with a puff of dust under the piece
     if (!ev.morph) {
@@ -590,7 +593,7 @@ export function GameScreen(app, params) {
     result.cleared.forEach(({ i, color }) => {
       const { x, y } = center(i);
       const delay = Math.min(260, Math.hypot(x - mid.x, y - mid.y) / pitch * 30);
-      const pop = h('div', { class: `pw-pop pw-c${color}` });
+      const pop = h('div', { class: `pw-pop pw-c${color}` }, h('i', { class: 'pw-candy' }));
       Object.assign(pop.style, { left: x - cell / 2 + 'px', top: y - cell / 2 + 'px', width: cell + 'px', height: cell + 'px', animationDelay: `${delay}ms` });
       fxLayer.append(pop);
       setTimeout(() => pop.remove(), 600 + delay);
@@ -1034,7 +1037,7 @@ export function GameScreen(app, params) {
         h('div', { class: 'pw-teach' },
           cellEl('', h('span', { class: `pw-target pw-c${first}` })),
           h('b', {}, '+'),
-          cellEl(`is-block pw-c${first}`),
+          cellEl(`is-block pw-c${first}`, h('i', { class: 'pw-candy' })),
           h('b', {}, '='),
           h('span', { class: 'pw-teach-ok' }, '✓')),
         h('p', { class: 'pw-sub' }, 'Cover each dot with a block of its own colour. Other colours can’t go there.'),
