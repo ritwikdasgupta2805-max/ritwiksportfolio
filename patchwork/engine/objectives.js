@@ -1,7 +1,7 @@
 // Level objectives. Each objective type knows how to describe itself and how to update
 // from a placement result. Objectives never touch the board directly.
-import { ICE, THAWED } from './board.js?v=mx51azro';
-import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx51azro';
+import { ICE, THAWED } from './board.js?v=mx51kpzt';
+import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx51kpzt';
 
 export const COLOR_NAMES = ['coral', 'yellow', 'blue', 'mint', 'lavender', 'peach'];
 
@@ -119,19 +119,19 @@ export function objectiveText(o) {
     case 'lines': return `Clear ${o.total} line${o.total > 1 ? 's' : ''}`;
     case 'rows': return `Clear ${o.total} row${o.total > 1 ? 's' : ''}`;
     case 'cols': return `Clear ${o.total} column${o.total > 1 ? 's' : ''}`;
-    case 'cross': return 'Clear a row and a column at once';
-    case 'multi': return `Clear ${o.total} lines in one move`;
+    case 'cross': return 'Clear a row + column together';
+    case 'multi': return `Clear ${o.total} lines at once`;
     case 'score': return `Score ${o.total}`;
-    case 'stoneline': return `Clear ${o.total} line${o.total > 1 ? 's' : ''} through a stone`;
-    case 'thaw': return `Melt ${o.total} ice block${o.total > 1 ? 's' : ''}`;
+    case 'stoneline': return `Clear ${o.total} line${o.total > 1 ? 's' : ''} with a stone`;
+    case 'thaw': return `Melt ${o.total} ice`;
     case 'ice': return 'Clear all the ice';
-    case 'chain': return `Clear lines on ${o.total} moves in a row`;
+    case 'chain': return `Clear ${o.total} moves in a row`;
     case 'targets': {
-      if (o.need) return 'Match ' + Object.entries(o.need).map(([c, n]) => `${n} ${COLOR_NAMES[c]}`).join(' + ') + ' dots';
-      return `Match ${o.total} colour dot${o.total > 1 ? 's' : ''}`;
+      if (o.need) return 'Match ' + Object.entries(o.need).map(([c, n]) => `${n} ${COLOR_NAMES[c]}`).join(' + ');
+      return `Match ${o.total} dot${o.total > 1 ? 's' : ''}`;
     }
-    case 'colorseq': return 'Match ' + o.order.map((c) => COLOR_NAMES[c]).join(', then ') + ' dots';
-    case 'seq': return `Clear lines 1 to ${o.total} in order`;
+    case 'colorseq': return 'Match dots in order';
+    case 'seq': return `Clear lines 1–${o.total} in order`;
     default: return o.type;
   }
 }

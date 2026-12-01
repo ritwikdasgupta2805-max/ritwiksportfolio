@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx51azro';
-import { ICONS } from '../icons.js?v=mx51azro';
-import { Session } from '../../engine/session.js?v=mx51azro';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx51azro';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx51azro';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx51azro';
-import { hint as solverHint } from '../../engine/solver.js?v=mx51azro';
-import { setRotation } from '../../engine/pieces.js?v=mx51azro';
-import { getLevel } from '../../levels/levels.js?v=mx51azro';
-import { PAR } from '../../levels/par.js?v=mx51azro';
-import { worldScenery } from '../scenery.js?v=mx51azro';
-import { WORLDS } from '../../levels/worlds.js?v=mx51azro';
-import { openModal } from '../modal.js?v=mx51azro';
-import { dateKey } from '../../engine/rng.js?v=mx51azro';
-import { shareText } from '../share.js?v=mx51azro';
-import { drawSilhouette } from '../shape.js?v=mx51azro';
+import { h, fmt } from '../dom.js?v=mx51kpzt';
+import { ICONS } from '../icons.js?v=mx51kpzt';
+import { Session } from '../../engine/session.js?v=mx51kpzt';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx51kpzt';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx51kpzt';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx51kpzt';
+import { hint as solverHint } from '../../engine/solver.js?v=mx51kpzt';
+import { setRotation } from '../../engine/pieces.js?v=mx51kpzt';
+import { getLevel } from '../../levels/levels.js?v=mx51kpzt';
+import { PAR } from '../../levels/par.js?v=mx51kpzt';
+import { worldScenery } from '../scenery.js?v=mx51kpzt';
+import { WORLDS } from '../../levels/worlds.js?v=mx51kpzt';
+import { openModal } from '../modal.js?v=mx51kpzt';
+import { dateKey } from '../../engine/rng.js?v=mx51kpzt';
+import { shareText } from '../share.js?v=mx51kpzt';
+import { drawSilhouette } from '../shape.js?v=mx51kpzt';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -60,7 +60,7 @@ export function GameScreen(app, params) {
   const endless = mode === 'endless';
   const hud = h('div', { class: `pw-hud${endless ? '' : ' is-goal-mode'}` },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Pause', html: ICONS.pause, onclick: () => pause() }),
-    h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, label, ' · ', shapeLabel), endless ? scoreEl : null, endless ? comboMeter : null),
+    h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, h('b', {}, label), shapeLabel), endless ? scoreEl : null, endless ? comboMeter : null),
     h('div', { class: 'pw-hud-side' }, endless ? bestEl : levelPar ? starGoal : null));
 
   // Goals are the hero in Journey and Daily: a card per goal with a progress bar, plus moves left
@@ -218,7 +218,9 @@ export function GameScreen(app, params) {
   function dotsLeft() {
     const b = session.board, cols = [];
     for (let i = 0; i < b.n; i++) if (b.target[i] >= 0) cols.push(b.target[i]);
-    cols.sort((a, z) => a - z);
+    const seq = session.objectives.find((o) => o.type === 'colorseq');
+    if (seq) { const rank = (c) => { const k = seq.order.indexOf(c); return k < seq.index ? 99 : k; }; cols.sort((a, z) => rank(a) - rank(z)); }
+    else cols.sort((a, z) => a - z);
     return h('span', { class: 'pw-obj-dots', 'aria-hidden': 'true' }, ...cols.slice(0, 6).map((c) => h('i', { class: `pw-c${c}` })));
   }
 
@@ -232,7 +234,7 @@ export function GameScreen(app, params) {
         'data-goal': k,
         'aria-label': `Goal: ${objectiveText(o)}, ${objectiveShort(o)}`,
       },
-      h('span', { class: 'pw-goal-ico' }, o.done ? '✓' : objIcon(o)),
+      o.done ? h('span', { class: 'pw-goal-ico' }, '✓') : null,
       h('div', { class: 'pw-goal-main' },
         h('div', { class: 'pw-goal-top' }, h('span', { class: 'pw-goal-text' }, objectiveText(o)),
           !o.done && (o.type === 'targets' || o.type === 'colorseq') ? dotsLeft() : null),

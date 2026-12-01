@@ -604,14 +604,14 @@
 .pw-hud.is-goal-mode .pw-hud-label { font-size: 20px; }
 .pw-goals { display: flex; align-items: stretch; gap: 8px; flex-shrink: 0; width: 100%; max-width: 440px; margin: 0 auto; }
 .pw-goal-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.pw-goal { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 18px;
+.pw-goal { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 18px;
   background: linear-gradient(180deg, #FFFDF6, var(--pw-cream-2));
   box-shadow: 0 0 0 3px #fff, 0 4px 0 3px var(--pw-cream-base), 0 10px 18px rgba(40, 30, 10, .25); }
 .pw-goal-ico { width: 34px; height: 34px; border-radius: 12px; flex: none; display: grid; place-items: center; color: #fff;
   font: 700 18px/1 "Fredoka", sans-serif; background: linear-gradient(180deg, #FFE57A, #FFB21E); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 2px 0 #D9840A; text-shadow: 0 1px 0 #C46A12; }
 .pw-goal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.pw-goal-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.pw-goal-text { font-size: 15px; font-weight: 800; color: var(--pw-brown); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-goal-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.pw-goal-text { font-size: 15px; font-weight: 800; line-height: 1.2; color: var(--pw-brown); }
 .pw-goal-bar { height: 8px; border-radius: 5px; background: rgba(160, 110, 50, .18); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12); overflow: hidden; }
 .pw-goal-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(180deg, var(--pw-green-1), var(--pw-green-3)); transition: width .4s cubic-bezier(.3, 1.4, .5, 1); }
 .pw-goal-count { font: 700 17px/1 "Fredoka", sans-serif; color: var(--pw-brown); white-space: nowrap; }
@@ -661,7 +661,7 @@
 .pw-screen > .pw-coach-hand { position: absolute; z-index: 31; }
 .pw-screen > .pw-coach-bubble { position: absolute; z-index: 30; }
 @media (max-height: 640px) {
-  .pw-goal { padding: 5px 10px 5px 6px; gap: 8px; }
+  .pw-goal { padding: 6px 12px; gap: 8px; }
   .pw-goal-ico { width: 26px; height: 26px; border-radius: 9px; font-size: 14px; }
   .pw-goal-text { font-size: 13px; }
   .pw-goal-main { gap: 3px; }
@@ -669,3 +669,9 @@
   .pw-goal-list { gap: 4px; }
   .pw-moves-badge b { font-size: 20px; }
 }
+
+/* level name on one line, board shape under it: never truncated */
+.pw-hud-label { white-space: normal; overflow: visible; line-height: 1.1; }
+.pw-hud-label b { display: block; font-weight: 700; }
+.pw-hud-label .pw-shape-name { display: block; font-size: .72em; opacity: .95; }
+.pw-hud.is-goal-mode .pw-hud-label { font-size: 22px; }
