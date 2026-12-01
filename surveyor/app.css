@@ -375,3 +375,28 @@ button.op:hover { background: rgba(29, 58, 143, .08); }
   #clear { padding: 8px; }
   .dl-btn { padding: 10px 12px 10px 10px; gap: 6px; }
 }
+
+/* ---------- Phones, form page (laid out at 860px, see setViewport) ---------- */
+body.zoomed .bar { zoom: var(--ui-scale); width: calc(100vw / var(--ui-scale)); gap: 4px; padding: 8px 8px 8px 4px; }
+body.zoomed .bar-back { width: 30px; height: 40px; }
+body.zoomed .bar-t small, body.zoomed .saved span, body.zoomed .bar-sep, body.zoomed #clear span, body.zoomed .t-long, body.zoomed .ai-long { display: none; }
+body.zoomed .t-short, body.zoomed .ai-short { display: inline; }
+body.zoomed .bar-t b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.zoomed .saved svg { width: 16px; height: 16px; }
+body.zoomed .chip { padding: 7px 10px; font-size: 14px; }
+body.zoomed #clear { padding: 8px; }
+body.zoomed #clear svg { width: 20px; height: 20px; }
+body.zoomed .dl-btn { padding: 10px 12px 10px 10px; gap: 6px; font-size: 15px; border-radius: 12px; }
+body.zoomed .stage { padding: 12px 33px 150px; }
+body.zoomed .fab { zoom: var(--ui-scale); right: 14px; bottom: 16px; padding: 11px 18px 11px 12px; gap: 10px; }
+body.zoomed .fab-t b { font-size: 16px; }
+body.zoomed .fab-t small { font-size: 12px; }
+body.zoomed .toast { zoom: var(--ui-scale); left: 12px; right: auto; transform: translateY(16px); max-width: calc(100vw / var(--ui-scale) - 24px); bottom: 92px; font-size: 15px; }
+body.zoomed .toast.on { transform: none; }
+body.zoomed .busy-card { zoom: var(--ui-scale); }
+body.zoomed .modal { padding: 0; align-items: end; }
+body.zoomed .modal-card { zoom: var(--ui-scale); width: calc(100vw / var(--ui-scale)); max-height: calc(88vh / var(--ui-scale)); border-radius: 22px 22px 0 0; padding-bottom: 30px; font-size: 15.5px; }
+body.zoomed .modal-h b { font-size: 19px; }
+body.zoomed .fmt-t b { font-size: 16.5px; }
+body.zoomed .fmt-t small { font-size: 14px; }
+body.zoomed .fn-in, body.zoomed .fn-ext, body.zoomed .ai-in { font-size: 16px; }

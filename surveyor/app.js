@@ -210,21 +210,24 @@
 
   /* ---------- Views ---------- */
   const app = $('#app');
-  function setViewport() {
-    $('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1');
+  /* Phones: lay the form page out at 860px (the whole A4 sheet visible, as on desktop) and
+     scale the buttons, bar and pop-ups back up so they are normal phone size. */
+  function setViewport(form) {
+    const meta = $('meta[name=viewport]');
+    const sw = Math.min(screen.width, screen.height > screen.width ? screen.width : screen.width);
+    const phone = !!form && sw < 700;
+    meta.setAttribute('content', phone ? 'width=860' : 'width=device-width, initial-scale=1');
+    document.body.classList.toggle('zoomed', phone);
+    document.documentElement.style.setProperty('--ui-scale', phone ? String(860 / sw) : '1');
   }
 
-  /* The paper is an A4 page (794px). Scale it to the screen: fit the width on phones,
-     and enlarge it a little on big desktop screens so the small print is readable. */
+  /* Desktop: enlarge the A4 sheet a little on big screens so the small print is readable. */
   function fitSheet() {
     const wrap = $('#sheetWrap');
     if (!wrap) return;
+    if (document.body.classList.contains('zoomed')) { wrap.style.zoom = ''; return; }
     const vw = document.documentElement.clientWidth;
-    const phone = vw < 700;
-    let s = phone ? (vw - 16) / 794 : Math.min(1.3, (vw - 96) / 794);
-    s = Math.max(0.3, s);
-    wrap.style.zoom = s;
-    document.body.classList.toggle('phone', phone);
+    wrap.style.zoom = vw >= 900 ? Math.min(1.3, (vw - 96) / 794) : '';
   }
   window.addEventListener('resize', () => fitSheet());
 
@@ -311,7 +314,7 @@
     tpl = T[id];
     if (!tpl) { location.hash = '#/'; return; }
     state = loadState(tpl);
-    setViewport();
+    setViewport(true);
     document.title = `${tpl.name} · Survey Reports`;
     const back = tpl.style === 'val' ? '#/' : '#/pre';
     app.innerHTML = `<div class="formview">
