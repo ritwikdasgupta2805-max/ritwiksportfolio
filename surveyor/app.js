@@ -94,7 +94,7 @@
   let saveTimer;
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { store.set('form:' + tpl.id, state); setSaved(); }, 300);
+    saveTimer = setTimeout(() => { state.updatedAt = Date.now(); store.set('form:' + tpl.id, state); setSaved(); }, 300);
   }
   function hasDraft(id) {
     const s = store.get('form:' + id);
@@ -218,30 +218,74 @@
   }
 
   const ICON = {
-    val: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/><path d="M3.5 9.5h3M5 8v3"/></svg>',
-    pre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M15 5h3v16H6V5h3"/><path d="M9 12l2 2 4-4"/><path d="M9 17h6"/></svg>',
+    val: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9.5 13.5h6M9.5 17h4"/><path d="M9.5 10h2.5"/></svg>',
+    pre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6v3H9z"/><path d="M15 5h3v16H6V5h3"/><path d="M9 12.5l2 2 4-4"/><path d="M9 17.5h6"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   };
+  const MARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#1d3a8f"/><path d="M15 10h12l6 6v22H15z" fill="#fff"/><path d="M27 10v6h6z" fill="#c9d4f2"/><rect x="18.5" y="19" width="9" height="2" rx="1" fill="#1d3a8f"/><rect x="18.5" y="24" width="11" height="2" rx="1" fill="#1d3a8f" opacity=".35"/><rect x="18.5" y="29" width="8" height="2" rx="1" fill="#1d3a8f" opacity=".35"/><circle cx="32" cy="33" r="6.5" fill="#f2b531" stroke="#1d3a8f" stroke-width="1.6"/><path d="M29.3 33l1.9 1.9 3.6-3.6" fill="none" stroke="#1d3a8f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function ago(t) {
+    if (!t) return '';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h} hour${h > 1 ? 's' : ''} ago`;
+    const d = Math.round(h / 24);
+    if (d < 7) return d === 1 ? 'yesterday' : `${d} days ago`;
+    return new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  }
+
+  function draftsHTML() {
+    const ids = ['valuation', 'commercial', 'twowheeler', 'car'].filter(hasDraft);
+    if (!ids.length) return '';
+    const items = ids.map((id) => {
+      const s = store.get('form:' + id), d = s.data;
+      const veh = d.vehicleNo || d.regNo || '';
+      const who = (d.owner || d.regOwner || d.proposer || '').replace(/^MR\.?\s*/i, '').split(',')[0].trim();
+      const t = T[id];
+      return { t: s.updatedAt || 0, html: `<a class="draft-row" href="#/form/${id}">
+        <span class="dr-ic ${t.style === 'val' ? 'val' : 'pre'}">${t.style === 'val' ? ICON.val : ICON.pre}</span>
+        <span class="dr-t"><b>${esc(veh || 'No vehicle no. yet')}</b><small>${esc(t.style === 'val' ? 'Valuation' : t.name)}${who ? ' · ' + esc(who) : ''}</small></span>
+        <span class="dr-when">${esc(ago(s.updatedAt))}</span><span class="chev">›</span></a>` };
+    }).sort((p, q) => q.t - p.t);
+    return `<section class="drafts"><h2>Continue a draft</h2><div class="draft-list">${items.map((i) => i.html).join('')}</div></section>`;
+  }
+
+  function brandHTML(back) {
+    return `<div class="brand">${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : ''}<span class="mark">${MARK}</span><span class="brand-t"><b>Survey Reports</b><small>Chhatrapal Sao · Surveyor &amp; Loss Assessor</small></span></div>`;
+  }
 
   function viewHome() {
     setViewport(false);
     document.title = 'Survey Reports · Chhatrapal Sao';
-    const draft = (id) => hasDraft(id) ? '<span class="draft">Draft saved</span>' : '';
-    const preDraft = ['commercial', 'twowheeler', 'car'].some(hasDraft) ? '<span class="draft">Draft saved</span>' : '';
     app.innerHTML = `<main class="home">
-      <header class="h-head"><div class="h-kicker">Chhatrapal Sao · Surveyor &amp; Loss Assessor</div><h1>Which report do you need?</h1></header>
+      ${brandHTML()}
+      <h1>Start a report</h1>
       <div class="choices">
-        <a class="choice" href="#/form/valuation"><span class="ci">${ICON.val}</span><span class="ct"><b>Valuation report</b><small>Market value assessment for financing and the insurer's IDV</small></span>${draft('valuation')}<span class="chev">›</span></a>
-        <a class="choice" href="#/pre"><span class="ci">${ICON.pre}</span><span class="ct"><b>Pre-inspection report</b><small>Commercial vehicle, two wheeler or motor car</small></span>${preDraft}<span class="chev">›</span></a>
+        <a class="choice" href="#/form/valuation"><span class="ci">${ICON.val}</span><span class="ct"><b>Valuation report</b><small>Market value for financing and the insurer's IDV</small></span><span class="chev">›</span></a>
+        <a class="choice" href="#/pre"><span class="ci pre">${ICON.pre}</span><span class="ct"><b>Pre-inspection report</b><small>Commercial vehicle, two wheeler or motor car</small></span><span class="chev">›</span></a>
       </div>
-      <p class="h-note">Fill a report from an RC or policy PDF, then save it as Word or PDF. Drafts stay on this device.</p>
+      ${draftsHTML()}
+      <div class="how">
+        <div class="how-i"><span>1</span><p><b>Pick a report</b>The form opens exactly like the paper one.</p></div>
+        <div class="how-i"><span>2</span><p><b>Upload a file</b>RC photo, PDF, Excel or Word. The form fills itself.</p></div>
+        <div class="how-i"><span>3</span><p><b>Check and download</b>Save it as PDF or Word.</p></div>
+      </div>
+      <p class="h-note">Drafts are saved on this device as you type.</p>
     </main>`;
   }
 
   function viewPre() {
     setViewport(false);
-    const card = (id, title, sub) => `<a class="choice v" href="#/form/${id}"><span class="ci art">${ART[T[id].art]}</span><span class="ct"><b>${title}</b><small>${sub}</small></span>${hasDraft(id) ? '<span class="draft">Draft saved</span>' : ''}<span class="chev">›</span></a>`;
+    const card = (id, title, sub) => `<a class="choice v" href="#/form/${id}"><span class="ci art">${ART[T[id].art]}</span><span class="ct"><b>${title}</b><small>${sub}</small></span>${hasDraft(id) ? '<span class="draft">Draft</span>' : ''}<span class="chev">›</span></a>`;
     app.innerHTML = `<main class="home">
-      <header class="h-head"><a class="back" href="#/">‹ Reports</a><div class="h-kicker">Pre-inspection report</div><h1>Pick the vehicle type</h1></header>
+      ${brandHTML('#/')}
+      <h1>Pre-inspection report</h1>
+      <p class="h-sub">Pick the vehicle type</p>
       <div class="choices">
         ${card('commercial', 'Commercial vehicle', 'Truck, tanker, tipper, bus, excavator or crane')}
         ${card('twowheeler', 'Two wheeler', 'Motorcycle or scooter')}
@@ -261,14 +305,14 @@
       <header class="bar">
         <a class="bar-back" href="${back}" aria-label="Back">‹</a>
         <div class="bar-t"><small>${esc(tpl.kind)}</small><b>${esc(tpl.style === 'val' ? 'Valuation report' : tpl.name)}</b></div>
-        <span class="saved" id="saved"></span>
-        <button type="button" class="btn ghost ai-btn" id="aiBtn"></button>
-        <button type="button" class="btn ghost" id="clear">Clear</button>
-        <button type="button" class="btn" id="dlWord">Word</button>
-        <button type="button" class="btn dark" id="dlPdf">PDF</button>
+        <span class="saved" id="saved">${ICON.check}<span>Saved</span></span>
+        <button type="button" class="chip ai-btn" id="aiBtn"></button>
+        <span class="bar-sep"></span>
+        <button type="button" class="btn ghost icon-btn" id="clear" title="Clear the form">${ICON.trash}<span>Clear</span></button>
+        <button type="button" class="btn dark dl-btn" id="dlBtn">${ICON.download}<span>Download</span></button>
       </header>
       <div class="stage"><div id="sheetWrap">${sheetHTML(tpl, 'edit')}</div></div>
-      <button type="button" class="fab" id="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Upload file</span></button>
+      <button type="button" class="fab" id="fab">${ICON.upload}<span class="fab-t"><b>Upload file</b><small>Photo, PDF, Excel or Word</small></span></button>
       <input type="file" id="pdfIn" accept="image/*,.heic,.heif,application/pdf,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.docx,.doc,.txt,text/plain" hidden>
       <input type="file" id="stampIn" accept="image/*" hidden>
       ${Object.entries(LISTS).map(([k, arr]) => `<datalist id="dl-${k}">${arr.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
@@ -289,7 +333,7 @@
 
   function setSaved() {
     const el = $('#saved');
-    if (el) { el.textContent = 'Saved'; el.classList.add('on'); clearTimeout(setSaved.t); setSaved.t = setTimeout(() => el.classList.remove('on'), 1400); }
+    if (el) { el.classList.add('pulse'); clearTimeout(setSaved.t); setSaved.t = setTimeout(() => el.classList.remove('pulse'), 900); }
   }
 
   function setField(k, v) {
@@ -372,11 +416,11 @@
     const clear = $('#clear');
     clear.addEventListener('click', () => {
       if (!clear.classList.contains('confirm')) {
-        clear.classList.add('confirm'); clear.textContent = 'Tap to clear all';
-        clearTimeout(clear.t); clear.t = setTimeout(() => { clear.classList.remove('confirm'); clear.textContent = 'Clear'; }, 3000);
+        clear.classList.add('confirm'); clear.lastElementChild.textContent = 'Tap again to clear';
+        clearTimeout(clear.t); clear.t = setTimeout(() => { clear.classList.remove('confirm'); clear.lastElementChild.textContent = 'Clear'; }, 3000);
         return;
       }
-      clear.classList.remove('confirm'); clear.textContent = 'Clear';
+      clear.classList.remove('confirm'); clear.lastElementChild.textContent = 'Clear';
       state = freshState(tpl); store.del('form:' + tpl.id); rerenderSheet(); toast('Form cleared');
     });
 
@@ -407,21 +451,82 @@
 
     $('#aiBtn').addEventListener('click', openAiSettings);
     paintAiBtn();
-    $('#dlWord').addEventListener('click', () => runExport('docx'));
-    $('#dlPdf').addEventListener('click', () => runExport('pdf'));
+    $('#dlBtn').addEventListener('click', openDownload);
   }
 
-  async function runExport(kind) {
-    busy(true, kind === 'pdf' ? 'Making PDF…' : 'Making Word file…');
-    try {
-      if (kind === 'pdf') await window.SV_EXPORT.pdf(tpl, state, api);
-      else await window.SV_EXPORT.docx(tpl, state, api);
-      busy(false);
-    } catch (err) {
-      console.error(err);
-      busy(false);
-      toast('Export failed. ' + (err && err.message ? err.message : ''), 5200);
-    }
+  /* ---------- Download sheet: pick a format, see the file name, confirm it was saved ---------- */
+  const FORMATS = {
+    pdf: { ext: 'pdf', badge: 'PDF', title: 'PDF', sub: 'Looks exactly like the form. Best for printing or sending on WhatsApp.' },
+    docx: { ext: 'docx', badge: 'DOC', title: 'Word document', sub: 'Same layout, and you can still edit it in Microsoft Word.' },
+  };
+  let lastFormat = store.get('format') || 'pdf';
+
+  function openDownload() {
+    if (toastEl) toastEl.classList.remove('on');
+    let fmt = lastFormat;
+    const baseName = window.SV_EXPORT.fileName(tpl, state, 'x').replace(/\.x$/, '');
+    const d = state.data;
+    const missing = [!(d.vehicleNo || d.regNo) && 'vehicle no.', !(d.chassisNo) && 'chassis no.'].filter(Boolean);
+    const m = document.createElement('div');
+    m.className = 'modal sheet-modal';
+    const paint = () => {
+      m.querySelectorAll('.fmt').forEach((b) => b.classList.toggle('on', b.dataset.f === fmt));
+      m.querySelector('.fn-ext').textContent = '.' + FORMATS[fmt].ext;
+      m.querySelector('.go-t').textContent = `Download ${fmt === 'pdf' ? 'PDF' : 'Word file'}`;
+    };
+    m.innerHTML = `<div class="modal-card dl-card" role="dialog" aria-label="Download report">
+      <div class="modal-h"><b>Download report</b><button type="button" class="modal-x" aria-label="Close">×</button></div>
+      <p class="modal-s">Choose a format. The file is saved to this device's Downloads.</p>
+      <div class="fmts">${Object.entries(FORMATS).map(([k, f]) => `<button type="button" class="fmt" data-f="${k}">
+        <span class="badge b-${k}">${f.badge}</span><span class="fmt-t"><b>${f.title}</b><small>${f.sub}</small></span><span class="radio"></span></button>`).join('')}</div>
+      <label class="fn"><span>File name</span><span class="fn-box"><input class="fn-in" value="${esc(baseName)}" spellcheck="false" autocomplete="off"><span class="fn-ext"></span></span></label>
+      ${missing.length ? `<p class="dl-warn">The ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} still empty. You can download anyway.</p>` : ''}
+      <button type="button" class="btn dark big go">${ICON.download}<span class="go-t"></span></button>
+    </div>`;
+    m.addEventListener('click', async (e) => {
+      if (e.target === m || e.target.closest('.modal-x') || e.target.closest('.done')) return m.remove();
+      const f = e.target.closest('.fmt');
+      if (f) { fmt = f.dataset.f; paint(); return; }
+      if (e.target.closest('.go')) {
+        const name = (m.querySelector('.fn-in').value.trim().replace(/[\\/:*?"<>|]+/g, '-') || baseName) + '.' + FORMATS[fmt].ext;
+        lastFormat = fmt; store.set('format', fmt);
+        const card = m.querySelector('.dl-card');
+        card.classList.add('working');
+        card.innerHTML = `<div class="dl-progress"><span class="spin"></span><b>Making your ${fmt === 'pdf' ? 'PDF' : 'Word file'}…</b><small>${esc(name)}</small></div>`;
+        try {
+          const blob = fmt === 'pdf' ? await window.SV_EXPORT.pdf(tpl, state, api) : await window.SV_EXPORT.docx(tpl, state, api);
+          window.SV_EXPORT.download(blob, name);
+          showDone(card, blob, name, fmt);
+        } catch (err) {
+          console.error(err);
+          card.innerHTML = `<div class="dl-progress err"><b>Couldn't make the file</b><small>${esc(err && err.message ? err.message : 'Unknown error')}</small><button type="button" class="btn done">Close</button></div>`;
+        }
+      }
+    });
+    document.body.appendChild(m);
+    paint();
+  }
+
+  function showDone(card, blob, name, fmt) {
+    const file = new File([blob], name, { type: blob.type || (fmt === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') });
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    const kb = Math.max(1, Math.round(blob.size / 1024));
+    card.classList.remove('working');
+    card.innerHTML = `<div class="dl-done">
+      <span class="ok">${ICON.check}</span>
+      <b>Downloaded</b>
+      <p>Saved to <b>Downloads</b> as</p>
+      <div class="file-chip"><span class="badge b-${fmt}">${FORMATS[fmt].badge}</span><span class="fc-t"><b>${esc(name)}</b><small>${kb} KB</small></span></div>
+      <div class="dl-actions">
+        <button type="button" class="btn open">Open file</button>
+        ${canShare ? '<button type="button" class="btn share">Share…</button>' : ''}
+        <button type="button" class="btn dark done">Done</button>
+      </div>
+      <p class="modal-s small">Don't see it? Check your browser's downloads.</p>
+    </div>`;
+    card.querySelector('.open').onclick = () => { const u = URL.createObjectURL(blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+    const sh = card.querySelector('.share');
+    if (sh) sh.onclick = () => navigator.share({ files: [file], title: name }).catch(() => {});
   }
 
   /* Every field of this form, with a readable label, for the AI reader (vehicle details are handled separately). */

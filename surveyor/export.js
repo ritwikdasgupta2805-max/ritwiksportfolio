@@ -47,8 +47,7 @@
       if (canvas.height <= pageH * 1.12) {
         const hmm = canvas.height / pxPerMm, s = Math.min(1, ph / hmm);
         doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (pw - pw * s) / 2, 0, pw * s, hmm * s);
-        download(doc.output('blob'), fileName(tpl, state, 'pdf'));
-        return;
+        return doc.output('blob');
       }
       let y = 0;
       while (y < canvas.height - 4) {
@@ -63,7 +62,7 @@
         y += h;
       }
       doc.setProperties({ title: `${tpl.name} – ${state.data.vehicleNo || state.data.regNo || ''}`, author: 'Chhatrapal Sao' });
-      download(doc.output('blob'), fileName(tpl, state, 'pdf'));
+      return doc.output('blob');
     } finally {
       host.remove();
     }
@@ -280,8 +279,8 @@
       }],
     });
     const blob = await Packer.toBlob(doc);
-    download(blob, fileName(tpl, state, 'docx'));
+    return blob;
   }
 
-  window.SV_EXPORT = { pdf, docx };
+  window.SV_EXPORT = { pdf, docx, fileName, download };
 })();
