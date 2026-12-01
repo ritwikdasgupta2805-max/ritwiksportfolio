@@ -14,6 +14,7 @@ function defaults() {
     login: { last: null, streak: 0, tokens: 1 }, // tokens = free undos
     monetization: { removeAds: false, levelsSinceAd: 0, lastAdAt: 0 },
     seenWorlds: 1,         // worlds whose unlock has been celebrated
+    tips: { dots: 0 },     // one-time explanations already shown
   };
 }
 

@@ -1,24 +1,25 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx3f72dv';
-import { ICONS } from '../icons.js?v=mx3f72dv';
-import { Session } from '../../engine/session.js?v=mx3f72dv';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx3f72dv';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx3f72dv';
-import { objectiveText, objectiveShort, lineLabel, objIcon } from '../../engine/objectives.js?v=mx3f72dv';
-import { hint as solverHint } from '../../engine/solver.js?v=mx3f72dv';
-import { setRotation } from '../../engine/pieces.js?v=mx3f72dv';
-import { getLevel } from '../../levels/levels.js?v=mx3f72dv';
-import { PAR } from '../../levels/par.js?v=mx3f72dv';
-import { worldScenery } from '../scenery.js?v=mx3f72dv';
-import { WORLDS } from '../../levels/worlds.js?v=mx3f72dv';
-import { openModal } from '../modal.js?v=mx3f72dv';
-import { dateKey } from '../../engine/rng.js?v=mx3f72dv';
-import { shareText } from '../share.js?v=mx3f72dv';
-import { drawSilhouette } from '../shape.js?v=mx3f72dv';
+import { h, fmt } from '../dom.js?v=mx43nowv';
+import { ICONS } from '../icons.js?v=mx43nowv';
+import { Session } from '../../engine/session.js?v=mx43nowv';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx43nowv';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx43nowv';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx43nowv';
+import { hint as solverHint } from '../../engine/solver.js?v=mx43nowv';
+import { setRotation } from '../../engine/pieces.js?v=mx43nowv';
+import { getLevel } from '../../levels/levels.js?v=mx43nowv';
+import { PAR } from '../../levels/par.js?v=mx43nowv';
+import { worldScenery } from '../scenery.js?v=mx43nowv';
+import { WORLDS } from '../../levels/worlds.js?v=mx43nowv';
+import { openModal } from '../modal.js?v=mx43nowv';
+import { dateKey } from '../../engine/rng.js?v=mx43nowv';
+import { shareText } from '../share.js?v=mx43nowv';
+import { drawSilhouette } from '../shape.js?v=mx43nowv';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
 let praiseIx = 0;
+let wrongNudged = false;
 const PAD = 10;      // white margin around the cells inside the board outline
 const SHADOW = 7;    // hard drop shadow under the board
 
@@ -209,6 +210,14 @@ export function GameScreen(app, params) {
     slots[i].querySelector('.pw-rot')?.classList.add('is-spin');
   }
 
+  // small coloured dots for the targets still on the board
+  function dotsLeft() {
+    const b = session.board, cols = [];
+    for (let i = 0; i < b.n; i++) if (b.target[i] >= 0) cols.push(b.target[i]);
+    cols.sort((a, z) => a - z);
+    return h('span', { class: 'pw-obj-dots', 'aria-hidden': 'true' }, ...cols.slice(0, 6).map((c) => h('i', { class: `pw-c${c}` })));
+  }
+
   function renderObjectives(pulse = false) {
     if (mode === 'endless') return;
     objRow.textContent = '';
@@ -216,7 +225,9 @@ export function GameScreen(app, params) {
       objRow.append(h('div', {
         class: `pw-obj${o.done ? ' is-done' : ''}${pulse ? ' is-pulse' : ''}`,
         'aria-label': `${objectiveText(o)}: ${objectiveShort(o)}`,
-      }, o.done ? h('i', {}, '✓') : null, h('span', { class: 'pw-obj-label' }, objectiveText(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))));
+      }, o.done ? h('i', {}, '✓') : null, h('span', { class: 'pw-obj-label' }, objectiveText(o)),
+        !o.done && (o.type === 'targets' || o.type === 'colorseq') ? dotsLeft() : null,
+        h('span', { class: 'pw-obj-count' }, objectiveShort(o))));
     });
     if (Number.isFinite(session.movesLeft)) objRow.append(movesEl);
   }
@@ -449,6 +460,15 @@ export function GameScreen(app, params) {
 
   function commit(slot, r, c) {
     const prevBoard = session.board;
+    // did this piece put the wrong colour on a dot?
+    let wrongDot = null;
+    {
+      const p = session.tray[slot];
+      if (p) p.cells.forEach(([dr, dc], k) => {
+        const i = (r + dr) * prevBoard.w + c + dc, t = prevBoard.target[i];
+        if (t >= 0 && t !== p.colors[k] && wrongDot == null) wrongDot = t;
+      });
+    }
     const ev = session.place(slot, r, c);
     if (!ev) { app.fx.invalid(); renderTray(); return; }
     const { result, scoreInfo } = ev;
@@ -470,7 +490,11 @@ export function GameScreen(app, params) {
       setTimeout(() => pop.remove(), 600);
       if (k % 2 === 0 && color != null) spark(x, y, color);
     });
-    result.collected.forEach(({ i, color }) => { const { x, y } = center(i); for (let s = 0; s < 3; s++) spark(x, y, color); });
+    result.collected.forEach(({ i, color }) => { const { x, y } = center(i); for (let s = 0; s < 3; s++) spark(x, y, color); floatText('Matched!', x, y - cell * 0.6); });
+    if (wrongDot != null && !result.collected.length && !wrongNudged) {
+      wrongNudged = true;
+      app.toast(`That dot needs ${COLOR_NAMES[wrongDot]}. Clear the line to free it.`);
+    }
 
     if (result.lines) {
       for (const rr of result.rows || []) sweep('row', rr, prevBoard);
@@ -718,6 +742,35 @@ export function GameScreen(app, params) {
     ], { label: 'Daily result' });
   }
 
+  // First time a level has colour dots, show what to do with them.
+  function maybeTeachDots() {
+    const dotObj = session.objectives.find((o) => o.type === 'targets' || o.type === 'colorseq');
+    if (!dotObj) return;
+    st.data.tips = st.data.tips || {};
+    if (st.data.tips.dots) return;
+    st.data.tips.dots = 1;
+    st.save();
+    let first = 1;
+    for (let i = 0; i < session.board.n; i++) if (session.board.target[i] >= 0) { first = session.board.target[i]; break; }
+    const cellEl = (cls, inner) => h('div', { class: `pw-cell ${cls}` }, inner || null);
+    let close;
+    setTimeout(() => {
+      if (destroyed) return;
+      close = openModal([
+        h('h2', {}, 'Match the dots'),
+        h('div', { class: 'pw-teach' },
+          cellEl('', h('span', { class: `pw-target pw-c${first}` })),
+          h('b', {}, '+'),
+          cellEl(`is-block pw-c${first}`),
+          h('b', {}, '='),
+          h('span', { class: 'pw-teach-ok' }, '✓')),
+        h('p', { class: 'pw-sub' }, `Cover each dot with a block of the same colour. A different colour doesn't count.`),
+        dotObj.type === 'colorseq' ? h('p', { class: 'pw-sub' }, 'Match them in the order shown in the goal.') : null,
+        h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Got it'),
+      ], { dismissible: true, label: 'Match the dots' });
+    }, 350);
+  }
+
   // ───────── lifecycle ─────────
   const onResize = () => { layout(); renderTray(); };
   window.addEventListener('resize', onResize);
@@ -735,6 +788,8 @@ export function GameScreen(app, params) {
       renderAll(true);
       if (session.status !== 'playing') { busy = true; setTimeout(onLose, 300); }
       requestAnimationFrame(() => { layout(); renderTray(); });
+      wrongNudged = false;
+      maybeTeachDots();
     },
     destroy() {
       destroyed = true;

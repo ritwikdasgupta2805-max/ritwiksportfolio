@@ -1,4 +1,4 @@
-import { h } from './dom.js?v=mx3f72dv';
+import { h } from './dom.js?v=mx43nowv';
 
 let stack = [];
 

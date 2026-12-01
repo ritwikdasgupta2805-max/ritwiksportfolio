@@ -1,20 +1,20 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx3f72dv';
-import { ICONS } from './components/icons.js?v=mx3f72dv';
-import { createStorage } from './storage/storage.js?v=mx3f72dv';
-import { createFeedback } from './components/feedback.js?v=mx3f72dv';
-import { createMonetization } from './components/monetization.js?v=mx3f72dv';
-import { openModal, closeAllModals } from './components/modal.js?v=mx3f72dv';
-import { HomeScreen } from './components/screens/home.js?v=mx3f72dv';
-import { MapScreen } from './components/screens/map.js?v=mx3f72dv';
-import { GameScreen } from './components/screens/game.js?v=mx3f72dv';
-import { getLevel } from './levels/levels.js?v=mx3f72dv';
-import { PAR } from './levels/par.js?v=mx3f72dv';
-import { WORLDS } from './levels/worlds.js?v=mx3f72dv';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx3f72dv';
-import { boardFromRows } from './engine/board.js?v=mx3f72dv';
-import { drawShapeThumb } from './components/shape.js?v=mx3f72dv';
-import { dateKey } from './engine/rng.js?v=mx3f72dv';
+import { h, toast } from './components/dom.js?v=mx43nowv';
+import { ICONS } from './components/icons.js?v=mx43nowv';
+import { createStorage } from './storage/storage.js?v=mx43nowv';
+import { createFeedback } from './components/feedback.js?v=mx43nowv';
+import { createMonetization } from './components/monetization.js?v=mx43nowv';
+import { openModal, closeAllModals } from './components/modal.js?v=mx43nowv';
+import { HomeScreen } from './components/screens/home.js?v=mx43nowv';
+import { MapScreen } from './components/screens/map.js?v=mx43nowv';
+import { GameScreen } from './components/screens/game.js?v=mx43nowv';
+import { getLevel } from './levels/levels.js?v=mx43nowv';
+import { PAR } from './levels/par.js?v=mx43nowv';
+import { WORLDS } from './levels/worlds.js?v=mx43nowv';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx43nowv';
+import { boardFromRows } from './engine/board.js?v=mx43nowv';
+import { drawShapeThumb } from './components/shape.js?v=mx43nowv';
+import { dateKey } from './engine/rng.js?v=mx43nowv';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -144,7 +144,7 @@ function boot() {
           h('div', {}, cell('is-block pw-c3'), h('span', {}, 'Fill a whole row or column to clear it. Clear several at once for big points.')),
           h('div', {}, cell('is-block pw-c1'), h('span', {}, 'Clear lines on back-to-back moves to build a combo multiplier.')),
           h('div', {}, cell('is-stone'), h('span', {}, 'Stone patches never move. They count as filled.')),
-          h('div', {}, cell('', h('span', { class: 'pw-target pw-c2' })), h('span', {}, 'Cover a target with a block of the same colour to collect it.')),
+          h('div', {}, cell('', h('span', { class: 'pw-target pw-c2' })), h('span', {}, 'Cover a colour dot with a block of the same colour to match it.')),
           h('div', {}, cell('is-ice'), h('span', {}, 'Frozen patches melt on the first clear and vanish on the second.')),
           h('div', {}, cell('is-block pw-c4'), h('span', {}, 'Every level has a new board shape. A line clears when every cell of the board in that row or column is filled.'))),
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Got it'),

@@ -1,7 +1,7 @@
 // Level objectives. Each objective type knows how to describe itself and how to update
 // from a placement result. Objectives never touch the board directly.
-import { ICE, THAWED } from './board.js?v=mx3f72dv';
-import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx3f72dv';
+import { ICE, THAWED } from './board.js?v=mx43nowv';
+import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx43nowv';
 
 export const COLOR_NAMES = ['coral', 'yellow', 'blue', 'mint', 'lavender', 'peach'];
 
@@ -127,10 +127,10 @@ export function objectiveText(o) {
     case 'ice': return 'Clear all the ice';
     case 'chain': return `Clear lines on ${o.total} moves in a row`;
     case 'targets': {
-      if (o.need) return 'Collect ' + Object.entries(o.need).map(([c, n]) => `${n} ${COLOR_NAMES[c]}`).join(' + ');
-      return `Collect ${o.total} target${o.total > 1 ? 's' : ''}`;
+      if (o.need) return 'Match ' + Object.entries(o.need).map(([c, n]) => `${n} ${COLOR_NAMES[c]}`).join(' + ') + ' dots';
+      return `Match ${o.total} colour dot${o.total > 1 ? 's' : ''}`;
     }
-    case 'colorseq': return 'Collect ' + o.order.map((c) => COLOR_NAMES[c]).join(', then ');
+    case 'colorseq': return 'Match ' + o.order.map((c) => COLOR_NAMES[c]).join(', then ') + ' dots';
     case 'seq': return `Clear lines 1 to ${o.total} in order`;
     default: return o.type;
   }
