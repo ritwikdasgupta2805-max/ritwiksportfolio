@@ -32,40 +32,35 @@ export function createFeedback(settings) {
     } catch { return null; }
   }
 
-  // Phones pause web audio when the screen locks or the app goes to the background, and
-  // iPhones only let it start again from a tap. So: pause it ourselves when hidden, and on
-  // every tap make sure it is running again — rebuilding it if the phone left it stuck.
-  let stuckSince = 0;
+  // Phones pause web audio when the screen locks or another app comes to the front. On iPhone
+  // the old audio context often reports "running" afterwards but stays silent, and it can
+  // only be restarted from a tap. So: when the page has been hidden, the next tap throws the
+  // old context away and starts a fresh one, unlocked by a silent blip inside that tap.
+  let stale = false;
+  function blip() {
+    try { const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch { /* ignore */ }
+  }
+  function fresh() {
+    if (ctx) { try { ctx.close(); } catch { /* ignore */ } }
+    ctx = null; master = null; wet = null;
+    build();
+  }
   function wake() {
     if (!settings().sound) return;
     try {
-      if (!ctx || ctx.state === 'closed') build();
+      if (stale || !ctx || ctx.state === 'closed') { fresh(); stale = false; }
       if (!ctx) return;
-      if (ctx.state !== 'running') {
-        ctx.resume().catch(() => {});
-        // a silent blip started inside the tap is what really unlocks iOS
-        const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
-        src.buffer = b; src.connect(ctx.destination); src.start(0);
-        if (!stuckSince) stuckSince = performance.now();
-        else if (performance.now() - stuckSince > 400) {
-          // still not running after a previous tap: start over with a fresh context
-          try { ctx.close(); } catch { /* ignore */ }
-          ctx = null; stuckSince = 0;
-          build();
-          if (ctx) { ctx.resume().catch(() => {}); const b2 = ctx.createBuffer(1, 1, 22050), s2 = ctx.createBufferSource(); s2.buffer = b2; s2.connect(ctx.destination); s2.start(0); }
-        }
-      } else stuckSince = 0;
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      blip();
     } catch { /* no audio here */ }
   }
   if (typeof document !== 'undefined') {
     const opts = { capture: true, passive: true };
-    for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, wake, opts);
-    document.addEventListener('visibilitychange', () => {
-      if (!ctx) return;
-      if (document.hidden) ctx.suspend().catch(() => {});
-      else ctx.resume().catch(() => {});
-    });
-    window.addEventListener('pageshow', () => { if (ctx) ctx.resume().catch(() => {}); });
+    for (const ev of ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown']) document.addEventListener(ev, wake, opts);
+    const away = () => { if (ctx) { stale = true; ctx.suspend().catch(() => {}); } };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+    window.addEventListener('pagehide', away);
+    window.addEventListener('blur', () => { if (document.hidden) away(); });
   }
 
   function tone(freq, { at = 0, dur = 0.12, type = 'sine', vol = 0.6, slide = 0, attack = 0.005 } = {}) {
@@ -203,6 +198,7 @@ export function createFeedback(settings) {
 
   return {
     unlock: () => wake(),
+    audioState: () => (ctx ? ctx.state : 'none'),
     pickup() { tone(660, { dur: 0.07, type: 'triangle', vol: 0.35, slide: 220 }); buzz(8); },
     place() { tone(260, { dur: 0.1, type: 'sine', vol: 0.7, slide: -110 }); tone(520, { dur: 0.05, type: 'triangle', vol: 0.18, slide: -200 }); noise({ dur: 0.03, vol: 0.1, freq: 1400 }); buzz(12); },
     invalid() { tone(200, { dur: 0.14, type: 'square', vol: 0.12, slide: -60 }); buzz([10, 40, 10]); },
