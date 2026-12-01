@@ -1,11 +1,11 @@
 // A single play session (Endless, Daily or a Journey level). Pure logic, UI-agnostic.
-import { boardFromRows } from './board.js?v=mx43nowv';
-import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx43nowv';
-import { createRng } from './rng.js?v=mx43nowv';
-import { createScoreState, applyScore } from './scoring.js?v=mx43nowv';
-import { endlessTray, levelSequence, dailySetup, fitsAnyRotation, dealFromQueue } from './generator.js?v=mx43nowv';
-import { createObjectives, updateObjectives, collectFilter } from './objectives.js?v=mx43nowv';
-import { SHAPES, ENDLESS_STAGES, endlessStageFor } from '../levels/shapes.js?v=mx43nowv';
+import { boardFromRows } from './board.js?v=mx51azro';
+import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx51azro';
+import { createRng } from './rng.js?v=mx51azro';
+import { createScoreState, applyScore } from './scoring.js?v=mx51azro';
+import { endlessTray, levelSequence, dailySetup, fitsAnyRotation, dealFromQueue } from './generator.js?v=mx51azro';
+import { createObjectives, updateObjectives, collectFilter } from './objectives.js?v=mx51azro';
+import { SHAPES, ENDLESS_STAGES, endlessStageFor } from '../levels/shapes.js?v=mx51azro';
 
 export const TRAY_SIZE = 3;
 export const MORPH_POINTS_PER_CELL = 5;

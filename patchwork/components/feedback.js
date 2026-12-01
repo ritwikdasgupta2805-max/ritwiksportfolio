@@ -127,10 +127,25 @@ export function createFeedback(settings) {
     ice() { noise({ dur: 0.15, vol: 0.3, freq: 5000 }); tone(1500, { dur: 0.12, type: 'sine', vol: 0.2, slide: -600 }); },
     win() { whoosh({ dur: 0.5, vol: 0.2 }); [0, 2, 4, 5, 7].forEach((k, i) => bell(NOTES[Math.min(k, 8)], { at: i * 0.1, dur: 0.7, vol: 0.38 })); buzz([30, 50, 30, 50, 60]); },
     lose() { [4, 2, 0].forEach((k, i) => tone(NOTES[k] / 2, { at: i * 0.14, dur: 0.28, type: 'triangle', vol: 0.35 })); buzz(60); },
-    star(k = 0) { tone(NOTES[Math.min(4 + k * 2, 8)], { dur: 0.22, type: 'triangle', vol: 0.45 }); tone(NOTES[Math.min(4 + k * 2, 8)] * 2, { at: 0.05, dur: 0.2, type: 'sine', vol: 0.18 }); buzz(18); },
+    star(k = 0) { tone(110 + k * 20, { dur: 0.16, type: 'sine', vol: 0.5 + k * 0.12, slide: -40 }); bell(NOTES[Math.min(4 + k * 2, 8)], { dur: 0.7, vol: 0.3 + k * 0.08 }); bell(NOTES[Math.min(4 + k * 2, 8)] * 2, { at: 0.05, dur: 0.5, vol: 0.12 + k * 0.04 }); buzz(18 + k * 12); },
     levelUp() { [0, 2, 4, 7].forEach((k, i) => tone(NOTES[Math.min(k, 8)] * 1.5, { at: i * 0.07, dur: 0.22, type: 'sine', vol: 0.3 })); buzz([20, 40, 30]); },
     reveal() { for (let i = 0; i < 6; i++) tone(NOTES[(i * 2) % 9] * 1.0, { at: i * 0.07, dur: 0.25, type: 'sine', vol: 0.25 }); },
     patch() { tone(NOTES[Math.floor(Math.random() * 9)] * 2, { dur: 0.06, type: 'sine', vol: 0.08 }); },
+    // landing thud: low body + soft tap
+    land(n = 1) { tone(180, { dur: 0.12, type: 'sine', vol: 0.55, slide: -70 }); noise({ dur: 0.04, vol: 0.12, freq: 700 }); buzz(10 + n * 2); },
+    // candy crumbs: one tiny pop per cleared colour, each colour its own pitch, rippling outward
+    crumbs(colors) {
+      const PITCH = [740, 880, 988, 1175, 1319, 830]; // coral, yellow, blue, mint, lavender, peach
+      colors.slice(0, 8).forEach((c, i) => tone(PITCH[c % 6] * (1 + (i % 3) * 0.06), { at: 0.03 + i * 0.035, dur: 0.07, type: 'sine', vol: 0.16, slide: 260 }));
+    },
+    stone() { tone(95, { dur: 0.2, type: 'sine', vol: 0.6, slide: -30 }); noise({ dur: 0.12, vol: 0.22, freq: 500 }); buzz([24, 30, 14]); },
+    crack() { noise({ dur: 0.06, vol: 0.25, freq: 6000 }); tone(2400, { dur: 0.08, type: 'triangle', vol: 0.18, slide: -900 }); buzz(8); },
+    shatter() { for (let i = 0; i < 5; i++) tone(2000 + Math.random() * 1800, { at: i * 0.025, dur: 0.06, type: 'triangle', vol: 0.12 }); noise({ dur: 0.18, vol: 0.2, freq: 7000 }); buzz([10, 20, 10]); },
+    gulp() { tone(420, { dur: 0.09, type: 'sine', vol: 0.45, slide: 300 }); tone(980, { at: 0.08, dur: 0.1, type: 'sine', vol: 0.25 }); buzz(14); },
+    // a goal token landing in the goal card; k climbs the scale
+    tick(k = 0) { bell(NOTES[Math.min(2 + k, 8)] * 1.5, { dur: 0.25, vol: 0.18 }); },
+    coin(k = 0) { tone(1567.98 + k * 60, { dur: 0.06, type: 'square', vol: 0.06 }); tone(2093 + k * 60, { at: 0.05, dur: 0.12, type: 'sine', vol: 0.14 }); },
+    no() { tone(240, { dur: 0.07, type: 'triangle', vol: 0.2 }); tone(200, { at: 0.08, dur: 0.09, type: 'triangle', vol: 0.2 }); buzz([8, 30, 8]); },
     click() { tone(720, { dur: 0.04, type: 'triangle', vol: 0.25 }); buzz(6); },
   };
 }

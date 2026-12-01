@@ -44,8 +44,12 @@ export class Board {
 
   canPlace(piece, r, c) {
     if (r < 0 || c < 0 || r + piece.h > this.h || c + piece.w > this.w) return false;
-    for (const [dr, dc] of piece.cells) {
-      if (this.kind[(r + dr) * this.w + c + dc] !== EMPTY) return false; // VOID is never EMPTY
+    for (let k = 0; k < piece.cells.length; k++) {
+      const [dr, dc] = piece.cells[k];
+      const i = (r + dr) * this.w + c + dc;
+      if (this.kind[i] !== EMPTY) return false; // VOID is never EMPTY
+      // a colour dot only accepts a block of its own colour
+      if (this.target[i] >= 0 && piece.colors[k] !== this.target[i]) return false;
     }
     return true;
   }

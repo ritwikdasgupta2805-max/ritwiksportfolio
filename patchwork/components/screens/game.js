@@ -1,25 +1,26 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx43nowv';
-import { ICONS } from '../icons.js?v=mx43nowv';
-import { Session } from '../../engine/session.js?v=mx43nowv';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx43nowv';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx43nowv';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx43nowv';
-import { hint as solverHint } from '../../engine/solver.js?v=mx43nowv';
-import { setRotation } from '../../engine/pieces.js?v=mx43nowv';
-import { getLevel } from '../../levels/levels.js?v=mx43nowv';
-import { PAR } from '../../levels/par.js?v=mx43nowv';
-import { worldScenery } from '../scenery.js?v=mx43nowv';
-import { WORLDS } from '../../levels/worlds.js?v=mx43nowv';
-import { openModal } from '../modal.js?v=mx43nowv';
-import { dateKey } from '../../engine/rng.js?v=mx43nowv';
-import { shareText } from '../share.js?v=mx43nowv';
-import { drawSilhouette } from '../shape.js?v=mx43nowv';
+import { h, fmt } from '../dom.js?v=mx51azro';
+import { ICONS } from '../icons.js?v=mx51azro';
+import { Session } from '../../engine/session.js?v=mx51azro';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx51azro';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx51azro';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx51azro';
+import { hint as solverHint } from '../../engine/solver.js?v=mx51azro';
+import { setRotation } from '../../engine/pieces.js?v=mx51azro';
+import { getLevel } from '../../levels/levels.js?v=mx51azro';
+import { PAR } from '../../levels/par.js?v=mx51azro';
+import { worldScenery } from '../scenery.js?v=mx51azro';
+import { WORLDS } from '../../levels/worlds.js?v=mx51azro';
+import { openModal } from '../modal.js?v=mx51azro';
+import { dateKey } from '../../engine/rng.js?v=mx51azro';
+import { shareText } from '../share.js?v=mx51azro';
+import { drawSilhouette } from '../shape.js?v=mx51azro';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
 let praiseIx = 0;
-let wrongNudged = false;
+const STREAK_WORDS = ['', '', '2 in a row!', '3 in a row!', '4 in a row!', 'On fire!', 'Unstoppable!'];
+const HAND = '<svg viewBox="0 0 48 56"><path d="M18 6a5 5 0 0 1 10 0v18l2-1a5 5 0 0 1 4 0l1 1a5 5 0 0 1 6 2l1 2a5 5 0 0 1 4 5v9c0 8-6 14-14 14h-6c-5 0-9-3-11-7L7 37a5 5 0 0 1 8-6l3 4z" fill="#fff" stroke="#6A4322" stroke-width="3" stroke-linejoin="round"/><path d="M28 26v8M35 27v7M42 31v4" stroke="#6A4322" stroke-width="2.5" stroke-linecap="round"/></svg>';
 const PAD = 10;      // white margin around the cells inside the board outline
 const SHADOW = 7;    // hard drop shadow under the board
 
@@ -42,7 +43,7 @@ export function GameScreen(app, params) {
   const comboMeter = h('div', { class: 'pw-combo-meter', 'aria-hidden': 'true' }, comboBar);
   const label = mode === 'level' ? `Level ${level.id}` : mode === 'daily' ? 'Daily' : 'Endless';
   const shapeLabel = h('span', { class: 'pw-shape-name' }, session.shapeName);
-  const movesEl = h('div', { class: 'pw-obj pw-obj-moves', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, 'moves left'));
+  const movesEl = h('div', { class: 'pw-moves-badge', 'aria-label': 'Moves left' }, h('b', {}, ''), h('span', {}, 'moves'));
   const levelPar = level ? PAR[level.id] : null;
   const starGoal = h('div', { class: 'pw-star-goal', 'aria-live': 'polite' }, h('div', { class: 'pw-star-goal-stars' }), h('span', {}, ''));
   function renderStarGoal() {
@@ -56,12 +57,15 @@ export function GameScreen(app, params) {
   }
   const bestEl = h('div', { class: 'pw-moves', 'aria-label': 'Personal best' }, h('b', { style: { fontSize: '14px' } }, ''), h('span', {}, 'best'));
 
-  const hud = h('div', { class: 'pw-hud' },
+  const endless = mode === 'endless';
+  const hud = h('div', { class: `pw-hud${endless ? '' : ' is-goal-mode'}` },
     h('button', { class: 'pw-icon-btn', 'aria-label': 'Pause', html: ICONS.pause, onclick: () => pause() }),
-    h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, label, ' · ', shapeLabel), scoreEl, comboMeter),
-    h('div', { class: 'pw-hud-side' }, mode === 'endless' ? bestEl : levelPar ? starGoal : null));
+    h('div', { class: 'pw-hud-mid' }, h('div', { class: 'pw-hud-label' }, label, ' · ', shapeLabel), endless ? scoreEl : null, endless ? comboMeter : null),
+    h('div', { class: 'pw-hud-side' }, endless ? bestEl : levelPar ? starGoal : null));
 
-  const objRow = h('div', { class: 'pw-objectives' });
+  // Goals are the hero in Journey and Daily: a card per goal with a progress bar, plus moves left
+  const goalList = h('div', { class: 'pw-goal-list' });
+  const objRow = h('div', { class: 'pw-goals' }, goalList);
 
   const boardEl = h('div', { class: 'pw-board', role: 'grid' });
   const shapeCanvas = h('canvas', { class: 'pw-shape', 'aria-hidden': 'true' });
@@ -76,10 +80,10 @@ export function GameScreen(app, params) {
   const tray = h('div', { class: 'pw-tray' }, ...slots);
 
   const tokenBadge = h('span', { class: 'pw-badge' }, '');
-  const undoBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Undo', html: ICONS.undo, onclick: () => undo() });
+  const undoBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Undo', html: ICONS.undo, onclick: () => (undoBtn.classList.contains('is-off') ? sayNo(undoBtn, undoWhyNot()) : undo()) });
   undoBtn.append(tokenBadge);
   const hintBadge = h('span', { class: 'pw-badge' }, '1');
-  const hintBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Hint', html: ICONS.bulb, onclick: () => showHint() });
+  const hintBtn = h('button', { class: 'pw-icon-btn', 'aria-label': 'Hint', html: ICONS.bulb, onclick: () => (hintBtn.classList.contains('is-off') ? sayNo(hintBtn, freeHints <= 0 ? 'One hint per game' : null) : showHint()) });
   hintBtn.append(hintBadge);
   const footer = h('div', { class: 'pw-footer' }, undoBtn, hintBtn);
 
@@ -218,18 +222,25 @@ export function GameScreen(app, params) {
     return h('span', { class: 'pw-obj-dots', 'aria-hidden': 'true' }, ...cols.slice(0, 6).map((c) => h('i', { class: `pw-c${c}` })));
   }
 
+  function goalRatio(o) { return o.total ? Math.min(1, Math.min(o.progress, o.total) / o.total) : (o.done ? 1 : 0); }
   function renderObjectives(pulse = false) {
     if (mode === 'endless') return;
-    objRow.textContent = '';
-    session.objectives.forEach((o) => {
-      objRow.append(h('div', {
-        class: `pw-obj${o.done ? ' is-done' : ''}${pulse ? ' is-pulse' : ''}`,
-        'aria-label': `${objectiveText(o)}: ${objectiveShort(o)}`,
-      }, o.done ? h('i', {}, '✓') : null, h('span', { class: 'pw-obj-label' }, objectiveText(o)),
-        !o.done && (o.type === 'targets' || o.type === 'colorseq') ? dotsLeft() : null,
-        h('span', { class: 'pw-obj-count' }, objectiveShort(o))));
+    goalList.textContent = '';
+    session.objectives.forEach((o, k) => {
+      const card = h('div', {
+        class: `pw-goal${o.done ? ' is-done' : ''}${pulse && pulse.has?.(k) ? ' is-bump' : ''}`,
+        'data-goal': k,
+        'aria-label': `Goal: ${objectiveText(o)}, ${objectiveShort(o)}`,
+      },
+      h('span', { class: 'pw-goal-ico' }, o.done ? '✓' : objIcon(o)),
+      h('div', { class: 'pw-goal-main' },
+        h('div', { class: 'pw-goal-top' }, h('span', { class: 'pw-goal-text' }, objectiveText(o)),
+          !o.done && (o.type === 'targets' || o.type === 'colorseq') ? dotsLeft() : null),
+        h('div', { class: 'pw-goal-bar' }, h('i', { style: { width: `${goalRatio(o) * 100}%` } }))),
+      h('b', { class: 'pw-goal-count' }, objectiveShort(o)));
+      goalList.append(card);
     });
-    if (Number.isFinite(session.movesLeft)) objRow.append(movesEl);
+    if (Number.isFinite(session.movesLeft)) { if (movesEl.parentNode !== objRow) objRow.append(movesEl); } else movesEl.remove();
   }
 
   let lanes = [];
@@ -272,12 +283,12 @@ export function GameScreen(app, params) {
   }
 
   function renderHud() {
-    renderScore();
+    if (endless) renderScore();
     renderStarGoal();
     if (mode !== 'endless') {
       const left = session.movesLeft;
       movesEl.firstChild.textContent = String(left);
-      movesEl.lastChild.textContent = left === 1 ? 'move left' : 'moves left';
+      movesEl.lastChild.textContent = left === 1 ? 'move' : 'moves';
       movesEl.classList.toggle('is-low', left <= 3);
     } else {
       bestEl.firstChild.textContent = fmt(Math.max(st.data.endless.best, session.score.score));
@@ -288,9 +299,9 @@ export function GameScreen(app, params) {
     const tokens = st.data.login.tokens;
     tokenBadge.textContent = String(tokens);
     tokenBadge.style.display = tokens > 0 ? '' : 'none';
-    undoBtn.disabled = busy || !session.canUndo() || tokens <= 0;
+    setOff(undoBtn, busy || !session.canUndo() || tokens <= 0);
     hintBadge.style.display = freeHints > 0 ? '' : 'none';
-    hintBtn.disabled = busy || session.status !== 'playing' || freeHints <= 0;
+    setOff(hintBtn, busy || session.status !== 'playing' || freeHints <= 0);
   }
 
   function renderAll(enter = false) {
@@ -343,10 +354,14 @@ export function GameScreen(app, params) {
     pe && pe.classList.add('is-dragging');
     const inner = renderPiece(drag.p, '--pw-cell');
     inner.className = 'pw-drag-piece';
-    // lift: start at the tray size and grow to board size
+    // lift: start at the tray size and grow to board size with a squash-and-stretch
     const mini = pe ? pe.getBoundingClientRect().width / Math.max(1, drag.p.w * pitch - gap) : 0.5;
     inner.style.setProperty('--s0', Math.min(1, mini).toFixed(3));
-    const g = h('div', { class: 'pw-drag' }, inner);
+    const tilt = h('div', { class: 'pw-drag-tilt' }, inner);
+    const g = h('div', { class: 'pw-drag' }, tilt);
+    drag.tilt = tilt; drag.px = null;
+    wantDots(drag.p);
+    hideCoach(true);
     g.style.setProperty('--pw-cell', cell + 'px');
     g.style.setProperty('--pw-gap', gap + 'px');
     document.body.append(g);
@@ -369,15 +384,24 @@ export function GameScreen(app, params) {
     const x = e.clientX - w / 2;
     const y = drag.touch ? e.clientY - hgt - lift + cell * 0.4 : e.clientY - hgt / 2;
     ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    // lean into the motion like the piece has weight
+    if (drag.tilt) {
+      const vx = drag.px == null ? 0 : x - drag.px;
+      drag.px = x;
+      drag.lean = (drag.lean || 0) * 0.6 + Math.max(-12, Math.min(12, vx * 0.9)) * 0.4;
+      drag.tilt.style.transform = `rotate(${drag.lean.toFixed(1)}deg)`;
+    }
     const o = gridOrigin();
     const c = Math.round((x - o.x) / pitch);
     const r = Math.round((y - o.y) / pitch);
     const key = r + ',' + c;
     if (drag.lastKey === key) return;
     drag.lastKey = key;
+    drag.colorClash = null;
     if (session.board.canPlace(p, r, c)) { drag.anchor = [r, c]; showPreview(p, r, c); ghost.classList.remove('is-bad'); }
     else {
       drag.anchor = null; clearPreview();
+      drag.colorClash = colourClash(p, r, c);
       // over the board but not placeable: tint the piece so the "no" is obvious
       const over = r > -p.h && c > -p.w && r < session.board.h && c < session.board.w;
       ghost.classList.toggle('is-bad', over);
@@ -415,15 +439,21 @@ export function GameScreen(app, params) {
       setTimeout(() => {
         busy = false;
         d.ghost.remove();
+        unwantDots();
         if (destroyed) return;
         clearPreview();
         commit(d.slot, ar, ac);
       }, 90);
     } else {
       clearPreview();
+      unwantDots();
       const bad = d.ghost.classList.contains('is-bad');
       returnGhost(d);
-      if (e.type !== 'pointercancel' && bad) { app.fx.invalid(); boardEl.classList.remove('is-shake'); void boardEl.offsetWidth; boardEl.classList.add('is-shake'); }
+      if (e.type !== 'pointercancel' && bad) {
+        app.fx.invalid(); boardEl.classList.remove('is-shake'); void boardEl.offsetWidth; boardEl.classList.add('is-shake');
+        if (d.colorClash) colourNudge(d.colorClash);
+      }
+      showCoachAgain();
     }
   }
 
@@ -432,8 +462,9 @@ export function GameScreen(app, params) {
     const target = pe ? pe.getBoundingClientRect() : d.slotEl.getBoundingClientRect();
     d.ghost.classList.add('is-return');
     const scale = target.width / (d.p.w * pitch - gap);
-    const inner = d.ghost.firstChild;
+    const inner = d.ghost.querySelector('.pw-drag-piece');
     if (inner) inner.style.animation = 'none';
+    if (d.tilt) d.tilt.style.transform = '';
     d.ghost.style.transformOrigin = '0 0';
     d.ghost.style.transform = `translate3d(${target.left}px, ${target.top}px, 0) scale(${scale})`;
     d.ghost.style.opacity = '.4';
@@ -451,6 +482,75 @@ export function GameScreen(app, params) {
   document.addEventListener('touchmove', blockScroll, { passive: false });
   cleanupFns.push(() => document.removeEventListener('touchmove', blockScroll));
 
+  // ───────── colour dots while dragging ─────────
+  function wantDots(p) {
+    const b = session.board, cols = new Set(p.colors);
+    for (let i = 0; i < b.n; i++) if (b.target[i] >= 0) cells[i].classList.add(cols.has(b.target[i]) ? 'is-want' : 'is-dim');
+  }
+  function unwantDots() { for (const c of cells) c.classList.remove('is-want', 'is-dim'); }
+  // the piece fits here except that a cell would land on a dot of another colour
+  function colourClash(p, r, c) {
+    const b = session.board;
+    if (r < 0 || c < 0 || r + p.h > b.h || c + p.w > b.w) return null;
+    let clash = null;
+    for (let k = 0; k < p.cells.length; k++) {
+      const i = b.idx(r + p.cells[k][0], c + p.cells[k][1]);
+      if (b.kind[i] !== 0) return null;
+      if (b.target[i] >= 0 && b.target[i] !== p.colors[k] && !clash) clash = { i, color: b.target[i] };
+    }
+    return clash;
+  }
+  let nudgeAt = 0;
+  function colourNudge({ i, color }) {
+    cells[i].classList.remove('is-refuse'); void cells[i].offsetWidth; cells[i].classList.add('is-refuse');
+    setTimeout(() => cells[i]?.classList.remove('is-refuse'), 700);
+    if (performance.now() - nudgeAt > 2500) { nudgeAt = performance.now(); app.toast(`That dot only takes ${COLOR_NAMES[color]}`); }
+  }
+
+  // ───────── disabled buttons say "no" ─────────
+  function setOff(btn, off) { btn.classList.toggle('is-off', off); btn.setAttribute('aria-disabled', off ? 'true' : 'false'); btn.disabled = false; }
+  function sayNo(btn, why) {
+    app.fx.no();
+    btn.classList.remove('is-no'); void btn.offsetWidth; btn.classList.add('is-no');
+    if (why) app.toast(why);
+  }
+  function undoWhyNot() {
+    if (st.data.login.tokens <= 0) return 'No undos left · a free one tomorrow';
+    if (!session.canUndo()) return 'Nothing to undo yet';
+    return null;
+  }
+
+  // ───────── flying tokens (goal progress, coins) ─────────
+  function fly(fromX, fromY, toEl, cls, delay = 0, onLand) {
+    if (!toEl) { onLand && setTimeout(onLand, delay); return; }
+    const t = h('div', { class: `pw-token ${cls}` });
+    document.body.append(t);
+    const to = toEl.getBoundingClientRect();
+    const tx = to.left + to.width / 2, ty = to.top + to.height / 2;
+    const mx = (fromX + tx) / 2 + (Math.random() - 0.5) * 60, my = Math.min(fromY, ty) - 60;
+    t.style.left = '0px'; t.style.top = '0px';
+    const anim = t.animate([
+      { transform: `translate(${fromX}px, ${fromY}px) translate(-50%, -50%) scale(.4)`, opacity: 0 },
+      { transform: `translate(${fromX}px, ${fromY - 18}px) translate(-50%, -50%) scale(1.25)`, opacity: 1, offset: 0.18 },
+      { transform: `translate(${mx}px, ${my}px) translate(-50%, -50%) scale(1)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%) scale(.55)`, opacity: 0.9 },
+    ], { duration: 620, delay, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'both' });
+    anim.onfinish = () => { t.remove(); if (!destroyed) onLand && onLand(); };
+  }
+  function bump(elm) { if (!elm) return; elm.classList.remove('is-bump'); void elm.offsetWidth; elm.classList.add('is-bump'); }
+  function boardPoint(x, y) { const r = boardEl.getBoundingClientRect(); return [r.left + x, r.top + y]; }
+
+  // ───────── idle life: an occasional shine across a block ─────────
+  const shineTimer = setInterval(() => {
+    if (drag || destroyed || document.hidden) return;
+    const blocks = cells.filter((c) => c.classList.contains('is-block'));
+    if (!blocks.length) return;
+    const c = blocks[Math.floor(Math.random() * blocks.length)];
+    c.classList.add('is-shine');
+    setTimeout(() => c.classList.remove('is-shine'), 950);
+  }, 1700);
+  cleanupFns.push(() => clearInterval(shineTimer));
+
   // ───────── placing & effects ─────────
   function cellCenter(i) {
     const b = session.board;
@@ -460,41 +560,69 @@ export function GameScreen(app, params) {
 
   function commit(slot, r, c) {
     const prevBoard = session.board;
-    // did this piece put the wrong colour on a dot?
-    let wrongDot = null;
-    {
-      const p = session.tray[slot];
-      if (p) p.cells.forEach(([dr, dc], k) => {
-        const i = (r + dr) * prevBoard.w + c + dc, t = prevBoard.target[i];
-        if (t >= 0 && t !== p.colors[k] && wrongDot == null) wrongDot = t;
-      });
-    }
+    const before = session.objectives.map((o) => Math.min(o.progress, o.total ?? o.progress));
     const ev = session.place(slot, r, c);
     if (!ev) { app.fx.invalid(); renderTray(); return; }
     const { result, scoreInfo } = ev;
-    app.fx.place();
+    const center = (i) => ({ x: PAD + (i % prevBoard.w) * pitch + cell / 2, y: PAD + Math.floor(i / prevBoard.w) * pitch + cell / 2 });
+    const mid = center((r + Math.floor(ev.piece.h / 2)) * prevBoard.w + c + Math.floor(ev.piece.w / 2));
+    app.fx.land(ev.piece.cells.length);
+
+    // landing: squash and bounce, with a puff of dust under the piece
     if (!ev.morph) {
       renderBoard();
-      for (const i of result.placed) if (session.board.kind[i] === BLOCK) { cells[i].classList.remove('is-placed'); void cells[i].offsetWidth; cells[i].classList.add('is-placed'); }
+      result.placed.forEach((i, k) => {
+        if (session.board.kind[i] !== BLOCK) return;
+        cells[i].classList.remove('is-placed'); void cells[i].offsetWidth; cells[i].classList.add('is-placed');
+        cells[i].style.animationDelay = `${k * 0.015}s`;
+      });
+    }
+    const placedSet = new Set(ev.piece.cells.map(([dr, dc]) => (r + dr) * prevBoard.w + c + dc));
+    for (const i of placedSet) if (!placedSet.has(i + prevBoard.w)) {
+      const { x, y } = center(i);
+      for (const side of [-1, 1]) puff(x + side * cell * 0.3, y + cell / 2, side);
     }
 
-    // pops for cleared cells (positions are on the board the move was made on)
-    const pops = [...result.cleared.map((x) => ({ i: x.i, color: x.color })), ...result.thawed.map((i) => ({ i, ice: true })), ...result.removed.map((i) => ({ i, patch: true }))];
-    const center = (i) => ({ x: PAD + (i % prevBoard.w) * pitch + cell / 2, y: PAD + Math.floor(i / prevBoard.w) * pitch + cell / 2 });
-    pops.forEach(({ i, color, ice }, k) => {
+    // clears: each block squishes, flashes and bursts into crumbs of its colour, rippling outward
+    const crumbColors = [];
+    result.cleared.forEach(({ i, color }) => {
       const { x, y } = center(i);
-      const pop = h('div', { class: `pw-pop${ice ? ' is-ice' : ''}${color != null ? ` pw-c${color}` : ''}` });
-      Object.assign(pop.style, { left: x - cell / 2 + 'px', top: y - cell / 2 + 'px', width: cell + 'px', height: cell + 'px', animationDelay: `${(k % 8) * 0.018}s` });
-      if (color == null && !ice) pop.style.background = '#ffd9a8';
+      const delay = Math.min(260, Math.hypot(x - mid.x, y - mid.y) / pitch * 30);
+      const pop = h('div', { class: `pw-pop pw-c${color}` });
+      Object.assign(pop.style, { left: x - cell / 2 + 'px', top: y - cell / 2 + 'px', width: cell + 'px', height: cell + 'px', animationDelay: `${delay}ms` });
       fxLayer.append(pop);
-      setTimeout(() => pop.remove(), 600);
-      if (k % 2 === 0 && color != null) spark(x, y, color);
+      setTimeout(() => pop.remove(), 600 + delay);
+      setTimeout(() => { if (!destroyed) crumbs(x, y, color, 4); }, delay + 120);
+      crumbColors.push(color);
     });
-    result.collected.forEach(({ i, color }) => { const { x, y } = center(i); for (let s = 0; s < 3; s++) spark(x, y, color); floatText('Matched!', x, y - cell * 0.6); });
-    if (wrongDot != null && !result.collected.length && !wrongNudged) {
-      wrongNudged = true;
-      app.toast(`That dot needs ${COLOR_NAMES[wrongDot]}. Clear the line to free it.`);
+    if (crumbColors.length) app.fx.crumbs(crumbColors);
+
+    // stones: a line through a stone cracks it and knocks pebbles off (the stone stays)
+    const hitStones = new Set();
+    for (const rr of result.rows || []) for (const i of prevBoard.rowCells(rr)) if (prevBoard.kind[i] === STONE) hitStones.add(i);
+    for (const cc of result.cols || []) for (const i of prevBoard.colCells(cc)) if (prevBoard.kind[i] === STONE) hitStones.add(i);
+    if (hitStones.size && !ev.morph) {
+      app.fx.stone();
+      for (const i of hitStones) {
+        cells[i].classList.remove('is-hit'); void cells[i].offsetWidth; cells[i].classList.add('is-hit');
+        const { x, y } = center(i); crumbs(x, y, 'stone', 5);
+      }
     }
+    // ice: the first hit cracks it, the second shatters it
+    if (result.thawed.length && !ev.morph) {
+      app.fx.crack();
+      for (const i of result.thawed) { cells[i].classList.remove('is-cracking'); void cells[i].offsetWidth; cells[i].classList.add('is-cracking'); }
+    }
+    if (result.removed.length) {
+      app.fx.shatter();
+      for (const i of result.removed) { const { x, y } = center(i); crumbs(x, y, 'ice', 6); }
+    }
+
+    // dots: the block "gulps" the dot
+    result.collected.forEach(({ i }) => {
+      if (!ev.morph && cells[i]) { cells[i].classList.remove('is-gulp'); void cells[i].offsetWidth; cells[i].classList.add('is-gulp'); }
+    });
+    if (result.collected.length) app.fx.gulp();
 
     if (result.lines) {
       for (const rr of result.rows || []) sweep('row', rr, prevBoard);
@@ -503,17 +631,24 @@ export function GameScreen(app, params) {
       setTimeout(() => boardEl.classList.remove('is-glow'), 700);
       app.fx.clear(result.lines, scoreInfo.streak);
       if (scoreInfo.streak > 1) app.fx.combo(scoreInfo.streak);
-      if (result.lines >= 3) { boardEl.classList.remove('is-shake'); void boardEl.offsetWidth; boardEl.classList.add('is-shake'); }
+      if (result.lines >= 2 || scoreInfo.streak >= 3) { el.classList.remove('is-quake'); void el.offsetWidth; el.classList.add('is-quake'); }
     }
-    if (result.collected.length) app.fx.collect();
-    if (result.thawed.length) app.fx.ice();
 
-    const mid = center((r + Math.floor(ev.piece.h / 2)) * prevBoard.w + c + Math.floor(ev.piece.w / 2));
-    floatText(`+${scoreInfo.gained}`, mid.x, mid.y);
+    if (endless) {
+      floatText(`+${scoreInfo.gained}`, mid.x, mid.y);
+      // points travel to the score as coins
+      if (result.lines) {
+        const n = Math.min(6, 2 + result.lines * 2);
+        for (let k = 0; k < n; k++) {
+          const [fx, fy] = boardPoint(mid.x + (Math.random() - 0.5) * cell * 2, mid.y + (Math.random() - 0.5) * cell);
+          fly(fx, fy, scoreEl, 'is-coin', 80 + k * 55, () => { app.fx.coin(k); bump(scoreEl); });
+        }
+      }
+    }
     if (result.lines >= 2) banner(MULTI_WORDS[Math.min(result.lines, 6)], result.lines);
-    else if (scoreInfo.streak >= 2 && result.lines) banner(`Combo ×${scoreInfo.mult % 1 ? scoreInfo.mult.toFixed(1) : scoreInfo.mult}`, 2);
+    else if (scoreInfo.streak >= 2 && result.lines) banner(endless ? `Combo ×${scoreInfo.mult % 1 ? scoreInfo.mult.toFixed(1) : scoreInfo.mult}` : STREAK_WORDS[Math.min(scoreInfo.streak, 6)], 2);
     else if (result.lines) banner(PRAISE[(praiseIx++) % PRAISE.length], 1);
-    if (ev.cleanSweep) setTimeout(() => banner('Clean sweep! +300'), 500);
+    if (ev.cleanSweep && endless) setTimeout(() => banner('Clean sweep! +300'), 500);
 
     if (ev.morph) {
       // Endless: the board takes a new shape
@@ -528,17 +663,77 @@ export function GameScreen(app, params) {
       }, result.lines ? 420 : 120);
     }
 
-    scoreEl.classList.add('is-bump');
-    setTimeout(() => scoreEl.classList.remove('is-bump'), 150);
     renderTray(ev.refilled);
-    renderObjectives(result.lines > 0 || result.collected.length > 0 || result.thawed.length > 0);
     renderHud();
     placeLanes();
+
+    // goal progress flies from the board into its goal card, which bounces as each token lands
+    const gained = session.objectives.map((o, k) => Math.min(o.progress, o.total ?? o.progress) - before[k]);
+    const anyGain = gained.some((g) => g > 0);
+    if (mode !== 'endless' && anyGain) {
+      let tokens = 0;
+      const bumped = new Set();
+      const land = (k) => () => {
+        if (!bumped.has(k)) { bumped.add(k); renderObjectives(new Set([k])); }
+        else bump(goalList.querySelector(`[data-goal="${k}"]`));
+        app.fx.tick(tokens++);
+      };
+      gained.forEach((g, k) => {
+        if (g <= 0) return;
+        const o = session.objectives[k];
+        const target = goalList.querySelector(`[data-goal="${k}"]`);
+        let sources;
+        if ((o.type === 'targets' || o.type === 'colorseq') && result.collected.length) {
+          sources = result.collected.map(({ i, color }) => ({ ...center(i), cls: `is-dot pw-c${color}` }));
+        } else if ((o.type === 'ice' || o.type === 'thaw') && (result.thawed.length || result.removed.length)) {
+          sources = [...result.thawed, ...result.removed].map((i) => ({ ...center(i), cls: 'is-ice' }));
+        } else if (result.lines) {
+          sources = [...(result.rows || []).map((rr) => lineCenter('row', rr, prevBoard)), ...(result.cols || []).map((cc) => lineCenter('col', cc, prevBoard))].map((p) => ({ ...p, cls: 'is-star' }));
+        } else sources = [{ ...mid, cls: 'is-star' }];
+        sources.slice(0, Math.max(1, Math.min(4, g))).forEach((p, j) => {
+          const [fx, fy] = boardPoint(p.x, p.y);
+          fly(fx, fy, target, p.cls, 180 + j * 90, land(k));
+        });
+      });
+      setTimeout(() => { if (!destroyed) renderObjectives(); }, 1300); // settle, whatever happened to the tokens
+    } else renderObjectives();
+    afterMoveCoach(result);
 
     if (session.status !== 'playing') {
       busy = true;
       renderHud();
-      setTimeout(() => { if (!destroyed) (session.status === 'won' ? onWin() : onLose()); }, session.status === 'won' ? 600 : 700);
+      setTimeout(() => { if (!destroyed) (session.status === 'won' ? onWin() : onLose()); }, session.status === 'won' ? (anyGain ? 1000 : 600) : 700);
+    }
+  }
+
+  function lineCenter(kind, k, b) {
+    const ids = (kind === 'row' ? b.rowCells(k) : b.colCells(k)).filter((i) => b.kind[i] !== VOID);
+    const i = ids[Math.floor(ids.length / 2)];
+    return { x: PAD + (i % b.w) * pitch + cell / 2, y: PAD + Math.floor(i / b.w) * pitch + cell / 2 };
+  }
+
+  function puff(x, y, side) {
+    const p = h('div', { class: 'pw-puff' });
+    Object.assign(p.style, { left: x + 'px', top: y + 'px' });
+    p.style.setProperty('--side', side);
+    fxLayer.append(p);
+    setTimeout(() => p.remove(), 500);
+  }
+
+  // little candy crumbs that pop up and fall with gravity
+  function crumbs(x, y, kind, n) {
+    for (let k = 0; k < n; k++) {
+      const cls = kind === 'stone' ? 'is-pebble' : kind === 'ice' ? 'is-shard' : `pw-c${kind}`;
+      const cr = h('div', { class: `pw-crumb ${cls}` });
+      const dx = (Math.random() - 0.5) * cell * 2.2, up = -cell * (0.5 + Math.random() * 0.8), down = cell * (0.9 + Math.random() * 0.8);
+      Object.assign(cr.style, { left: x + 'px', top: y + 'px' });
+      cr.style.setProperty('--dx', dx.toFixed(1) + 'px');
+      cr.style.setProperty('--up', up.toFixed(1) + 'px');
+      cr.style.setProperty('--down', down.toFixed(1) + 'px');
+      cr.style.setProperty('--rot', ((Math.random() - 0.5) * 540).toFixed(0) + 'deg');
+      cr.style.setProperty('--sz', (0.16 + Math.random() * 0.12) * cell + 'px');
+      fxLayer.append(cr);
+      setTimeout(() => cr.remove(), 800);
     }
   }
 
@@ -633,6 +828,8 @@ export function GameScreen(app, params) {
     shownScore = 0;
     buildBoard(); layout();
     renderAll(true);
+    stopCoach();
+    showGoalIntro(() => startCoach('Drag the piece into the gap'));
   }
 
   function leave() {
@@ -654,7 +851,12 @@ export function GameScreen(app, params) {
   function starsEl(n) {
     return h('div', { class: 'pw-big-stars', html: [1, 2, 3].map((k) => `<span class="${k <= n ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') });
   }
-  function celebrateStars(n) { for (let k = 0; k < n; k++) setTimeout(() => app.fx.star(k), 200 + k * 180); }
+  function celebrateStars(n) {
+    for (let k = 0; k < n; k++) setTimeout(() => {
+      app.fx.star(k);
+      if (k === 2) document.querySelector('.pw-modal')?.classList.add('is-flash');
+    }, 330 + k * 300);
+  }
 
   function onWin() {
     if (mode === 'daily') return dailyOver(true);
@@ -672,7 +874,7 @@ export function GameScreen(app, params) {
       h('h2', {}, level.id === 60 ? 'Champion!' : 'Complete!'),
       starsEl(s),
       s < 3 && par ? h('p', { class: 'pw-sub' }, `Finish in ${s === 2 ? par.three : par.two} moves or fewer for ${s === 2 ? 3 : 2} stars.`) : null,
-      h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `${session.moves} ${session.moves === 1 ? "move" : "moves"}`), h('span', { class: 'pw-pill' }, `${fmt(session.score.score)} pts`)),
+      h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `Done in ${session.moves} ${session.moves === 1 ? 'move' : 'moves'}`)),
       unlockedWorld ? h('div', { class: 'pw-world-unlock', style: { '--wc': unlockedWorld.accent } }, h('span', { html: ICONS.map }), h('div', {}, h('small', {}, 'World unlocked'), h('b', {}, unlockedWorld.name))) : null,
       h('div', { class: 'pw-modal-actions' },
         next ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: async () => { close(); await app.monetization.afterLevel(); app.levelIntro(next); } }, 'Next level', h('span', { html: ICONS.play })) : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.show('map'); } }, 'World map'),
@@ -730,8 +932,8 @@ export function GameScreen(app, params) {
       h('h2', {}, won ? 'Daily complete!' : 'Not this time'),
       won ? starsEl(stars) : null,
       h('div', { class: 'pw-stat-grid' },
-        h('div', { class: 'pw-stat is-hero' }, h('b', {}, fmt(session.score.score)), h('span', {}, 'score')),
-        h('div', { class: 'pw-stat' }, h('b', {}, String(session.moves)), h('span', {}, 'moves')),
+        h('div', { class: 'pw-stat is-hero' }, h('b', {}, String(session.moves)), h('span', {}, session.moves === 1 ? 'move' : 'moves')),
+        h('div', { class: 'pw-stat' }, h('b', {}, `${session.score.lines}`), h('span', {}, 'lines')),
         h('div', { class: 'pw-stat' }, h('b', {}, res.best.done ? `${'★'.repeat(res.best.stars)}` : '—'), h('span', {}, 'today’s best'))),
       h('div', { class: 'pw-modal-actions' },
         won ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', html: ICONS.share, onclick: () => shareText(app, dailyShare(session, today, stars)) }, 'Share result')
@@ -742,11 +944,80 @@ export function GameScreen(app, params) {
     ], { label: 'Daily result' });
   }
 
+  // ───────── the goal, front and centre when a level starts ─────────
+  function showGoalIntro(then) {
+    if (endless) { then && then(); return; }
+    const lines = session.objectives.map((o) => h('div', { class: 'pw-gi-goal' }, h('span', { class: 'pw-goal-ico' }, objIcon(o)), h('b', {}, objectiveText(o))));
+    const card = h('div', { class: 'pw-goal-intro', role: 'status' },
+      h('small', {}, session.objectives.length > 1 ? 'Your goals' : 'Your goal'),
+      ...lines,
+      Number.isFinite(session.movesLeft) ? h('span', { class: 'pw-gi-moves' }, `in ${session.movesLeft} moves`) : null);
+    boardWrap.append(card);
+    app.fx.levelUp();
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      const from = card.getBoundingClientRect(), to = goalList.getBoundingClientRect();
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      const anim = card.animate([{ transform: 'translate(-50%, -50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.35)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.75,.3)', fill: 'forwards' });
+      anim.onfinish = () => { card.remove(); if (destroyed) return; goalList.querySelectorAll('.pw-goal').forEach((g) => bump(g)); app.fx.tick(2); then && then(); };
+    };
+    card.addEventListener('pointerdown', finish);
+    setTimeout(finish, 1700);
+  }
+
+  // ───────── level 1: a hand shows how to play ─────────
+  let coach = null;
+  function coachActive() { return mode === 'level' && level.id === 1 && !st.data.tips.play && session.status === 'playing'; }
+  function startCoach(text) {
+    stopCoach();
+    if (!coachActive()) return;
+    const mv = solverHint(session);
+    if (!mv) return;
+    const pe = slots[mv.slot].querySelector('.pw-piece');
+    if (!pe) return;
+    const b = session.board;
+    const host = el.getBoundingClientRect();
+    const from = pe.getBoundingClientRect();
+    const o = gridOrigin();
+    const fx = from.left + from.width / 2 - host.left, fy = from.top + from.height / 2 - host.top;
+    const tx = o.x + (mv.c + mv.piece.w / 2) * pitch - host.left, ty = o.y + (mv.r + mv.piece.h / 2) * pitch - host.top;
+    const hand = h('div', { class: 'pw-coach-hand', 'aria-hidden': 'true', html: HAND });
+    const bubble = h('div', { class: 'pw-coach-bubble' }, text);
+    el.append(hand, bubble);
+    hand.animate([
+      { transform: `translate(${fx}px, ${fy}px) scale(1)`, opacity: 0, offset: 0 },
+      { transform: `translate(${fx}px, ${fy}px) scale(1)`, opacity: 1, offset: 0.12 },
+      { transform: `translate(${fx}px, ${fy}px) scale(.85)`, opacity: 1, offset: 0.22 },
+      { transform: `translate(${tx}px, ${ty}px) scale(.85)`, opacity: 1, offset: 0.7 },
+      { transform: `translate(${tx}px, ${ty}px) scale(1)`, opacity: 1, offset: 0.8 },
+      { transform: `translate(${tx}px, ${ty}px) scale(1)`, opacity: 0, offset: 1 },
+    ], { duration: 2200, iterations: Infinity, easing: 'ease-in-out' });
+    const targetCells = mv.piece.cells.map(([dr, dc]) => cells[b.idx(mv.r + dr, mv.c + dc)]);
+    targetCells.forEach((cel, k) => { cel.classList.add('is-coach', `pw-c${mv.piece.colors[k]}`); });
+    const tr = tray.getBoundingClientRect();
+    bubble.style.top = `${tr.top - host.top - 14}px`;
+    coach = { hand, bubble, targetCells, text };
+  }
+  function stopCoach() {
+    if (!coach) return;
+    coach.hand.remove(); coach.bubble.remove();
+    coach.targetCells.forEach((cel) => cel.classList.remove('is-coach'));
+    coach = null;
+  }
+  function hideCoach() { if (coach) { coach.hand.style.visibility = 'hidden'; coach.bubble.style.visibility = 'hidden'; } }
+  function showCoachAgain() { if (coach) { coach.hand.style.visibility = ''; coach.bubble.style.visibility = ''; } }
+  function afterMoveCoach(result) {
+    if (!coach && !coachActive()) return;
+    stopCoach();
+    if (result.lines) { st.data.tips.play = 1; st.save(); return; }
+    setTimeout(() => { if (!destroyed && coachActive()) startCoach('Fill the whole row to clear it'); }, 500);
+  }
+
   // First time a level has colour dots, show what to do with them.
   function maybeTeachDots() {
     const dotObj = session.objectives.find((o) => o.type === 'targets' || o.type === 'colorseq');
     if (!dotObj) return;
-    st.data.tips = st.data.tips || {};
     if (st.data.tips.dots) return;
     st.data.tips.dots = 1;
     st.save();
@@ -764,7 +1035,7 @@ export function GameScreen(app, params) {
           cellEl(`is-block pw-c${first}`),
           h('b', {}, '='),
           h('span', { class: 'pw-teach-ok' }, '✓')),
-        h('p', { class: 'pw-sub' }, `Cover each dot with a block of the same colour. A different colour doesn't count.`),
+        h('p', { class: 'pw-sub' }, 'Cover each dot with a block of its own colour. Other colours can’t go there.'),
         dotObj.type === 'colorseq' ? h('p', { class: 'pw-sub' }, 'Match them in the order shown in the goal.') : null,
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Got it'),
       ], { dismissible: true, label: 'Match the dots' });
@@ -788,14 +1059,14 @@ export function GameScreen(app, params) {
       renderAll(true);
       if (session.status !== 'playing') { busy = true; setTimeout(onLose, 300); }
       requestAnimationFrame(() => { layout(); renderTray(); });
-      wrongNudged = false;
-      maybeTeachDots();
+      showGoalIntro(() => { maybeTeachDots(); startCoach('Drag the piece into the gap'); });
     },
     destroy() {
       destroyed = true;
+      stopCoach();
       cancelAnimationFrame(countRaf);
       if (mode === 'endless') commitEndless();
-      document.querySelectorAll('.pw-drag').forEach((g) => g.remove());
+      document.querySelectorAll('.pw-drag, .pw-token').forEach((g) => g.remove());
       cleanupFns.forEach((f) => f());
     },
     _session: session, // exposed for automated tests
@@ -803,5 +1074,5 @@ export function GameScreen(app, params) {
 }
 
 function dailyShare(session, key, stars) {
-  return `GRID POP Daily ${key}\n${session.shapeName} board · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\nSolved in ${session.moves} moves · ${fmt(session.score.score)} pts`;
+  return `GRID POP Daily ${key}\n${session.shapeName} board · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}\nSolved in ${session.moves} moves`;
 }

@@ -1,20 +1,20 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx43nowv';
-import { ICONS } from './components/icons.js?v=mx43nowv';
-import { createStorage } from './storage/storage.js?v=mx43nowv';
-import { createFeedback } from './components/feedback.js?v=mx43nowv';
-import { createMonetization } from './components/monetization.js?v=mx43nowv';
-import { openModal, closeAllModals } from './components/modal.js?v=mx43nowv';
-import { HomeScreen } from './components/screens/home.js?v=mx43nowv';
-import { MapScreen } from './components/screens/map.js?v=mx43nowv';
-import { GameScreen } from './components/screens/game.js?v=mx43nowv';
-import { getLevel } from './levels/levels.js?v=mx43nowv';
-import { PAR } from './levels/par.js?v=mx43nowv';
-import { WORLDS } from './levels/worlds.js?v=mx43nowv';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx43nowv';
-import { boardFromRows } from './engine/board.js?v=mx43nowv';
-import { drawShapeThumb } from './components/shape.js?v=mx43nowv';
-import { dateKey } from './engine/rng.js?v=mx43nowv';
+import { h, toast } from './components/dom.js?v=mx51azro';
+import { ICONS } from './components/icons.js?v=mx51azro';
+import { createStorage } from './storage/storage.js?v=mx51azro';
+import { createFeedback } from './components/feedback.js?v=mx51azro';
+import { createMonetization } from './components/monetization.js?v=mx51azro';
+import { openModal, closeAllModals } from './components/modal.js?v=mx51azro';
+import { HomeScreen } from './components/screens/home.js?v=mx51azro';
+import { MapScreen } from './components/screens/map.js?v=mx51azro';
+import { GameScreen } from './components/screens/game.js?v=mx51azro';
+import { getLevel } from './levels/levels.js?v=mx51azro';
+import { PAR } from './levels/par.js?v=mx51azro';
+import { WORLDS } from './levels/worlds.js?v=mx51azro';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx51azro';
+import { boardFromRows } from './engine/board.js?v=mx51azro';
+import { drawShapeThumb } from './components/shape.js?v=mx51azro';
+import { dateKey } from './engine/rng.js?v=mx51azro';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -141,7 +141,7 @@ function boot() {
         h('h2', {}, 'How to play'),
         h('div', { class: 'pw-howto' },
           h('div', {}, cell('is-block pw-c0'), h('span', {}, 'Drag pieces onto the board. Tap a piece to rotate it.')),
-          h('div', {}, cell('is-block pw-c3'), h('span', {}, 'Fill a whole row or column to clear it. Clear several at once for big points.')),
+          h('div', {}, cell('is-block pw-c3'), h('span', {}, 'Fill a whole row or column to clear it. Each level has a goal, shown at the top.')),
           h('div', {}, cell('is-block pw-c1'), h('span', {}, 'Clear lines on back-to-back moves to build a combo multiplier.')),
           h('div', {}, cell('is-stone'), h('span', {}, 'Stone patches never move. They count as filled.')),
           h('div', {}, cell('', h('span', { class: 'pw-target pw-c2' })), h('span', {}, 'Cover a colour dot with a block of the same colour to match it.')),

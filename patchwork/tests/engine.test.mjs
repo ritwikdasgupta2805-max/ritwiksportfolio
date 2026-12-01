@@ -330,3 +330,12 @@ test('every dealt piece fits the board when it is dealt (Endless, Daily, Journey
   for (const key of ['2026-01-01', '2026-06-15', '2026-11-30']) play(new Session({ mode: 'daily', dateKey: key }), `daily ${key}`);
   for (const level of LEVELS) play(new Session({ mode: 'level', level }), `level ${level.id}`);
 });
+
+test('a colour dot only accepts a block of its own colour', () => {
+  const b = boardFromRows(['..', '.r']); // coral target at (1,1)
+  const yellow = makePiece('1', { colors: 1 });
+  const coral = makePiece('1', { colors: 0 });
+  assert.equal(b.canPlace(yellow, 1, 1), false);
+  assert.equal(b.canPlace(yellow, 0, 0), true);
+  assert.equal(b.canPlace(coral, 1, 1), true);
+});
