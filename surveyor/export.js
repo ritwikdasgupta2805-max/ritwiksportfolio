@@ -214,12 +214,12 @@
         const artW = tpl.art === 'commercial' ? 186 : tpl.art === 'bike' ? 120 : 150;
         const artH = tpl.art === 'commercial' ? 44 : 48;
         const png = tpl.art ? await svgToPng(api.ART[tpl.art], artW, artH) : null;
-        const widths = [Math.round(CW * 0.4), Math.round(CW * 0.3)];
-        widths.push(CW - widths[0] - widths[1]);
+        const widths = png ? [Math.round(CW * 0.4), Math.round(CW * 0.3)] : [Math.round(CW * 0.6)];
+        widths.push(CW - widths.reduce((x, y) => x + y, 0));
         colW = widths;
         cells.push(new TableCell({ children: leftParas, width: { size: widths[0], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.BOTTOM }));
-        cells.push(new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: png ? [new ImageRun({ type: 'png', data: png, transformation: { width: artW, height: artH } })] : [run('')] })], width: { size: widths[1], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.CENTER }));
-        cells.push(new TableCell({ children: rightParas, width: { size: widths[2], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.BOTTOM }));
+        if (png) cells.push(new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: png ? [new ImageRun({ type: 'png', data: png, transformation: { width: artW, height: artH } })] : [run('')] })], width: { size: widths[1], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.CENTER }));
+        cells.push(new TableCell({ children: rightParas, width: { size: widths[widths.length - 1], type: WidthType.DXA }, borders: bottom, verticalAlign: VerticalAlign.BOTTOM }));
       }
       return new Table({ rows: [new TableRow({ children: cells })], width: { size: CW, type: WidthType.DXA }, layout: TableLayoutType.FIXED, columnWidths: colW });
     }

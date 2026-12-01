@@ -212,8 +212,8 @@
       return `<div class="lh val"><div class="lh-l"><div class="lh-name">${LH.name}</div>${L.left.map((x) => `<div>${esc(x)}</div>`).join('')}</div>
         <div class="lh-r">${L.right.map((x) => `<div>${esc(x)}</div>`).join('')}</div></div><div class="lh-rule"></div>`;
     }
-    return `<div class="lh pre"><div class="lh-l"><div class="lh-name">${LH.name}</div>${L.left.map((x) => `<div>${esc(x)}</div>`).join('')}</div>
-      <div class="lh-art">${ART[t.art] || ''}</div>
+    return `<div class="lh pre${t.art ? '' : ' noart'}"><div class="lh-l"><div class="lh-name">${LH.name}</div>${L.left.map((x) => `<div>${esc(x)}</div>`).join('')}</div>
+      ${t.art ? `<div class="lh-art">${ART[t.art]}</div>` : ''}
       <div class="lh-r">${L.right.map((x) => `<div>${esc(x)}</div>`).join('')}</div></div>`;
   }
 

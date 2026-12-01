@@ -52,7 +52,7 @@
 
   /* ---------------- Commercial vehicle ---------------- */
   const commercial = {
-    id: 'commercial', name: 'Truck / Tanker / Tipper / Bus', kind: 'Pre-inspection · Commercial', theme: 'khaki', art: 'commercial', style: 'pre', parent: 'commercial',
+    id: 'commercial', name: 'Truck / Tanker / Tipper / Bus', kind: 'Pre-inspection · Commercial', theme: 'khaki', art: null, icon: 'commercial', style: 'pre', parent: 'commercial',
     defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. , RJN', recommended: 'YES', rcVerified: 'YES' },
     blocks: [
       { t: 'letterhead' },
@@ -102,7 +102,7 @@
 
   /* ---------------- Two wheeler ---------------- */
   const twowheeler = {
-    id: 'twowheeler', name: 'Two Wheeler', kind: 'Pre-inspection', theme: 'slate', art: 'bike', style: 'pre',
+    id: 'twowheeler', name: 'Two Wheeler', kind: 'Pre-inspection', theme: 'slate', art: null, icon: 'bike', style: 'pre',
     defaults: { ...defaultsPre, insurer: 'The Oriental Insu. Co. Ltd., Rajnandgaon', bodyType: 'Solo' },
     blocks: [
       { t: 'letterhead' },
@@ -192,7 +192,7 @@
 
   /* ---------------- Motor car ---------------- */
   const car = {
-    id: 'car', name: 'Motor Car', kind: 'Pre-inspection', theme: 'sage', art: 'car', style: 'pre',
+    id: 'car', name: 'Motor Car', kind: 'Pre-inspection', theme: 'sage', art: null, icon: 'car', style: 'pre',
     defaults: { ...defaultsPre, insurer: 'The Oriental Insu. Co. Ltd. RJN', engineWorking: 'Yes', ac: 'Yes',
       stereo: '—', elecOther: '—', seatCovers: '✓', centralLock: '✓', nonElecOther: '—', recommended: 'YES', rcVerified: 'YES' },
     blocks: [
@@ -425,7 +425,7 @@
   const sectionTable = (L, R) => ({ t: 'table', cols: [24, 24, 1.5, 25.5, 25], cls: 'split', rows: split(L, R) });
 
   const tractor = {
-    id: 'tractor', name: 'Tractor', kind: 'Pre-inspection · Commercial', theme: 'gold', art: 'tractor', style: 'pre', parent: 'commercial',
+    id: 'tractor', name: 'Tractor', kind: 'Pre-inspection · Commercial', theme: 'gold', art: null, icon: 'tractor', style: 'pre', parent: 'commercial',
     defaults: { ...defaultsPre, insurer: NIA },
     blocks: [
       { t: 'letterhead' },
@@ -438,7 +438,7 @@
   };
 
   const trolley = {
-    id: 'trolley', name: 'Tractor + Trolley', kind: 'Pre-inspection · Commercial', theme: 'gold', art: 'trolley', style: 'pre', parent: 'commercial',
+    id: 'trolley', name: 'Tractor + Trolley', kind: 'Pre-inspection · Commercial', theme: 'gold', art: null, icon: 'trolley', style: 'pre', parent: 'commercial',
     defaults: { ...defaultsPre, insurer: NIA },
     blocks: [
       { t: 'letterhead' },
@@ -482,7 +482,7 @@
   const YN = 'Yes / No';
 
   const harvester = {
-    id: 'harvester', name: 'Harvester', kind: 'Pre-inspection · Commercial', theme: 'grey', art: null, icon: 'harvester', style: 'pre', parent: 'commercial',
+    id: 'harvester', name: 'Harvester', kind: 'Pre-inspection · Commercial', theme: 'grey', icon: 'harvester', style: 'pre', parent: 'commercial',
     defaults: { ...defaultsPre, insurer: NIA },
     blocks: [
       { t: 'letterhead' },
@@ -516,7 +516,7 @@
   };
 
   const mixer = {
-    id: 'mixer', name: 'Concrete Mixer', kind: 'Pre-inspection · Commercial', theme: 'grey', art: null, icon: 'mixer', style: 'pre', parent: 'commercial',
+    id: 'mixer', name: 'Concrete Mixer', kind: 'Pre-inspection · Commercial', theme: 'grey', icon: 'mixer', style: 'pre', parent: 'commercial',
     defaults: { ...defaultsPre, insurer: NIA, mxDrum: 'OK', mxLiners: 'OK', mxPaint: 'OK' },
     blocks: [
       { t: 'letterhead' },
@@ -551,7 +551,7 @@
 
   const IBD = 'Intact/Bent/Damaged';
   const excavator = {
-    id: 'excavator', name: 'Excavator / Crane / Loader', kind: 'Pre-inspection · Commercial', theme: 'gold', art: 'excavator', style: 'pre', parent: 'commercial',
+    id: 'excavator', name: 'Excavator / Crane / Loader', kind: 'Pre-inspection · Commercial', theme: 'gold', art: null, icon: 'excavator', style: 'pre', parent: 'commercial',
     defaults: { ...defaultsPre, insurer: NIA },
     blocks: [
       { t: 'letterhead' },
@@ -623,7 +623,7 @@
   const keyOf = (pre, label) => pre + label.replace(/[^A-Za-z]/g, '');
   const smIf = (o) => (o.length > 30 ? 'sm' : '');
   const threewheeler = {
-    id: 'threewheeler', name: 'Three Wheeler', kind: 'Pre-inspection', theme: 'green', art: null, icon: 'three', style: 'pre',
+    id: 'threewheeler', name: 'Three Wheeler', kind: 'Pre-inspection', theme: 'green', icon: 'three', style: 'pre',
     defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. RJN' },
     blocks: [
       { t: 'letterhead' },

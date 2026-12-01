@@ -417,3 +417,4 @@ button.op:hover { background: rgba(29, 58, 143, .08); }
 .tb.tw td { height: 17px; }
 .tb.tw td.lab { font-size: 10.4px; letter-spacing: -.15px; }
 .tb.split td.lab { letter-spacing: -.1px; }
+.lh.pre.noart { grid-template-columns: 60% 40%; }
