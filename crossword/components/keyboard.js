@@ -1,6 +1,6 @@
 // Reusable on-screen keyboard for touch devices. Physical keyboards are handled by the game screen.
-import { h } from './dom.js?v=mx3ioe23';
-import { ICONS } from './icons.js?v=mx3ioe23';
+import { h } from './dom.js?v=mx3jm2yn';
+import { ICONS } from './icons.js?v=mx3jm2yn';
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 

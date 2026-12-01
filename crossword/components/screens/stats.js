@@ -1,8 +1,8 @@
-import { h } from '../dom.js?v=mx3ioe23';
-import { ICONS } from '../icons.js?v=mx3ioe23';
-import { addDays, dateKey, formatTime, formatDate } from '../../engine/dates.js?v=mx3ioe23';
-import { JOURNEY_COUNT } from '../../data/index.js?v=mx3ioe23';
-import { worldScenery } from '../scenery.js?v=mx3ioe23';
+import { h } from '../dom.js?v=mx3jm2yn';
+import { ICONS } from '../icons.js?v=mx3jm2yn';
+import { addDays, dateKey, formatTime, formatDate } from '../../engine/dates.js?v=mx3jm2yn';
+import { JOURNEY_COUNT } from '../../data/index.js?v=mx3jm2yn';
+import { worldScenery } from '../scenery.js?v=mx3jm2yn';
 
 export function StatsScreen(app) {
   const st = app.storage;
