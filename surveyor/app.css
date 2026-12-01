@@ -378,7 +378,7 @@ button.op:hover { background: rgba(29, 58, 143, .08); }
 /* leave confirmation */
 .leave-card { width: min(420px, 100%); text-align: center; display: grid; justify-items: center; }
 .leave-ic { width: 52px; height: 52px; border-radius: 50%; background: #fdecea; color: #b42318; display: grid; place-items: center; font-size: 26px; font-weight: 800; margin: 4px 0 10px; }
-.leave-t { font-size: 19px; letter-spacing: -.01em; }
+.leave-t { font-size: 19px; letter-spacing: -.01em; margin-top: 6px; }
 .leave-card .modal-s { margin: 8px 0 18px; }
 .leave-actions { display: grid; gap: 8px; width: 100%; }
 .leave-actions .btn { width: 100%; padding: 13px; font-size: 15.5px; border-radius: 13px; }

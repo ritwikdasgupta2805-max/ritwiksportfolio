@@ -744,7 +744,6 @@
       const m = document.createElement('div');
       m.className = 'modal sheet-modal';
       m.innerHTML = `<div class="modal-card leave-card" role="alertdialog" aria-label="Leave this form?">
-        <span class="leave-ic">!</span>
         <b class="leave-t">Leave and clear this form?</b>
         <p class="modal-s">Everything you've entered will be cleared. Nothing is saved on this device, so download the report first if you need it.</p>
         <div class="leave-actions">
