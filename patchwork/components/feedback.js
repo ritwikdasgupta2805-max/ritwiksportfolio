@@ -96,9 +96,55 @@ export function createFeedback(settings) {
     src.start(t);
   }
 
+  // ── haptics ──
+  // Android app (Capacitor): native Haptics plugin. Android browsers: navigator.vibrate.
+  // iPhone Safari (iOS 18+): toggling a hidden switch control gives a light system tick.
+  const native = () => (typeof window !== 'undefined' && window.Capacitor?.Plugins?.Haptics) || null;
+  let iosSwitch = null;
+  function iosTick() {
+    try {
+      if (!iosSwitch) {
+        const label = document.createElement('label');
+        label.setAttribute('aria-hidden', 'true');
+        label.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+        const input = document.createElement('input');
+        input.type = 'checkbox'; input.setAttribute('switch', ''); input.tabIndex = -1;
+        label.append(input); document.body.append(label);
+        iosSwitch = label;
+      }
+      iosSwitch.click();
+    } catch { /* no haptics here */ }
+  }
+  const canVibrate = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  const isIOS = () => typeof navigator !== 'undefined' && /iP(hone|ad|od)/.test(navigator.userAgent) && !canVibrate();
+  // small everyday taps (pick up, place, rotate): Android only, iPhone stays quiet for these
   function buzz(pattern) {
     if (!settings().haptics) return;
-    try { navigator.vibrate && navigator.vibrate(pattern); } catch { /* unsupported */ }
+    const n = native();
+    if (n) { const total = [].concat(pattern).reduce((a, b) => a + b, 0); n.impact({ style: total > 30 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); return; }
+    try { canVibrate() && navigator.vibrate(pattern); } catch { /* unsupported */ }
+  }
+  // big moments: line clears, stars, winning
+  const HAPTICS = {
+    clear: { native: [['MEDIUM', 0], ['HEAVY', 70]], vibrate: [25, 40, 35], ios: [0, 90] },
+    bigClear: { native: [['HEAVY', 0], ['HEAVY', 90], ['HEAVY', 180]], vibrate: [40, 40, 40, 40, 60], ios: [0, 90, 180] },
+    star: { native: [['HEAVY', 0]], vibrate: [45], ios: [0] },
+    win: { native: 'SUCCESS', vibrate: [30, 60, 30, 60, 80], ios: [0, 110, 220] },
+    perfect: { native: [['HEAVY', 0], ['MEDIUM', 80], ['HEAVY', 160], ['MEDIUM', 240], ['HEAVY', 340]], vibrate: [50, 40, 50, 40, 50, 40, 120], ios: [0, 100, 200, 300, 420] },
+    lose: { native: 'WARNING', vibrate: [60, 80, 60], ios: [0] },
+  };
+  function haptic(kind) {
+    if (!settings().haptics) return;
+    const hp = HAPTICS[kind];
+    if (!hp) return;
+    const n = native();
+    if (n) {
+      if (typeof hp.native === 'string') n.notification({ type: hp.native }).catch(() => {});
+      else hp.native.forEach(([style, at]) => setTimeout(() => n.impact({ style }).catch(() => {}), at));
+      return;
+    }
+    if (canVibrate()) { try { navigator.vibrate(hp.vibrate); } catch { /* unsupported */ } return; }
+    if (isIOS()) hp.ios.forEach((at) => setTimeout(iosTick, at));
   }
 
   // Each candy sounds like what it is made of.
@@ -131,7 +177,7 @@ export function createFeedback(settings) {
       // sparkle tail
       for (let i = 0; i < 3 + lines; i++) bell(NOTES[4 + ((i * 3 + base) % 5)] * 2, { at: 0.12 + n * 0.065 + i * 0.045, dur: 0.25, vol: 0.07 });
       if (lines >= 2) bell(NOTES[Math.min(base + n, 8)] * 1.5, { at: 0.06 + n * 0.065, dur: 0.9, vol: 0.28 });
-      buzz(lines > 1 ? [20, 30, 30, 30, 40] : [18, 20, 18]);
+      haptic(lines > 1 ? 'bigClear' : 'clear');
     },
     combo(streak) {
       bell(NOTES[Math.min(4 + streak, 8)], { at: 0.3, dur: 0.6, vol: 0.3 });
@@ -139,9 +185,9 @@ export function createFeedback(settings) {
     },
     collect() { tone(1174.66, { dur: 0.1, type: 'sine', vol: 0.35 }); tone(1567.98, { at: 0.06, dur: 0.14, type: 'sine', vol: 0.3 }); },
     ice() { noise({ dur: 0.15, vol: 0.3, freq: 5000 }); tone(1500, { dur: 0.12, type: 'sine', vol: 0.2, slide: -600 }); },
-    win() { whoosh({ dur: 0.5, vol: 0.2 }); [0, 2, 4, 5, 7].forEach((k, i) => bell(NOTES[Math.min(k, 8)], { at: i * 0.1, dur: 0.7, vol: 0.38 })); buzz([30, 50, 30, 50, 60]); },
-    lose() { [4, 2, 0].forEach((k, i) => tone(NOTES[k] / 2, { at: i * 0.14, dur: 0.28, type: 'triangle', vol: 0.35 })); buzz(60); },
-    star(k = 0) { tone(110 + k * 20, { dur: 0.16, type: 'sine', vol: 0.5 + k * 0.12, slide: -40 }); bell(NOTES[Math.min(4 + k * 2, 8)], { dur: 0.7, vol: 0.3 + k * 0.08 }); bell(NOTES[Math.min(4 + k * 2, 8)] * 2, { at: 0.05, dur: 0.5, vol: 0.12 + k * 0.04 }); buzz(18 + k * 12); },
+    win() { whoosh({ dur: 0.5, vol: 0.2 }); [0, 2, 4, 5, 7].forEach((k, i) => bell(NOTES[Math.min(k, 8)], { at: i * 0.1, dur: 0.7, vol: 0.38 })); haptic('win'); },
+    lose() { [4, 2, 0].forEach((k, i) => tone(NOTES[k] / 2, { at: i * 0.14, dur: 0.28, type: 'triangle', vol: 0.35 })); haptic('lose'); },
+    star(k = 0) { tone(110 + k * 20, { dur: 0.16, type: 'sine', vol: 0.5 + k * 0.12, slide: -40 }); bell(NOTES[Math.min(4 + k * 2, 8)], { dur: 0.7, vol: 0.3 + k * 0.08 }); bell(NOTES[Math.min(4 + k * 2, 8)] * 2, { at: 0.05, dur: 0.5, vol: 0.12 + k * 0.04 }); haptic('star'); },
     levelUp() { [0, 2, 4, 7].forEach((k, i) => tone(NOTES[Math.min(k, 8)] * 1.5, { at: i * 0.07, dur: 0.22, type: 'sine', vol: 0.3 })); buzz([20, 40, 30]); },
     reveal() { for (let i = 0; i < 6; i++) tone(NOTES[(i * 2) % 9] * 1.0, { at: i * 0.07, dur: 0.25, type: 'sine', vol: 0.25 }); },
     patch() { tone(NOTES[Math.floor(Math.random() * 9)] * 2, { dur: 0.06, type: 'sine', vol: 0.08 }); },
@@ -157,6 +203,11 @@ export function createFeedback(settings) {
     tick(k = 0) { bell(NOTES[Math.min(2 + k, 8)] * 1.5, { dur: 0.25, vol: 0.18 }); },
     coin(k = 0) { tone(1567.98 + k * 60, { dur: 0.06, type: 'square', vol: 0.06 }); tone(2093 + k * 60, { at: 0.05, dur: 0.12, type: 'sine', vol: 0.14 }); },
     no() { tone(240, { dur: 0.07, type: 'triangle', vol: 0.2 }); tone(200, { at: 0.08, dur: 0.09, type: 'triangle', vol: 0.2 }); buzz([8, 30, 8]); },
+    // a firework: thump, crackle, sparkle
+    firework() { tone(90, { dur: 0.25, type: 'sine', vol: 0.5, slide: -40 }); noise({ at: 0.05, dur: 0.35, vol: 0.18, freq: 3000 }); for (let i = 0; i < 6; i++) tone(1800 + Math.random() * 2400, { at: 0.12 + i * 0.05, dur: 0.05, type: 'triangle', vol: 0.06 }); },
+    // three stars: a bright fanfare and a long rumble
+    perfect() { whoosh({ dur: 0.6, vol: 0.25 }); [0, 4, 7, 9, 12].forEach((k, i) => bell(NOTES[Math.min(Math.floor(k / 1.5), 8)] * (k >= 12 ? 2 : 1), { at: 0.05 + i * 0.09, dur: 0.9, vol: 0.32 })); haptic('perfect'); },
+    beam() { whoosh({ dur: 0.22, vol: 0.14, from: 1200, to: 7000 }); },
     click() { tone(720, { dur: 0.04, type: 'triangle', vol: 0.25 }); buzz(6); },
   };
 }

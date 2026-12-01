@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx51qv4f';
-import { ICONS } from '../icons.js?v=mx51qv4f';
-import { Session } from '../../engine/session.js?v=mx51qv4f';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx51qv4f';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx51qv4f';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx51qv4f';
-import { hint as solverHint } from '../../engine/solver.js?v=mx51qv4f';
-import { setRotation } from '../../engine/pieces.js?v=mx51qv4f';
-import { getLevel } from '../../levels/levels.js?v=mx51qv4f';
-import { PAR } from '../../levels/par.js?v=mx51qv4f';
-import { worldScenery } from '../scenery.js?v=mx51qv4f';
-import { WORLDS } from '../../levels/worlds.js?v=mx51qv4f';
-import { openModal } from '../modal.js?v=mx51qv4f';
-import { dateKey } from '../../engine/rng.js?v=mx51qv4f';
-import { shareText } from '../share.js?v=mx51qv4f';
-import { drawSilhouette } from '../shape.js?v=mx51qv4f';
+import { h, fmt } from '../dom.js?v=mx52190k';
+import { ICONS } from '../icons.js?v=mx52190k';
+import { Session } from '../../engine/session.js?v=mx52190k';
+import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx52190k';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx52190k';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx52190k';
+import { hint as solverHint } from '../../engine/solver.js?v=mx52190k';
+import { setRotation } from '../../engine/pieces.js?v=mx52190k';
+import { getLevel } from '../../levels/levels.js?v=mx52190k';
+import { PAR } from '../../levels/par.js?v=mx52190k';
+import { worldScenery } from '../scenery.js?v=mx52190k';
+import { WORLDS } from '../../levels/worlds.js?v=mx52190k';
+import { openModal } from '../modal.js?v=mx52190k';
+import { dateKey } from '../../engine/rng.js?v=mx52190k';
+import { shareText } from '../share.js?v=mx52190k';
+import { drawSilhouette } from '../shape.js?v=mx52190k';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -592,12 +592,12 @@ export function GameScreen(app, params) {
     const crumbColors = [];
     result.cleared.forEach(({ i, color }) => {
       const { x, y } = center(i);
-      const delay = Math.min(260, Math.hypot(x - mid.x, y - mid.y) / pitch * 30);
+      const delay = Math.min(300, Math.hypot(x - mid.x, y - mid.y) / pitch * 28);
       const pop = h('div', { class: `pw-pop pw-c${color}` }, h('i', { class: 'pw-candy' }));
       Object.assign(pop.style, { left: x - cell / 2 + 'px', top: y - cell / 2 + 'px', width: cell + 'px', height: cell + 'px', animationDelay: `${delay}ms` });
       fxLayer.append(pop);
       setTimeout(() => pop.remove(), 600 + delay);
-      setTimeout(() => { if (!destroyed) crumbs(x, y, color, 4); }, delay + 120);
+      setTimeout(() => { if (destroyed) return; crumbs(x, y, color, 5); flashDot(x, y); }, delay + 160);
       crumbColors.push(color);
     });
     if (crumbColors.length) app.fx.crumbs(crumbColors);
@@ -630,10 +630,11 @@ export function GameScreen(app, params) {
     if (result.collected.length) app.fx.gulp();
 
     if (result.lines) {
-      for (const rr of result.rows || []) sweep('row', rr, prevBoard);
-      for (const cc of result.cols || []) sweep('col', cc, prevBoard);
-      boardEl.classList.remove('is-glow'); void boardEl.offsetWidth; boardEl.classList.add('is-glow');
-      setTimeout(() => boardEl.classList.remove('is-glow'), 700);
+      app.fx.beam();
+      for (const rr of result.rows || []) sweep('row', rr, prevBoard, mid);
+      for (const cc of result.cols || []) sweep('col', cc, prevBoard, mid);
+      boardEl.classList.remove('is-glow', 'is-thump'); void boardEl.offsetWidth; boardEl.classList.add('is-glow', 'is-thump');
+      setTimeout(() => boardEl.classList.remove('is-glow', 'is-thump'), 700);
       app.fx.clear(result.lines, scoreInfo.streak);
       if (scoreInfo.streak > 1) app.fx.combo(scoreInfo.streak);
       if (result.lines >= 2 || scoreInfo.streak >= 3) { el.classList.remove('is-quake'); void el.offsetWidth; el.classList.add('is-quake'); }
@@ -717,6 +718,13 @@ export function GameScreen(app, params) {
     return { x: PAD + (i % b.w) * pitch + cell / 2, y: PAD + Math.floor(i / b.w) * pitch + cell / 2 };
   }
 
+  function flashDot(x, y) {
+    const f = h('div', { class: 'pw-flashdot' });
+    Object.assign(f.style, { left: x + 'px', top: y + 'px', width: cell * 1.3 + 'px', height: cell * 1.3 + 'px' });
+    fxLayer.append(f);
+    setTimeout(() => f.remove(), 400);
+  }
+
   function puff(x, y, side) {
     const p = h('div', { class: 'pw-puff' });
     Object.assign(p.style, { left: x + 'px', top: y + 'px' });
@@ -752,22 +760,34 @@ export function GameScreen(app, params) {
     setTimeout(() => s.remove(), 650);
   }
 
-  // a glowing bar that sweeps along a cleared row or column
-  function sweep(kind, k, b) {
+  // A beam of light shoots along a cleared row or column, starting where the piece landed,
+  // with a shockwave ring and star confetti along the way.
+  function sweep(kind, k, b, origin) {
     const cellsIn = (kind === 'row' ? b.rowCells(k) : b.colCells(k)).filter((i) => b.kind[i] !== VOID);
     if (!cellsIn.length) return;
     const pts = cellsIn.map((i) => ({ r: Math.floor(i / b.w), c: i % b.w }));
     const r0 = Math.min(...pts.map((p) => p.r)), r1 = Math.max(...pts.map((p) => p.r));
     const c0 = Math.min(...pts.map((p) => p.c)), c1 = Math.max(...pts.map((p) => p.c));
-    const bar = h('div', { class: `pw-sweep is-${kind}` });
-    Object.assign(bar.style, {
-      left: PAD + c0 * pitch - 3 + 'px', top: PAD + r0 * pitch - 3 + 'px',
-      width: (c1 - c0 + 1) * pitch - gap + 6 + 'px', height: (r1 - r0 + 1) * pitch - gap + 6 + 'px',
+    const left = PAD + c0 * pitch - 3, top = PAD + r0 * pitch - 3;
+    const w = (c1 - c0 + 1) * pitch - gap + 6, hgt = (r1 - r0 + 1) * pitch - gap + 6;
+    const ox = origin ? Math.max(0, Math.min(100, ((origin.x - left) / w) * 100)) : 50;
+    const oy = origin ? Math.max(0, Math.min(100, ((origin.y - top) / hgt) * 100)) : 50;
+    const beam = h('div', { class: `pw-beam is-${kind}` }, h('i'));
+    Object.assign(beam.style, { left: left + 'px', top: top + 'px', width: w + 'px', height: hgt + 'px' });
+    beam.style.setProperty('--ox', ox + '%'); beam.style.setProperty('--oy', oy + '%');
+    fxLayer.append(beam);
+    setTimeout(() => beam.remove(), 800);
+    const cx = origin ? (kind === 'row' ? origin.x : left + w / 2) : left + w / 2;
+    const cy = origin ? (kind === 'row' ? top + hgt / 2 : origin.y) : top + hgt / 2;
+    const ring = h('div', { class: 'pw-ring' });
+    Object.assign(ring.style, { left: cx + 'px', top: cy + 'px', width: pitch * 2 + 'px', height: pitch * 2 + 'px' });
+    fxLayer.append(ring);
+    setTimeout(() => ring.remove(), 700);
+    pts.forEach((p, j) => {
+      const x = PAD + p.c * pitch + cell / 2, y = PAD + p.r * pitch + cell / 2;
+      const d = Math.hypot(x - cx, y - cy) / pitch;
+      setTimeout(() => { if (!destroyed && j % 2 === 0) for (let s2 = 0; s2 < 2; s2++) spark(x, y, (j + s2) % 6, true); }, d * 28);
     });
-    fxLayer.append(bar);
-    setTimeout(() => bar.remove(), 700);
-    // confetti along the line
-    pts.forEach((p, j) => { if (j % 2 === 0) for (let s = 0; s < 2; s++) spark(PAD + p.c * pitch + cell / 2, PAD + p.r * pitch + cell / 2, (j + s) % 6, true); });
   }
 
   function floatText(text, x, y) {
@@ -779,9 +799,15 @@ export function GameScreen(app, params) {
 
   function banner(text, tier = 2) {
     boardWrap.querySelectorAll('.pw-banner').forEach((b) => b.remove());
-    const b = h('div', { class: `pw-banner is-t${Math.min(tier, 4)}` }, text);
+    const b = h('div', { class: `pw-banner is-t${Math.min(tier, 4)}`, 'aria-label': text },
+      ...[...text].map((ch, i) => h('span', { style: { animationDelay: `${0.05 + i * 0.035}s` } }, ch === ' ' ? '\u00a0' : ch)));
     boardWrap.append(b);
-    setTimeout(() => b.remove(), 1050);
+    setTimeout(() => b.remove(), 1250);
+    if (tier >= 2) {
+      const bw = boardEl.getBoundingClientRect(), ww = boardWrap.getBoundingClientRect();
+      const x = ww.width / 2 - (bw.left - ww.left), y = ww.height * 0.42 - (bw.top - ww.top);
+      for (let k = 0; k < 6 + tier * 3; k++) setTimeout(() => !destroyed && spark(x + (Math.random() - 0.5) * 120, y, k % 6, true), 120 + k * 12);
+    }
   }
 
   // ───────── undo / hint (free: daily undo tokens, one hint per game) ─────────
@@ -858,9 +884,60 @@ export function GameScreen(app, params) {
   }
   function celebrateStars(n) {
     for (let k = 0; k < n; k++) setTimeout(() => {
+      if (destroyed) return;
       app.fx.star(k);
-      if (k === 2) document.querySelector('.pw-modal')?.classList.add('is-flash');
+      const modal = document.querySelector('.pw-modal');
+      if (modal) { modal.classList.remove('is-kick'); void modal.offsetWidth; modal.classList.add('is-kick'); }
+      if (k === 2) {
+        modal?.classList.add('is-flash');
+        document.querySelector('.pw-modal-layer')?.classList.add('is-quake');
+        setTimeout(() => !destroyed && app.fx.perfect(), 250);
+      }
     }, 330 + k * 300);
+  }
+
+  // Confetti and candy rain for every win; fireworks and golden rays for three stars.
+  function party(stars) {
+    const layer = h('div', { class: 'pw-party', 'aria-hidden': 'true' });
+    document.body.append(layer);
+    const W = window.innerWidth, H = window.innerHeight;
+    const n = stars === 3 ? 90 : stars === 2 ? 45 : 25;
+    for (let k = 0; k < n; k++) {
+      const candy = k % 4 === 0;
+      const p = h('div', { class: candy ? `pw-confetti is-candy pw-c${k % 6}` : `pw-confetti pw-c${k % 6}` }, candy ? h('i', { class: 'pw-candy' }) : null);
+      const x = Math.random() * W;
+      p.style.left = x + 'px';
+      p.style.setProperty('--drift', ((Math.random() - 0.5) * 160).toFixed(0) + 'px');
+      p.style.setProperty('--spin', ((Math.random() - 0.5) * 1080).toFixed(0) + 'deg');
+      p.style.setProperty('--fall', H + 80 + 'px');
+      p.style.animationDuration = (2.2 + Math.random() * 1.8).toFixed(2) + 's';
+      p.style.animationDelay = (0.2 + Math.random() * (stars === 3 ? 1.6 : 0.8)).toFixed(2) + 's';
+      layer.append(p);
+    }
+    if (stars === 3) {
+      [[0.25, 0.22, 1300], [0.75, 0.18, 1550], [0.5, 0.12, 1800], [0.2, 0.3, 2150], [0.8, 0.28, 2400]].forEach(([fx, fy, at]) => setTimeout(() => {
+        if (destroyed) return;
+        firework(layer, fx * W, fy * H);
+        app.fx.firework();
+      }, at));
+    }
+    setTimeout(() => layer.remove(), 5200);
+    cleanupFns.push(() => layer.remove());
+  }
+
+  function firework(layer, x, y) {
+    const n = 22;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2, d = 70 + Math.random() * 50;
+      const sp = h('div', { class: `pw-fw pw-c${k % 6}` });
+      Object.assign(sp.style, { left: x + 'px', top: y + 'px' });
+      sp.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px');
+      sp.style.setProperty('--dy', (Math.sin(a) * d).toFixed(1) + 'px');
+      layer.append(sp);
+    }
+    const flash = h('div', { class: 'pw-fw-flash' });
+    Object.assign(flash.style, { left: x + 'px', top: y + 'px' });
+    layer.append(flash);
   }
 
   function onWin() {
@@ -870,14 +947,16 @@ export function GameScreen(app, params) {
     st.completeLevel(level.id, s);
     app.fx.win();
     celebrateStars(s);
+    party(s);
     // finishing a world's last level opens the next world
     const unlockedWorld = level.id % 12 === 0 && level.id < 60 && st.data.seenWorlds <= level.world + 1 ? WORLDS[level.world + 1] : null;
     if (unlockedWorld) { st.data.seenWorlds = level.world + 2; st.save(); setTimeout(() => app.fx.levelUp(), 900); }
     const next = level.id < 60 ? level.id + 1 : null;
     let close;
     close = openModal([
-      h('h2', {}, level.id === 60 ? 'Champion!' : 'Complete!'),
-      starsEl(s),
+      s === 3 ? h('div', { class: 'pw-ribbon' }, ...[...(level.id === 60 ? 'CHAMPION!' : 'PERFECT!')].map((ch, i) => h('span', { style: { animationDelay: `${1.25 + i * 0.05}s` } }, ch)))
+        : h('h2', {}, level.id === 60 ? 'Champion!' : s === 2 ? 'Great job!' : 'Complete!'),
+      h('div', { class: `pw-star-stage${s === 3 ? ' is-perfect' : ''}` }, s === 3 ? h('div', { class: 'pw-rays', 'aria-hidden': 'true' }) : null, starsEl(s)),
       s < 3 && par ? h('p', { class: 'pw-sub' }, `Finish in ${s === 2 ? par.three : par.two} moves or fewer for ${s === 2 ? 3 : 2} stars.`) : null,
       h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `Done in ${session.moves} ${session.moves === 1 ? 'move' : 'moves'}`)),
       unlockedWorld ? h('div', { class: 'pw-world-unlock', style: { '--wc': unlockedWorld.accent } }, h('span', { html: ICONS.map }), h('div', {}, h('small', {}, 'World unlocked'), h('b', {}, unlockedWorld.name))) : null,
@@ -931,7 +1010,7 @@ export function GameScreen(app, params) {
     const limit = session.moveLimit;
     const stars = won ? (session.moves <= Math.ceil(limit * 0.6) ? 3 : session.moves <= Math.ceil(limit * 0.8) ? 2 : 1) : 0;
     const res = st.recordDaily(today, { score: session.score.score, moves: session.moves, stars, done: won });
-    if (won) { app.fx.win(); celebrateStars(stars); } else app.fx.lose();
+    if (won) { app.fx.win(); celebrateStars(stars); party(stars); } else app.fx.lose();
     let close;
     close = openModal([
       h('h2', {}, won ? 'Daily complete!' : 'Not this time'),
