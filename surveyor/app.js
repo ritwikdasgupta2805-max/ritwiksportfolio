@@ -210,12 +210,28 @@
 
   /* ---------- Views ---------- */
   const app = $('#app');
-  function setViewport(form) {
-    const meta = $('meta[name=viewport]');
-    const small = Math.min(screen.width, window.innerWidth) < 860;
-    meta.setAttribute('content', form && small ? 'width=860' : 'width=device-width, initial-scale=1');
-    document.body.classList.toggle('zoomed', !!(form && small));
+  function setViewport() {
+    $('meta[name=viewport]').setAttribute('content', 'width=device-width, initial-scale=1');
   }
+
+  /* The paper is an A4 page (794px). Scale it to the screen: fit the width on phones,
+     and enlarge it a little on big desktop screens so the small print is readable. */
+  let zoomFull = false;
+  function fitSheet() {
+    const wrap = $('#sheetWrap');
+    if (!wrap) return;
+    const vw = document.documentElement.clientWidth;
+    const phone = vw < 700;
+    let s = phone ? (vw - 16) / 794 : Math.min(1.3, (vw - 96) / 794);
+    if (phone && zoomFull) s = 1;
+    s = Math.max(0.3, s);
+    wrap.style.zoom = s;
+    document.body.classList.toggle('phone', phone);
+    document.body.classList.toggle('zoom-full', phone && zoomFull);
+    const zb = $('#zoomBtn');
+    if (zb) zb.innerHTML = zoomFull ? `${ICON.fit}<span>Fit page</span>` : `${ICON.zoom}<span>Zoom in</span>`;
+  }
+  window.addEventListener('resize', () => fitSheet());
 
   const ICON = {
     val: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9.5 13.5h6M9.5 17h4"/><path d="M9.5 10h2.5"/></svg>',
@@ -223,6 +239,8 @@
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
+    zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 7.5v6M7.5 10.5h6"/></svg>',
+    fit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   };
   const MARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#1d3a8f"/><path d="M15 10h12l6 6v22H15z" fill="#fff"/><path d="M27 10v6h6z" fill="#c9d4f2"/><rect x="18.5" y="19" width="9" height="2" rx="1" fill="#1d3a8f"/><rect x="18.5" y="24" width="11" height="2" rx="1" fill="#1d3a8f" opacity=".35"/><rect x="18.5" y="29" width="8" height="2" rx="1" fill="#1d3a8f" opacity=".35"/><circle cx="32" cy="33" r="6.5" fill="#f2b531" stroke="#1d3a8f" stroke-width="1.6"/><path d="M29.3 33l1.9 1.9 3.6-3.6" fill="none" stroke="#1d3a8f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -260,7 +278,7 @@
   }
 
   function viewHome() {
-    setViewport(false);
+    setViewport();
     document.title = 'Survey Reports · Chhatrapal Sao';
     app.innerHTML = `<main class="home">
       ${brandHTML()}
@@ -280,7 +298,7 @@
   }
 
   function viewPre() {
-    setViewport(false);
+    setViewport();
     const card = (id, title, sub) => `<a class="choice v" href="#/form/${id}"><span class="ci art">${ART[T[id].art]}</span><span class="ct"><b>${title}</b><small>${sub}</small></span>${hasDraft(id) ? '<span class="draft">Draft</span>' : ''}<span class="chev">›</span></a>`;
     app.innerHTML = `<main class="home">
       ${brandHTML('#/')}
@@ -298,13 +316,13 @@
     tpl = T[id];
     if (!tpl) { location.hash = '#/'; return; }
     state = loadState(tpl);
-    setViewport(true);
+    setViewport();
     document.title = `${tpl.name} · Survey Reports`;
     const back = tpl.style === 'val' ? '#/' : '#/pre';
     app.innerHTML = `<div class="formview">
       <header class="bar">
         <a class="bar-back" href="${back}" aria-label="Back">‹</a>
-        <div class="bar-t"><small>${esc(tpl.kind)}</small><b>${esc(tpl.style === 'val' ? 'Valuation report' : tpl.name)}</b></div>
+        <div class="bar-t"><small>${esc(tpl.kind)}</small><b><span class="t-long">${esc(tpl.style === 'val' ? 'Valuation report' : tpl.name)}</span><span class="t-short">${esc({ valuation: 'Valuation', commercial: 'Commercial', twowheeler: 'Two wheeler', car: 'Motor car' }[tpl.id])}</span></b></div>
         <span class="saved" id="saved">${ICON.check}<span>Saved</span></span>
         <button type="button" class="chip ai-btn" id="aiBtn"></button>
         <span class="bar-sep"></span>
@@ -312,13 +330,20 @@
         <button type="button" class="btn dark dl-btn" id="dlBtn">${ICON.download}<span>Download</span></button>
       </header>
       <div class="stage"><div id="sheetWrap">${sheetHTML(tpl, 'edit')}</div></div>
+      <button type="button" class="zoom-btn" id="zoomBtn"></button>
       <button type="button" class="fab" id="fab">${ICON.upload}<span class="fab-t"><b>Upload file</b><small>Photo, PDF, Excel or Word</small></span></button>
       <input type="file" id="pdfIn" accept="image/*,.heic,.heif,application/pdf,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.docx,.doc,.txt,text/plain" hidden>
       <input type="file" id="stampIn" accept="image/*" hidden>
       ${Object.entries(LISTS).map(([k, arr]) => `<datalist id="dl-${k}">${arr.map((v) => `<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
     </div>`;
     bindForm();
+    fitSheet();
     autosizeAll();
+    $('#zoomBtn').addEventListener('click', () => {
+      zoomFull = !zoomFull;
+      fitSheet();
+      if (!zoomFull) window.scrollTo({ top: 0 });
+    });
   }
 
   function rerenderSheet() {
@@ -677,7 +702,7 @@
     if (!b) return;
     const on = !!window.SV_AI.getKey();
     b.classList.toggle('on', on);
-    b.innerHTML = `<span class="dot"></span>AI reader${on ? ' on' : ''}`;
+    b.innerHTML = `<span class="dot"></span><span class="ai-long">AI reader${on ? ' on' : ''}</span><span class="ai-short">AI</span>`;
   }
 
   function openAiSettings() {

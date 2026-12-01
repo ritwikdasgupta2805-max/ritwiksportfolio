@@ -268,11 +268,6 @@ button.op:hover { background: rgba(29, 58, 143, .08); }
 .tb.split td.sm { font-size: 8.8px; }
 .tb td.lab { white-space: nowrap; letter-spacing: -.1px; }
 
-/* On phones the form page is laid out at 860px and scaled to fit; keep the controls finger-sized. */
-body.zoomed .bar { zoom: 1.75; }
-body.zoomed .fab { zoom: 1.75; right: 14px; bottom: 14px; }
-body.zoomed .toast { zoom: 1.75; bottom: 70px; }
-body.zoomed .busy-card { zoom: 1.75; }
 
 .ai-btn { display: inline-flex; align-items: center; gap: 7px; }
 .ai-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: #c4c1b7; }
@@ -310,14 +305,73 @@ body.zoomed .busy-card { zoom: 1.75; }
 .modal pre { white-space: pre-wrap; font-size: 12px; background: #f6f5f1; padding: 10px; border-radius: 8px; max-height: 40vh; overflow: auto; }
 @media (max-width: 560px) { .sheet-modal { align-items: end; padding: 0; } .sheet-modal .modal-card { border-radius: 22px 22px 0 0; width: 100%; padding-bottom: 30px; } }
 
-/* Phones: the form page is laid out at 860px and scaled down, so keep the controls finger-sized and the bar uncluttered. */
-body.zoomed .bar { zoom: 1.6; padding: 8px 10px; gap: 6px; }
-body.zoomed .bar-t small, body.zoomed .saved span, body.zoomed #clear span, body.zoomed .bar-sep { display: none; }
-body.zoomed .saved { margin-left: -2px; }
-body.zoomed .ai-btn { padding: 6px 10px; }
-body.zoomed #clear { padding: 9px; }
-body.zoomed .fab { zoom: 1.6; right: 14px; bottom: 14px; }
-body.zoomed .toast { zoom: 1.6; bottom: 74px; }
-body.zoomed .busy-card, body.zoomed .modal-card { zoom: 1.75; }
-body.zoomed .sheet-modal { align-items: end; padding: 0; }
-body.zoomed .sheet-modal .modal-card { border-radius: 22px 22px 0 0; width: 100%; padding-bottom: 30px; }
+
+/* ---------- Screen-size tuning ---------- */
+#sheetWrap { width: 794px; margin: 0 auto; }
+.zoom-btn { display: none; }
+
+/* Phones */
+@media (max-width: 699px) {
+  .home { padding: 22px 18px 40px; }
+  .home h1 { font-size: 28px; }
+  .brand { margin-bottom: 26px; }
+  .ct b { font-size: 17px; }
+  .ct small { font-size: 14px; }
+  .choice { padding: 16px; gap: 14px; }
+  .ci { width: 48px; height: 48px; }
+  .how-i p { font-size: 14px; }
+  .how-i p b { font-size: 15px; }
+  .h-note { font-size: 14px; }
+
+  .bar { padding: 8px 10px; gap: 6px; }
+  .bar-back { width: 34px; height: 40px; }
+  .bar-t small { display: none; }
+  .bar-t b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+  .saved span, .bar-sep, #clear span { display: none; }
+  .saved svg { width: 16px; height: 16px; }
+  .chip { padding: 8px 11px; font-size: 14px; }
+  #clear { padding: 10px; }
+  #clear svg { width: 20px; height: 20px; }
+  .dl-btn { padding: 10px 14px 10px 11px; font-size: 15px; border-radius: 12px; }
+  .stage { padding: 12px 8px 150px; }
+  body.zoom-full .stage { padding: 12px 12px 150px; }
+  body.zoom-full #sheetWrap { margin: 0; }
+
+  .fab { right: 14px; bottom: 16px; padding: 11px 18px 11px 12px; gap: 10px; }
+  .fab-t b { font-size: 16px; }
+  .fab-t small { font-size: 12px; }
+  .zoom-btn { display: inline-flex; align-items: center; gap: 7px; position: fixed; left: 14px; bottom: 22px; z-index: 30; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 12px 16px 12px 13px; font-size: 15px; font-weight: 600; box-shadow: 0 8px 22px rgba(0, 0, 0, .12); cursor: pointer; }
+  .zoom-btn svg { width: 20px; height: 20px; }
+
+  .toast { bottom: 92px; font-size: 15px; }
+  .modal-card { font-size: 15.5px; }
+  .modal-h b { font-size: 19px; }
+  .fmt-t b { font-size: 16.5px; }
+  .fmt-t small { font-size: 14px; }
+  .fn-in, .fn-ext, .ai-in { font-size: 16px; } /* 16px stops iPhones zooming in on focus */
+  .modal-t th, .modal-t td { font-size: 14.5px; }
+}
+
+/* Large desktop screens: slightly larger chrome to match the enlarged paper */
+@media (min-width: 1200px) {
+  .bar { padding: 12px 24px; }
+  .bar-t b { font-size: 17.5px; }
+  .btn { font-size: 15px; }
+  .stage { padding-top: 32px; }
+}
+
+.t-short, .ai-short { display: none; }
+.chip { white-space: nowrap; }
+@media (max-width: 699px) {
+  .t-long, .ai-long { display: none; }
+  .t-short, .ai-short { display: inline; }
+  .bar-t b { white-space: nowrap; }
+}
+@media (max-width: 699px) {
+  .bar { gap: 4px; padding: 8px 8px 8px 4px; }
+  .bar-back { width: 30px; }
+  .chip { padding: 7px 10px; }
+  .chip .dot { margin-right: -1px; }
+  #clear { padding: 8px; }
+  .dl-btn { padding: 10px 12px 10px 10px; gap: 6px; }
+}
