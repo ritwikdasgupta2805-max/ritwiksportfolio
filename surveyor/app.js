@@ -116,7 +116,10 @@
         if (m === 'print') return `<div class="pv area${cls}" style="min-height:${(p.rows || 2) * 15}px">${esc(v).replace(/\n/g, '<br>')}</div>`;
         return `<textarea class="fi area${cls}${state.auto[p.f] ? ' auto' : ''}" data-k="${p.f}" rows="${p.rows || 2}">${esc(v)}</textarea>`;
       }
-      if (m === 'print') return `<span class="pv${cls}" ${style}>${esc(v)}</span>`;
+      // fields without a fixed width wrap onto more lines when the value is long
+      const wraps = !p.w && !p.fit && !p.list && !p.money;
+      if (m === 'print') return `<span class="pv${cls}${wraps ? ' wrap' : ''}" ${style}>${esc(v)}</span>`;
+      if (wraps) return `<textarea class="fi line${cls}${state.auto[p.f] ? ' auto' : ''}" data-k="${p.f}" rows="1" autocomplete="off" spellcheck="false">${esc(v)}</textarea>`;
       return `<input class="fi${cls}${state.auto[p.f] ? ' auto' : ''}" data-k="${p.f}" value="${esc(v)}" ${style} autocomplete="off" spellcheck="false"${p.list ? ` list="dl-${p.list}"` : ''}${p.money ? ' inputmode="decimal"' : ''}${p.fit ? ` data-fit="${p.fit}"` : ''}>`;
     }
     if (p.o) {
@@ -360,6 +363,9 @@
       if (el.dataset.k === 'marketValue') updateWords();
       if (el.dataset.k === 'marketWords') state.wordsManual = !!el.value.trim();
       save();
+    });
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('line')) e.preventDefault();
     });
     wrap.addEventListener('focusout', (e) => {
       const el = e.target.closest('.fi');

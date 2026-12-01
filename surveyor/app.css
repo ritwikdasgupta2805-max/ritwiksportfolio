@@ -396,3 +396,12 @@ button.op:hover { background: rgba(29, 58, 143, .08); }
 }
 .toast { left: 16px; right: 16px; margin: 0 auto; width: fit-content; max-width: 540px; transform: translateY(16px); }
 .toast.on { transform: none; }
+
+/* long values wrap inside their cell instead of being cut off */
+.ln { align-items: flex-start; }
+.ln > .st { line-height: 16px; }
+.fi.line { display: block; height: 16px; min-height: 16px; line-height: 16px; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 2px; }
+.pv.wrap { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 16px; }
+.tb td { overflow: visible; }
+.style-val .fi.line, .style-val .pv.wrap { line-height: 17px; min-height: 17px; }
+.pv.wrap, .style-val .pv.wrap { height: auto; overflow: visible; }
