@@ -1,10 +1,10 @@
 // Journey map: one bold card per world, a winding road, and level tiles that preview each board shape.
-import { h } from '../dom.js?v=mx526w29';
-import { ICONS } from '../icons.js?v=mx526w29';
-import { WORLDS } from '../../levels/worlds.js?v=mx526w29';
-import { LEVELS } from '../../levels/levels.js?v=mx526w29';
-import { worldScenery } from '../scenery.js?v=mx526w29';
-import { drawShapeThumb } from '../shape.js?v=mx526w29';
+import { h } from '../dom.js?v=mx52qvdv';
+import { ICONS } from '../icons.js?v=mx52qvdv';
+import { WORLDS } from '../../levels/worlds.js?v=mx52qvdv';
+import { LEVELS } from '../../levels/levels.js?v=mx52qvdv';
+import { worldScenery } from '../scenery.js?v=mx52qvdv';
+import { drawShapeThumb } from '../shape.js?v=mx52qvdv';
 
 const XS = [50, 76, 64, 34, 22, 44, 70, 80, 58, 30, 22, 50]; // tile x positions (% of card width)
 const GAP = 104;   // vertical distance between tiles
@@ -65,6 +65,7 @@ export function MapScreen(app) {
       tile.append(h('span', { class: 'pw-lv-num' }, String(lv.id)));
       if (s) tile.append(h('span', { class: 'pw-lv-stars', html: [1, 2, 3].map((k) => `<span class="${k <= s ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') }));
       if (isCurrent) { tile.append(h('span', { class: 'pw-lv-flag' }, 'PLAY')); currentTile = tile; }
+      if (lv.introduces && !s && !isCurrent) tile.append(h('span', { class: 'pw-lv-new' }, 'NEW'));
       field.append(tile);
     });
 

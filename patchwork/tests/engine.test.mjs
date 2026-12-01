@@ -352,3 +352,28 @@ test('ordered dots: a dot already covered by its colour counts when its turn com
   assert.equal(ev.result.collected.length, 2);
   assert.equal(s.status, 'won');
 });
+
+test('bombs: never placeable, covering one detonates, lines through a bomb still clear', () => {
+  const b = boardFromRows(['@..', '...', '...']);
+  const one = makePiece('1', { colors: 0 });
+  assert.equal(b.canPlace(one, 0, 0), false);
+  assert.equal(b.touchesBomb(one, 0, 0), true);
+  assert.equal(b.touchesBomb(one, 1, 1), false);
+  const res = b.place(makePiece('I2', { colors: 0 }), 0, 1);
+  assert.equal(res.rows.length, 1);        // bomb counts as filled
+  assert.equal(b.kind[0], 6);               // and stays
+  const level = { id: 998, world: 0, shape: 'x', board: ['@..', '...', '...'], pieces: ['1', '1', '1'], rotate: false, objectives: [{ type: 'lines', n: 1 }] };
+  const s = new Session({ mode: 'level', level });
+  assert.ok(s.detonate(0, 0, 0));
+  assert.equal(s.status, 'lost');
+  assert.equal(s.failReason, 'bomb');
+});
+
+test('colour-line goal counts only lines that are one colour', () => {
+  const level = { id: 997, world: 0, shape: 'x', board: ['...', '...'], pieces: ['I3:b', 'I3:r', 'I3:b'], rotate: false, objectives: [{ type: 'colorline', color: 'b', n: 2 }] };
+  const s = new Session({ mode: 'level', level });
+  s.place(1, 0, 0);                                  // red row: doesn't count
+  assert.equal(s.objectives[0].progress, 0);
+  s.place(0, 0, 0);                                  // blue row
+  assert.equal(s.objectives[0].progress, 1);
+});

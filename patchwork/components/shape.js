@@ -1,5 +1,5 @@
 // Draws board silhouettes: the full-size board backdrop and small shape thumbnails.
-import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx526w29';
+import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx52qvdv';
 
 const PIECE = ['#FF1F4F', '#FFBF00', '#1C7BFF', '#22C629', '#B42BF0', '#FF7300'];
 
@@ -99,6 +99,7 @@ export function drawShapeThumb(canvas, src, size, { content = true, solid = null
     let fill = '#F2D8AC';
     if (content) {
       if (k === STONE) fill = '#9c968f';
+      if (k === 6) fill = '#2A2A3A';
       else if (k === ICE || k === THAWED) fill = '#9fdcff';
       else if (k === BLOCK) fill = PIECE[board.color[i]] || '#ccc';
       else if (board.target[i] >= 0) fill = PIECE[board.target[i]];

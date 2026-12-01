@@ -1,7 +1,7 @@
 // Level objectives. Each objective type knows how to describe itself and how to update
 // from a placement result. Objectives never touch the board directly.
-import { ICE, THAWED } from './board.js?v=mx526w29';
-import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx526w29';
+import { ICE, THAWED } from './board.js?v=mx52qvdv';
+import { COLOR_LETTERS, LETTER_OF } from './pieces.js?v=mx52qvdv';
 
 export const COLOR_NAMES = ['coral', 'yellow', 'blue', 'mint', 'lavender', 'peach'];
 
@@ -36,6 +36,11 @@ export function createObjectives(defs, board) {
       case 'seq': {
         o.index = 0;
         o.total = d.lines.length;
+        break;
+      }
+      case 'colorline': {
+        o.color = COLOR_LETTERS[d.color];
+        o.total = d.n ?? 1;
         break;
       }
       case 'colorseq': {
@@ -92,6 +97,10 @@ export function updateObjectives(objectives, ctx) {
         o.progress = o.need ? Object.values(o.got).reduce((a, b) => a + b, 0) : o.gotTotal;
         break;
       }
+      case 'colorline': {
+        o.progress += (result.lineColors || []).filter((cs) => cs.length === 1 && cs[0] === o.color).length;
+        break;
+      }
       case 'colorseq': {
         o.gotTotal += result.collected.length;
         o.progress = o.gotTotal;
@@ -134,6 +143,7 @@ export function objectiveText(o) {
       return `Match ${o.total} dot${o.total > 1 ? 's' : ''}`;
     }
     case 'colorseq': return 'Match dots in order';
+    case 'colorline': return `Clear ${o.total} all-${COLOR_NAMES[o.color]} line${o.total > 1 ? 's' : ''}`;
     case 'seq': return `Clear lines 1–${o.total} in order`;
     default: return o.type;
   }
@@ -146,5 +156,5 @@ export function objectiveShort(o) {
 export { LETTER_OF };
 
 export function objIcon(o) {
-  return { lines: '≡', rows: '≡', cols: '‖', cross: '✚', multi: '✦', score: '★', stoneline: '◆', thaw: '❄', ice: '❄', chain: '∞', targets: '◎', colorseq: '◎', seq: '#' }[o.type] || '•';
+  return { lines: '≡', rows: '≡', cols: '‖', cross: '✚', multi: '✦', score: '★', stoneline: '◆', thaw: '❄', ice: '❄', chain: '∞', targets: '◎', colorseq: '◎', seq: '#', colorline: '▬' }[o.type] || '•';
 }

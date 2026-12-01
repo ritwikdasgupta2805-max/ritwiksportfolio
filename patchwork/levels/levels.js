@@ -9,7 +9,7 @@
 // rotate  false hides rotation (first tutorial levels)
 // objectives (all required): lines, rows, cols, cross, multi, score, targets, thaw, ice,
 //          stoneline, seq, colorseq, chain
-import { build, SHAPES } from './shapes.js?v=mx526w29';
+import { build, SHAPES } from './shapes.js?v=mx52qvdv';
 
 const SMALL = ['1', 'I2', 'I3', 'L3', 'O'];
 const MED = ['I2', 'I3', 'I4', 'L3', 'L4', 'J4', 'T', 'O', 'S', 'Z', '1'];
@@ -19,39 +19,40 @@ const BIG = ['I4', 'I5', 'L5', 'J5', 'O3', 'R23', 'T5', 'L4', 'P', 'U', 'W'];
 const L = (name, shape, marks, rest) => ({ name, shape, board: build(shape, marks), shapeName: SHAPES[shape].name, ...rest });
 
 export const LEVELS = [
-  // ───────────── WORLD 1 · SUNNY GARDEN — the board changes shape ─────────────
+  // ───────────── WORLD 1 · SUNNY GARDEN — a new twist every level ─────────────
+  // Every level here teaches or remixes something new so the first minutes never repeat.
   L('First Stitch', 'small', { x: [[5, 0], [5, 1], [5, 2]] },
     { intro: 'Drag the piece into the gap to finish the row.', pieces: ['I3', 'I2', '1'], rotate: false, objectives: [{ type: 'rows', n: 1 }] }),
-  L('Long Field', 'wide', { x: [[4, 0], [4, 1], [4, 2], [4, 3]] },
-    { intro: 'Wide boards have long rows. Fill one end to end.', pieces: ['I5', 'I3', 'O'], rotate: false, objectives: [{ type: 'rows', n: 1 }] }),
-  L('Diamond Bed', 'diamond', {},
-    { intro: 'Rows are shorter near the tips of a diamond. Short rows clear fast.', bag: { from: SMALL, count: 10 }, rotate: false, objectives: [{ type: 'lines', n: 2 }] }),
-  L('Tall Hedge', 'tall', {},
-    { intro: 'A tall board: fill a whole column from top to bottom.', pieces: ['I5/1', 'I4/1', 'O', 'I3/1', 'I2/1', '1'], rotate: false, objectives: [{ type: 'cols', n: 1 }] }),
-  L('Crossroads', 'cross', {},
-    { intro: 'Tap a piece to rotate it. The arms of the cross have short lines.', bag: { from: MED, count: 12 }, objectives: [{ type: 'lines', n: 3 }] }),
-  L('Garden Steps', 'stairs', {},
-    { intro: 'Every row of the staircase is a different length.', bag: { from: MED, count: 12 }, objectives: [{ type: 'lines', n: 3 }] }),
-  L('Hourglass', 'hourglass', {},
-    { intro: 'The waist is tiny. The top and bottom rows are long.', bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 5 }] }),
-  L('Corner Plot', 'ell', {},
-    { bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 4 }] }),
-  L('Tee Time', 'tee', {},
-    { bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 4 }] }),
-  L('Wild Patch', 'blob', {},
-    { intro: 'Odd corners trap big pieces. Plan where they go.', bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 4 }] }),
-  L('Sweetheart', 'heart', {},
-    { bag: { from: MED, count: 16 }, objectives: [{ type: 'lines', n: 5 }] }),
-  L('Four Ponds', 'islands', {},
-    { intro: 'A line can run across separate islands. Every playable cell in it must be filled.', bag: { from: [...SMALL, 'I4', 'L4'], count: 16 }, moves: 14, objectives: [{ type: 'lines', n: 4 }] }),
+  L('Spin It', 'cross', {},
+    { intro: 'Tap a piece to rotate it. The arms of the cross have short lines.', introduces: 'rotate', bag: { from: MED, count: 12 }, objectives: [{ type: 'lines', n: 3 }] }),
+  L('Pebble Path', 'square', { '#': [[3, 3], [4, 5]] },
+    { intro: 'Stones can’t be covered, but they count as filled. Clear a line through one.', introduces: 'stone', bag: { from: MED, count: 12 }, objectives: [{ type: 'stoneline', n: 1 }] }),
+  L('Cherry Pick', 'small', { r: [[2, 1], [4, 4]] },
+    { intro: 'Cover each coral dot with a coral block.', introduces: 'dots', colors: 'r', bag: { from: SMALL, count: 8 }, objectives: [{ type: 'targets', counts: { r: 2 } }] }),
+  L('Fuse Box', 'octagon', { '@': [[3, 3]] },
+    { intro: 'Don’t touch the bomb! Lines through it still clear.', introduces: 'bomb', bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 3 }] }),
+  L('Double Up', 'wide', {},
+    { intro: 'Clear two lines with a single move.', introduces: 'multi', bag: { from: MED, count: 14 }, objectives: [{ type: 'multi', n: 2 }] }),
+  L('Blue Lagoon', 'small', {},
+    { intro: 'Clear a line made only of blue candies.', introduces: 'colorline', colors: 'bbbr', bag: { from: SMALL, count: 12 }, objectives: [{ type: 'colorline', color: 'b', n: 1 }] }),
+  L('First Frost', 'square', { '*': [[7, 3]], x: [[7, 0], [7, 1], [7, 2], [7, 4], [7, 5]] },
+    { intro: 'Ice can’t be covered. Clear a line through it to melt it.', introduces: 'ice', bag: { from: MED, count: 10 }, objectives: [{ type: 'thaw', n: 1 }] }),
+  L('Minefield', 'hourglass', { '@': [[0, 0], [7, 7], [3, 3]] },
+    { intro: 'Three bombs. Pick your spots carefully.', bag: { from: MED, count: 16 }, objectives: [{ type: 'lines', n: 4 }] }),
+  L('Number Lines', 'plus', {},
+    { intro: 'Clear the numbered lines in order.', introduces: 'seq', bag: { from: MED, count: 16 }, objectives: [{ type: 'seq', lines: ['r2', 'c3', 'r5'] }] }),
+  L('Sweet Rows', 'heart', { r: [[1, 1]], b: [[1, 7]], '@': [[3, 4]] },
+    { colors: 'rb', bag: { from: MED, count: 16 }, objectives: [{ type: 'targets', n: 2 }, { type: 'lines', n: 2 }] }),
+  L('Garden Party', 'blob', { '#': [[2, 1]], '*': [[4, 6]], '@': [[6, 3]] },
+    { intro: 'A bit of everything. Finish the garden!', bag: { from: MED, count: 20 }, objectives: [{ type: 'lines', n: 4 }, { type: 'thaw', n: 1 }] }),
 
   // ───────────── WORLD 2 · OCEAN DAYS — stone patches ─────────────
   L('Rock Pool', 'square', { '#': [[3, 3]] },
     { intro: 'Stone patches can’t be covered, but they count as filled.', bag: { from: MED, count: 12 }, objectives: [{ type: 'lines', n: 3 }] }),
   L('Reef Stones', 'octagon', { '#': [[2, 2], [4, 5], [6, 3]] },
     { bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 3 }] }),
-  L('Through the Stone', 'plus', { '#': [[3, 1], [4, 6]] },
-    { intro: 'Clear a line that runs through a stone.', bag: { from: MED, count: 12 }, objectives: [{ type: 'stoneline', n: 1 }] }),
+  L('Garden Steps', 'stairs', { '#': [[2, 2], [5, 5]], '@': [[4, 3]] },
+    { intro: 'A bomb on the stairs. Go around it.', bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 3 }] }),
   L('Island', 'square', { '#': [[3, 3], [3, 4], [4, 3], [4, 4]] },
     { bag: { from: MED, count: 16 }, objectives: [{ type: 'lines', n: 4 }] }),
   L('Diamond Shoal', 'diamond', { '#': [[2, 2], [2, 6], [4, 4]] },
@@ -62,7 +63,7 @@ export const LEVELS = [
     { intro: 'Clear two lines with a single move.', bag: { from: MED, count: 14 }, objectives: [{ type: 'multi', n: 2 }] }),
   L('Tide Pool', 'small', { '#': [[1, 1], [4, 4]] },
     { bag: { from: MED, count: 8 }, moves: 8, objectives: [{ type: 'lines', n: 3 }] }),
-  L('Driftwood', 'blob', { '#': [[2, 1], [4, 6], [6, 3]] },
+  L('Driftwood', 'blob', { '#': [[2, 1], [4, 6], [6, 3]], '@': [[3, 4]] },
     { bag: { from: MED, count: 16 }, objectives: [{ type: 'lines', n: 4 }] }),
   L('Twin Coves', 'bridge', { '#': [[0, 0], [5, 9], [2, 4]] },
     { intro: 'Two rooms joined by a bridge. Long rows cross both.', bag: { from: MED, count: 18 }, objectives: [{ type: 'lines', n: 6 }] }),
@@ -72,8 +73,8 @@ export const LEVELS = [
     { bag: { from: MED, count: 24 }, objectives: [{ type: 'lines', n: 6 }] }),
 
   // ───────────── WORLD 3 · CANDY TOWN — colour targets ─────────────
-  L('Cherry on Top', 'small', { r: [[2, 1], [4, 4]] },
-    { intro: 'Cover coral targets with coral blocks to collect them.', colors: 'r', bag: { from: SMALL, count: 8 }, objectives: [{ type: 'targets', counts: { r: 2 } }] }),
+  L('Sweetheart', 'heart', { r: [[2, 2]], b: [[2, 6]] },
+    { intro: 'Match the dots, and clear one line of only coral.', colors: 'rrb', bag: { from: MED, count: 16 }, objectives: [{ type: 'targets', n: 2 }, { type: 'colorline', color: 'r', n: 1 }] }),
   L('Blueberry Swirl', 'octagon', { r: [[1, 2], [6, 5]], b: [[1, 5], [6, 2]] },
     { intro: 'Match each target with a block of the same colour.', colors: 'rb', bag: { from: SMALL, count: 12 }, objectives: [{ type: 'targets', counts: { r: 2, b: 2 } }] }),
   L('Heart Sprinkles', 'heart', { r: [[0, 2]], y: [[0, 6]], b: [[4, 4]] },
@@ -98,8 +99,8 @@ export const LEVELS = [
     { colors: 'ryb', bag: { from: MED, count: 24 }, objectives: [{ type: 'targets', n: 4 }, { type: 'lines', n: 3 }] }),
 
   // ───────────── WORLD 4 · AUTUMN FOREST — frozen patches ─────────────
-  L('First Frost', 'square', { '*': [[7, 3]], x: [[7, 0], [7, 1], [7, 2], [7, 4], [7, 5]] },
-    { intro: 'Frozen patches can’t be covered. Clear a line through one to melt the ice.', bag: { from: MED, count: 10 }, objectives: [{ type: 'thaw', n: 1 }] }),
+  L('Frozen Fuse', 'hourglass', { '*': [[0, 3], [7, 4]], '@': [[3, 4]] },
+    { intro: 'Melt the ice. Mind the bomb in the waist.', bag: { from: MED, count: 18 }, objectives: [{ type: 'thaw', n: 2 }] }),
   L('Chilly Morning', 'octagon', { '*': [[2, 1], [4, 6], [6, 3]] },
     { bag: { from: MED, count: 16 }, objectives: [{ type: 'thaw', n: 3 }] }),
   L('Double Trouble', 'plus', { '*': [[3, 3], [4, 4]] },
@@ -108,7 +109,7 @@ export const LEVELS = [
     { bag: { from: MED, count: 16 }, objectives: [{ type: 'ice' }] }),
   L('Stone and Frost', 'diamond', { '#': [[3, 0], [3, 8]], '*': [[2, 4], [4, 4]] },
     { bag: { from: MED, count: 18 }, objectives: [{ type: 'ice' }] }),
-  L('Leaf Pile', 'hourglass', { '*': [[0, 1], [7, 6], [3, 3]] },
+  L('Leaf Pile', 'hourglass', { '*': [[0, 1], [7, 6], [3, 3]], '@': [[1, 4]] },
     { bag: { from: MED, count: 18 }, objectives: [{ type: 'lines', n: 5 }] }),
   L('Frozen Trunk', 'tall', { '*': [[2, 2], [6, 2]] },
     { bag: { from: MED, count: 16 }, objectives: [{ type: 'ice' }] }),
@@ -128,7 +129,7 @@ export const LEVELS = [
     { colors: 'rb', bag: { from: MED, count: 18 }, objectives: [{ type: 'targets', n: 4 }] }),
   L('Frozen Comets', 'moon', { y: [[0, 6], [7, 6]], b: [[3, 1]], '*': [[1, 4], [6, 4]] },
     { colors: 'yb', bag: { from: MED, count: 20 }, objectives: [{ type: 'targets', n: 3 }, { type: 'thaw', n: 2 }] }),
-  L('Giant Steps', 'frame', { '#': [[0, 0], [6, 8]] },
+  L('Giant Steps', 'frame', { '#': [[0, 0], [6, 8]], '@': [[3, 0]] },
     { intro: 'Big pieces, narrow frame.', bag: { from: BIG, count: 18 }, objectives: [{ type: 'lines', n: 4 }] }),
   L('Triple Star', 'comb', {},
     { intro: 'Clear three lines with a single move.', bag: { from: MED, count: 18 }, objectives: [{ type: 'multi', n: 3 }] }),
@@ -138,8 +139,8 @@ export const LEVELS = [
     { colors: 'ryb', bag: { from: MED, count: 24 }, objectives: [{ type: 'targets', n: 5 }, { type: 'lines', n: 4 }] }),
   L('Zero Gravity', 'zigzag', {},
     { intro: 'Six lines in just ten moves.', bag: { from: MED, count: 10 }, moves: 10, objectives: [{ type: 'lines', n: 6 }] }),
-  L('Constellation', 'blob', { '#': [[1, 4], [5, 2]], x: [[2, 0], [3, 7]] },
-    { bag: { from: MIX, count: 24 }, objectives: [{ type: 'lines', n: 6 }] }),
+  L('Constellation', 'blob', { '#': [[1, 4], [5, 2]], x: [[2, 0], [3, 7]], '@': [[6, 4]] },
+    { colors: 'bbyr', bag: { from: MIX, count: 24 }, objectives: [{ type: 'lines', n: 5 }, { type: 'colorline', color: 'b', n: 1 }] }),
   L('Chain Reaction', 'octagon', { x: [[2, 0], [2, 1], [2, 2], [2, 4], [2, 5], [2, 6], [2, 7], [3, 0], [3, 1], [3, 3], [3, 4], [3, 5], [3, 6], [3, 7], [4, 0], [4, 2], [4, 3], [4, 4], [4, 5], [4, 6], [4, 7]] },
     { intro: 'Clear lines three moves in a row.', bag: { from: MED, count: 18 }, objectives: [{ type: 'chain', n: 3 }] }),
   L('Floating Isles', 'islands', { '*': [[1, 1], [5, 5]], '#': [[1, 5]] },

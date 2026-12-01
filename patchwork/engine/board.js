@@ -7,6 +7,7 @@ export const STONE = 2;   // permanent obstacle, counts as filled, never clears
 export const ICE = 3;     // frozen patch: first clear melts the ice, leaving a THAWED patch
 export const THAWED = 4;  // patch left behind after ice melts; next clear removes it
 export const VOID = 5;    // outside the board: not playable, ignored by line rules
+export const BOMB = 6;    // a bomb: counts as filled for lines and never clears; covering it ends the level
 
 export const MAX_DIM = 12;
 
@@ -54,6 +55,21 @@ export class Board {
     return true;
   }
 
+  /** True when the piece would fit here except that it covers at least one bomb (and nothing else is in the way). */
+  touchesBomb(piece, r, c) {
+    if (r < 0 || c < 0 || r + piece.h > this.h || c + piece.w > this.w) return false;
+    let bomb = false;
+    for (let k = 0; k < piece.cells.length; k++) {
+      const [dr, dc] = piece.cells[k];
+      const i = (r + dr) * this.w + c + dc;
+      const kd = this.kind[i];
+      if (kd === BOMB) { bomb = true; continue; }
+      if (kd !== EMPTY) return false;
+      if (this.target[i] >= 0 && piece.colors[k] !== this.target[i]) return false;
+    }
+    return bomb;
+  }
+
   placements(piece) {
     const out = [];
     for (let r = 0; r + piece.h <= this.h; r++)
@@ -80,7 +96,7 @@ export class Board {
       const k = this.kind[i];
       if (k === VOID) continue;
       if (k === EMPTY) return false;
-      if (k !== STONE) clearable = true;
+      if (k !== STONE && k !== BOMB) clearable = true;
     }
     return clearable;
   }
@@ -130,6 +146,12 @@ export class Board {
     for (let rr = 0; rr < this.h; rr++) if (this.lineComplete(this._rows[rr])) rows.push(rr);
     for (let cc = 0; cc < this.w; cc++) if (this.lineComplete(this._cols[cc])) cols.push(cc);
 
+    // the block colours in each completed line (before anything clears), for colour-line goals
+    const lineColors = [];
+    const colorsOf = (cells) => { const set = new Set(); for (const i of cells) if (this.kind[i] === BLOCK) set.add(this.color[i]); return [...set]; };
+    for (const rr of rows) lineColors.push(colorsOf(this._rows[rr]));
+    for (const cc of cols) lineColors.push(colorsOf(this._cols[cc]));
+
     const hit = new Set();
     for (const rr of rows) for (const i of this._rows[rr]) hit.add(i);
     for (const cc of cols) for (const i of this._cols[cc]) hit.add(i);
@@ -148,7 +170,7 @@ export class Board {
       else if (k === ICE) { thawed.push(i); this.kind[i] = THAWED; }
       else if (k === THAWED) { removed.push(i); this.kind[i] = EMPTY; }
     }
-    return { placed, collected, rows, cols, lines: rows.length + cols.length, cleared, thawed, removed, stoneLines };
+    return { placed, collected, rows, cols, lines: rows.length + cols.length, cleared, thawed, removed, stoneLines, lineColors };
   }
 
   count(kind) {
@@ -233,6 +255,7 @@ export function boardFromRows(rows) {
       if (ch === '.') continue;
       if (ch === '-') b.kind[i] = VOID;
       else if (ch === '#') b.kind[i] = STONE;
+      else if (ch === '@') b.kind[i] = BOMB;
       else if (ch === '*') b.kind[i] = ICE;
       else if (ch === 'x') { b.kind[i] = BLOCK; b.color[i] = (r * 3 + c * 5) % 6; }
       else if (ch >= '1' && ch <= '6') { b.kind[i] = BLOCK; b.color[i] = Number(ch) - 1; }

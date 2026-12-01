@@ -1,11 +1,11 @@
 // A single play session (Endless, Daily or a Journey level). Pure logic, UI-agnostic.
-import { boardFromRows } from './board.js?v=mx526w29';
-import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx526w29';
-import { createRng } from './rng.js?v=mx526w29';
-import { createScoreState, applyScore } from './scoring.js?v=mx526w29';
-import { endlessTray, levelSequence, dailySetup, fitsAnyRotation, dealFromQueue } from './generator.js?v=mx526w29';
-import { createObjectives, updateObjectives, collectFilter } from './objectives.js?v=mx526w29';
-import { SHAPES, ENDLESS_STAGES, endlessStageFor } from '../levels/shapes.js?v=mx526w29';
+import { boardFromRows } from './board.js?v=mx52qvdv';
+import { clonePiece, makePiece, rotatePiece } from './pieces.js?v=mx52qvdv';
+import { createRng } from './rng.js?v=mx52qvdv';
+import { createScoreState, applyScore } from './scoring.js?v=mx52qvdv';
+import { endlessTray, levelSequence, dailySetup, fitsAnyRotation, dealFromQueue } from './generator.js?v=mx52qvdv';
+import { createObjectives, updateObjectives, collectFilter } from './objectives.js?v=mx52qvdv';
+import { SHAPES, ENDLESS_STAGES, endlessStageFor } from '../levels/shapes.js?v=mx52qvdv';
 
 export const TRAY_SIZE = 3;
 export const MORPH_POINTS_PER_CELL = 5;
@@ -123,6 +123,24 @@ export class Session {
     if (!s) return false;
     this.restore(s);
     return true;
+  }
+
+  /** Would dropping this piece here set off a bomb? */
+  wouldDetonate(slot, r, c) {
+    const p = this.tray[slot];
+    return !!p && this.status === 'playing' && this.board.touchesBomb(p, r, c);
+  }
+
+  /** The player dropped a piece on a bomb: the level is over. */
+  detonate(slot, r, c) {
+    if (!this.wouldDetonate(slot, r, c)) return null;
+    const p = this.tray[slot];
+    const bombs = p.cells.map(([dr, dc]) => (r + dr) * this.board.w + c + dc).filter((i) => this.board.kind[i] === 6);
+    this.moves++;
+    this.status = 'lost';
+    this.failReason = 'bomb';
+    this.history = []; // an explosion can't be undone
+    return { bombs, piece: p, slot, r, c };
   }
 
   /** Place the piece in tray slot at anchor (r, c). Returns an event for the UI, or null if illegal. */

@@ -132,6 +132,7 @@ export function createFeedback(settings) {
     win: { native: 'SUCCESS', vibrate: [30, 60, 30, 60, 80], ios: [0, 110, 220] },
     perfect: { native: [['HEAVY', 0], ['MEDIUM', 80], ['HEAVY', 160], ['MEDIUM', 240], ['HEAVY', 340]], vibrate: [50, 40, 50, 40, 50, 40, 120], ios: [0, 100, 200, 300, 420] },
     lose: { native: 'WARNING', vibrate: [60, 80, 60], ios: [0] },
+    boom: { native: [['HEAVY', 0], ['HEAVY', 60], ['HEAVY', 140], ['MEDIUM', 260], ['LIGHT', 400]], vibrate: [120, 40, 80, 40, 200], ios: [0, 60, 140, 260] },
   };
   function haptic(kind) {
     if (!settings().haptics) return;
@@ -207,6 +208,17 @@ export function createFeedback(settings) {
     firework() { tone(90, { dur: 0.25, type: 'sine', vol: 0.5, slide: -40 }); noise({ at: 0.05, dur: 0.35, vol: 0.18, freq: 3000 }); for (let i = 0; i < 6; i++) tone(1800 + Math.random() * 2400, { at: 0.12 + i * 0.05, dur: 0.05, type: 'triangle', vol: 0.06 }); },
     // three stars: a bright fanfare and a long rumble
     perfect() { whoosh({ dur: 0.6, vol: 0.25 }); [0, 4, 7, 9, 12].forEach((k, i) => bell(NOTES[Math.min(Math.floor(k / 1.5), 8)] * (k >= 12 ? 2 : 1), { at: 0.05 + i * 0.09, dur: 0.9, vol: 0.32 })); haptic('perfect'); },
+    // a fizzing fuse when a piece hovers over a bomb
+    fuse() { noise({ dur: 0.35, vol: 0.12, freq: 5200 }); tone(1600, { dur: 0.3, type: 'square', vol: 0.03, slide: 400 }); buzz([10, 30, 10, 30, 10]); },
+    // the explosion: a deep thump, a roar of noise and falling debris
+    boom() {
+      tone(70, { dur: 0.6, type: 'sine', vol: 0.9, slide: -40 });
+      tone(140, { dur: 0.3, type: 'square', vol: 0.12, slide: -100 });
+      noise({ dur: 0.9, vol: 0.55, freq: 900 });
+      noise({ at: 0.05, dur: 0.5, vol: 0.3, freq: 2600 });
+      for (let i = 0; i < 8; i++) tone(300 + Math.random() * 500, { at: 0.35 + i * 0.07, dur: 0.05, type: 'triangle', vol: 0.06 });
+      haptic('boom');
+    },
     beam() { whoosh({ dur: 0.22, vol: 0.14, from: 1200, to: 7000 }); },
     click() { tone(720, { dur: 0.04, type: 'triangle', vol: 0.25 }); buzz(6); },
   };

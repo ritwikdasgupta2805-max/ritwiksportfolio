@@ -1,26 +1,42 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx526w29';
-import { ICONS } from '../icons.js?v=mx526w29';
-import { Session } from '../../engine/session.js?v=mx526w29';
-import { BLOCK, STONE, ICE, THAWED, VOID } from '../../engine/board.js?v=mx526w29';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx526w29';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx526w29';
-import { hint as solverHint } from '../../engine/solver.js?v=mx526w29';
-import { setRotation } from '../../engine/pieces.js?v=mx526w29';
-import { getLevel } from '../../levels/levels.js?v=mx526w29';
-import { PAR } from '../../levels/par.js?v=mx526w29';
-import { worldScenery } from '../scenery.js?v=mx526w29';
-import { WORLDS } from '../../levels/worlds.js?v=mx526w29';
-import { openModal } from '../modal.js?v=mx526w29';
-import { dateKey } from '../../engine/rng.js?v=mx526w29';
-import { shareText } from '../share.js?v=mx526w29';
-import { drawSilhouette } from '../shape.js?v=mx526w29';
+import { h, fmt } from '../dom.js?v=mx52qvdv';
+import { ICONS } from '../icons.js?v=mx52qvdv';
+import { Session } from '../../engine/session.js?v=mx52qvdv';
+import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx52qvdv';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx52qvdv';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx52qvdv';
+import { hint as solverHint } from '../../engine/solver.js?v=mx52qvdv';
+import { setRotation } from '../../engine/pieces.js?v=mx52qvdv';
+import { getLevel } from '../../levels/levels.js?v=mx52qvdv';
+import { PAR } from '../../levels/par.js?v=mx52qvdv';
+import { worldScenery } from '../scenery.js?v=mx52qvdv';
+import { WORLDS } from '../../levels/worlds.js?v=mx52qvdv';
+import { openModal } from '../modal.js?v=mx52qvdv';
+import { dateKey } from '../../engine/rng.js?v=mx52qvdv';
+import { shareText } from '../share.js?v=mx52qvdv';
+import { drawSilhouette } from '../shape.js?v=mx52qvdv';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
 let praiseIx = 0;
 const STREAK_WORDS = ['', '', '2 in a row!', '3 in a row!', '4 in a row!', 'On fire!', 'Unstoppable!'];
 const HAND = '<svg viewBox="0 0 48 56"><path d="M18 6a5 5 0 0 1 10 0v18l2-1a5 5 0 0 1 4 0l1 1a5 5 0 0 1 6 2l1 2a5 5 0 0 1 4 5v9c0 8-6 14-14 14h-6c-5 0-9-3-11-7L7 37a5 5 0 0 1 8-6l3 4z" fill="#fff" stroke="#6A4322" stroke-width="3" stroke-linejoin="round"/><path d="M28 26v8M35 27v7M42 31v4" stroke="#6A4322" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const BOMB_SVG = '<svg class="pw-bomb" viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="pwBombG" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#6B6B80"/><stop offset=".55" stop-color="#2A2A3A"/><stop offset="1" stop-color="#12121C"/></radialGradient></defs>'
+  + '<path class="pw-bomb-fuse" d="M26 10 q4 -6 9 -4" fill="none" stroke="#C9A27A" stroke-width="2.6" stroke-linecap="round"/>'
+  + '<rect x="21" y="8" width="8" height="7" rx="2" fill="#4A4A5C" transform="rotate(38 25 11.5)"/>'
+  + '<circle cx="18" cy="23" r="13" fill="url(#pwBombG)"/>'
+  + '<ellipse cx="13" cy="17" rx="4.5" ry="3" fill="#fff" opacity=".45" transform="rotate(-30 13 17)"/>'
+  + '<g class="pw-bomb-spark"><path d="M35 2 l1.6 3.4 3.4 1.6 -3.4 1.6 -1.6 3.4 -1.6 -3.4 -3.4 -1.6 3.4 -1.6z" fill="#FFD23F"/><circle cx="35" cy="6.6" r="1.6" fill="#FF6A2B"/></g></svg>';
+const MECH = {
+  rotate: { name: 'Rotating pieces', icon: '↻' },
+  stone: { name: 'Stones', icon: '⬣' },
+  dots: { name: 'Colour dots', icon: '◎' },
+  bomb: { name: 'Bombs', icon: '💣' },
+  multi: { name: 'Double clears', icon: '✦' },
+  colorline: { name: 'One-colour lines', icon: '▬' },
+  ice: { name: 'Ice', icon: '❄' },
+  seq: { name: 'Numbered lines', icon: '#' },
+};
 const PAD = 10;      // white margin around the cells inside the board outline
 const SHADOW = 7;    // hard drop shadow under the board
 
@@ -162,8 +178,9 @@ export function GameScreen(app, params) {
       if (sig === cellSig[i]) continue;
       cellSig[i] = sig;
       const c = cells[i];
-      c.className = 'pw-cell' + ((((i / b.w) | 0) + (i % b.w)) % 2 ? ' is-alt' : '') + (k === VOID ? ' is-void' : k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : '');
+      c.className = 'pw-cell' + ((((i / b.w) | 0) + (i % b.w)) % 2 ? ' is-alt' : '') + (k === VOID ? ' is-void' : k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : k === BOMB ? ' is-bomb' : '');
       c.textContent = '';
+      if (k === BOMB) c.insertAdjacentHTML('beforeend', BOMB_SVG);
       if (k === BLOCK) c.append(h('i', { class: 'pw-candy' }));
       if (t >= 0) c.append(h('span', { class: `pw-target pw-c${t}${lockedColor != null && lockedColor !== t ? ' is-locked' : ''}` }));
     }
@@ -319,7 +336,7 @@ export function GameScreen(app, params) {
   }
 
   function clearPreview() {
-    for (const c of cells) { c.classList.remove('is-ghost', 'is-will-clear', 'pw-c0', 'pw-c1', 'pw-c2', 'pw-c3', 'pw-c4', 'pw-c5', 'is-hint'); c.style.removeProperty('--pw-c'); }
+    for (const c of cells) { c.classList.remove('is-ghost', 'is-will-clear', 'is-danger', 'is-armed', 'pw-c0', 'pw-c1', 'pw-c2', 'pw-c3', 'pw-c4', 'pw-c5', 'is-hint'); c.style.removeProperty('--pw-c'); }
     cellSig.fill('');
     renderBoard();
   }
@@ -401,7 +418,18 @@ export function GameScreen(app, params) {
     if (drag.lastKey === key) return;
     drag.lastKey = key;
     drag.colorClash = null;
+    drag.bomb = null;
+    ghost.classList.remove('is-danger');
     if (session.board.canPlace(p, r, c)) { drag.anchor = [r, c]; showPreview(p, r, c); ghost.classList.remove('is-bad'); }
+    else if (session.board.touchesBomb(p, r, c)) {
+      // allowed, but it will blow up: make that unmistakable
+      drag.anchor = null; clearPreview();
+      drag.bomb = [r, c];
+      ghost.classList.remove('is-bad'); ghost.classList.add('is-danger');
+      const b = session.board;
+      p.cells.forEach(([dr, dc]) => { const i = b.idx(r + dr, c + dc); cells[i].classList.add(b.kind[i] === BOMB ? 'is-armed' : 'is-danger'); });
+      if (!drag.warned) { drag.warned = true; app.fx.fuse(); }
+    }
     else {
       drag.anchor = null; clearPreview();
       drag.colorClash = colourClash(p, r, c);
@@ -430,6 +458,15 @@ export function GameScreen(app, params) {
     drag = null;
     if (!d.moving) {
       if (performance.now() - d.t < 450 && d.p.canRotate) rotateSlot(d.slot);
+      return;
+    }
+    if (d.bomb && !d.anchor && e.type !== 'pointercancel') {
+      const o = gridOrigin();
+      const [br, bc] = d.bomb;
+      busy = true;
+      d.ghost.classList.add('is-snap');
+      d.ghost.style.transform = `translate3d(${o.x + bc * pitch}px, ${o.y + br * pitch}px, 0)`;
+      setTimeout(() => { d.ghost.remove(); unwantDots(); clearPreview(); if (!destroyed) explode(d.slot, br, bc); }, 90);
       return;
     }
     if (d.anchor && e.type !== 'pointercancel') {
@@ -712,6 +749,92 @@ export function GameScreen(app, params) {
     }
   }
 
+  // ───────── BOOM ─────────
+  function explode(slot, r, c) {
+    const ev = session.detonate(slot, r, c);
+    if (!ev) { busy = false; return; }
+    stopCoach();
+    const b = session.board;
+    app.fx.boom();
+    const flash = h('div', { class: 'pw-boom-flash' });
+    document.body.append(flash);
+    setTimeout(() => flash.remove(), 700);
+    el.classList.remove('is-boom'); void el.offsetWidth; el.classList.add('is-boom');
+    // the piece lands for an instant, then everything around the bomb is blasted
+    ev.piece.cells.forEach(([dr, dc], k) => {
+      const i = b.idx(r + dr, c + dc);
+      if (b.kind[i] === BOMB) return;
+      const { x, y } = cellCenter(i);
+      crumbs(x, y, ev.piece.colors[k], 6);
+    });
+    ev.bombs.forEach((bi) => {
+      const { x, y } = cellCenter(bi);
+      const fire = h('div', { class: 'pw-fireball' });
+      Object.assign(fire.style, { left: x + 'px', top: y + 'px', width: cell * 4 + 'px', height: cell * 4 + 'px' });
+      fxLayer.append(fire);
+      const wave = h('div', { class: 'pw-ring is-boom' });
+      Object.assign(wave.style, { left: x + 'px', top: y + 'px', width: pitch * 3 + 'px', height: pitch * 3 + 'px' });
+      fxLayer.append(wave);
+      for (let k = 0; k < 8; k++) {
+        const sm = h('div', { class: 'pw-smoke' });
+        const a = (k / 8) * Math.PI * 2;
+        Object.assign(sm.style, { left: x + 'px', top: y + 'px', width: cell * 1.2 + 'px', height: cell * 1.2 + 'px' });
+        sm.style.setProperty('--dx', (Math.cos(a) * cell * 1.8).toFixed(0) + 'px');
+        sm.style.setProperty('--dy', (Math.sin(a) * cell * 1.8 - cell * 0.6).toFixed(0) + 'px');
+        sm.style.animationDelay = `${k * 20}ms`;
+        fxLayer.append(sm);
+      }
+      cells[bi].classList.add('is-blown');
+      // scorch the cells around the blast
+      const br = Math.floor(bi / b.w), bc = bi % b.w;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = br + dr, cc = bc + dc;
+        if (rr < 0 || cc < 0 || rr >= b.h || cc >= b.w) continue;
+        const ii = b.idx(rr, cc);
+        if (b.kind[ii] !== VOID) cells[ii].classList.add('is-scorched');
+      }
+      crackBoard(x, y);
+      setTimeout(() => { if (!destroyed) for (let k = 0; k < 10; k++) crumbs(x, y, k % 2 ? 'stone' : 'ice', 1); }, 60);
+    });
+    renderHud();
+    setTimeout(() => { if (!destroyed) onLose(); }, 1500);
+  }
+
+  // jagged cracks running out from the blast across the wooden board
+  function crackBoard(x, y) {
+    const w = boardEl.clientWidth, hgt = boardEl.clientHeight;
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'pw-cracks');
+    svg.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
+    svg.setAttribute('width', w); svg.setAttribute('height', hgt);
+    const n = 7;
+    for (let k = 0; k < n; k++) {
+      let a = (k / n) * Math.PI * 2 + Math.random() * 0.5;
+      let px = x, py = y, d = `M${px.toFixed(1)} ${py.toFixed(1)}`;
+      const len = Math.max(w, hgt) * (0.35 + Math.random() * 0.4);
+      const steps = 6;
+      for (let j = 0; j < steps; j++) {
+        a += (Math.random() - 0.5) * 0.9;
+        px += Math.cos(a) * len / steps; py += Math.sin(a) * len / steps;
+        d += ` L${px.toFixed(1)} ${py.toFixed(1)}`;
+        if (j === 2 && Math.random() > 0.4) { // a branch
+          const ba = a + (Math.random() > 0.5 ? 0.8 : -0.8);
+          d += ` M${px.toFixed(1)} ${py.toFixed(1)} l${(Math.cos(ba) * len / 5).toFixed(1)} ${(Math.sin(ba) * len / 5).toFixed(1)} M${px.toFixed(1)} ${py.toFixed(1)}`;
+        }
+      }
+      for (const [cls, wdt] of [['is-shadow', 5], ['', 2.4]]) {
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('stroke-width', wdt);
+        if (cls) path.setAttribute('class', cls);
+        path.style.animationDelay = `${k * 30}ms`;
+        svg.append(path);
+      }
+    }
+    boardEl.append(svg);
+  }
+
   function lineCenter(kind, k, b) {
     const ids = (kind === 'row' ? b.rowCells(k) : b.colCells(k)).filter((i) => b.kind[i] !== VOID);
     const i = ids[Math.floor(ids.length / 2)];
@@ -860,7 +983,7 @@ export function GameScreen(app, params) {
     buildBoard(); layout();
     renderAll(true);
     stopCoach();
-    showGoalIntro(() => startCoach('Drag the piece into the gap'));
+    showGoalIntro(() => { maybeTeach(); startCoach('Drag the piece into the gap'); });
   }
 
   function leave() {
@@ -959,6 +1082,7 @@ export function GameScreen(app, params) {
       h('div', { class: `pw-star-stage${s === 3 ? ' is-perfect' : ''}` }, s === 3 ? h('div', { class: 'pw-rays', 'aria-hidden': 'true' }) : null, starsEl(s)),
       s < 3 && par ? h('p', { class: 'pw-sub' }, `Finish in ${s === 2 ? par.three : par.two} moves or fewer for ${s === 2 ? 3 : 2} stars.`) : null,
       h('p', { class: 'pw-win-line' }, h('span', { class: 'pw-pill' }, `Done in ${session.moves} ${session.moves === 1 ? 'move' : 'moves'}`)),
+      nextTeaser(next),
       unlockedWorld ? h('div', { class: 'pw-world-unlock', style: { '--wc': unlockedWorld.accent } }, h('span', { html: ICONS.map }), h('div', {}, h('small', {}, 'World unlocked'), h('b', {}, unlockedWorld.name))) : null,
       h('div', { class: 'pw-modal-actions' },
         next ? h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: async () => { close(); await app.monetization.afterLevel(); app.levelIntro(next); } }, 'Next level', h('span', { html: ICONS.play })) : h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); app.show('map'); } }, 'World map'),
@@ -968,14 +1092,23 @@ export function GameScreen(app, params) {
     ], { label: 'Level complete' });
   }
 
+  // "Next level: NEW · Bombs" — a reason to tap Next right away
+  function nextTeaser(nextId) {
+    const nl = nextId ? getLevel(nextId) : null;
+    if (!nl || !nl.introduces || !MECH[nl.introduces]) return null;
+    const m = MECH[nl.introduces];
+    return h('div', { class: 'pw-teaser' }, h('span', { class: 'pw-teaser-ico' }, m.icon), h('div', {}, h('small', {}, 'Next level · NEW'), h('b', {}, m.name)));
+  }
+
   function onLose() {
     if (mode === 'endless') return endlessOver();
     if (mode === 'daily') return dailyOver(false);
     app.fx.lose();
-    const why = session.failReason === 'moves' ? 'Out of moves' : session.failReason === 'pieces' ? 'Out of pieces' : 'No room left';
+    const why = session.failReason === 'bomb' ? 'Boom!' : session.failReason === 'moves' ? 'Out of moves' : session.failReason === 'pieces' ? 'Out of pieces' : 'No room left';
     let close;
     close = openModal([
       h('h2', {}, why),
+      session.failReason === 'bomb' ? h('p', { class: 'pw-sub' }, 'A piece touched a bomb. Keep pieces off the bombs.') : null,
       h('div', { class: 'pw-obj-list' }, ...session.objectives.map((o) => h('div', { class: `pw-obj${o.done ? ' is-done' : ''}` }, h('i', {}, o.done ? '✓' : objIcon(o)), h('span', { style: { flex: 1 } }, objectiveText(o)), h('span', { class: 'pw-obj-count' }, objectiveShort(o))))),
       h('div', { class: 'pw-modal-actions' },
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => { close(); restart(); }, html: ICONS.restart }, 'Try again'),
@@ -1098,32 +1231,58 @@ export function GameScreen(app, params) {
     setTimeout(() => { if (!destroyed && coachActive()) startCoach('Fill the whole row to clear it'); }, 500);
   }
 
-  // First time a level has colour dots, show what to do with them.
-  function maybeTeachDots() {
-    const dotObj = session.objectives.find((o) => o.type === 'targets' || o.type === 'colorseq');
-    if (!dotObj) return;
-    if (st.data.tips.dots) return;
-    st.data.tips.dots = 1;
+  // The first time something new shows up, a one-screen picture explains it.
+  function maybeTeach() {
+    const b = session.board;
+    const has = (k) => { for (let i = 0; i < b.n; i++) if (b.kind[i] === k) return true; return false; };
+    const anyDot = (() => { for (let i = 0; i < b.n; i++) if (b.target[i] >= 0) return b.target[i]; return null; })();
+    const objs = session.objectives;
+    const order = [
+      ['bomb', has(BOMB)],
+      ['dots', anyDot != null || objs.some((o) => o.type === 'targets' || o.type === 'colorseq')],
+      ['colorline', objs.some((o) => o.type === 'colorline')],
+      ['stone', has(STONE)],
+      ['ice', has(ICE)],
+      ['seq', objs.some((o) => o.type === 'seq')],
+    ];
+    const kind = order.find(([k, present]) => present && !st.data.tips[k])?.[0];
+    if (!kind) return;
+    st.data.tips[kind] = 1;
     st.save();
-    let first = 1;
-    for (let i = 0; i < session.board.n; i++) if (session.board.target[i] >= 0) { first = session.board.target[i]; break; }
     const cellEl = (cls, inner) => h('div', { class: `pw-cell ${cls}` }, inner || null);
+    const candy = (c) => cellEl(`is-block pw-c${c}`, h('i', { class: 'pw-candy' }));
+    const bombEl = () => { const e = cellEl('is-bomb'); e.innerHTML = BOMB_SVG; return e; };
+    const ok = () => h('span', { class: 'pw-teach-ok' }, '✓');
+    const col = objs.find((o) => o.type === 'colorline')?.color ?? 2;
+    const dotC = anyDot ?? 1;
+    const cards = {
+      bomb: ['Don’t touch the bombs!', [bombEl(), h('b', {}, '+'), candy(0), h('b', {}, '='), h('span', { class: 'pw-teach-boom' }, '💥')],
+        'Put a piece on a bomb and it explodes. Game over! Lines through a bomb still clear.'],
+      dots: ['Match the dots', [cellEl('', h('span', { class: `pw-target pw-c${dotC}` })), h('b', {}, '+'), candy(dotC), h('b', {}, '='), ok()],
+        'Cover each dot with a candy of its own colour. Other colours can’t go there.'],
+      colorline: ['One-colour lines', [candy(col), candy(col), candy(col), h('b', {}, '='), ok()],
+        `Fill a whole line with only ${COLOR_NAMES[col]} candies, then clear it.`],
+      stone: ['Stones', [cellEl('is-stone'), h('b', {}, '+'), candy(3), candy(3), h('b', {}, '='), ok()],
+        'Stones can’t be covered, but they count as filled. Lines through them still clear.'],
+      ice: ['Ice', [cellEl('is-ice'), h('b', {}, '→'), cellEl('is-thawed'), h('b', {}, '→'), cellEl('')],
+        'Ice can’t be covered. Clear a line through it to crack it, and again to melt it away.'],
+      seq: ['Numbered lines', [h('span', { class: 'pw-lane is-next pw-teach-lane' }, '1'), h('span', { class: 'pw-lane pw-teach-lane' }, '2'), h('span', { class: 'pw-lane pw-teach-lane' }, '3')],
+        'Clear the numbered lines in order: line 1 first, then 2, then 3.'],
+    };
+    const [title, pic, text] = cards[kind];
     let close;
     setTimeout(() => {
       if (destroyed) return;
+      app.fx.levelUp();
       close = openModal([
-        h('h2', {}, 'Match the dots'),
-        h('div', { class: 'pw-teach' },
-          cellEl('', h('span', { class: `pw-target pw-c${first}` })),
-          h('b', {}, '+'),
-          cellEl(`is-block pw-c${first}`, h('i', { class: 'pw-candy' })),
-          h('b', {}, '='),
-          h('span', { class: 'pw-teach-ok' }, '✓')),
-        h('p', { class: 'pw-sub' }, 'Cover each dot with a block of its own colour. Other colours can’t go there.'),
-        dotObj.type === 'colorseq' ? h('p', { class: 'pw-sub' }, 'Match them in the order shown in the goal.') : null,
+        h('span', { class: 'pw-new-tag' }, 'NEW'),
+        h('h2', {}, title),
+        h('div', { class: 'pw-teach' }, ...pic),
+        h('p', { class: 'pw-sub' }, text),
+        objs.some((o) => o.type === 'colorseq') && kind === 'dots' ? h('p', { class: 'pw-sub' }, 'Match them in the order shown in the goal.') : null,
         h('button', { class: 'pw-btn pw-btn--primary pw-btn--block', onclick: () => close() }, 'Got it'),
-      ], { dismissible: true, label: 'Match the dots' });
-    }, 350);
+      ], { dismissible: true, label: title });
+    }, 250);
   }
 
   // ───────── lifecycle ─────────
@@ -1143,7 +1302,7 @@ export function GameScreen(app, params) {
       renderAll(true);
       if (session.status !== 'playing') { busy = true; setTimeout(onLose, 300); }
       requestAnimationFrame(() => { layout(); renderTray(); });
-      showGoalIntro(() => { maybeTeachDots(); startCoach('Drag the piece into the gap'); });
+      showGoalIntro(() => { maybeTeach(); startCoach('Drag the piece into the gap'); });
     },
     destroy() {
       destroyed = true;

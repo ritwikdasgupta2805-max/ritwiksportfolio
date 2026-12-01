@@ -3,7 +3,7 @@ export const WORLDS = [
   {
     id: 'garden', tint: '#E6F9C6', name: 'Sunny Garden', blurb: 'Flowers, butterflies and a fox in the hedgerow.',
     sky: ['#fff6d8', '#dff5e3'], ground: '#9fe0b4', accent: '#A5ED35', deco: ['flower', 'butterfly', 'sun'],
-    mechanic: 'Changing shapes',
+    mechanic: 'A new twist every level',
   },
   {
     id: 'ocean', tint: '#D2F4FC', name: 'Ocean Days', blurb: 'Whales, lighthouses and stubborn stone patches.',
