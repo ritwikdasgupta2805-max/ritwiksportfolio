@@ -216,20 +216,15 @@
 
   /* The paper is an A4 page (794px). Scale it to the screen: fit the width on phones,
      and enlarge it a little on big desktop screens so the small print is readable. */
-  let zoomFull = false;
   function fitSheet() {
     const wrap = $('#sheetWrap');
     if (!wrap) return;
     const vw = document.documentElement.clientWidth;
     const phone = vw < 700;
     let s = phone ? (vw - 16) / 794 : Math.min(1.3, (vw - 96) / 794);
-    if (phone && zoomFull) s = 1;
     s = Math.max(0.3, s);
     wrap.style.zoom = s;
     document.body.classList.toggle('phone', phone);
-    document.body.classList.toggle('zoom-full', phone && zoomFull);
-    const zb = $('#zoomBtn');
-    if (zb) zb.innerHTML = zoomFull ? `${ICON.fit}<span>Fit page</span>` : `${ICON.zoom}<span>Zoom in</span>`;
   }
   window.addEventListener('resize', () => fitSheet());
 
@@ -330,7 +325,6 @@
         <button type="button" class="btn dark dl-btn" id="dlBtn">${ICON.download}<span>Download</span></button>
       </header>
       <div class="stage"><div id="sheetWrap">${sheetHTML(tpl, 'edit')}</div></div>
-      <button type="button" class="zoom-btn" id="zoomBtn"></button>
       <button type="button" class="fab" id="fab">${ICON.upload}<span class="fab-t"><b>Upload file</b><small>Photo, PDF, Excel or Word</small></span></button>
       <input type="file" id="pdfIn" accept="image/*,.heic,.heif,application/pdf,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.docx,.doc,.txt,text/plain" hidden>
       <input type="file" id="stampIn" accept="image/*" hidden>
@@ -339,11 +333,6 @@
     bindForm();
     fitSheet();
     autosizeAll();
-    $('#zoomBtn').addEventListener('click', () => {
-      zoomFull = !zoomFull;
-      fitSheet();
-      if (!zoomFull) window.scrollTo({ top: 0 });
-    });
   }
 
   function rerenderSheet() {
