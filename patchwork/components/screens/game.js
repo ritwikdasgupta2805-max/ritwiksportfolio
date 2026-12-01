@@ -1,20 +1,20 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx52qvdv';
-import { ICONS } from '../icons.js?v=mx52qvdv';
-import { Session } from '../../engine/session.js?v=mx52qvdv';
-import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx52qvdv';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx52qvdv';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx52qvdv';
-import { hint as solverHint } from '../../engine/solver.js?v=mx52qvdv';
-import { setRotation } from '../../engine/pieces.js?v=mx52qvdv';
-import { getLevel } from '../../levels/levels.js?v=mx52qvdv';
-import { PAR } from '../../levels/par.js?v=mx52qvdv';
-import { worldScenery } from '../scenery.js?v=mx52qvdv';
-import { WORLDS } from '../../levels/worlds.js?v=mx52qvdv';
-import { openModal } from '../modal.js?v=mx52qvdv';
-import { dateKey } from '../../engine/rng.js?v=mx52qvdv';
-import { shareText } from '../share.js?v=mx52qvdv';
-import { drawSilhouette } from '../shape.js?v=mx52qvdv';
+import { h, fmt } from '../dom.js?v=mx533rn0';
+import { ICONS } from '../icons.js?v=mx533rn0';
+import { Session } from '../../engine/session.js?v=mx533rn0';
+import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx533rn0';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx533rn0';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx533rn0';
+import { hint as solverHint } from '../../engine/solver.js?v=mx533rn0';
+import { setRotation } from '../../engine/pieces.js?v=mx533rn0';
+import { getLevel } from '../../levels/levels.js?v=mx533rn0';
+import { PAR } from '../../levels/par.js?v=mx533rn0';
+import { worldScenery } from '../scenery.js?v=mx533rn0';
+import { WORLDS } from '../../levels/worlds.js?v=mx533rn0';
+import { openModal } from '../modal.js?v=mx533rn0';
+import { dateKey } from '../../engine/rng.js?v=mx533rn0';
+import { shareText } from '../share.js?v=mx533rn0';
+import { drawSilhouette } from '../shape.js?v=mx533rn0';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -1257,7 +1257,7 @@ export function GameScreen(app, params) {
     const dotC = anyDot ?? 1;
     const cards = {
       bomb: ['Don’t touch the bombs!', [bombEl(), h('b', {}, '+'), candy(0), h('b', {}, '='), h('span', { class: 'pw-teach-boom' }, '💥')],
-        'Put a piece on a bomb and it explodes. Game over! Lines through a bomb still clear.'],
+        'Put a piece on a bomb and it explodes. Game over! A row with a bomb in it still clears: fill every other cell. The bomb stays.'],
       dots: ['Match the dots', [cellEl('', h('span', { class: `pw-target pw-c${dotC}` })), h('b', {}, '+'), candy(dotC), h('b', {}, '='), ok()],
         'Cover each dot with a candy of its own colour. Other colours can’t go there.'],
       colorline: ['One-colour lines', [candy(col), candy(col), candy(col), h('b', {}, '='), ok()],

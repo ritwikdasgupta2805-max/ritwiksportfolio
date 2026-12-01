@@ -9,7 +9,7 @@
 // rotate  false hides rotation (first tutorial levels)
 // objectives (all required): lines, rows, cols, cross, multi, score, targets, thaw, ice,
 //          stoneline, seq, colorseq, chain
-import { build, SHAPES } from './shapes.js?v=mx52qvdv';
+import { build, SHAPES } from './shapes.js?v=mx533rn0';
 
 const SMALL = ['1', 'I2', 'I3', 'L3', 'O'];
 const MED = ['I2', 'I3', 'I4', 'L3', 'L4', 'J4', 'T', 'O', 'S', 'Z', '1'];
@@ -30,7 +30,7 @@ export const LEVELS = [
   L('Cherry Pick', 'small', { r: [[2, 1], [4, 4]] },
     { intro: 'Cover each coral dot with a coral block.', introduces: 'dots', colors: 'r', bag: { from: SMALL, count: 8 }, objectives: [{ type: 'targets', counts: { r: 2 } }] }),
   L('Fuse Box', 'octagon', { '@': [[3, 3]] },
-    { intro: 'Don’t touch the bomb! Lines through it still clear.', introduces: 'bomb', bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 3 }] }),
+    { intro: 'Don’t touch the bomb! You can still clear its row: fill every other cell.', introduces: 'bomb', bag: { from: MED, count: 14 }, objectives: [{ type: 'lines', n: 3 }] }),
   L('Double Up', 'wide', {},
     { intro: 'Clear two lines with a single move.', introduces: 'multi', bag: { from: MED, count: 14 }, objectives: [{ type: 'multi', n: 2 }] }),
   L('Blue Lagoon', 'small', {},
