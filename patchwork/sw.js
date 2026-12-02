@@ -1,7 +1,7 @@
 // GRID POP offline support. After the first visit every game file is kept on the device,
 // so the game opens and plays with no connection. Online, the page still checks
 // version.json first and picks up new releases.
-const VERSION = 'mx53sjeb'; // stamped by tools/bump-version.mjs
+const VERSION = 'mx5jgpn3'; // stamped by tools/bump-version.mjs
 const CACHE = 'gridpop-' + VERSION;
 
 self.addEventListener('install', (e) => {

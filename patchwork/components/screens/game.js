@@ -1,20 +1,21 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx53sjeb';
-import { ICONS } from '../icons.js?v=mx53sjeb';
-import { Session } from '../../engine/session.js?v=mx53sjeb';
-import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx53sjeb';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx53sjeb';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx53sjeb';
-import { hint as solverHint } from '../../engine/solver.js?v=mx53sjeb';
-import { setRotation } from '../../engine/pieces.js?v=mx53sjeb';
-import { getLevel } from '../../levels/levels.js?v=mx53sjeb';
-import { PAR } from '../../levels/par.js?v=mx53sjeb';
-import { worldScenery } from '../scenery.js?v=mx53sjeb';
-import { WORLDS } from '../../levels/worlds.js?v=mx53sjeb';
-import { openModal } from '../modal.js?v=mx53sjeb';
-import { dateKey } from '../../engine/rng.js?v=mx53sjeb';
-import { shareText } from '../share.js?v=mx53sjeb';
-import { drawSilhouette } from '../shape.js?v=mx53sjeb';
+import { h, fmt } from '../dom.js?v=mx5jgpn3';
+import { ICONS } from '../icons.js?v=mx5jgpn3';
+import { Session } from '../../engine/session.js?v=mx5jgpn3';
+import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx5jgpn3';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx5jgpn3';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx5jgpn3';
+import { hint as solverHint } from '../../engine/solver.js?v=mx5jgpn3';
+import { setRotation } from '../../engine/pieces.js?v=mx5jgpn3';
+import { getLevel } from '../../levels/levels.js?v=mx5jgpn3';
+import { PAR } from '../../levels/par.js?v=mx5jgpn3';
+import { worldScenery } from '../scenery.js?v=mx5jgpn3';
+import { makeCandy } from '../candy.js?v=mx5jgpn3';
+import { WORLDS } from '../../levels/worlds.js?v=mx5jgpn3';
+import { openModal } from '../modal.js?v=mx5jgpn3';
+import { dateKey } from '../../engine/rng.js?v=mx5jgpn3';
+import { shareText } from '../share.js?v=mx5jgpn3';
+import { drawSilhouette } from '../shape.js?v=mx5jgpn3';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -181,7 +182,7 @@ export function GameScreen(app, params) {
       c.className = 'pw-cell' + ((((i / b.w) | 0) + (i % b.w)) % 2 ? ' is-alt' : '') + (k === VOID ? ' is-void' : k === BLOCK ? ` is-block pw-c${b.color[i]}` : k === STONE ? ' is-stone' : k === ICE ? ' is-ice' : k === THAWED ? ' is-thawed' : k === BOMB ? ' is-bomb' : '');
       c.textContent = '';
       if (k === BOMB) c.insertAdjacentHTML('beforeend', BOMB_SVG);
-      if (k === BLOCK) c.append(h('i', { class: 'pw-candy' }));
+      if (k === BLOCK) c.append(makeCandy());
       if (t >= 0) c.append(h('span', { class: `pw-target pw-c${t}${lockedColor != null && lockedColor !== t ? ' is-locked' : ''}` }));
     }
   }
@@ -191,7 +192,7 @@ export function GameScreen(app, params) {
     wrap.style.gridTemplateColumns = `repeat(${p.w}, var(${sizeVar}))`;
     wrap.style.gridTemplateRows = `repeat(${p.h}, var(${sizeVar}))`;
     p.cells.forEach(([r, c], k) => {
-      const pc = h('div', { class: `pw-pc pw-c${p.colors[k]}` }, h('i', { class: 'pw-candy' }));
+      const pc = h('div', { class: `pw-pc pw-c${p.colors[k]}` }, makeCandy());
       pc.style.gridRow = String(r + 1);
       pc.style.gridColumn = String(c + 1);
       wrap.append(pc);
@@ -404,6 +405,7 @@ export function GameScreen(app, params) {
     const x = e.clientX - w / 2;
     const y = drag.touch ? e.clientY - hgt - lift + cell * 0.4 : e.clientY - hgt / 2;
     ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    lookAt(x + ghost.offsetWidth / 2, y + ghost.offsetHeight / 2);
     // lean into the motion like the piece has weight
     if (drag.tilt) {
       const vx = drag.px == null ? 0 : x - drag.px;
@@ -480,6 +482,7 @@ export function GameScreen(app, params) {
         busy = false;
         d.ghost.remove();
         unwantDots();
+        lookAway();
         if (destroyed) return;
         clearPreview();
         commit(d.slot, ar, ac);
@@ -487,6 +490,7 @@ export function GameScreen(app, params) {
     } else {
       clearPreview();
       unwantDots();
+      lookAway();
       const bad = d.ghost.classList.contains('is-bad');
       returnGhost(d);
       if (e.type !== 'pointercancel' && bad) {
@@ -521,6 +525,24 @@ export function GameScreen(app, params) {
   const blockScroll = (e) => { if (drag) e.preventDefault(); };
   document.addEventListener('touchmove', blockScroll, { passive: false });
   cleanupFns.push(() => document.removeEventListener('touchmove', blockScroll));
+
+  // ───────── faces: eyes follow the piece you're holding ─────────
+  function lookAt(px, py) {
+    const g = gridEl.getBoundingClientRect();
+    const b = session.board;
+    for (let i = 0; i < cells.length; i++) {
+      if (b.kind[i] !== BLOCK) continue;
+      const cx = g.left + (i % b.w) * pitch + cell / 2, cy = g.top + Math.floor(i / b.w) * pitch + cell / 2;
+      const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / (cell * 1.5));
+      cells[i].style.setProperty('--lx', ((dx / d) * k).toFixed(2));
+      cells[i].style.setProperty('--ly', ((dy / d) * k).toFixed(2));
+    }
+  }
+  function lookAway() { for (const c of cells) { c.style.removeProperty('--lx'); c.style.removeProperty('--ly'); } }
+  function mood(elms, cls, ms) {
+    elms.forEach((e) => e && e.classList.add(cls));
+    if (ms) setTimeout(() => elms.forEach((e) => e && e.classList.remove(cls)), ms);
+  }
 
   // ───────── colour dots while dragging ─────────
   function wantDots(p) {
@@ -590,6 +612,16 @@ export function GameScreen(app, params) {
     setTimeout(() => c.classList.remove('is-shine'), 950);
     const d = blocks[Math.floor(Math.random() * blocks.length)];
     if (d !== c) { d.classList.add('is-idle'); setTimeout(() => d.classList.remove('is-idle'), 1300); }
+    // a few friends blink
+    for (let k = 0; k < Math.min(3, blocks.length); k++) {
+      const e = blocks[Math.floor(Math.random() * blocks.length)];
+      if (!e.classList.contains('is-dead')) { e.classList.add('is-blink'); setTimeout(() => e.classList.remove('is-blink'), 140); }
+    }
+    const trayPcs = slots.flatMap((sl) => [...sl.querySelectorAll('.pw-pc')]);
+    if (trayPcs.length && Math.random() < 0.6) {
+      const e = trayPcs[Math.floor(Math.random() * trayPcs.length)];
+      if (!e.classList.contains('is-dead')) { e.classList.add('is-blink'); setTimeout(() => e.classList.remove('is-blink'), 140); }
+    }
   }, 1500);
   cleanupFns.push(() => clearInterval(shineTimer));
 
@@ -618,6 +650,7 @@ export function GameScreen(app, params) {
         cells[i].classList.remove('is-placed'); void cells[i].offsetWidth; cells[i].classList.add('is-placed');
         cells[i].style.animationDelay = `${k * 0.015}s`;
       });
+      mood(result.placed.map((i) => cells[i]), 'is-happy', 900);
     }
     const placedSet = new Set(ev.piece.cells.map(([dr, dc]) => (r + dr) * prevBoard.w + c + dc));
     for (const i of placedSet) if (!placedSet.has(i + prevBoard.w)) {
@@ -630,7 +663,7 @@ export function GameScreen(app, params) {
     result.cleared.forEach(({ i, color }) => {
       const { x, y } = center(i);
       const delay = Math.min(300, Math.hypot(x - mid.x, y - mid.y) / pitch * 28);
-      const pop = h('div', { class: `pw-pop pw-c${color}` }, h('i', { class: 'pw-candy' }));
+      const pop = h('div', { class: `pw-pop pw-c${color}` }, makeCandy());
       Object.assign(pop.style, { left: x - cell / 2 + 'px', top: y - cell / 2 + 'px', width: cell + 'px', height: cell + 'px', animationDelay: `${delay}ms` });
       fxLayer.append(pop);
       setTimeout(() => pop.remove(), 600 + delay);
@@ -673,6 +706,9 @@ export function GameScreen(app, params) {
       boardEl.classList.remove('is-glow', 'is-thump'); void boardEl.offsetWidth; boardEl.classList.add('is-glow', 'is-thump');
       setTimeout(() => boardEl.classList.remove('is-glow', 'is-thump'), 700);
       app.fx.clear(result.lines, scoreInfo.streak);
+      app.fx.wow(result.lines);
+      // everyone on the board goes "wooow"
+      mood([...cells.filter((c) => c.classList.contains('is-block')), ...fxLayer.querySelectorAll('.pw-pop')], 'is-wow', 800);
       if (scoreInfo.streak > 1) app.fx.combo(scoreInfo.streak);
       if (result.lines >= 2 || scoreInfo.streak >= 3) { el.classList.remove('is-quake'); void el.offsetWidth; el.classList.add('is-quake'); }
     }
@@ -760,6 +796,8 @@ export function GameScreen(app, params) {
     document.body.append(flash);
     setTimeout(() => flash.remove(), 700);
     el.classList.remove('is-boom'); void el.offsetWidth; el.classList.add('is-boom');
+    lookAway();
+    mood([...cells.filter((c) => c.classList.contains('is-block')), ...slots.flatMap((sl) => [...sl.querySelectorAll('.pw-pc')])], 'is-dead');
     // the piece lands for an instant, then everything around the bomb is blasted
     ev.piece.cells.forEach(([dr, dc], k) => {
       const i = b.idx(r + dr, c + dc);
@@ -804,7 +842,7 @@ export function GameScreen(app, params) {
   function clearAftermath() {
     boardEl.querySelectorAll('.pw-cracks').forEach((x) => x.remove());
     fxLayer.textContent = '';
-    for (const c of cells) c.classList.remove('is-scorched', 'is-blown', 'is-armed', 'is-danger');
+    for (const c of cells) c.classList.remove('is-scorched', 'is-blown', 'is-armed', 'is-danger', 'is-dead', 'is-wow', 'is-happy');
     el.classList.remove('is-boom', 'is-quake');
     cellSig.fill('');
   }
@@ -1037,7 +1075,7 @@ export function GameScreen(app, params) {
     const n = stars === 3 ? 90 : stars === 2 ? 45 : 25;
     for (let k = 0; k < n; k++) {
       const candy = k % 4 === 0;
-      const p = h('div', { class: candy ? `pw-confetti is-candy pw-c${k % 6}` : `pw-confetti pw-c${k % 6}` }, candy ? h('i', { class: 'pw-candy' }) : null);
+      const p = h('div', { class: candy ? `pw-confetti is-candy pw-c${k % 6}` : `pw-confetti pw-c${k % 6}` }, candy ? makeCandy() : null);
       const x = Math.random() * W;
       p.style.left = x + 'px';
       p.style.setProperty('--drift', ((Math.random() - 0.5) * 160).toFixed(0) + 'px');
@@ -1260,7 +1298,7 @@ export function GameScreen(app, params) {
     st.data.tips[kind] = 1;
     st.save();
     const cellEl = (cls, inner) => h('div', { class: `pw-cell ${cls}` }, inner || null);
-    const candy = (c) => cellEl(`is-block pw-c${c}`, h('i', { class: 'pw-candy' }));
+    const candy = (c) => cellEl(`is-block pw-c${c}`, makeCandy());
     const bombEl = () => { const e = cellEl('is-bomb'); e.innerHTML = BOMB_SVG; return e; };
     const ok = () => h('span', { class: 'pw-teach-ok' }, '✓');
     const col = objs.find((o) => o.type === 'colorline')?.color ?? 2;

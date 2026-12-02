@@ -1,20 +1,21 @@
 // PATCHWORK entry point: app shell, routing and shared dialogs.
-import { h, toast } from './components/dom.js?v=mx53sjeb';
-import { ICONS } from './components/icons.js?v=mx53sjeb';
-import { createStorage } from './storage/storage.js?v=mx53sjeb';
-import { createFeedback } from './components/feedback.js?v=mx53sjeb';
-import { createMonetization } from './components/monetization.js?v=mx53sjeb';
-import { openModal, closeAllModals } from './components/modal.js?v=mx53sjeb';
-import { HomeScreen } from './components/screens/home.js?v=mx53sjeb';
-import { MapScreen } from './components/screens/map.js?v=mx53sjeb';
-import { GameScreen } from './components/screens/game.js?v=mx53sjeb';
-import { getLevel } from './levels/levels.js?v=mx53sjeb';
-import { PAR } from './levels/par.js?v=mx53sjeb';
-import { WORLDS } from './levels/worlds.js?v=mx53sjeb';
-import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx53sjeb';
-import { boardFromRows } from './engine/board.js?v=mx53sjeb';
-import { drawShapeThumb } from './components/shape.js?v=mx53sjeb';
-import { dateKey } from './engine/rng.js?v=mx53sjeb';
+import { makeCandy } from './components/candy.js?v=mx5jgpn3';
+import { h, toast } from './components/dom.js?v=mx5jgpn3';
+import { ICONS } from './components/icons.js?v=mx5jgpn3';
+import { createStorage } from './storage/storage.js?v=mx5jgpn3';
+import { createFeedback } from './components/feedback.js?v=mx5jgpn3';
+import { createMonetization } from './components/monetization.js?v=mx5jgpn3';
+import { openModal, closeAllModals } from './components/modal.js?v=mx5jgpn3';
+import { HomeScreen } from './components/screens/home.js?v=mx5jgpn3';
+import { MapScreen } from './components/screens/map.js?v=mx5jgpn3';
+import { GameScreen } from './components/screens/game.js?v=mx5jgpn3';
+import { getLevel } from './levels/levels.js?v=mx5jgpn3';
+import { PAR } from './levels/par.js?v=mx5jgpn3';
+import { WORLDS } from './levels/worlds.js?v=mx5jgpn3';
+import { createObjectives, objectiveText, objIcon } from './engine/objectives.js?v=mx5jgpn3';
+import { boardFromRows } from './engine/board.js?v=mx5jgpn3';
+import { drawShapeThumb } from './components/shape.js?v=mx5jgpn3';
+import { dateKey } from './engine/rng.js?v=mx5jgpn3';
 
 // ORBIT-style sparkle field: soft dots and four-point stars on the blue stage.
 function sparkles() {
@@ -135,7 +136,7 @@ function boot() {
     },
 
     howTo() {
-      const cell = (cls, inner) => h('div', { class: `pw-cell ${cls}` }, inner || (cls.includes('is-block') ? h('i', { class: 'pw-candy' }) : null));
+      const cell = (cls, inner) => h('div', { class: `pw-cell ${cls}` }, inner || (cls.includes('is-block') ? makeCandy() : null));
       let close;
       close = openModal([
         h('h2', {}, 'How to play'),

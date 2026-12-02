@@ -1,7 +1,7 @@
 // Draws board silhouettes: the full-size board backdrop and small shape thumbnails.
-import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx53sjeb';
+import { VOID, STONE, ICE, THAWED, BLOCK, boardFromRows } from '../engine/board.js?v=mx5jgpn3';
 
-const PIECE = ['#FF1F4F', '#FFBF00', '#1C7BFF', '#22C629', '#B42BF0', '#FF7300'];
+const PIECE = ['#EE4535', '#FFC92E', '#3A8CF0', '#5CC93A', '#8A55E0', '#F7922E'];
 
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();

@@ -254,6 +254,40 @@ export function createFeedback(settings) {
       for (let i = 0; i < 8; i++) tone(300 + Math.random() * 500, { at: 0.35 + i * 0.07, dur: 0.05, type: 'triangle', vol: 0.06 });
       haptic('boom');
     },
+    // a cute chorus of little voices going "wooow" (formant-synthesised: oo → aa → oo)
+    wow(n = 1) {
+      const c = ensure();
+      if (!c) return;
+      const pitches = [392, 494, 587, 784, 659, 523].slice(0, Math.min(6, 3 + n));
+      pitches.forEach((f0, k) => {
+        const t = c.currentTime + 0.05 + k * 0.035 + Math.random() * 0.02;
+        const dur = 0.62 + Math.random() * 0.08;
+        const osc = c.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f0 * 0.82, t);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 1.18, t + dur * 0.35);
+        osc.frequency.exponentialRampToValueAtTime(f0 * 0.9, t + dur);
+        const vib = c.createOscillator(), vg = c.createGain();
+        vib.frequency.value = 6 + Math.random(); vg.gain.value = f0 * 0.025;
+        vib.connect(vg); vg.connect(osc.frequency);
+        const out = c.createGain();
+        out.gain.setValueAtTime(0.0001, t);
+        out.gain.exponentialRampToValueAtTime(0.09, t + 0.06);
+        out.gain.setValueAtTime(0.09, t + dur * 0.6);
+        out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        // two vowel formants gliding w-oo → aa → oo-w
+        [[300, 760, 340, 8], [800, 1150, 820, 10]].forEach(([a, b, z, q], j) => {
+          const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+          bp.frequency.setValueAtTime(a, t);
+          bp.frequency.linearRampToValueAtTime(b, t + dur * 0.4);
+          bp.frequency.linearRampToValueAtTime(z, t + dur);
+          const g = c.createGain(); g.gain.value = j ? 0.7 : 1.2;
+          osc.connect(bp); bp.connect(g); g.connect(out);
+        });
+        out.connect(master); if (wet) out.connect(wet);
+        osc.start(t); vib.start(t); osc.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
+      });
+    },
     beam() { whoosh({ dur: 0.22, vol: 0.14, from: 1200, to: 7000 }); },
     click() { tone(720, { dur: 0.04, type: 'triangle', vol: 0.25 }); buzz(6); },
   };
