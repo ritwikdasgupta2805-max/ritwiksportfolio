@@ -75,7 +75,7 @@
 .pw-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pw-scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .18)); }
 .pw-game .pw-scene svg { filter: saturate(.9); }
-.pw-game .pw-scene::after { background: linear-gradient(180deg, rgba(255, 255, 255, .05) 0%, rgba(255, 255, 255, .3) 30%, rgba(255, 255, 255, .38) 100%); }
+.pw-game .pw-scene::after { background: radial-gradient(ellipse 70% 50% at 50% 55%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 80%); }
 
 .pw-screen {
   position: absolute; inset: 0;
@@ -878,3 +878,38 @@
 .pw-teaser b { font: 700 20px/1.1 "Fredoka", sans-serif; color: var(--pw-brown); }
 .pw-lv-new { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); padding: 3px 8px; border-radius: 999px; font: 700 11px/1 "Fredoka", sans-serif; letter-spacing: .1em; color: #fff;
   background: linear-gradient(#FF8C99, #FF3D5E); box-shadow: 0 0 0 2px #fff, 0 2px 0 2px #B82640; }
+
+/* ═════════ Journey map: round level buttons on wooden stands ═════════ */
+.pw-wfield { overflow: hidden; }
+.pw-wfield > .pw-wdecor { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.pw-lv { width: 62px; height: 62px; margin: -40px 0 0 -31px; border-radius: 50%; display: block; padding: 0;
+  background: radial-gradient(circle at 38% 30%, #9FDBFF 0%, #3FA2F2 45%, #1F6FD0 100%);
+  box-shadow: inset 0 -5px 0 rgba(10, 50, 120, .35), inset 0 3px 0 rgba(255, 255, 255, .45), 0 5px 0 #1A55A6, 0 0 0 0 transparent;
+  animation: none; }
+.pw-lv::before { content: ""; position: absolute; left: -6px; right: -6px; top: 30px; height: 40px; z-index: -1; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #E8A766 0%, #C47A3A 60%, #8E5022 100%);
+  box-shadow: 0 6px 0 #6E3C18, 0 12px 14px rgba(30, 20, 5, .35); }
+.pw-lv::after { content: ""; position: absolute; left: 14%; top: 10%; width: 40%; height: 26%; border-radius: 50%; background: rgba(255, 255, 255, .45); transform: rotate(-20deg); }
+.pw-lv:active { transform: translateY(3px); }
+.pw-lv .pw-lv-num { position: static; display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; padding: 0; border-radius: 50%; background: none; box-shadow: none;
+  font: 700 26px/1 "Fredoka", sans-serif; color: #fff; text-shadow: 0 2px 0 #1A4FA0, 0 0 2px #1A4FA0; }
+.pw-lv.is-current { background: radial-gradient(circle at 38% 30%, #C6FF8E 0%, #62D63A 45%, #2E9E2A 100%);
+  box-shadow: inset 0 -5px 0 rgba(20, 80, 10, .35), inset 0 3px 0 rgba(255, 255, 255, .5), 0 5px 0 #237A1E, 0 0 26px 8px rgba(255, 255, 190, .65); animation: none; }
+.pw-lv.is-current .pw-lv-num { text-shadow: 0 2px 0 #237A1E, 0 0 2px #237A1E; }
+.pw-lv.is-locked { background: radial-gradient(circle at 38% 30%, #E9EEF4 0%, #B9C4D0 50%, #8E9BAA 100%);
+  box-shadow: inset 0 -5px 0 rgba(40, 50, 70, .25), inset 0 3px 0 rgba(255, 255, 255, .6), 0 5px 0 #6E7A88; }
+.pw-lv.is-locked .pw-lv-num { color: #F4F7FA; text-shadow: 0 2px 0 #6E7A88, 0 0 2px #6E7A88; }
+.pw-lv.is-locked::before { filter: saturate(.6) brightness(.95); }
+.pw-lv .pw-lv-stars { position: absolute; left: 50%; top: -22px; right: auto; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 0; padding: 0; background: none; box-shadow: none; }
+.pw-lv .pw-lv-stars svg { width: 20px; height: 20px; filter: drop-shadow(0 2px 0 rgba(120, 70, 0, .4)); }
+.pw-lv .pw-lv-stars > span:nth-child(1) { transform: rotate(-18deg) translateY(5px); }
+.pw-lv .pw-lv-stars > span:nth-child(2) { transform: translateY(-2px) scale(1.15); }
+.pw-lv .pw-lv-stars > span:nth-child(3) { transform: rotate(18deg) translateY(5px); }
+.pw-lv .pw-lv-stars .pw-star-off { color: #B8BEC8; }
+.pw-lv .pw-lv-stars.is-empty { opacity: .9; }
+.pw-lv.is-current .pw-lv-stars { display: none; }
+.pw-lv-pin { position: absolute; left: 50%; top: -62px; width: 40px; height: 52px; margin-left: -20px; animation: pw-pin 1.2s ease-in-out infinite; pointer-events: none; }
+.pw-lv-pin svg { width: 100%; height: 100%; display: block; }
+@keyframes pw-pin { 50% { transform: translateY(-8px); } }
+.pw-lv .pw-lv-new { bottom: -24px; z-index: 2; }
+.pw-wcard.is-locked .pw-wfield { filter: saturate(.45) brightness(1.02); }

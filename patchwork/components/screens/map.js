@@ -1,12 +1,12 @@
 // Journey map: one bold card per world, a winding road, and level tiles that preview each board shape.
-import { h } from '../dom.js?v=mx5jgpn3';
-import { ICONS } from '../icons.js?v=mx5jgpn3';
-import { WORLDS } from '../../levels/worlds.js?v=mx5jgpn3';
-import { LEVELS } from '../../levels/levels.js?v=mx5jgpn3';
-import { worldScenery } from '../scenery.js?v=mx5jgpn3';
-import { drawShapeThumb } from '../shape.js?v=mx5jgpn3';
+import { h } from '../dom.js?v=mx5keach';
+import { ICONS } from '../icons.js?v=mx5keach';
+import { WORLDS } from '../../levels/worlds.js?v=mx5keach';
+import { LEVELS } from '../../levels/levels.js?v=mx5keach';
+import { mapScene } from '../art.js?v=mx5keach';
 
-const XS = [50, 76, 64, 34, 22, 44, 70, 80, 58, 30, 22, 50]; // tile x positions (% of card width)
+const XS = [30, 52, 70, 62, 40, 24, 36, 60, 76, 62, 40, 50]; // tile x positions (% of card width)
+const PIN = '<svg viewBox="0 0 40 52"><defs><linearGradient id="pwPin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8BEA5A"/><stop offset="1" stop-color="#2E9E2A"/></linearGradient></defs><ellipse cx="20" cy="49" rx="9" ry="3" fill="rgba(0,0,0,.25)"/><path d="M20 48 C 8 34 2 26 2 18 A 18 18 0 0 1 38 18 C 38 26 32 34 20 48Z" fill="url(#pwPin)"/><circle cx="20" cy="18" r="7.5" fill="#fff"/><ellipse cx="13" cy="9" rx="5" ry="3" fill="#fff" opacity=".45" transform="rotate(-30 13 9)"/></svg>';
 const GAP = 104;   // vertical distance between tiles
 const TOP = 92;    // first tile centre, below the banner
 
@@ -24,22 +24,13 @@ export function MapScreen(app) {
     const done = levels.filter((l) => st.starsFor(l.id)).length;
     const height = TOP + GAP * 11 + 90;
 
-    // road
-    const pts = levels.map((_, i) => [XS[i], TOP + i * GAP]);
-    const d = pts.map(([x, y], i) => {
-      if (i === 0) return `M ${x} ${y}`;
-      const [px, py] = pts[i - 1];
-      const my = (py + y) / 2;
-      return `C ${px} ${my}, ${x} ${my}, ${x} ${y}`;
-    }).join(' ');
-    const road = `<svg class="pw-road" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">
-      <path d="${d}" fill="none" stroke="rgba(60,40,15,.18)" stroke-width="26" stroke-linecap="round" vector-effect="non-scaling-stroke" transform="translate(0 4)"/>
-      <path d="${d}" fill="none" stroke="#FFF4DC" stroke-width="20" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-      <path d="${d}" fill="none" stroke="${world.accent}" stroke-width="4" stroke-dasharray="1 12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    </svg>`;
-
     const field = h('div', { class: 'pw-wfield', style: { height: height + 'px' } });
-    field.insertAdjacentHTML('afterbegin', worldScenery(world, height) + road);
+    // the painted ground, river and path are drawn once the card's real width is known
+    draws.push(() => {
+      const W = Math.round(field.clientWidth || 360);
+      const nodes = levels.map((_, i) => [(XS[i] / 100) * W, TOP + i * GAP]);
+      field.insertAdjacentHTML('afterbegin', mapScene(world, W, height, nodes, w + 1));
+    });
 
     levels.forEach((lv, i) => {
       const s = st.starsFor(lv.id);
@@ -55,16 +46,9 @@ export function MapScreen(app) {
           app.levelIntro(lv.id);
         },
       });
-      if (unlocked) {
-        const c = h('canvas', { class: 'pw-lv-shape', 'aria-hidden': 'true' });
-        tile.append(c);
-        draws.push(() => drawShapeThumb(c, lv.board, 46, { solid: isCurrent ? '#FFFFFF' : world.accent }));
-      } else {
-        tile.append(h('span', { class: 'pw-lv-lock', html: ICONS.lock }));
-      }
       tile.append(h('span', { class: 'pw-lv-num' }, String(lv.id)));
-      if (s) tile.append(h('span', { class: 'pw-lv-stars', html: [1, 2, 3].map((k) => `<span class="${k <= s ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') }));
-      if (isCurrent) { tile.append(h('span', { class: 'pw-lv-flag' }, 'PLAY')); currentTile = tile; }
+      if (s || isCurrent || unlocked) tile.append(h('span', { class: `pw-lv-stars${s ? '' : ' is-empty'}`, html: [1, 2, 3].map((k) => `<span class="${k <= s ? 'pw-star-on' : 'pw-star-off'}">${ICONS.star}</span>`).join('') }));
+      if (isCurrent) { tile.append(h('span', { class: 'pw-lv-pin', 'aria-hidden': 'true', html: PIN })); currentTile = tile; }
       if (lv.introduces && !s && !isCurrent) tile.append(h('span', { class: 'pw-lv-new' }, 'NEW'));
       field.append(tile);
     });

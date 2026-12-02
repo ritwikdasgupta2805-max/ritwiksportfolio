@@ -1,10 +1,10 @@
-import { h, fmt } from '../dom.js?v=mx5jgpn3';
-import { ICONS, LOGO_COLORS } from '../icons.js?v=mx5jgpn3';
-import { WORLDS } from '../../levels/worlds.js?v=mx5jgpn3';
-import { getLevel } from '../../levels/levels.js?v=mx5jgpn3';
-import { dateKey } from '../../engine/rng.js?v=mx5jgpn3';
-import { drawShapeThumb } from '../shape.js?v=mx5jgpn3';
-import { worldScenery } from '../scenery.js?v=mx5jgpn3';
+import { h, fmt } from '../dom.js?v=mx5keach';
+import { ICONS, LOGO_COLORS } from '../icons.js?v=mx5keach';
+import { WORLDS } from '../../levels/worlds.js?v=mx5keach';
+import { getLevel } from '../../levels/levels.js?v=mx5keach';
+import { dateKey } from '../../engine/rng.js?v=mx5keach';
+import { drawShapeThumb } from '../shape.js?v=mx5keach';
+import { stageScene } from '../art.js?v=mx5keach';
 
 export function HomeScreen(app) {
   const st = app.storage;
@@ -48,7 +48,7 @@ export function HomeScreen(app) {
     tile('daily', 'Daily', today?.done ? `Done ${'★'.repeat(today.stars)}` : 'New puzzle today', ICONS.calendar, () => app.startDaily()),
   );
 
-  const scene = h('div', { class: 'pw-scene', 'aria-hidden': 'true', html: worldScenery(WORLDS[0], 900) });
+  const scene = h('div', { class: 'pw-scene', 'aria-hidden': 'true', html: stageScene(WORLDS[0]) });
   const el = h('section', { class: 'pw-screen pw-home' }, scene, top, h('div', { class: 'pw-home-body' }, logo, hero, grid));
   return {
     el,

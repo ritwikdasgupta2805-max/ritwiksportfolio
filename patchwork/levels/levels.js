@@ -9,7 +9,7 @@
 // rotate  false hides rotation (first tutorial levels)
 // objectives (all required): lines, rows, cols, cross, multi, score, targets, thaw, ice,
 //          stoneline, seq, colorseq, chain
-import { build, SHAPES } from './shapes.js?v=mx5jgpn3';
+import { build, SHAPES } from './shapes.js?v=mx5keach';
 
 const SMALL = ['1', 'I2', 'I3', 'L3', 'O'];
 const MED = ['I2', 'I3', 'I4', 'L3', 'L4', 'J4', 'T', 'O', 'S', 'Z', '1'];

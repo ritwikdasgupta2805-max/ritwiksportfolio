@@ -1,21 +1,21 @@
 // Gameplay screen: shaped board, tray, drag & drop, HUD and end-of-game flows.
-import { h, fmt } from '../dom.js?v=mx5jgpn3';
-import { ICONS } from '../icons.js?v=mx5jgpn3';
-import { Session } from '../../engine/session.js?v=mx5jgpn3';
-import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx5jgpn3';
-import { fitsAnyRotation } from '../../engine/generator.js?v=mx5jgpn3';
-import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx5jgpn3';
-import { hint as solverHint } from '../../engine/solver.js?v=mx5jgpn3';
-import { setRotation } from '../../engine/pieces.js?v=mx5jgpn3';
-import { getLevel } from '../../levels/levels.js?v=mx5jgpn3';
-import { PAR } from '../../levels/par.js?v=mx5jgpn3';
-import { worldScenery } from '../scenery.js?v=mx5jgpn3';
-import { makeCandy } from '../candy.js?v=mx5jgpn3';
-import { WORLDS } from '../../levels/worlds.js?v=mx5jgpn3';
-import { openModal } from '../modal.js?v=mx5jgpn3';
-import { dateKey } from '../../engine/rng.js?v=mx5jgpn3';
-import { shareText } from '../share.js?v=mx5jgpn3';
-import { drawSilhouette } from '../shape.js?v=mx5jgpn3';
+import { h, fmt } from '../dom.js?v=mx5keach';
+import { ICONS } from '../icons.js?v=mx5keach';
+import { Session } from '../../engine/session.js?v=mx5keach';
+import { BLOCK, STONE, ICE, THAWED, VOID, BOMB } from '../../engine/board.js?v=mx5keach';
+import { fitsAnyRotation } from '../../engine/generator.js?v=mx5keach';
+import { objectiveText, objectiveShort, lineLabel, objIcon, COLOR_NAMES } from '../../engine/objectives.js?v=mx5keach';
+import { hint as solverHint } from '../../engine/solver.js?v=mx5keach';
+import { setRotation } from '../../engine/pieces.js?v=mx5keach';
+import { getLevel } from '../../levels/levels.js?v=mx5keach';
+import { PAR } from '../../levels/par.js?v=mx5keach';
+import { stageScene } from '../art.js?v=mx5keach';
+import { makeCandy } from '../candy.js?v=mx5keach';
+import { WORLDS } from '../../levels/worlds.js?v=mx5keach';
+import { openModal } from '../modal.js?v=mx5keach';
+import { dateKey } from '../../engine/rng.js?v=mx5keach';
+import { shareText } from '../share.js?v=mx5keach';
+import { drawSilhouette } from '../shape.js?v=mx5keach';
 
 const MULTI_WORDS = ['', '', 'Double!', 'Triple!', 'Quad!', 'Spectacular!', 'Legendary!'];
 const PRAISE = ['Nice!', 'Great!', 'Sweet!', 'Good job!', 'Lovely!', 'Yay!'];
@@ -105,7 +105,7 @@ export function GameScreen(app, params) {
   const footer = h('div', { class: 'pw-footer' }, undoBtn, hintBtn);
 
   const sceneWorld = world || WORLDS[mode === 'daily' ? 1 : 0];
-  const scene = h('div', { class: 'pw-scene', 'aria-hidden': 'true', html: worldScenery(sceneWorld, 900) });
+  const scene = h('div', { class: 'pw-scene', 'aria-hidden': 'true', html: stageScene(sceneWorld) });
   const el = h('section', { class: 'pw-screen pw-game' }, scene, hud, mode !== 'endless' ? objRow : null, boardWrap, tray, footer);
   if (world) el.style.setProperty('--pw-accent', world.accent);
 
