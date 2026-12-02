@@ -71,7 +71,7 @@
 .pw-stage { position: absolute; inset: 0; }
 
 /* painted scenery behind a screen */
-.pw-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.pw-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, #5FC4FF, #BDEBFF); }
 .pw-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pw-scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .18)); }
 .pw-game .pw-scene svg { filter: saturate(.9); }

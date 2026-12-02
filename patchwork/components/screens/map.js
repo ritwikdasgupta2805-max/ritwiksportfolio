@@ -1,9 +1,9 @@
 // Journey map: one bold card per world, a winding road, and level tiles that preview each board shape.
-import { h } from '../dom.js?v=mx5keach';
-import { ICONS } from '../icons.js?v=mx5keach';
-import { WORLDS } from '../../levels/worlds.js?v=mx5keach';
-import { LEVELS } from '../../levels/levels.js?v=mx5keach';
-import { mapScene } from '../art.js?v=mx5keach';
+import { h } from '../dom.js?v=mx5khs0u';
+import { ICONS } from '../icons.js?v=mx5khs0u';
+import { WORLDS } from '../../levels/worlds.js?v=mx5khs0u';
+import { LEVELS } from '../../levels/levels.js?v=mx5khs0u';
+import { mapScene } from '../art.js?v=mx5khs0u';
 
 const XS = [30, 52, 70, 62, 40, 24, 36, 60, 76, 62, 40, 50]; // tile x positions (% of card width)
 const PIN = '<svg viewBox="0 0 40 52"><defs><linearGradient id="pwPin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8BEA5A"/><stop offset="1" stop-color="#2E9E2A"/></linearGradient></defs><ellipse cx="20" cy="49" rx="9" ry="3" fill="rgba(0,0,0,.25)"/><path d="M20 48 C 8 34 2 26 2 18 A 18 18 0 0 1 38 18 C 38 26 32 34 20 48Z" fill="url(#pwPin)"/><circle cx="20" cy="18" r="7.5" fill="#fff"/><ellipse cx="13" cy="9" rx="5" ry="3" fill="#fff" opacity=".45" transform="rotate(-30 13 9)"/></svg>';

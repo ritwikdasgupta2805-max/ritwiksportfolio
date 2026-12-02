@@ -9,6 +9,8 @@
 let DEFS = [];
 let NS = 'a';
 let GID = 0;
+let SERIAL = 0; // every drawing gets its own id space, so two scenes on one page never clash
+const begin = (prefix) => { DEFS = []; GID = 0; NS = `${prefix}${++SERIAL}`; };
 
 function rng(seed) {
   let s = seed >>> 0 || 1;
@@ -20,18 +22,16 @@ function grad(type, stops, attrs) {
   const id = `${NS}-g${GID++}`;
   const st = stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('');
   DEFS.push(type === 'l' ? `<linearGradient id="${id}" ${attrs}>${st}</linearGradient>` : `<radialGradient id="${id}" ${attrs}>${st}</radialGradient>`);
-  return `url(#${id})`;
+  // fallback colour if a browser can't resolve the gradient (never paint black)
+  const mid = stops[Math.floor(stops.length / 2)];
+  return (mid[2] ?? 1) < 0.5 ? `url(#${id}) none` : `url(#${id}) ${mid[1]}`;
 }
 const lin = (stops, x1 = 0, y1 = 0, x2 = 0, y2 = 1) => grad('l', stops, `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`);
 const rad = (stops, cx = 0.5, cy = 0.5, r = 0.5, fx = cx, fy = cy) => grad('r', stops, `cx="${cx}" cy="${cy}" r="${r}" fx="${fx}" fy="${fy}"`);
 // shared radial "clay ball" shading for a colour: light top-left → base → dark belly
 const clay = (light, base, dark) => rad([[0, light], [0.55, base], [1, dark]], 0.36, 0.3, 0.75);
 
-function blur(sd) {
-  const id = `${NS}-b${sd}`;
-  if (!DEFS.some((d) => d.includes(`id="${id}"`))) DEFS.push(`<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd}"/></filter>`);
-  return `url(#${id})`;
-}
+// (no blur filters: large filtered layers can render black on iPhone; softness comes from opacity instead)
 
 // smooth closed curve through points (Catmull-Rom → cubic Bézier)
 function smooth(pts, closed = true) {
@@ -179,7 +179,7 @@ function cloud(x, y, s, base, under) {
 }
 function rays(W, H, o = 0.16) {
   const c = rad([[0, '#ffffff', o], [1, '#ffffff', 0]], 0.1, 0, 1);
-  return `<g opacity=".9" filter="${blur(6)}">${[[-40, 90], [40, 70], [120, 60]].map(([x, w]) => `<path d="M${x} -20 L${x + w} -20 L${x + w + W * 0.55} ${H * 0.55} L${x + W * 0.45} ${H * 0.55}Z" fill="${c}"/>`).join('')}</g>`;
+  return `<g opacity=".8">${[[-40, 90], [40, 70], [120, 60]].map(([x, w]) => `<path d="M${x} -20 L${x + w} -20 L${x + w + W * 0.55} ${H * 0.55} L${x + W * 0.45} ${H * 0.55}Z" fill="${c}"/>`).join('')}</g>`;
 }
 function vignette(W, H, c, o) {
   return `<rect width="${W}" height="${H}" fill="${rad([[0, c, 0], [0.62, c, 0], [1, c, o]], 0.5, 0.5, 0.75)}"/>`;
@@ -232,7 +232,7 @@ const P = {
 // ── gameplay / home backdrop: a clearing framed by big shapes ─────────────
 export function stageScene(world, W = 400, H = 860) {
   const p = P[world.id] || P.garden;
-  NS = `st-${world.id}`; DEFS = []; GID = 0;
+  begin('st');
   const r = rng([...world.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 11));
   let back = '', mid = '', front = '';
   const sky = `<rect width="${W}" height="${H}" fill="${lin([[0, p.sky[0]], [0.42, p.sky[1]], [1, p.sky[1]]])}"/>`;
@@ -249,7 +249,7 @@ export function stageScene(world, W = 400, H = 860) {
     // far tree line, hazy
     let far = '';
     for (let x = -20; x < W + 40; x += 34 + r() * 20) far += `<circle cx="${f(x)}" cy="${f(groundTop - 8 + r() * 10)}" r="${f(26 + r() * 18)}" fill="${p.far}"/>`;
-    back += `<g opacity=".75" filter="${blur(1.5)}">${far}</g>`;
+    back += `<g opacity=".7">${far}</g>`;
     // horizon bushes, bigger at the sides
     for (let x = -10; x < W + 30; x += 46 + r() * 30) {
       const edge = Math.abs(x - W / 2) / (W / 2);
@@ -278,7 +278,7 @@ export function stageScene(world, W = 400, H = 860) {
     back += `<rect width="${W}" height="${H * 0.6}" fill="${lin([[0, '#1A5FA8'], [1, '#3FB4E6', 0]])}"/>`;
     let kelp = '';
     for (let k = 0; k < 6; k++) { const x = 30 + k * 70 + r() * 20; kelp += `<path d="M${f(x)} ${groundTop + 40} C${f(x - 30)} ${groundTop - 80} ${f(x + 40)} ${groundTop - 180} ${f(x)} ${groundTop - 300}" stroke="#2A78B8" stroke-width="${f(18 + r() * 14)}" fill="none" stroke-linecap="round"/>`; }
-    back += `<g opacity=".55" filter="${blur(3)}">${kelp}</g>`;
+    back += `<g opacity=".45">${kelp}</g>`;
     for (let k = 0; k < 5; k++) back += `<path d="M${f(r() * W)} 0 l${f(40 + r() * 40)} 0 l${f(60 + r() * 60)} ${H * 0.5} l-30 0Z" fill="#BFF0FF" opacity=".08"/>`;
     mid += bush(-6, groundTop + 30, 52, p.bush, r) + bush(W + 4, groundTop + 10, 60, p.bush2, r);
     mid += rock(70, groundTop + 50, 34, p.rock, r) + rock(W - 80, groundTop + 60, 30, p.rock, r);
@@ -309,7 +309,7 @@ export function stageScene(world, W = 400, H = 860) {
 // ── Journey map field: a winding path through the world with props around it ──
 export function mapScene(world, W, H, nodes, seed = 1) {
   const p = P[world.id] || P.garden;
-  NS = `mp-${world.id}`; DEFS = []; GID = 0;
+  begin('mp');
   const r = rng(seed * 7919 + [...world.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 3));
   const night = p.mood === 'night';
   let out = `<rect width="${W}" height="${H}" fill="${lin([[0, p.ground[1]], [0.5, p.ground[0]], [1, p.ground[1]]])}"/>`;
