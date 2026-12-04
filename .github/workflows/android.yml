@@ -71,7 +71,7 @@ jobs:
           cp android/app/build/outputs/bundle/release/app-release.aab out/kage-release-unsigned.aab
           cp android/app/build/outputs/apk/debug/app-debug.apk out/kage-debug.apk
           cp native-audit.txt out/
-          [ -f tools/release/KageRelease.java ] && cp tools/release/KageRelease.java out/
+          if [ -f tools/release/KageRelease.java ]; then cp tools/release/KageRelease.java out/; fi
           (cd out && sha256sum * > SHA256SUMS.txt)
           gh release create "$TAG" out/* --target "$GITHUB_SHA" --prerelease \
             --title "KAGE build ${{ github.run_number }} (${GITHUB_REF_NAME})" \
