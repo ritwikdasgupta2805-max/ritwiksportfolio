@@ -156,7 +156,7 @@ public class KageRelease {
             //    this same bundle, signed with the same upload key
             Path apks = out.resolve("universal.apks");
             Files.deleteIfExists(apks);
-            run(Map.of(), "java", "-jar", bundletool.toString(), "build-apks", "--mode=universal",
+            run(Map.of(), java(), "-jar", bundletool.toString(), "build-apks", "--mode=universal",
                 "--bundle=" + signed, "--output=" + apks, "--ks=" + keystore(), "--ks-key-alias=" + ALIAS,
                 "--ks-pass=file:" + pwFile, "--key-pass=file:" + pwFile);
             Path apk = out.resolve("KAGE-" + vn + "-" + vc + "-release.apk");
@@ -246,10 +246,21 @@ public class KageRelease {
         return s;
     }
 
+    /** bundletool's answer: its last line (the JVM may print notices such as "Picked up JAVA_TOOL_OPTIONS" first) */
     static String bundletoolOut(Path jar, String... args) throws Exception {
-        List<String> cmd = new ArrayList<>(List.of("java", "-jar", jar.toString()));
+        List<String> cmd = new ArrayList<>(List.of(java(), "-jar", jar.toString()));
         cmd.addAll(List.of(args));
-        return runOut(Map.of(), cmd.toArray(new String[0]));
+        String out = runOut(Map.of(), cmd.toArray(new String[0]));
+        String last = "";
+        for (String line : out.split("\\R")) {
+            if (!line.isBlank() && !line.startsWith("Picked up ")) last = line.trim();
+        }
+        return last;
+    }
+
+    /** the java of the JDK running this program */
+    static String java() {
+        return tool("java");
     }
 
     static BufferedReader stdin;
