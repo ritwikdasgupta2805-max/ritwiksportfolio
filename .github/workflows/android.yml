@@ -40,7 +40,8 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee -a ../build.log
 
       - name: Upload the debug APK
         uses: actions/upload-artifact@v4
@@ -53,7 +54,9 @@ jobs:
       # upload key (tools/release/KageRelease.java); no key or password ever reaches GitHub.
       - name: Build the release App Bundle (unsigned)
         working-directory: android
-        run: ./gradlew bundleRelease --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew bundleRelease --no-daemon 2>&1 | tee -a ../build.log
 
       - name: Native-library and 16 KB page-size audit
         run: |
@@ -80,4 +83,13 @@ jobs:
             --notes "Automated build of ${GITHUB_SHA} on ${GITHUB_REF_NAME}. kage-release-unsigned.aab must be signed with the upload key on the owner's computer before upload to Google Play." > gh.log 2>&1; then
             echo "::error title=Release publish failed::$(tr '\n' ' ' < gh.log | cut -c1-600)"
             exit 1
+          fi
+
+      # logs need a GitHub sign-in; this puts the end of a failed build where the public API shows it
+      - name: Report a failure
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            msg=$(grep -E "What went wrong|error:|ERROR|FAILURE|Could not|> " build.log | tail -25 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-3500)
+            echo "::error title=Build failed::${msg}"
           fi
