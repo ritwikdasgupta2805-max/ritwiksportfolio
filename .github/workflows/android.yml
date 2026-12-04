@@ -4,10 +4,13 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write # only to publish the build as a GitHub Release (no secrets are used)
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -32,15 +35,44 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build the APK
+      # the same debug APK as before (for quick installs on a phone)
+      - name: Build the debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload the APK
+      - name: Upload the debug APK
         uses: actions/upload-artifact@v4
         with:
           name: KAGE-android-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # the Play build: an UNSIGNED release App Bundle. It is signed on the owner's own computer with the
+      # upload key (tools/release/KageRelease.java); no key or password ever reaches GitHub.
+      - name: Build the release App Bundle (unsigned)
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Native-library and 16 KB page-size audit
+        run: |
+          bash scripts/android/check-native.sh \
+            android/app/build/outputs/apk/debug/app-debug.apk \
+            android/app/build/outputs/bundle/release/app-release.aab | tee native-audit.txt
+
+      - name: Publish the build as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="kage-build-${{ github.run_number }}"
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab out/kage-release-unsigned.aab
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/kage-debug.apk
+          cp native-audit.txt out/
+          [ -f tools/release/KageRelease.java ] && cp tools/release/KageRelease.java out/
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          gh release create "$TAG" out/* --target "$GITHUB_SHA" --prerelease \
+            --title "KAGE build ${{ github.run_number }} (${GITHUB_REF_NAME})" \
+            --notes "Automated build of ${GITHUB_SHA} on ${GITHUB_REF_NAME}. kage-release-unsigned.aab must be signed with the upload key on the owner's computer before upload to Google Play."
