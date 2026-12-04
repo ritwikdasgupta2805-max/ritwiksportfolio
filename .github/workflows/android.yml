@@ -69,6 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
+          trap 'echo "::error title=Release step::failed (exit $?) at line $LINENO: ${BASH_COMMAND:0:300}"' ERR
           echo "::notice title=Native audit::$(grep -E 'native libraries|RESULT|scanned' native-audit.txt | tr '\n' ' ')"
           TAG="kage-build-${{ github.run_number }}"
           mkdir -p out
@@ -79,6 +80,7 @@ jobs:
           (cd out && sha256sum * > SHA256SUMS.txt)
           ls -la out
           report() { # one annotation per line of the log, so nothing is lost
+            echo "::error title=$2::(log has $(wc -l < "$1") lines)"
             sed 's/%/%25/g; s/::/: :/g' "$1" | tail -15 | while IFS= read -r line; do echo "::error title=$2::${line:0:900}"; done
           }
           if ! gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
