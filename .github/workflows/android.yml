@@ -72,13 +72,13 @@ jobs:
           trap 'echo "::error title=Release step::failed (exit $?) at line $LINENO: ${BASH_COMMAND:0:300}"' ERR
           echo "::notice title=Native audit::$(grep -E 'native libraries|RESULT|scanned' native-audit.txt | tr '\n' ' ')"
           TAG="kage-build-${{ github.run_number }}"
-          mkdir -p out
-          cp android/app/build/outputs/bundle/release/app-release.aab out/kage-release-unsigned.aab
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/kage-debug.apk
-          cp native-audit.txt out/
-          if [ -f tools/release/KageRelease.java ]; then cp tools/release/KageRelease.java out/; fi
-          (cd out && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt out/
-          ls -la out
+          mkdir -p release-files
+          cp android/app/build/outputs/bundle/release/app-release.aab release-files/kage-release-unsigned.aab
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-files/kage-debug.apk
+          cp native-audit.txt release-files/
+          if [ -f tools/release/KageRelease.java ]; then cp tools/release/KageRelease.java release-files/; fi
+          (cd release-files && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt release-files/
+          ls -la release-files
           report() { # one annotation per line of the log, so nothing is lost
             echo "::error title=$2::(log has $(wc -l < "$1") lines)"
             sed 's/%/%25/g; s/::/: :/g' "$1" | tail -15 | while IFS= read -r line; do echo "::error title=$2::${line:0:900}"; done
@@ -88,7 +88,7 @@ jobs:
             --notes "Automated build of ${GITHUB_SHA} on ${GITHUB_REF_NAME}. kage-release-unsigned.aab must be signed with the upload key on the owner's computer before upload to Google Play." > gh.log 2>&1; then
             report gh.log "Release create failed"; exit 1
           fi
-          for f in out/*; do
+          for f in release-files/*; do
             if ! gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber > gh.log 2>&1; then
               report gh.log "Upload of $(basename "$f") failed"; exit 1
             fi
