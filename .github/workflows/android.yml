@@ -78,12 +78,20 @@ jobs:
           if [ -f tools/release/KageRelease.java ]; then cp tools/release/KageRelease.java out/; fi
           (cd out && sha256sum * > SHA256SUMS.txt)
           ls -la out
-          if ! gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+          report() { # one annotation per line of the log, so nothing is lost
+            sed 's/%/%25/g; s/::/: :/g' "$1" | tail -15 | while IFS= read -r line; do echo "::error title=$2::${line:0:900}"; done
+          }
+          if ! gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "KAGE build ${{ github.run_number }} (${GITHUB_REF_NAME})" \
             --notes "Automated build of ${GITHUB_SHA} on ${GITHUB_REF_NAME}. kage-release-unsigned.aab must be signed with the upload key on the owner's computer before upload to Google Play." > gh.log 2>&1; then
-            echo "::error title=Release publish failed::$(tr '\n' ' ' < gh.log | cut -c1-600)"
-            exit 1
+            report gh.log "Release create failed"; exit 1
           fi
+          for f in out/*; do
+            if ! gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber > gh.log 2>&1; then
+              report gh.log "Upload of $(basename "$f") failed"; exit 1
+            fi
+          done
+          echo "::notice title=Published::release $TAG"
 
       # logs need a GitHub sign-in; this puts the end of a failed build where the public API shows it
       - name: Report a failure
