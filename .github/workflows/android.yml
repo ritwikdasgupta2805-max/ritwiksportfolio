@@ -77,7 +77,7 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk out/kage-debug.apk
           cp native-audit.txt out/
           if [ -f tools/release/KageRelease.java ]; then cp tools/release/KageRelease.java out/; fi
-          (cd out && sha256sum * > SHA256SUMS.txt)
+          (cd out && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt out/
           ls -la out
           report() { # one annotation per line of the log, so nothing is lost
             echo "::error title=$2::(log has $(wc -l < "$1") lines)"
