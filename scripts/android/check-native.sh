@@ -32,14 +32,26 @@ scan_zip() { # <zip> <label>
 }
 echo "== Built archives"
 for f in "$@"; do scan_zip "$f" "$(basename "$f")"; done
-echo "== Resolved Gradle dependencies (AAR/JAR in the Gradle cache)"
+echo "== The app's own release dependencies (from KAGE_DEPS_REPORT, a Gradle 'dependencies' report)"
+# Only libraries that ship inside the app count. (The Gradle cache also holds the build tools themselves,
+# e.g. the Kotlin compiler with desktop .so files; those never reach the APK.)
 total=0
-while read -r dep; do
-  c=$(unzip -Z1 "$dep" 2>/dev/null | grep -cE '\.so$' || true)
-  total=$((total + 1))
-  [ "${c:-0}" -gt 0 ] && scan_zip "$dep" "$(basename "$dep")"
-done < <(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" -type f \( -name '*.aar' -o -name '*.jar' \) 2>/dev/null)
-echo "  scanned $total dependency archives"
+cache="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+if [ -n "${KAGE_DEPS_REPORT:-}" ] && [ -f "$KAGE_DEPS_REPORT" ]; then
+  while read -r g n v; do
+    for dep in "$cache/$g/$n/$v"/*/*.aar "$cache/$g/$n/$v"/*/*.jar; do
+      [ -f "$dep" ] || continue
+      case "$dep" in *-sources.jar|*-javadoc.jar) continue;; esac
+      total=$((total + 1))
+      c=$(unzip -Z1 "$dep" 2>/dev/null | grep -cE '\.so$' || true)
+      [ "${c:-0}" -gt 0 ] && scan_zip "$dep" "$g:$n:$v"
+    done
+  done < <(grep -oE '[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+:[0-9][a-zA-Z0-9_.-]*( -> [0-9][a-zA-Z0-9_.-]*)?' "$KAGE_DEPS_REPORT" \
+           | sed -E 's/^([^:]+):([^:]+):[^ ]+ -> (.+)$/\1:\2:\3/' | sort -u | tr ':' ' ')
+  echo "  scanned $total dependency archives"
+else
+  echo "  (no dependency report given)"
+fi
 echo "== Project jniLibs folders"
 find android node_modules/@capacitor -type d -name jniLibs 2>/dev/null | sed 's/^/  /' || true
 find android node_modules/@capacitor -type f -name '*.so' 2>/dev/null | sed 's/^/  so: /' || true

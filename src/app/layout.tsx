@@ -19,9 +19,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Shippori+Mincho:wght@500;700;800&family=Yuji+Syuku&display=swap" />
+        {/* bundled typefaces (public/fonts): the same look offline */}
+        <link rel="stylesheet" href="fonts/fonts.css" />
       </head>
       <body>{children}</body>
     </html>

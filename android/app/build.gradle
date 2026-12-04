@@ -1,5 +1,22 @@
 apply plugin: 'com.android.application'
 
+def kageVersionProps = new Properties()
+file('version.properties').withInputStream { kageVersionProps.load(it) }
+ext.kageVersion = [
+    code: (project.findProperty('kageVersionCode') ?: kageVersionProps.getProperty('versionCode')) as int,
+    name: (project.findProperty('kageVersionName') ?: kageVersionProps.getProperty('versionName')) as String,
+]
+
+// Optional local signing (Android Studio / Gradle on the owner's computer only). Nothing here is a secret:
+// the keystore path and alias come from ~/.gradle/gradle.properties (outside this repo), the passwords from
+// environment variables at build time. Without them the release build is left unsigned (as on GitHub),
+// to be signed afterwards with tools/release/KageRelease.java.
+def uploadStore = project.findProperty('KAGE_UPLOAD_STORE_FILE')
+def uploadAlias = project.findProperty('KAGE_UPLOAD_KEY_ALIAS') ?: 'kage-upload'
+def uploadStorePass = System.getenv('KAGE_UPLOAD_STORE_PASSWORD')
+def uploadKeyPass = System.getenv('KAGE_UPLOAD_KEY_PASSWORD') ?: uploadStorePass
+def canSign = uploadStore && file(uploadStore).exists() && uploadStorePass
+
 android {
     namespace "com.ritwik.kage"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +24,9 @@ android {
         applicationId "com.ritwik.kage"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // the release's version: android/app/version.properties (raise versionCode by 1 for every upload to Play)
+        versionCode kageVersion.code
+        versionName kageVersion.name
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +34,19 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (canSign) {
+            upload {
+                storeFile file(uploadStore)
+                storePassword uploadStorePass
+                keyAlias uploadAlias
+                keyPassword uploadKeyPass
+            }
+        }
+    }
     buildTypes {
         release {
+            if (canSign) signingConfig signingConfigs.upload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

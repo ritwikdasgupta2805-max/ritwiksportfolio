@@ -22,6 +22,8 @@ const css = readdirSync("out/_next/static/css").find((f) => f.endsWith(".css"));
 cpSync(`out/_next/static/css/${css}`, "standalone/kage.css");
 cpSync("public/art", "standalone/art", { recursive: true });
 cpSync("public/audio", "standalone/audio", { recursive: true });
+// the typefaces travel with the game (no Google Fonts request: it looks the same offline)
+cpSync("public/fonts", "standalone/fonts", { recursive: true });
 writeFileSync(
   "standalone/index.html",
   `<!doctype html>
@@ -34,9 +36,7 @@ writeFileSync(
 <meta name="description" content="KAGE. A lone samurai, an endless road. Jump, slash, survive.">
 <meta name="theme-color" content="#0a0b10">
 <title>KAGE</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Shippori+Mincho:wght@500;700;800&family=Yuji+Syuku&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css?v=${BUILD}">
 <link rel="stylesheet" href="kage.css?v=${BUILD}">
 <link rel="preload" as="image" href="art/intro-cover-v2.webp" fetchpriority="high">
 <link rel="preload" as="image" href="art/intro-raid-v1.webp">

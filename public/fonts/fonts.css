@@ -1,0 +1,13 @@
+/* KAGE's typefaces, bundled so the game looks right offline (the Android app). The same families, weights and
+   names as the Google Fonts link they replace. Titan One and Barlow Semi Condensed: Latin. Shippori Mincho and
+   Yuji Syuku: subset to Latin, kana, punctuation and the kanji the game uses (re-run scripts/subset-fonts.py
+   if new kanji are added). All SIL Open Font License 1.1 (see OFL-*.txt). */
+@font-face { font-family: "Titan One"; font-style: normal; font-weight: 400; font-display: swap; src: url(TitanOne-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url(BarlowSemiCondensed-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url(BarlowSemiCondensed-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url(BarlowSemiCondensed-Bold.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url(BarlowSemiCondensed-ExtraBold.woff2) format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; font-style: normal; font-weight: 500; font-display: swap; src: url(ShipporiMincho-Medium-kage.woff2) format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; font-style: normal; font-weight: 700; font-display: swap; src: url(ShipporiMincho-Bold-kage.woff2) format("woff2"); }
+@font-face { font-family: "Shippori Mincho"; font-style: normal; font-weight: 800; font-display: swap; src: url(ShipporiMincho-ExtraBold-kage.woff2) format("woff2"); }
+@font-face { font-family: "Yuji Syuku"; font-style: normal; font-weight: 400; font-display: swap; src: url(YujiSyuku-Regular-kage.woff2) format("woff2"); }

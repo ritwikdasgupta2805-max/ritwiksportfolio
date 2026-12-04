@@ -60,7 +60,9 @@ jobs:
 
       - name: Native-library and 16 KB page-size audit
         run: |
-          bash scripts/android/check-native.sh \
+          set -o pipefail
+          (cd android && ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > ../deps-report.txt)
+          KAGE_DEPS_REPORT=deps-report.txt bash scripts/android/check-native.sh \
             android/app/build/outputs/apk/debug/app-debug.apk \
             android/app/build/outputs/bundle/release/app-release.aab | tee native-audit.txt
 
@@ -76,6 +78,7 @@ jobs:
           cp android/app/build/outputs/bundle/release/app-release.aab release-files/kage-release-unsigned.aab
           cp android/app/build/outputs/apk/debug/app-debug.apk release-files/kage-debug.apk
           cp native-audit.txt release-files/
+          cp deps-report.txt release-files/release-dependencies.txt
           if [ -f tools/release/KageRelease.java ]; then cp tools/release/KageRelease.java release-files/; fi
           (cd release-files && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt release-files/
           ls -la release-files
