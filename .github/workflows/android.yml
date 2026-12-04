@@ -66,6 +66,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
+          echo "::notice title=Native audit::$(grep -E 'native libraries|RESULT|scanned' native-audit.txt | tr '\n' ' ')"
           TAG="kage-build-${{ github.run_number }}"
           mkdir -p out
           cp android/app/build/outputs/bundle/release/app-release.aab out/kage-release-unsigned.aab
@@ -73,6 +74,10 @@ jobs:
           cp native-audit.txt out/
           if [ -f tools/release/KageRelease.java ]; then cp tools/release/KageRelease.java out/; fi
           (cd out && sha256sum * > SHA256SUMS.txt)
-          gh release create "$TAG" out/* --target "$GITHUB_SHA" --prerelease \
+          ls -la out
+          if ! gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "KAGE build ${{ github.run_number }} (${GITHUB_REF_NAME})" \
-            --notes "Automated build of ${GITHUB_SHA} on ${GITHUB_REF_NAME}. kage-release-unsigned.aab must be signed with the upload key on the owner's computer before upload to Google Play."
+            --notes "Automated build of ${GITHUB_SHA} on ${GITHUB_REF_NAME}. kage-release-unsigned.aab must be signed with the upload key on the owner's computer before upload to Google Play." > gh.log 2>&1; then
+            echo "::error title=Release publish failed::$(tr '\n' ' ' < gh.log | cut -c1-600)"
+            exit 1
+          fi
