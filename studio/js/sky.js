@@ -76,7 +76,7 @@ const STORMY = {
   golden:  { sky: ['#40455A', '#5E5D69', '#857C7E'], cloud: ['#A49A9B', '#383A4A'] },
   dusk:    { sky: ['#171B29', '#292C40', '#433F52'], cloud: ['#5E5A6C', '#15182A'] },
 };
-const COVER = { clear: 0.14, fair: 0.4, partly: 0.56, overcast: 0.86, drizzle: 0.88, fog: 0.72, rain: 0.93, storm: 0.97 };
+const COVER = { clear: 0.06, fair: 0.28, partly: 0.4, overcast: 0.74, drizzle: 0.78, fog: 0.6, rain: 0.82, storm: 0.86 };
 const SUN = { morning: 0.5, day: 0.4, golden: 0.45, dawn: 0.35 };
 
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
@@ -106,10 +106,15 @@ function look(phase, kind) {
 
 // ---------- GPU sky ----------
 const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
-uniform vec2 uRes; uniform float uTime, uScroll, uCover, uStars, uMoon, uSun, uHaze, uFlash, uScale;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes; uniform float uTime, uCover, uStars, uMoon, uSun, uHaze, uFlash, uScale;
 uniform vec3 uTop, uMid, uBot, uLit, uShade; uniform vec2 uSunPos;
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// hash without sine (Dave Hoskins): stays smooth on mobile GPUs
+float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }
 float fbm(vec2 p){ float v = 0.0, a = 0.5; mat2 r = mat2(0.8, -0.6, 0.6, 0.8);
@@ -129,7 +134,7 @@ void main(){
   sky = mix(sky, uBot, smoothstep(0.45, 1.05, uv.y));
 
   if (uStars > 0.0) {
-    vec2 g = vec2(uv.x * aspect, uv.y + uScroll * 0.00008) * 260.0;
+    vec2 g = vec2(uv.x * aspect, uv.y) * 260.0;
     vec2 cell = floor(g); vec2 f = fract(g) - 0.5;
     float h = hash(cell);
     if (h > 0.986) {
@@ -138,12 +143,6 @@ void main(){
       sky += vec3(1.0, 0.97, 0.92) * smoothstep(0.16, 0.0, d) * tw * (1.0 - uv.y * 0.75) * uStars * (0.6 + (h - 0.986) * 30.0);
     }
   }
-  if (uMoon > 0.0) {
-    vec2 m = vec2((uv.x - 0.78) * aspect, uv.y - 0.12 + uScroll * 0.00012);
-    float d = length(m);
-    sky += vec3(0.85, 0.88, 1.0) * 0.18 * exp(-d * 9.0) * uMoon;
-    sky = mix(sky, vec3(0.97, 0.96, 0.92), smoothstep(0.042, 0.038, d) * uMoon);
-  }
   if (uSun > 0.0) {
     vec2 s = vec2((uv.x - uSunPos.x) * aspect, uv.y - uSunPos.y);
     float d = length(s);
@@ -151,8 +150,8 @@ void main(){
   }
 
   float t = uTime;
-  vec2 pFar  = vec2(uv.x * aspect, uv.y) * 1.0 * uScale + vec2(t * 0.006, uScroll * 0.00022);
-  vec2 pNear = vec2(uv.x * aspect, uv.y) * 0.62 * uScale + vec2(t * 0.011 + 4.0, uScroll * 0.00055 + 2.0);
+  vec2 pFar  = vec2(uv.x * aspect, uv.y) * 1.0 * uScale + vec2(t * 0.006, 0.0);
+  vec2 pNear = vec2(uv.x * aspect, uv.y) * 0.62 * uScale + vec2(t * 0.011 + 4.0, 2.0);
   float cf = cloud(pFar, t, uCover * 0.92);
   float cn = cloud(pNear, t, uCover);
   float lf = clamp(0.6 - (cloud(pFar + vec2(0.0, -0.05), t, uCover * 0.92) - cf) * 2.2 + (0.5 - uv.y) * 0.5, 0.0, 1.0);
@@ -165,14 +164,21 @@ void main(){
 
   col = mix(col, mix(uBot, vec3(1.0), 0.25), uHaze * smoothstep(0.1, 1.0, uv.y));
   col += uFlash * vec3(0.75, 0.8, 1.0) * (0.5 + 0.5 * cn);
-  col += (hash(frag + fract(uTime)) - 0.5) / 180.0;
   gl_FragColor = vec4(col, 1.0);
 }`;
 const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
 
-let el, canvas, gl, prog, state, raf = 0, last = 0, flash = 0, nextFlash = 0, rainCanvas, rainRaf;
+let el, canvas, gl, prog, state, raf = 0, last = 0, lastScroll = 0, scrollRaf = 0, flash = 0, nextFlash = 0, rainCanvas, rainRaf;
 const U = {};
 const start = performance.now();
+const TALL = 1.3;   // the sky is drawn 30% taller than the screen and slides up as you scroll
+// Parallax by moving the finished picture (cheap and smooth), not by redrawing it.
+function slide() {
+  scrollRaf = 0;
+  if (!canvas) return;
+  const max = innerHeight * (TALL - 1);
+  canvas.style.transform = `translate3d(0, ${-Math.min(window.scrollY * 0.18, max)}px, 0)`;
+}
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const active = () => document.body.classList.contains('has-sky') && document.body.dataset.section === '' && !document.hidden;
 
@@ -194,15 +200,15 @@ function initGL() {
   const loc = gl.getAttribLocation(prog, 'p');
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  ['uRes', 'uTime', 'uScroll', 'uCover', 'uStars', 'uMoon', 'uSun', 'uHaze', 'uFlash', 'uScale', 'uTop', 'uMid', 'uBot', 'uLit', 'uShade', 'uSunPos']
+  ['uRes', 'uTime', 'uCover', 'uStars', 'uMoon', 'uSun', 'uHaze', 'uFlash', 'uScale', 'uTop', 'uMid', 'uBot', 'uLit', 'uShade', 'uSunPos']
     .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
   return true;
 }
 
 function size() {
   // clouds are soft, so the sky renders a little below full resolution and the browser smooths it up
-  const s = Math.min(window.devicePixelRatio || 1, 2) * 0.62;
-  const w = Math.round(innerWidth * s), hgt = Math.round(innerHeight * s);
+  const s = Math.min(window.devicePixelRatio || 1, 2) * 0.75;
+  const w = Math.round(innerWidth * s), hgt = Math.round(innerHeight * TALL * s);
   if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; gl.viewport(0, 0, w, hgt); }
 }
 
@@ -215,7 +221,6 @@ function render(now) {
   } else flash = 0;
   gl.uniform2f(U.uRes, canvas.width, canvas.height);
   gl.uniform1f(U.uTime, reduced() ? 40 : (now - start) / 1000);
-  gl.uniform1f(U.uScroll, window.scrollY * (window.devicePixelRatio || 1));
   gl.uniform1f(U.uCover, state.cover);
   gl.uniform1f(U.uStars, state.stars);
   gl.uniform1f(U.uMoon, state.moon);
@@ -236,7 +241,7 @@ function render(now) {
 function loop(now) {
   raf = 0;
   if (!active()) return;
-  if (now - last > 33) { last = now; render(now); }
+  if (now - last > 42 && now - lastScroll > 220) { last = now; render(now); }
   if (!reduced()) raf = requestAnimationFrame(loop);
 }
 const kick = () => { if (!raf && gl) raf = requestAnimationFrame(loop); };
@@ -303,11 +308,12 @@ export function mountSky() {
   }
   if (!listening) {
     listening = true;
-    addEventListener('scroll', () => { if (reduced()) render(performance.now()); kick(); }, { passive: true });
+    addEventListener('scroll', () => { lastScroll = performance.now(); if (!scrollRaf) scrollRaf = requestAnimationFrame(slide); }, { passive: true });
     addEventListener('resize', () => render(performance.now()));
     document.addEventListener('visibilitychange', kick);
   }
   document.body.classList.add('has-sky');
+  slide();
 
   const q = new URLSearchParams(location.search).get('sky');   // preview: ?sky=dusk,rain
   if (q) { const [phase, kind] = q.split(','); apply(phase, kind || 'clear'); return; }

@@ -983,3 +983,4 @@ body.has-sky[data-sky-tone="dark"][data-section=""] .dp-title,
 body.has-sky[data-sky-tone="dark"][data-section=""] .dp-artist,
 body.has-sky[data-sky-tone="dark"][data-section=""] .daily-piece small,
 body.has-sky[data-sky-tone="dark"][data-section=""] .daily-quote { text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+.sky-gl { inset: 0 0 auto 0; height: 130%; will-change: transform; }
