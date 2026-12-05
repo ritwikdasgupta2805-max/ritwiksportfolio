@@ -25,6 +25,9 @@ export async function render(page) {
   const out = h('div');
   clear(body, h('div', { class: 'toolbar' }, h('label', { class: 'search' }, icon('search'), searchI)), h('div', { class: 'toolbar' }, chips, sortSel), out);
 
+  // Nothing to search or filter yet: show only the empty state.
+  if (!list.length) [...body.children].forEach((c) => c !== out && c.remove());
+
   function draw() {
     const rows = list.filter((c) => (state.filter !== 'owing' || paise(c.outstanding) > 0) && (state.filter !== 'active' || c.active_orders > 0)
       && textMatch(state.q, c.name, c.phone, c.code, c.email, c.order_codes, c.project_names));

@@ -54,6 +54,9 @@ export async function render(page) {
     colour: (a, b) => String(a.colour || '').localeCompare(String(b.colour || '')),
     glaze: (a, b) => String(a.glaze || '').localeCompare(String(b.glaze || '')),
   };
+  // Nothing to search or filter yet: show only the empty state.
+  if (!list.length) [...body.children].forEach((c) => c !== out && c.remove());
+
   function draw() {
     let rows = state.q.trim() ? searchProducts(indexed, state.q) : [...list];
     const desc = state.q.trim() ? describeQuery(state.q) : '';

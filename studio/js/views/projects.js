@@ -36,6 +36,9 @@ export async function render(page, _p, query) {
   clear(body, h('div', { class: 'toolbar' }, h('label', { class: 'search' }, icon('search'), searchI)),
     h('div', { class: 'toolbar' }, chips, clientSel, sortSel), out);
 
+  // Nothing to search or filter yet: show only the empty state.
+  if (!list.length) [...body.children].forEach((c) => c !== out && c.remove());
+
   function draw() {
     let rows = list.filter((p) => {
       if (state.filter === 'active' && !['active', 'on_hold'].includes(p.status)) return false;

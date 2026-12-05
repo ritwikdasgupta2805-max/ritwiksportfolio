@@ -46,6 +46,9 @@ export async function render(page) {
     h('div', { style: { marginBottom: '16px' } }, mode),
     out);
 
+  // Nothing to search or filter yet: show only the empty state.
+  if (!media.length) [...body.children].forEach((c) => c !== out && c.remove());
+
   function draw() {
     let rows = state.q.trim() ? searchProducts(indexed.map((x) => ({ ...x, p: x.g })), state.q) : groups;
     clear(understood, state.q.trim() ? `Looking for: ${describeQuery(state.q)}` : '');

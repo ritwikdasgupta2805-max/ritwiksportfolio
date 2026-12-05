@@ -707,3 +707,11 @@ svg.chart text { font-family: var(--sans); }
 
 .desk-only { display: none !important; }
 @media (min-width: 960px) { .desk-only { display: inline-flex !important; } div.desk-only { display: block !important; } }
+
+/* filter rows scroll edge to edge on phones; no clipped focus rings on pills */
+@media (max-width: 959px) {
+  .toolbar.chips { margin-left: -16px; margin-right: -16px; padding: 2px 16px; scroll-padding-inline: 16px; }
+}
+.chip:focus, .seg button:focus, .btn:focus { outline: none; }
+.chip:focus-visible, .btn:focus-visible { box-shadow: inset 0 0 0 2px var(--cobalt); }
+.seg button:focus-visible { box-shadow: inset 0 0 0 2px var(--cobalt); }
