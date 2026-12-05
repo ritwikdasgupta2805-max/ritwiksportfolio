@@ -32,9 +32,9 @@ export async function render(page) {
   if (d.upcoming.length) summary.push([h('b', null, plural(d.upcoming.length, 'deadline')), ' in the next two weeks']);
   clear(head,
     h('div', { class: 'today-top' },
-      h('div', null, h('p', { class: 'eyebrow' }, `${weekday}, ${fmtDate(today, { year: false })}`), h('h1', null, greeting()))),
-    h('p', null, summary.length ? [...sentence(summary), '.'] : freeLine()),
-    shortcuts());
+      h('div', null, h('p', { class: 'eyebrow' }, `${weekday}, ${fmtDate(today, { year: false })}`), h('h1', null, greeting())),
+      h('button', { class: 'btn primary new-btn desk-only', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New')),
+    h('p', null, summary.length ? [...sentence(summary), '.'] : freeLine()));
 
   const list = h('div', { class: 'panel list upnext' });
   let expanded = false;
@@ -120,13 +120,3 @@ function sentence(parts) {
   return out;
 }
 
-// The things people usually open the app to do, one tap away.
-function shortcuts() {
-  const go = (file, fn) => () => import(`../forms/${file}.js`).then((m) => m[fn]());
-  const act = (ic, label, glaze, onclick) => h('button', { class: 'shortcut', style: { '--c': `var(--g-${glaze})` }, onclick }, icon(ic), label);
-  return h('div', { class: 'shortcuts' },
-    act('finance', 'Record money', 'jade', go('transaction', 'openTransactionForm')),
-    act('inventory', 'Add a piece', 'iris', go('product', 'openProductForm')),
-    act('projects', 'New project', 'cobalt', go('project', 'openProjectForm')),
-    h('span', { class: 'desk-only' }, act('plus', 'More', 'midnight', () => import('../app.js').then((m) => m.quickAdd()))));
-}
