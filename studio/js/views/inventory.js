@@ -18,7 +18,7 @@ export function piecesSwitch(active) {
 }
 
 export async function render(page) {
-  const newBtn = h('button', { class: 'btn primary', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add piece');
+  const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add piece');
   page.append(piecesSwitch('inventory'),
     h('header', { class: 'head' }, h('div', null, h('h1', null, 'Inventory'), h('p', { class: 'sub' }, 'Every piece the studio has made, with clay, glaze and measurements.')), h('div', { class: 'actions' }, newBtn)));
   const body = h('div', null, skeleton(6, 70));
@@ -43,7 +43,7 @@ export async function render(page) {
   clear(body,
     h('div', { class: 'toolbar' }, h('label', { class: 'search' }, icon('search'), searchI)), understood,
     h('div', { class: 'toolbar chips', style: { flexWrap: 'nowrap' } }, mkSel('type', 'All types', uniq((p) => p.product_type)), mkSel('colour', 'All colours', uniq((p) => p.colour)),
-      mkSel('clay', 'All clays', uniq((p) => p.clay_type)), sizeSel, sortSel),
+      mkSel('clay', 'All clays', uniq((p) => p.clay_type)), sizeSel, h('span', { class: 'only-mob' }, sortSel)),
     out);
 
   const SORTS = {
@@ -61,7 +61,7 @@ export async function render(page) {
     rows = rows.filter((p) => (!state.type || p.product_type === state.type) && (!state.colour || (p.colour || '').trim() === state.colour)
       && (!state.clay || (p.clay_type || '').trim() === state.clay) && (!state.size || p.size_class === state.size));
     if (!state.q.trim()) rows.sort((a, b) => state.dir * SORTS[state.sort](a, b));
-    if (!list.length) return clear(out, empty('Inventory is empty', 'Add a piece with its photos; they’ll appear in the Gallery too.', h('button', { class: 'btn primary', onclick: () => newBtn.click() }, icon('plus'), 'Add piece')));
+    if (!list.length) return clear(out, empty('Inventory is empty', 'Add a piece with its photos; they’ll appear in the Gallery too.'));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('Nothing matches', state.q ? `No pieces match “${state.q}”. Try fewer words, or check the filters.` : 'Try clearing a filter.', null, 'search')));
     const th = (label, key, cls = '') => key ? h('th', { class: 'sortable ' + cls, onclick: () => { if (state.sort === key) state.dir *= -1; else { state.sort = key; state.dir = 1; } sortSel.value = SORTS[key] && ['made', 'name', 'pieces', 'type'].includes(key) ? key : sortSel.value; draw(); } },
       label, state.sort === key && !state.q ? h('span', { class: 'arr' }, state.dir > 0 ? '▲' : '▼') : null) : h('th', { class: cls }, label);

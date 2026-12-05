@@ -22,8 +22,7 @@ export function orderBlock(o, { showClient = true } = {}) {
         : h('div', { class: 'nums' }, h('span', null, paid ? `${inr(paid)} received` : 'No order value set'), o.items?.length ? h('span', null, plural(o.pieces || 0, 'piece')) : null)),
     h('div', { style: { display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' } },
       o.status !== 'cancelled' && h('button', { class: 'btn sm', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', order_id: o.id, client_id: o.client_id, project_id: o.project_id })) }, icon('plus'), 'Record payment'),
-      h('button', { class: 'btn ghost sm', onclick: () => forms('order').then((m) => m.openOrderForm(o)) }, icon('edit'), 'Edit order'),
-      h('a', { class: 'btn ghost sm', href: `#/orders/${o.id}` }, 'Open')));
+    ));
 }
 
 export function txRows(list, { hideProject = false, hideClient = false } = {}) {

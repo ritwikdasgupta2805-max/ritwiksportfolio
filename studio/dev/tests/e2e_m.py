@@ -18,5 +18,12 @@ with sync_playwright() as p:
     for r in ['', 'projects', 'finance', 'inventory', 'gallery', 'clients']:
         pg.goto('http://localhost:8787/studio/#/'+r); pg.wait_for_timeout(900)
         sw = pg.evaluate('document.documentElement.scrollWidth'); assert sw<=390, (r, sw)
+    pg.goto('http://localhost:8787/studio/#/projects'); pg.wait_for_timeout(900); pg.tap('.fab'); pg.wait_for_timeout(800)
+    assert pg.locator('.sheet.on .sheet-head h2').inner_text()=='New project'
+    pg.locator('.sheet.on .icon-btn[aria-label=Close]').tap(); pg.wait_for_timeout(600)
+    assert pg.locator('.desk-only:visible').count()==0
+    pg.locator('.panel.list .row').first.tap(); pg.wait_for_timeout(1200)
+    assert not pg.locator('.fab').is_visible()
+    print('PASS M2: + adds the page’s own item, hidden on detail pages; desktop-only buttons hidden')
     print('PASS M1: phone quick-add transaction with camera option; no horizontal scrolling on any page', errs or '')
     b.close()

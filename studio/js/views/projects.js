@@ -10,7 +10,7 @@ const FILTERS = [['active', 'Active'], ['delayed', 'Delayed'], ['completed', 'Co
 
 export async function render(page, _p, query) {
   if (query.filter) state.filter = query.filter;
-  const newBtn = h('button', { class: 'btn primary', onclick: () => import('../forms/project.js').then((m) => m.openProjectForm()) }, icon('plus'), 'New project');
+  const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/project.js').then((m) => m.openProjectForm()) }, icon('plus'), 'New project');
   page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Projects'), h('p', { class: 'sub' }, 'Commissions and their eight stages, from brief to delivery.')), h('div', { class: 'actions' }, newBtn)));
   const body = h('div', null, skeleton(5));
   page.append(body);
@@ -51,8 +51,7 @@ export async function render(page, _p, query) {
       progress: (a, b) => b.progress - a.progress,
       name: (a, b) => a.name.localeCompare(b.name),
     }[state.sort]);
-    if (!list.length) return clear(out, empty('No projects yet', 'Create a project to track a commission through brief, sample, firings and delivery.',
-      h('button', { class: 'btn primary', onclick: () => newBtn.click() }, icon('plus'), 'New project'), 'projects'));
+    if (!list.length) return clear(out, empty('No projects yet', 'Add a project to track a commission through brief, sample, firings and delivery.', null, 'projects'));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('No matching projects', 'Try another filter or search.', null, 'search')));
     const today = todayISO();
     const deadlineCell = (p) => p.deadline ? h('span', { class: p.deadline < today && !['completed', 'cancelled'].includes(p.status) ? 'out' : '' }, fmtDate(p.deadline)) : h('span', { class: 'muted' }, 'None');

@@ -63,6 +63,7 @@ with sync_playwright() as p:
         quick(pg,'Transaction'); s=sheet(pg); expect(s.locator('.chip', has_text='Kiln rental')).to_be_visible(); s.get_by_role('button', name='Close').click()
         ok('X1','custom service category')
         # backup
+        pg.wait_for_timeout(500); pg.goto(BASE+'#/settings'); pg.wait_for_selector('text=Download backup')
         with pg.expect_download() as dl: pg.get_by_role('button', name='Download backup').click()
         import json; data=json.load(open(dl.value.path())); assert len(data['transactions'])==5 and len(data['media'])>=6
         ok('X2','backup export with every table')

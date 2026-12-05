@@ -49,8 +49,7 @@ export async function render(page, _p, query) {
   page.append(h('header', { class: 'head' },
     h('div', null, h('h1', null, 'Finance'), h('p', { class: 'sub' }, 'Every rupee in and out of the studio, from one ledger.')),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'out' })) }, icon('out'), 'Money sent'),
-      h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in' })) }, icon('in'), 'Money received'))));
+      h('button', { class: 'btn primary desk-only', onclick: () => forms('transaction').then((m) => m.openTransactionForm()) }, icon('plus'), 'Add transaction'))));
   const tabs = seg([['overview', 'Overview'], ['ledger', 'Ledger']], state.tab, (v) => { state.tab = v; history.replaceState(history.state, '', `#/finance?tab=${v}`); draw(true); });
   const body = h('div', null, skeleton(5));
   page.append(h('div', { style: { marginBottom: '18px' } }, tabs), body);
@@ -68,8 +67,7 @@ export async function render(page, _p, query) {
   // ---------------------------------------------------------------- overview
   function overview(wrap) {
     if (!txs.length) {
-      wrap.append(h('div', { class: 'panel' }, empty('No transactions yet', 'Record money received and sent; summaries, charts and insights build up from them.',
-        h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm()) }, icon('plus'), 'Add transaction'), 'finance')));
+      wrap.append(h('div', { class: 'panel' }, empty('No transactions yet', 'Record money received and sent; summaries, charts and insights build up from them.', null, 'finance')));
       return;
     }
     const viewSeg = seg([['month', 'Monthly'], ['quarter', 'Quarterly'], ['year', 'Yearly']], state.view, (v) => { state.view = v; draw(false); });
@@ -236,7 +234,7 @@ export async function render(page, _p, query) {
     const rin = rows.filter((t) => t.direction === 'in').reduce((a, t) => a + t.p, 0);
     const rout = rows.filter((t) => t.direction === 'out').reduce((a, t) => a + t.p, 0);
     if (!source.length) return clear(out, h('div', { class: 'panel' }, state.deleted ? empty('Nothing deleted', 'Deleted transactions wait here so they can be restored.', null, 'trash')
-      : empty('No transactions yet', 'Add the first one with “Money received” or “Money sent”.', null, 'finance')));
+      : empty('No transactions yet', 'Transactions you add appear here.', null, 'finance')));
     const restore = (t) => h('button', { class: 'btn sm', onclick: async (e) => { e.stopPropagation(); try { await api.restore('transactions', t.id); store.changed(); } catch (er) { toastError(er); } } }, icon('undo'), 'Restore');
     const open = (t) => { if (!state.deleted) forms('transaction').then((m) => m.openTransactionForm(t)); };
     const del = (t) => h('button', { class: 'icon-btn', 'aria-label': 'Delete', onclick: async (e) => { e.stopPropagation(); (await forms('transaction')).deleteTransaction(t).catch(toastError); } }, icon('trash'));

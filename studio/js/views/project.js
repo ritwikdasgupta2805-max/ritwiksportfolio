@@ -31,7 +31,7 @@ export async function render(page, [id]) {
       h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, p.code, p.client_id ? [', for ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '')),
       h('div', { class: 'actions' },
         h('button', { class: 'btn', onclick: () => forms('project').then((m) => m.openProjectForm(d)) }, icon('edit'), 'Edit'),
-        h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) }, icon('plus'), 'Add payment'))),
+        )),
     h('div', { class: 'proj-hero' },
       h('div', { class: 'status-line' }, line),
       stageTiles(d.stages, false, true, true),

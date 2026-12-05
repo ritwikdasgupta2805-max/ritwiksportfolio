@@ -6,7 +6,7 @@ import { textMatch } from '../search.js';
 const state = { q: '', filter: 'all', sort: 'name' };
 
 export async function render(page) {
-  const newBtn = h('button', { class: 'btn primary', onclick: () => import('../forms/client.js').then((m) => m.openClientForm()) }, icon('plus'), 'New client');
+  const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/client.js').then((m) => m.openClientForm()) }, icon('plus'), 'New client');
   page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Clients'), h('p', { class: 'sub' }, 'Everyone the studio works with, and what they’ve ordered and paid.')), h('div', { class: 'actions' }, newBtn)));
   const body = h('div', null, skeleton(6));
   page.append(body);
@@ -34,7 +34,7 @@ export async function render(page) {
       due: (a, b) => paise(b.outstanding) - paise(a.outstanding),
       received: (a, b) => paise(b.received) - paise(a.received),
     }[state.sort]);
-    if (!list.length) return clear(out, empty('No clients yet', 'Add clients here, or straight from a transaction, order or project.', h('button', { class: 'btn primary', onclick: () => newBtn.click() }, icon('plus'), 'New client'), 'clients'));
+    if (!list.length) return clear(out, empty('No clients yet', 'Add clients here, or straight from a transaction, order or project.', null, 'clients'));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('No matching clients', 'Search works on names, phone numbers, order IDs and project names.', null, 'search')));
     clear(out,
       h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },

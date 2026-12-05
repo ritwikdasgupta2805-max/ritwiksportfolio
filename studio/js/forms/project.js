@@ -89,7 +89,7 @@ export async function openProjectForm(detail = null, preset = {}) {
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
     const s = sheet({ title: detail ? 'Edit project' : 'New project', body: form,
-      foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), saveBtn], onClose: () => resolve(saved) });
+      foot: [saveBtn], onClose: () => resolve(saved) });
     if (detail) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Archive project', onclick: async () => {
       if (!(await confirmSheet('Archive this project?', 'It will be hidden from the project list. Its orders and payments stay in Finance and in the client’s history.', { confirm: 'Archive' }))) return;
       try {

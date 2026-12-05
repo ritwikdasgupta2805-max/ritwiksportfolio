@@ -621,7 +621,7 @@ table.t th { background: var(--white); color: var(--ink-3); font-weight: 500; fo
 
 /* chips and selects */
 .chip { border: 0; background: var(--white); color: var(--ink); font-weight: 500; height: 36px; padding: 0 16px; box-shadow: inset 0 0 0 1px var(--line-2); }
-.chip:hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
+@media (hover: hover) { .chip:hover { box-shadow: inset 0 0 0 1px var(--ink-3); } }
 .chip.on { background: var(--ink); color: #fff; box-shadow: none; }
 .choice-row .chip { height: 40px; }
 
@@ -704,3 +704,6 @@ svg.chart text { font-family: var(--sans); }
 .field .amount-input input, .amount-input input { background: none; border: 0; border-radius: 0; padding: 0; height: auto; box-shadow: none; }
 .figures .v { white-space: nowrap; font-size: clamp(22px, 2.4vw, 34px); }
 @media (max-width: 959px) { .figures .v { font-size: 24px; } }
+
+.desk-only { display: none !important; }
+@media (min-width: 960px) { .desk-only { display: inline-flex !important; } div.desk-only { display: block !important; } }

@@ -24,14 +24,10 @@ export async function render(page) {
   const today = todayISO();
   const dateLine = `${fmtDate(today, { year: false })}, ${new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date())}`;
   clear(head, h('p', { class: 'muted', style: { margin: '0 0 6px', fontWeight: 600 } }, dateLine), h('h1', null, greeting()),
-    h('p', null, bits.length ? [...sentence(bits), '.'] : d.active_project_count ? 'Nothing needs your attention right now.' : 'Start by adding a client, a project or today’s first transaction.'));
+    h('p', null, bits.length ? [...sentence(bits), '.'] : d.active_project_count ? 'Nothing needs your attention right now.' : 'Nothing here yet. Use New to add a client, project or transaction.'));
 
-  const qa = h('div', { class: 'quick-actions' },
-    h('button', { class: 'btn primary', onclick: () => open('transaction', 'openTransactionForm') }, icon('plus'), 'Add transaction'),
-    h('button', { class: 'btn', onclick: () => open('order', 'openOrderForm') }, icon('order'), 'Create order'),
-    h('button', { class: 'btn', onclick: () => open('project', 'openProjectForm') }, icon('projects'), 'Add project'),
-    h('button', { class: 'btn', onclick: () => open('product', 'openProductForm') }, icon('inventory'), 'Add inventory item'),
-    h('button', { class: 'btn', onclick: () => open('client', 'openClientForm') }, icon('clients'), 'Add client'));
+  const newBtn = h('div', { class: 'desk-only', style: { marginBottom: '8px' } },
+    h('button', { class: 'btn primary new-btn', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New'));
 
   // ---------------------------------------------------------------- attention
   const attnRows = [
@@ -56,7 +52,7 @@ export async function render(page) {
       h('div', { class: 'grow' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [p.client_name, p.current_stage ? `now: ${p.current_stage}` : 'all stages done'].filter(Boolean).join(', '))),
       h('div', { class: 'end', style: { display: 'grid', justifyItems: 'end', gap: '6px' } }, stageTiles(p.progress, true),
         h('div', { class: 's ' + (p.is_delayed ? 'out' : ''), style: { fontWeight: 600 } }, p.is_delayed ? 'Delayed' : p.next_due ? relDay(p.next_due) : p.deadline ? `Deadline ${fmtDate(p.deadline)}` : `${p.progress}%`)))))
-      : h('div', { class: 'panel pad muted' }, 'No active projects. ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); open('project', 'openProjectForm'); } }, 'Start one')));
+      : h('div', { class: 'panel pad muted' }, 'No active projects. '));
 
   // ---------------------------------------------------------------- money
   const m = d.month;
@@ -64,7 +60,7 @@ export async function render(page) {
   const monthName = MONTHS_LONG[+today.slice(5, 7) - 1];
   const change = pinc > 0 ? Math.round(((inc - pinc) / pinc) * 100) : null;
   const money = h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, monthName), h('a', { class: 'link', href: '#/finance' }, 'Finance')),
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, monthName), h('a', { class: 'link', href: '#/finance' }, 'Details')),
     h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(2, 1fr)' } },
       h('div', null, h('div', { class: 'k' }, 'Received'), h('div', { class: 'v in' }, inr(inc)), h('div', { class: 'd' }, change == null ? 'So far this month' : `${change >= 0 ? 'Up' : 'Down'} ${Math.abs(change)}% on last month`)),
       h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out' }, inr(exp)), h('div', { class: 'd' }, 'So far this month')),
@@ -72,7 +68,7 @@ export async function render(page) {
       h('div', null, h('div', { class: 'k' }, 'Due from clients'), h('div', { class: 'v' }, inr(due)))));
 
   const recentTx = h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent transactions'), h('a', { class: 'link', href: '#/finance?tab=ledger' }, 'Ledger')),
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent transactions'), h('a', { class: 'link', href: '#/finance?tab=ledger' }, 'All')),
     d.recent_transactions.length ? h('div', { class: 'panel list' }, d.recent_transactions.map((t) => h('div', { class: 'row', onclick: async () => {
       const full = await api.rpc('transaction_get', { tid: t.id });
       if (full) open('transaction', 'openTransactionForm', full);
@@ -84,7 +80,7 @@ export async function render(page) {
       : h('div', { class: 'panel pad muted' }, 'No transactions yet.'));
 
   const orders = h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent orders'), h('a', { class: 'link', href: '#/clients' }, 'Clients')),
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent orders')),
     d.recent_orders.length ? h('div', { class: 'panel list' }, d.recent_orders.map((o) => h('a', { class: 'row', href: `#/orders/${o.id}` },
       h('div', { class: 'grow' }, h('div', { class: 't' }, `${o.client_name}`), h('div', { class: 's' }, `${o.code} ${o.name}, ${plural(o.pieces, 'piece')}`)),
       h('div', { class: 'end' }, statusTag(ORDER_STATUS, o.status)))))
@@ -96,9 +92,9 @@ export async function render(page) {
     h('div', { class: 'panel' },
       h('div', { style: { padding: '14px 16px 0', color: 'var(--ink-2)' } }, `${plural(inv.products, 'product')}, ${plural(inv.pieces, 'piece')}, ${plural(inv.images, 'photo')}`),
       inv.recent.length ? h('div', { class: 'mini-shelf' }, inv.recent.map((p) => h('a', { href: `#/inventory/${p.id}`, title: p.name }, simg(p.image_thumb, { alt: p.name }))))
-        : h('div', { style: { padding: '8px 16px 16px' } }, h('a', { href: '#/inventory' }, 'Add the first piece'))));
+        : null));
 
-  page.append(head, qa, h('div', { class: 'grid2' }, h('div', null, attention, projects, orders), h('div', null, money, recentTx, shelf)));
+  page.append(head, newBtn, h('div', { class: 'grid2' }, h('div', null, attention, projects, orders), h('div', null, money, recentTx, shelf)));
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".

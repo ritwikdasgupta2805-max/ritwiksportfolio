@@ -6,10 +6,10 @@ ok=lambda n,msg: print(f'PASS {n}: {msg}')
 def login(pg):
     pg.goto(BASE); pg.wait_for_selector('input[type=email]')
     pg.fill('input[type=email]','owner@studio.test'); pg.fill('input[type=password]','studio123'); pg.click('button[type=submit]')
-    pg.wait_for_selector('.side .new-btn')
+    pg.wait_for_selector('.side nav')
 def sheet(pg): return pg.locator('.sheet.on').last
 def quick(pg, label):
-    pg.click('.side .new-btn'); pg.wait_for_timeout(450)
+    pg.goto(BASE+'#/'); pg.wait_for_selector('.new-btn'); pg.click('.new-btn'); pg.wait_for_timeout(450)
     sheet(pg).locator('.quick button').filter(has=pg.locator(f'b:text-is("{label}")')).click(); pg.wait_for_timeout(700)
 def toast_wait(pg, text):
     pg.locator('.toast', has_text=text).first.wait_for(timeout=8000)

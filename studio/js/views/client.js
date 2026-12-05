@@ -48,21 +48,21 @@ export async function render(page, [id], query) {
     const wrap = h('div', { class: anim ? 'page-enter' : '' });
     if (tab === 'orders') {
       wrap.append(d.orders.length ? h('div', { class: 'panel' }, d.orders.map((o) => orderBlock(o, { showClient: false })))
-        : emptyLine('No orders yet.', 'Create order', () => forms('order').then((m) => m.openOrderForm(null, { client_id: c.id }))));
+        : emptyLine('No orders yet.'));
     } else if (tab === 'projects') {
       wrap.append(d.projects.length ? h('div', { class: 'panel list' }, d.projects.map((p) => h('a', { class: 'row', href: `#/projects/${p.id}` },
         h('div', { class: 'grow' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [p.code, p.current_stage ? `now: ${p.current_stage}` : 'all stages done', p.deadline && `deadline ${fmtDate(p.deadline)}`].filter(Boolean).join(', '))),
         h('div', { class: 'end', style: { display: 'grid', gap: '6px', justifyItems: 'end' } }, p.is_delayed ? h('span', { class: 'tag red' }, 'Delayed') : statusTag(PROJECT_STATUS, p.status), stageTiles(p.progress, true)))))
-        : emptyLine('No projects for this client.', 'New project', () => forms('project').then((m) => m.openProjectForm(null, { client_id: c.id }))));
+        : emptyLine('No projects for this client yet.'));
     } else if (tab === 'payments') {
       wrap.append(d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideClient: true }))
-        : emptyLine('No payments recorded.', 'Add payment', () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id }))));
+        : emptyLine('No payments recorded.'));
     } else if (tab === 'services') {
       wrap.append(services.length ? h('div', { class: 'panel list' }, services.map((s) => h('div', { class: 'row', onclick: () => forms('transaction').then((m) => m.openTransactionForm(s)) },
         h('span', { class: 'dir-dot', style: { background: 'var(--cobalt-wash)', color: 'var(--cobalt)' } }, icon('kiln')),
         h('div', { class: 'grow' }, h('div', { class: 't' }, s.category_name), h('div', { class: 's' }, [fmtDate(s.occurred_on), METHODS[s.method], s.description, s.project_name].filter(Boolean).join(', '))),
         h('div', { class: 'end tx-amt in' }, inr(paise(s.amount))))))
-        : emptyLine('No studio services yet. Firings, glazing and open-studio payments recorded in Finance for this client show up here.', 'Record a service', () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id }))));
+        : emptyLine('No studio services yet. Firings, glazing and open-studio payments for this client show up here.'));
     } else if (tab === 'products') {
       wrap.append(d.products.length ? h('div', { class: 'prod-cards', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' } }, d.products.map((p) => h('a', { class: 'prod-card', href: `#/inventory/${p.id}` },
         h('div', { class: 'ph' }, simg(p.image_thumb)), h('div', null, h('div', { class: 't' }, p.name), h('div', { class: 'attrs' }, p.product_type, p.code)))))
@@ -83,7 +83,6 @@ export async function render(page, [id], query) {
   void relDay;
 }
 
-function emptyLine(text, label, fn) {
-  return h('div', { class: 'panel pad', style: { display: 'flex', gap: '14px', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' } },
-    h('span', { class: 'muted' }, text), h('button', { class: 'btn sm', onclick: fn }, icon('plus'), label));
+function emptyLine(text) {
+  return h('div', { class: 'panel pad muted' }, text);
 }

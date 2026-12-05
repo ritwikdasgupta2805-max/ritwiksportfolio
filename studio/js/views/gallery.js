@@ -10,7 +10,7 @@ const state = { q: '', type: '', colour: '', clay: '', glaze: '', size: '', mont
 export async function render(page) {
   page.append(piecesSwitch('gallery'),
     h('header', { class: 'head' }, h('div', null, h('h1', null, 'Gallery'), h('p', { class: 'sub' }, 'Every photo from Inventory, in one place.')),
-      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('camera'), 'Add piece with photos'))));
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add piece'))));
   const body = h('div', null, skeleton(3, 180));
   page.append(body);
   const media = await api.rpc('gallery');
@@ -52,8 +52,7 @@ export async function render(page) {
     rows = rows.filter(({ product: p }) => (!state.type || p.product_type === state.type) && (!state.colour || (p.colour || '').trim() === state.colour)
       && (!state.clay || (p.clay_type || '').trim() === state.clay) && (!state.glaze || (p.glaze || '').trim() === state.glaze)
       && (!state.size || p.size_class === state.size) && (!state.month || (p.made_on || '').startsWith(state.month)));
-    if (!media.length) return clear(out, empty('No photos yet', 'Photos added to Inventory pieces appear here automatically.',
-      h('button', { class: 'btn primary', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add a piece'), 'gallery'));
+    if (!media.length) return clear(out, empty('No photos yet', 'Photos added to Inventory pieces appear here automatically.', null, 'gallery'));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('Nothing matches', 'Try fewer words, or clear a filter.', null, 'search')));
     const tiles = [];
     for (const g of rows) {

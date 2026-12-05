@@ -37,7 +37,6 @@ export async function openOrderForm(existing = null, preset = {}) {
     const placedI = input({ type: 'date', value: o.placed_on || todayISO() });
     const expectedI = input({ type: 'date', value: o.expected_on || '' });
     const deliveredI = input({ type: 'date', value: o.delivered_on || '' });
-    const statusSel = select(Object.entries(ORDER_STATUS).map(([k, [l]]) => [k, l]), o.status);
 
     // ---------------------------------------------------------------- items
     let items = (o.items || []).map((i) => ({ ...i }));
@@ -118,7 +117,7 @@ export async function openOrderForm(existing = null, preset = {}) {
       h('datalist', { id: 'size-presets' }, SIZE_PRESETS.map((s) => h('option', { value: s }))),
       h('div', { class: 'fields' }, fClient, fName, projBox,
         field('Order placed', placedI), field('Expected delivery', expectedI, { optional: true }),
-        existing && field('Status', statusSel), existing && field('Delivered on', deliveredI, { optional: true })),
+        existing?.status === 'delivered' && field('Delivered on', deliveredI, { optional: true })),
       h('div', { class: 'fgroup' }, h('h3', null, 'Products'), itemsBox,
         h('button', { type: 'button', class: 'btn', onclick: () => { items.push({ quantity: 1 }); renderItems(); itemsBox.lastChild?.querySelector('input')?.focus(); } }, icon('plus'), 'Add another product')),
       h('div', { class: 'fgroup' }, h('h3', null, 'Value'), fTotal),
@@ -141,7 +140,7 @@ export async function openOrderForm(existing = null, preset = {}) {
       try {
         const rec = { id: o.id, client_id: c.id, project_id: projectId || null, name: nm, placed_on: placedI.value || todayISO(), expected_on: expectedI.value || null,
           total_value: toRupeeString(total), special_instructions: instrI.value, delivery_notes: delivI.value, notes: notesI.value };
-        if (existing) Object.assign(rec, { status: statusSel.value, delivered_on: deliveredI.value || null });
+        if (existing?.status === 'delivered') rec.delivered_on = deliveredI.value || null;
         const payload = cleanItems.map((i) => ({ id: i.id, product_id: i.product_id || null, name: i.name, product_type: i.product_type || null, quantity: i.quantity || 1,
           size: i.size || null, dimensions: i.dimensions || null, unit_price: i.unit_price ? toRupeeString(paise(i.unit_price)) : null, specs: i.specs || null, instructions: i.instructions || null, notes: i.notes || null }));
         saved = await api.rpc('save_order', { o: rec, items: payload });
@@ -153,7 +152,7 @@ export async function openOrderForm(existing = null, preset = {}) {
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
     const s = sheet({ title: existing ? `Edit ${existing.code}` : 'New order', body: form,
-      foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), saveBtn], onClose: () => resolve(saved) });
+      foot: [saveBtn], onClose: () => resolve(saved) });
     if (existing) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Archive order', onclick: async () => {
       if (!(await confirmSheet('Archive this order?', 'It will be hidden from lists. Payments already recorded stay in Finance.', { confirm: 'Archive' }))) return;
       try {

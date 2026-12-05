@@ -67,17 +67,24 @@ function notMemberScreen() {
 }
 
 // ------------------------------------------------------------------ layout
-let main, sideLinks = [], bottomLinks = [];
+let main, fab, currentSection = '', sideLinks = [], bottomLinks = [];
+// What the phone's + button adds on each list page (Today opens the full menu).
+const FAB_ACTION = {
+  projects: () => import('./forms/project.js').then((m) => m.openProjectForm()),
+  finance: () => import('./forms/transaction.js').then((m) => m.openTransactionForm()),
+  inventory: () => import('./forms/product.js').then((m) => m.openProductForm()),
+  gallery: () => import('./forms/product.js').then((m) => m.openProductForm()),
+  clients: () => import('./forms/client.js').then((m) => m.openClientForm()),
+};
 function layout() {
   const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, icon(n.icon), h('span', null, n.label));
   sideLinks = NAV.map((n) => link(n));
   bottomLinks = NAV.filter((n) => MOBILE_NAV.includes(n.path)).map((n) => link(n));
   main = h('main', { class: 'main', id: 'main' });
-  const fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => quickAdd(fab) }, icon('plus'));
+  fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
   clear(root, h('div', { class: 'app' },
     h('aside', { class: 'side' },
       h('a', { class: 'brand', href: '#/' }, brandMark(), h('div', null, h('b', null, 'Parul Sao'), h('span', null, 'Studio'))),
-      h('button', { class: 'btn primary new-btn', onclick: () => quickAdd() }, icon('plus'), 'New'),
       h('nav', null, sideLinks),
       h('div', { class: 'side-foot' }, h('nav', null, h('a', { href: '#/settings', dataset: { path: 'settings' } }, icon('settings'), h('span', null, 'Settings'))))),
     main,
@@ -107,6 +114,8 @@ let renderToken = 0;
 async function route({ animate = true } = {}) {
   const { path, query } = parseHash();
   const section = path.split('/')[0];
+  currentSection = section;
+  fab?.classList.toggle('hidden', path.includes('/') || section === 'settings');
   [...sideLinks, ...bottomLinks].forEach((a) => {
     const p = a.dataset.path;
     a.classList.toggle('on', p === section || (p === 'inventory' && section === 'gallery' && a.closest('.bottom-nav')));

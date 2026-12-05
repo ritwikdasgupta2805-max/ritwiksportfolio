@@ -121,7 +121,7 @@ export async function openProductForm(detail = null) {
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
     const s = sheet({ title: detail ? 'Edit piece' : 'New inventory piece', body: form,
-      foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), saveBtn], onClose: () => resolve(saved) });
+      foot: [saveBtn], onClose: () => resolve(saved) });
     if (detail) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Remove from inventory', onclick: async () => {
       if (!(await confirmSheet('Remove this piece?', 'It will be hidden from Inventory and Gallery. Orders that include it keep their details.', { confirm: 'Remove' }))) return;
       try {

@@ -30,8 +30,12 @@ export async function openTransactionForm(existing = null, preset = {}) {
     const fAmount = field('Amount', h('div', { class: 'amount-input' }, h('b', null, '₹'), amountI), { full: true });
 
     const dateI = input({ type: 'date', value: t.occurred_on, max: todayISO(60) });
-    const dateChips = chipChoice([[todayISO(), 'Today'], [todayISO(-1), 'Yesterday']], t.occurred_on, (v) => { if (v) dateI.value = v; }, { allowClear: false });
-    dateI.addEventListener('change', () => dateChips.set(dateI.value));
+    const isQuick = (v) => v === todayISO() || v === todayISO(-1);
+    const dateWrap = h('div', { class: isQuick(t.occurred_on) ? 'hidden' : '', style: { flex: '1 1 160px' } }, dateI);
+    const dateChips = chipChoice([[todayISO(), 'Today'], [todayISO(-1), 'Yesterday'], ['other', 'Other date']], isQuick(t.occurred_on) ? t.occurred_on : 'other', (v) => {
+      if (v === 'other') { dateWrap.classList.remove('hidden'); dateI.focus(); dateI.showPicker?.(); }
+      else { dateI.value = v; dateWrap.classList.add('hidden'); }
+    }, { allowClear: false });
     const method = chipChoice(Object.entries(METHODS), t.method, null, { allowClear: false });
 
     let person = { client: t.client_id ? { id: t.client_id, name: clientName } : null, name: clientName };
@@ -79,9 +83,9 @@ export async function openTransactionForm(existing = null, preset = {}) {
 
     renderCats(); renderLinks();
     const anyLink = t.project_id || t.order_id;
-    const form = h('form', { id: 'tx-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(false); } },
+    const form = h('form', { id: 'tx-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
       dirSeg, fAmount,
-      h('div', { class: 'field' }, h('span', null, 'Date'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, dateChips, h('div', { style: { flex: '1 1 150px' } }, dateI))),
+      h('div', { class: 'field' }, h('span', null, 'Date'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, dateChips, dateWrap)),
       h('div', { class: 'field' }, h('span', null, 'Paid by'), method),
       field(dir === 'in' ? 'From' : 'To', picker.el, { hint: 'Pick a client to add this to their profile, or just type a name.' }),
       catBox,
@@ -91,14 +95,13 @@ export async function openTransactionForm(existing = null, preset = {}) {
       h('details', { class: 'more', open: !!t.notes || undefined }, h('summary', null, 'Notes', icon('down')), h('div', { class: 'fgroup' }, field('Notes', notesI))));
 
     const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'tx-form' }, existing ? 'Save changes' : 'Save');
-    const againBtn = !existing && h('button', { class: 'btn', type: 'button', onclick: () => submit(true) }, 'Save & add another');
 
-    async function submit(again) {
+    async function submit() {
       const p = paise(amountI.value);
       if (!(p > 0)) { fAmount.setError('Enter an amount above zero, like 2000 or 1499.50.'); amountI.focus(); return; }
       fAmount.setError('');
       if (proof.busy()) { toast('Wait for the attachment to finish uploading.'); return; }
-      saveBtn.disabled = true; if (againBtn) againBtn.disabled = true;
+      saveBtn.disabled = true;
       try {
         const rec = {
           id: t.id, direction: dir, amount: toRupeeString(p), occurred_on: dateI.value || todayISO(), method: method.get(),
@@ -111,13 +114,12 @@ export async function openTransactionForm(existing = null, preset = {}) {
         toast(`${dir === 'in' ? 'Received' : 'Sent'} ${inr(p)} saved`);
         await s.close();
         store.changed();
-        if (again) setTimeout(() => openTransactionForm(null, { direction: dir }), 420);
-      } catch (e) { toastError(e); saveBtn.disabled = false; if (againBtn) againBtn.disabled = false; }
+      } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
 
     const s = sheet({
       title: existing ? `Edit ${existing.code}` : 'New transaction', body: form,
-      foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), againBtn, saveBtn],
+      foot: [saveBtn],
       onClose: () => resolve(saved),
     });
     if (existing) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Delete transaction', onclick: async () => {

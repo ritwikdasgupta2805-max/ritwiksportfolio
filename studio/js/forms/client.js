@@ -44,6 +44,6 @@ export function openClientForm(existing = null, { name = '' } = {}) {
       } catch (ex) { toastError(ex); save.disabled = false; }
     } }, h('div', { class: 'fields' }, fName, fPhone, field('Email', emailI, { optional: true }),
       field('Address', addrI, { optional: true, full: true }), field('Notes', notesI, { optional: true, full: true })));
-    const s = sheet({ title: existing ? 'Edit client' : 'New client', body: form, foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), save], onClose: () => resolve(result) });
+    const s = sheet({ title: existing ? 'Edit client' : 'New client', body: form, foot: [save], onClose: () => resolve(result) });
   });
 }
