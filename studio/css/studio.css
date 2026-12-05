@@ -835,3 +835,50 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 .filter-btn .fn { min-width: 20px; height: 20px; border-radius: 10px; background: var(--white); color: var(--ink); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; padding: 0 5px; }
 @media (max-width: 599px) { .search-row .filter-btn { width: 48px; padding: 0; justify-content: center; } .search-row .filter-btn .fl { display: none; } .search-row .filter-btn .fn { position: absolute; transform: translate(12px, -12px); background: var(--glaze); color: #fff; } .search-row .filter-btn { position: relative; } }
 .linked svg { width: 14px; height: 14px; flex: none; }
+
+/* ================================================================ exhibition (Pieces, photo view) */
+.exhibition { display: grid; gap: 64px; margin-top: 18px; }
+.exhibit { display: grid; gap: 22px; opacity: 0; transform: translateY(14px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.exhibit.shown { opacity: 1; transform: none; }
+.ex-art { display: grid; gap: 12px; min-width: 0; }
+.ex-main { margin: 0; overflow: hidden; border-radius: 6px; background: var(--line); cursor: zoom-in; max-height: 78vh;
+  box-shadow: 0 40px 70px -40px rgba(20, 20, 30, .45), 0 2px 6px rgba(0, 0, 0, .05); }
+.ex-main img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s, transform 1.2s var(--ease); }
+.ex-main img.loaded { opacity: 1; }
+@media (hover: hover) { .ex-main:hover img { transform: scale(1.02); } }
+.ex-empty { aspect-ratio: 4 / 3; display: grid; place-items: center; align-content: center; gap: 8px; color: var(--ink-3); font-weight: 500; box-shadow: none; border: 1.5px dashed var(--line-2); background: transparent; cursor: pointer; }
+.ex-empty svg { width: 28px; height: 28px; }
+.ex-more { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.ex-more::-webkit-scrollbar { display: none; }
+.ex-more figure { margin: 0; height: 118px; flex: none; scroll-snap-align: start; border-radius: 4px; overflow: hidden; background: var(--line); cursor: zoom-in; aspect-ratio: 4 / 5; }
+.ex-more img { height: 100%; width: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; }
+.ex-more img.loaded { opacity: 1; }
+.ex-label { align-self: end; max-width: 34ch; padding: 0 2px; }
+.ex-no { font-size: 13px; font-weight: 600; color: var(--glaze); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.ex-title { margin: 6px 0 10px; font: 700 28px/1.12 var(--display); letter-spacing: -0.028em; }
+.ex-line { font-size: 15.5px; color: var(--ink-2); line-height: 1.5; }
+.ex-line.muted { color: var(--ink-3); }
+.ex-note { margin: 12px 0 0; font-size: 15px; color: var(--ink-2); line-height: 1.55; }
+.ex-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 14px; font-size: 15px; font-weight: 500; color: var(--cobalt); }
+.ex-link svg { width: 15px; height: 15px; }
+@media (max-width: 959px) {
+  .exhibition { gap: 56px; }
+  .ex-main { margin: 0 -16px; border-radius: 0; box-shadow: none; max-height: none; }
+  .ex-more { margin: 0 -16px; padding: 0 16px 4px; }
+  .ex-more figure { height: 104px; }
+}
+@media (min-width: 960px) {
+  .exhibition { gap: 110px; margin-top: 36px; }
+  .exhibition { max-width: 1040px; margin-left: auto; margin-right: auto; gap: 96px; }
+  .exhibit { grid-template-columns: auto minmax(240px, 1fr); gap: 56px; align-items: end; }
+  .exhibit.flip { grid-template-columns: minmax(240px, 1fr) auto; }
+  .ex-main { width: min(100%, var(--fw, 448px)); max-height: none; }
+  .ex-art { justify-items: start; }
+  .exhibit.flip .ex-art { justify-items: end; }
+  .exhibit.flip .ex-art { order: 2; }
+  .exhibit.flip .ex-label { justify-self: end; text-align: right; }
+  .exhibit.flip .ex-link { justify-content: flex-end; }
+  .ex-title { font-size: 36px; }
+}
+.photo-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.shrink { display: inline-flex; align-self: start; margin-top: 2px; padding: 4px 10px; border-radius: 980px; background: color-mix(in srgb, var(--glaze) 12%, white); color: var(--glaze); font-size: 13.5px; font-weight: 600; }

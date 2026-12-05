@@ -3,8 +3,9 @@ import { store } from '../store.js';
 import { moreButton, confirmSheet, toast, toastError } from '../ui.js';
 import { h, clear, skeleton, fmtDate, simg, statusTag, ORDER_STATUS, plural } from '../ui.js';
 import { icon } from '../icons.js';
-import { lightbox } from '../images.js';
+import { lightbox, chooseFiles, uploadMedia } from '../images.js';
 import { swatchFor, dims } from './pieces.js';
+import { shrinkageText } from '../ceramics.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 
@@ -24,6 +25,27 @@ export async function render(page, [id]) {
     [...strip.children].forEach((im, j) => im.classList.toggle('on', j === i));
   };
   if (photos.length > 1) strip.append(...photos.map((m, i) => simg(m.thumb_path || m.path, { alt: '', onclick: () => show(i) })));
+  // Add photos straight from the piece page, several at once; they appear in the exhibition too.
+  const isPhone = matchMedia('(pointer: coarse)').matches;
+  async function addPhotos(camera) {
+    const files = await chooseFiles({ camera, multiple: !camera });
+    if (!files.length) return;
+    const note = h('span', { class: 'muted', style: { fontSize: '14px' } }, `Uploading ${files.length} photo${files.length > 1 ? 's' : ''}…`);
+    photoBar.append(note);
+    let cover = p.primary_media_id, n = 0;
+    try {
+      for (const f of files) {
+        const m = await uploadMedia(f, 'product', { product_id: p.id }, photos.length + n);
+        n++; note.textContent = `Uploaded ${n} of ${files.length}…`;
+        if (!cover) { cover = m.id; await api.save('products', { id: p.id, primary_media_id: cover }); }
+      }
+      toast(`${n} photo${n > 1 ? 's' : ''} added`);
+    } catch (e) { toastError(e); }
+    store.changed();
+  }
+  const photoBar = h('div', { class: 'photo-bar' },
+    h('button', { class: 'btn sm', onclick: () => addPhotos(false) }, icon('gallery'), 'Add photos'),
+    isPhone && h('button', { class: 'btn sm', onclick: () => addPhotos(true) }, icon('camera'), 'Take a photo'));
   show(0);
 
   const row = (k, v) => v ? [h('dt', null, k), h('dd', null, v)] : [];
@@ -45,12 +67,12 @@ export async function render(page, [id]) {
         h('button', { class: 'btn', onclick: () => forms('product').then((m) => m.openProductForm(d)) }, icon('edit'), 'Edit'),
         h('button', { class: 'btn primary', onclick: () => forms('order').then((m) => m.openOrderForm(null, { items: [{ product_id: p.id, product_name: p.name, name: p.name, product_type: p.product_type, quantity: 1, size: size || '' }] })) }, icon('order'), 'Add to an order'))),
     h('div', { class: 'prod-hero' },
-      h('div', null, main, strip),
+      h('div', null, main, strip, photoBar),
       h('div', { class: 'panel pad' },
         group('Piece', [row('Type', p.product_type), row('Pieces', String(p.pieces)), row('Size', size), row('Made on', p.made_on && fmtDate(p.made_on, { year: true }))]),
         group('Glaze and colour', [row('Glaze', p.glaze), row('Colour', p.colour && [swatchFor(p.colour), p.colour]), row('Finish', p.finish)]),
         group('Clay', [row('Clay', p.clay_type), row('Clay used', p.clay_amount && `${+p.clay_amount} ${p.clay_unit || 'kg'}`)]),
-        group('Measurements', [row('Before firing', p.size_before), row('After firing', p.size_after), row('Width', p.width_cm && `${+p.width_cm} cm`),
+        group('Measurements', [row('Before firing', p.size_before), row('After firing', p.size_after), row('Shrinkage', shrinkageText(p.size_before, p.size_after)), row('Width', p.width_cm && `${+p.width_cm} cm`),
           row('Height', p.height_cm && `${+p.height_cm} cm`), row('Length', p.length_cm && `${+p.length_cm} cm`), row('Volume', p.volume_ml && `${+p.volume_ml} ml`)]),
         p.notes && h('div', { class: 'spec-group' }, h('h3', null, 'Notes'), h('div', { style: { whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, p.notes)))),
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'In orders')),

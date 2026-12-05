@@ -3,11 +3,12 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, sheet, field, input, textarea, select, chipChoice, toast, toastError, todayISO, confirmSheet } from '../ui.js';
 import { imagePicker } from '../images.js';
+import { shrinkageText } from '../ceramics.js';
 import { icon } from '../icons.js';
 
 const CLAYS = ['Stoneware', 'Porcelain', 'Earthenware', 'Terracotta', 'Raku', 'Speckled stoneware'];
 const COLOURS = ['White', 'Off-white', 'Black', 'Blue', 'Cobalt blue', 'Celadon green', 'Green', 'Brown', 'Rust', 'Grey', 'Yellow', 'Pink', 'Terracotta', 'Speckled'];
-const numStr = (v) => (v == null ? '' : String(+v));
+const numStr = (v) => (v == null || v === '' ? '' : String(+v));
 
 export async function openProductForm(detail = null) {
   let lk;
@@ -66,6 +67,12 @@ export async function openProductForm(detail = null) {
       onPrimary: async (id) => { primary = id; if (p.id) { await api.save('products', { id: p.id, primary_media_id: id }); store.changed(); } },
     });
 
+    // Shrinkage is worked out as soon as both sizes are typed.
+    const fAfter = field('Size after firing', afterI, { optional: true });
+    const shrinkHint = h('div', { class: 'shrink' });
+    fAfter.append(shrinkHint);
+    const updateShrink = () => { const t = shrinkageText(beforeI.value, afterI.value); shrinkHint.textContent = t; shrinkHint.classList.toggle('hidden', !t); };
+    beforeI.addEventListener('input', updateShrink); afterI.addEventListener('input', updateShrink); updateShrink();
     const numFields = [[wI, 'Width'], [hI, 'Height'], [lI, 'Length'], [vI, 'Volume'], [clayAmtI, 'Clay amount']];
     const numField = (inp, label, unit) => { const f = field(`${label} (${unit})`, inp, { optional: true }); inp._f = f; return f; };
     const hasClay = p.clay_type || p.clay_amount;
@@ -83,7 +90,7 @@ export async function openProductForm(detail = null) {
           field('Glaze', glazeI, { optional: true }), field('Finish', finishI, { optional: true }),
           field('Clay type', clayI, { optional: true }),
           h('div', { class: 'field' }, h('span', null, 'Clay used', h('em', null, ' optional')), h('div', { style: { display: 'flex', gap: '8px' } }, clayAmtI, h('div', { style: { width: '110px', flex: 'none' } }, clayUnit))),
-          field('Size before firing', beforeI, { optional: true }), field('Size after firing', afterI, { optional: true }),
+          field('Size before firing', beforeI, { optional: true }), fAfter,
           numField(wI, 'Width', 'cm'), numField(hI, 'Height', 'cm'), numField(lI, 'Length', 'cm'), numField(vI, 'Volume', 'ml'),
           field('Notes', notesI, { optional: true, full: true })))));
 

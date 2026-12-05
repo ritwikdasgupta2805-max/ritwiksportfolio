@@ -4,6 +4,7 @@ import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, MONTHS_L
 import { icon } from '../icons.js';
 import { indexProduct, searchProducts, describeQuery } from '../search.js';
 import { lightbox } from '../images.js';
+import { shrinkageText } from '../ceramics.js';
 
 export const SWATCH = { black: '#26211e', white: '#f4f2ec', blue: '#2f56a6', green: '#6f9a80', brown: '#7a4a2a', red: '#9c3d33', grey: '#8f8f8a', yellow: '#d4a72c', pink: '#e1a3a8', orange: '#d27a3e', purple: '#7a5a8c', terracotta: '#b5643c', beige: '#d9c7a7' };
 export function swatchFor(colour) {
@@ -48,7 +49,7 @@ export async function render(page, _p, query) {
   ].filter((d) => d.options.length > 1 || state[d.key]);
   const filters = filterBar(defs, state, () => draw());
   const toggle = h('div', { class: 'view-toggle', role: 'tablist', 'aria-label': 'View' });
-  const drawToggle = () => clear(toggle, [['photos', 'grid', 'Photos'], ['list', 'list', 'List']].map(([v, ic, label]) =>
+  const drawToggle = () => clear(toggle, [['photos', 'grid', 'Exhibition'], ['list', 'list', 'List']].map(([v, ic, label]) =>
     h('button', { class: state.view === v ? 'on' : '', role: 'tab', 'aria-label': label, 'aria-selected': state.view === v, onclick: () => { state.view = v; drawToggle(); draw(true); } }, icon(ic))));
   drawToggle();
   const understood = h('div', { class: 'hint', style: { margin: '-6px 2px 12px' } });
@@ -83,16 +84,37 @@ export async function render(page, _p, query) {
     if (!pics.length) { location.hash = `#/inventory/${p.id}`; return; }
     lightbox(pics.map((x) => ({ ...x, title: p.name, attrs: [p.product_type, p.colour, p.glaze, dims(p), p.clay_type], link: { href: `#/inventory/${p.id}`, label: 'Open details' } })), start);
   }
+  // The photo view is an exhibition: each piece gets its own wall, every photo on show,
+  // with a museum-style label (number, name, material, size, year).
   function photos(rows) {
-    return h('div', { class: 'gallery' }, rows.map((p) => {
+    const wall = h('div', { class: 'exhibition' }, rows.map((p, i) => {
       const pics = photosOf.get(p.id) || [];
-      const m = pics[0];
-      return h('figure', { class: 'g-item', onclick: () => openPhotos(p) },
-        h('div', { class: 'ph', style: m?.width && m?.height ? { aspectRatio: `${m.width} / ${m.height}` } : { aspectRatio: '4 / 5' } },
-          m ? simg(m.thumb_path || m.path, { alt: p.name }) : h('div', { class: 'no-photo' }, icon('camera'), 'No photo')),
-        pics.length > 1 && h('span', { class: 'count' }, pics.length),
-        h('figcaption', { class: 'cap' }, h('b', null, p.name), h('span', null, [p.product_type, p.colour, sizeLabel(p) || dims(p)].filter(Boolean).join(', '))));
+      const [main, ...rest] = pics;
+      const year = p.made_on ? p.made_on.slice(0, 4) : '';
+      const material = [p.clay_type, p.glaze && `${p.glaze} glaze`].filter(Boolean).join(', ');
+      const size = dims(p) || sizeLabel(p);
+      const label = h('div', { class: 'ex-label' },
+        h('div', { class: 'ex-no' }, `No. ${String(i + 1).padStart(2, '0')}`),
+        h('h2', { class: 'ex-title' }, p.name),
+        material && h('div', { class: 'ex-line' }, material),
+        h('div', { class: 'ex-line muted' }, [size, year, p.pieces > 1 ? `${p.pieces} pieces` : null].filter(Boolean).join(', ')),
+        shrinkageText(p.size_before, p.size_after) && h('div', { class: 'ex-line muted' }, shrinkageText(p.size_before, p.size_after)),
+        p.notes && h('p', { class: 'ex-note' }, p.notes),
+        h('a', { class: 'ex-link', href: `#/inventory/${p.id}` }, 'View piece', icon('right')));
+      const frame = main
+        ? h('figure', { class: 'ex-main', onclick: () => openPhotos(p, 0), style: main.width && main.height ? { aspectRatio: `${main.width} / ${main.height}`, '--fw': `${Math.round(560 * main.width / main.height)}px` } : null },
+            simg(main.path, { alt: p.name }))
+        : h('a', { class: 'ex-main ex-empty', href: `#/inventory/${p.id}` }, icon('camera'), 'Add photos to show this piece');
+      const more = rest.length > 0 && h('div', { class: 'ex-more' }, rest.map((m, j) =>
+        h('figure', { onclick: () => openPhotos(p, j + 1), style: m.width && m.height ? { aspectRatio: `${m.width} / ${m.height}` } : null }, simg(m.thumb_path || m.path, { alt: `${p.name}, photo ${j + 2}` }))));
+      return h('section', { class: 'exhibit' + (i % 2 ? ' flip' : '') }, h('div', { class: 'ex-art' }, frame, more), label);
     }));
+    // A quiet reveal as each piece comes into view.
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      requestAnimationFrame(() => wall.querySelectorAll('.exhibit').forEach((el) => io.observe(el)));
+    } else wall.querySelectorAll('.exhibit').forEach((el) => el.classList.add('shown'));
+    return wall;
   }
   function table(rows) {
     const th = (label, key, cls = '') => key ? h('th', { class: 'sortable ' + cls, onclick: () => { if (state.sort === key) state.dir *= -1; else { state.sort = key; state.dir = 1; } draw(); } },
