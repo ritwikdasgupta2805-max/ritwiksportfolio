@@ -2,8 +2,8 @@
 // The URL and the publishable (anon) key are meant to be public: every table and file
 // is locked to logged-in studio members by row-level security (see supabase/schema.sql).
 export const CONFIG = {
-  url: '',   // e.g. https://abcdefghijklmnop.supabase.co
-  key: '',   // publishable key (sb_publishable_…) or legacy anon key
+  url: 'https://tsubzipfqfvuglduymqn.supabase.co',
+  key: 'sb_publishable_ZvfCuEFvpzZ6zOembmOq1A_0JFdKX_V', // publishable key: safe to be public
 };
 
 // Local test server (studio/dev/devserver.mjs) – only on port 8787.
