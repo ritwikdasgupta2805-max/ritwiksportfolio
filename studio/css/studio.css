@@ -903,8 +903,8 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 .daily-quote { margin-top: 36px; }
 .daily-piece { margin: 28px auto 24px; max-width: 30em; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
 .daily-piece.shown { opacity: 1; transform: none; }
-.dp-frame { display: block; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(20, 24, 40, .05), 0 10px 30px rgba(20, 24, 40, .06); }
-.dp-frame img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: #fff; }
+.dp-frame { display: block; border-radius: 22px; overflow: hidden; background: #e9e7e4; box-shadow: 0 1px 2px rgba(20, 24, 40, .05), 0 10px 30px rgba(20, 24, 40, .06); }
+.dp-frame img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center; }
 .daily-piece figcaption { margin-top: 14px; display: grid; gap: 3px; font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; }
 .dp-title { font-size: 18px; color: var(--ink); }
 .dp-artist { font-size: 15px; color: var(--ink-3); }
@@ -915,3 +915,6 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 .daily-piece { margin: 40px auto 0; padding-top: 28px; border-top: 1px solid var(--line); }
 .daily-quote { margin: 28px auto 8px; padding-top: 0; border-top: 0; }
 .dp-head { margin: 0 0 14px; font: italic 400 15px/1.3 Georgia, 'Iowan Old Style', 'Times New Roman', serif; color: var(--ink-3); }
+/* Short rule between the piece and the quote */
+.daily-quote::before { content: ''; display: block; width: 40px; height: 1px; margin: 0 auto 26px; background: var(--line-2, var(--line)); }
+.daily-quote { margin-top: 30px; }
