@@ -1,12 +1,13 @@
-// The sky behind Today: the studio's actual weather (Bommanahalli, Bengaluru)
-// at the actual time of day in IST, like the iOS Weather app.
-// Weather comes from Open-Meteo (free, no key), cached for 15 minutes.
-// Layers drift at different speeds as you scroll (parallax).
-// Text on the sky is pure white or black, whichever reads better on it.
+// The sky behind Today, drawn live like the iOS Weather app: only sky – gradient,
+// soft drifting clouds, stars at night, rain when it rains – no photos, no objects.
+// It follows the studio's real weather (Bommanahalli, Bengaluru, via Open-Meteo,
+// cached 15 min) and the real time of day in IST, with real sunrise and sunset.
+// Rendered on the GPU (WebGL) so it stays sharp at any size; scrolling moves the
+// cloud layers at different speeds (parallax). Text on it is pure white or black.
 
 import { h, istNow } from './ui.js';
 
-const STUDIO = { lat: 12.9081, lon: 77.6476, place: 'Bengaluru' };
+const STUDIO = { lat: 12.9081, lon: 77.6476 };
 const CACHE_KEY = 'studio.sky.v1';
 const TTL = 15 * 60 * 1000;
 
@@ -22,30 +23,24 @@ async function fetchWeather() {
   if (!res.ok) throw new Error('weather ' + res.status);
   const j = await res.json();
   const mins = (t) => { const [hh, mm] = t.slice(11, 16).split(':').map(Number); return hh * 60 + mm; };
-  const w = {
-    temp: Math.round(j.current.temperature_2m),
-    code: j.current.weather_code,
-    cover: j.current.cloud_cover,
-    sunrise: mins(j.daily.sunrise[0]),
-    sunset: mins(j.daily.sunset[0]),
-  };
+  const w = { code: j.current.weather_code, cover: j.current.cloud_cover, sunrise: mins(j.daily.sunrise[0]), sunset: mins(j.daily.sunset[0]) };
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), w })); } catch { /* ignore */ }
   return w;
 }
 
-// WMO weather codes → what the sky looks like
+// WMO weather codes → kind of sky
 function condition(code, cover) {
-  if ([95, 96, 99].includes(code)) return { kind: 'storm', label: 'Thunderstorm' };
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { kind: 'rain', label: code >= 80 ? 'Showers' : 'Rain' };
-  if ([51, 53, 55, 56, 57].includes(code)) return { kind: 'drizzle', label: 'Drizzle' };
-  if ([45, 48].includes(code)) return { kind: 'fog', label: 'Foggy' };
-  if (code === 3 || cover >= 80) return { kind: 'overcast', label: 'Cloudy' };
-  if (code === 2 || cover >= 35) return { kind: 'partly', label: 'Partly cloudy' };
-  if (code === 1 || cover >= 12) return { kind: 'fair', label: 'Mostly clear' };
-  return { kind: 'clear', label: 'Clear' };
+  if ([95, 96, 99].includes(code)) return 'storm';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'rain';
+  if ([51, 53, 55, 56, 57].includes(code)) return 'drizzle';
+  if ([45, 48].includes(code)) return 'fog';
+  if (code === 3 || cover >= 80) return 'overcast';
+  if (code === 2 || cover >= 35) return 'partly';
+  if (code === 1 || cover >= 12) return 'fair';
+  return 'clear';
 }
 
-// ---------- time of day ----------
+// ---------- time of day (IST) ----------
 function phaseOf(nowMin, sunrise = 6 * 60 + 25, sunset = 18 * 60) {
   if (nowMin < sunrise - 45 || nowMin >= sunset + 50) return 'night';
   if (nowMin < sunrise + 50) return 'dawn';
@@ -55,182 +50,229 @@ function phaseOf(nowMin, sunrise = 6 * 60 + 25, sunset = 18 * 60) {
   return 'dusk';
 }
 
-// Sky gradients: [top, middle, bottom]
-const SKIES = {
-  night:   ['#070D1F', '#111C3A', '#1F2C52'],
-  dawn:    ['#25325E', '#7A6A9A', '#F0A98C'],
-  morning: ['#4F98E2', '#8CC0F0', '#D6EBFB'],
-  day:     ['#3E8BDB', '#7DB7EE', '#CBE5FA'],
-  golden:  ['#5B7FC6', '#D79A86', '#F6C88C'],
-  dusk:    ['#18214A', '#563F78', '#C66A72'],
+// ---------- palettes ----------
+// sky: [top, middle, horizon]; cloud: [lit, shadow]
+const CLEAR = {
+  night:   { sky: ['#060B1E', '#0F1A3C', '#1E2D58'], cloud: ['#5B6788', '#1A2240'] },
+  dawn:    { sky: ['#283766', '#8E77A6', '#F2B18E'], cloud: ['#FBD3C4', '#7A6A98'] },
+  morning: { sky: ['#2F72D0', '#62A4EA', '#A8D2F6'], cloud: ['#FFFFFF', '#B9CBE0'] },
+  day:     { sky: ['#256AC9', '#5399E4', '#97C6F2'], cloud: ['#FFFFFF', '#B3C6DD'] },
+  golden:  { sky: ['#3A5797', '#C98C7A', '#F6C27C'], cloud: ['#FFD9B0', '#7E6688'] },
+  dusk:    { sky: ['#141C46', '#5B4382', '#DD7A6E'], cloud: ['#E9A99A', '#3A3260'] },
 };
 const GREY = {
-  night:   ['#11151E', '#1C222E', '#2A313F'],
-  dawn:    ['#4A5266', '#7C8296', '#B7B3B6'],
-  morning: ['#8D9BAD', '#B4BFCC', '#DCE2E9'],
-  day:     ['#8696AA', '#AFBBC9', '#D9E0E8'],
-  golden:  ['#7E8597', '#B0A6A4', '#D8C2AE'],
-  dusk:    ['#2A2F42', '#4C4C62', '#7D6E78'],
+  night:   { sky: ['#0C0F16', '#171C26', '#252B38'], cloud: ['#4A5265', '#151A24'] },
+  dawn:    { sky: ['#4A5168', '#7D8197', '#B4AFB4'], cloud: ['#C9C4C8', '#5E6276'] },
+  morning: { sky: ['#7F8EA2', '#A3B0C0', '#CBD3DD'], cloud: ['#EEF1F5', '#8C98A8'] },
+  day:     { sky: ['#798A9F', '#9FADBE', '#C7D0DA'], cloud: ['#EDF0F4', '#8693A4'] },
+  golden:  { sky: ['#6C7386', '#A2979A', '#CDB6A4'], cloud: ['#E6D2C2', '#6E6878'] },
+  dusk:    { sky: ['#232839', '#424459', '#6C6170'], cloud: ['#7E7686', '#262A3A'] },
 };
 const STORMY = {
-  night:   ['#0A0D14', '#141923', '#20262F'],
-  dawn:    ['#343A49', '#535A6B', '#7D818C'],
-  morning: ['#4E5B6C', '#6E7B8C', '#9AA5B2'],
-  day:     ['#4A5768', '#6B7889', '#97A2AF'],
-  golden:  ['#4D5263', '#6F6E78', '#9A8F8E'],
-  dusk:    ['#1C2030', '#30334A', '#4E4B5E'],
+  night:   { sky: ['#07090E', '#10141C', '#1B2029'], cloud: ['#3B4250', '#0C0F15'] },
+  dawn:    { sky: ['#2E3443', '#495062', '#6D727F'], cloud: ['#8A8F9B', '#2A2F3B'] },
+  morning: { sky: ['#465364', '#5F6C7D', '#84909D'], cloud: ['#A8B1BC', '#3F4A58'] },
+  day:     { sky: ['#414E5F', '#5B6879', '#808C99'], cloud: ['#A4ADB8', '#3B4654'] },
+  golden:  { sky: ['#40455A', '#5E5D69', '#857C7E'], cloud: ['#A49A9B', '#383A4A'] },
+  dusk:    { sky: ['#171B29', '#292C40', '#433F52'], cloud: ['#5E5A6C', '#15182A'] },
 };
+const COVER = { clear: 0.14, fair: 0.4, partly: 0.56, overcast: 0.86, drizzle: 0.88, fog: 0.72, rain: 0.93, storm: 0.97 };
+const SUN = { morning: 0.5, day: 0.4, golden: 0.45, dawn: 0.35 };
 
-const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+const mixHex = (a, b, t) => '#' + hex(a).map((v, i) => Math.round((v + (hex(b)[i] - v) * t) * 255).toString(16).padStart(2, '0')).join('');
 function lum(c) {
-  const [r, g, b] = hex(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const [r, g, b] = hex(c).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+// Pure white or pure black, whichever contrasts more with the sky behind the headline.
+const toneFor = (c) => { const L = lum(c); return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05 ? 'dark' : 'light'; };
 
-function skyColours(phase, kind) {
-  const base = SKIES[phase];
-  if (kind === 'storm' || kind === 'rain') return STORMY[phase];
-  if (kind === 'overcast' || kind === 'drizzle' || kind === 'fog') return GREY[phase];
-  if (kind === 'partly') return base.map((c, i) => mix(c, GREY[phase][i], 0.3));
-  return base;
+function look(phase, kind) {
+  const set = ['rain', 'storm'].includes(kind) ? STORMY : ['overcast', 'drizzle', 'fog'].includes(kind) ? GREY : CLEAR;
+  let { sky, cloud } = set[phase] || set.night;
+  if (kind === 'partly') sky = sky.map((c, i) => mixHex(c, GREY[phase].sky[i], 0.25));
+  const open = ['clear', 'fair', 'partly'].includes(kind);
+  return {
+    sky, cloud, cover: COVER[kind] ?? 0.1,
+    stars: phase === 'night' && open ? 1 : 0,
+    moon: 0,   // only sky: no moon disc
+    sun: open ? SUN[phase] || 0 : 0,
+    sunPos: phase === 'golden' || phase === 'dawn' ? [0.82, 0.55] : [0.86, 0.06],
+    haze: kind === 'fog' ? 0.55 : kind === 'drizzle' ? 0.15 : 0,
+    storm: kind === 'storm' ? 1 : 0,
+  };
 }
 
-
-// ---------- real photographs (Unsplash License: free to use, no attribution needed) ----------
-// [image id, text tone over it]
-const PHOTOS = {
-  stars:       ['1768467040818-3594e3f7ef4f', 'dark'],   // starry night, Sobolev Maksim
-  nightCloudy: ['1725020227524-369986cb425f', 'dark'],   // cloudy night with moon, Nastia Petruk
-  lightning:   ['1559087867-ce4c91325525', 'dark'],      // lightning at night, Michał Mancewicz
-  dusk:        ['1750560813794-6c33decf299c', 'dark'],   // purple dusk, Jim Luo
-  dawn:        ['1732298476570-b350f05541f4', 'light'],  // pink and blue morning sky, Dave Hoefler
-  clear:       ['1590859543789-1dcca53b0635', 'light'],  // clear blue sky, Elijah Ekdahl
-  partly:      ['1625171617170-45a03365a5f5', 'light'],  // white clouds on blue, Justin
-  overcast:    ['1754215624552-41ff8ad1819b', 'dark'],   // overcast, dark clouds, Hombre
-  rain:        ['1682946688922-39fb6a12c38c', 'dark'],   // rain clouds, Artem Skokov
-  storm:       ['1725598942717-bb8ec6543fc4', 'dark'],   // storm over a plain, Charles Marleau
-  fog:         ['1685517905451-3436c62667f6', 'light'],  // fog over a field, Charnette Howard
-  sunset:      ['1584267385494-9fdd9a71ad75', 'dark'],   // orange clouds at sunset, NOAA
-};
-
-function photoFor(phase, kind) {
-  const wet = ['rain', 'drizzle'].includes(kind);
-  if (kind === 'storm') return phase === 'night' || phase === 'dusk' ? 'lightning' : 'storm';
-  if (phase === 'night') return ['clear', 'fair'].includes(kind) ? 'stars' : 'nightCloudy';
-  if (phase === 'dusk') return ['clear', 'fair', 'partly'].includes(kind) ? 'dusk' : 'nightCloudy';
-  if (wet) return 'rain';
-  if (kind === 'fog') return 'fog';
-  if (kind === 'overcast') return 'overcast';
-  if (phase === 'dawn') return 'dawn';
-  if (phase === 'golden') return 'sunset';
-  return kind === 'clear' ? 'clear' : 'partly';
+// ---------- GPU sky ----------
+const FRAG = `
+precision highp float;
+uniform vec2 uRes; uniform float uTime, uScroll, uCover, uStars, uMoon, uSun, uHaze, uFlash, uScale;
+uniform vec3 uTop, uMid, uBot, uLit, uShade; uniform vec2 uSunPos;
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }
+float fbm(vec2 p){ float v = 0.0, a = 0.5; mat2 r = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int i = 0; i < 6; i++) { v += a * noise(p); p = r * p * 2.02 + 17.1; a *= 0.5; } return v; }
+float cloud(vec2 p, float t, float cover){
+  vec2 q = vec2(fbm(p + vec2(0.0, t * 0.02)), fbm(p + vec2(5.2, 1.3) - t * 0.015));
+  float n = fbm(p + 1.6 * q);
+  n = clamp((n - 0.5) * 2.1 + 0.5, 0.0, 1.0);   // more contrast: distinct clouds, clear gaps
+  float th = 1.0 - cover;
+  return smoothstep(th - 0.02, th + 0.2, n);
 }
+void main(){
+  vec2 frag = gl_FragCoord.xy;
+  vec2 uv = vec2(frag.x / uRes.x, 1.0 - frag.y / uRes.y);
+  float aspect = uRes.x / uRes.y;
+  vec3 sky = mix(uTop, uMid, smoothstep(0.0, 0.55, uv.y));
+  sky = mix(sky, uBot, smoothstep(0.45, 1.05, uv.y));
 
-const photoUrl = (id) => {
-  const w = Math.min(2400, Math.round(Math.max(innerWidth, innerHeight * 0.75) * Math.min(devicePixelRatio || 1, 2) / 100) * 100);
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=72`;
-};
+  if (uStars > 0.0) {
+    vec2 g = vec2(uv.x * aspect, uv.y + uScroll * 0.00008) * 260.0;
+    vec2 cell = floor(g); vec2 f = fract(g) - 0.5;
+    float h = hash(cell);
+    if (h > 0.986) {
+      float tw = 0.65 + 0.35 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
+      float d = length(f + (vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5) * 0.6);
+      sky += vec3(1.0, 0.97, 0.92) * smoothstep(0.16, 0.0, d) * tw * (1.0 - uv.y * 0.75) * uStars * (0.6 + (h - 0.986) * 30.0);
+    }
+  }
+  if (uMoon > 0.0) {
+    vec2 m = vec2((uv.x - 0.78) * aspect, uv.y - 0.12 + uScroll * 0.00012);
+    float d = length(m);
+    sky += vec3(0.85, 0.88, 1.0) * 0.18 * exp(-d * 9.0) * uMoon;
+    sky = mix(sky, vec3(0.97, 0.96, 0.92), smoothstep(0.042, 0.038, d) * uMoon);
+  }
+  if (uSun > 0.0) {
+    vec2 s = vec2((uv.x - uSunPos.x) * aspect, uv.y - uSunPos.y);
+    float d = length(s);
+    sky += vec3(1.0, 0.93, 0.78) * uSun * (0.55 * exp(-d * 3.2) + 0.25 * exp(-d * 9.0));
+  }
 
-// ---------- drawing ----------
-let el, layers, rainCanvas, rainRaf, scrollBound = false;
+  float t = uTime;
+  vec2 pFar  = vec2(uv.x * aspect, uv.y) * 1.0 * uScale + vec2(t * 0.006, uScroll * 0.00022);
+  vec2 pNear = vec2(uv.x * aspect, uv.y) * 0.62 * uScale + vec2(t * 0.011 + 4.0, uScroll * 0.00055 + 2.0);
+  float cf = cloud(pFar, t, uCover * 0.92);
+  float cn = cloud(pNear, t, uCover);
+  float lf = clamp(0.6 - (cloud(pFar + vec2(0.0, -0.05), t, uCover * 0.92) - cf) * 2.2 + (0.5 - uv.y) * 0.5, 0.0, 1.0);
+  float ln = clamp(0.62 - (cloud(pNear + vec2(0.0, -0.05), t, uCover) - cn) * 2.4 + (0.5 - uv.y) * 0.45, 0.0, 1.0);
+  vec3 farCol = mix(uShade, uLit, lf);
+  vec3 nearCol = mix(uShade, uLit, ln);
+  if (uSun > 0.0) { float g = exp(-length(vec2((uv.x - uSunPos.x) * aspect, uv.y - uSunPos.y)) * 2.5) * uSun; farCol += g * 0.25; nearCol += g * 0.3; }
+  vec3 col = mix(sky, farCol, cf * 0.75);
+  col = mix(col, nearCol, cn * 0.97);
+
+  col = mix(col, mix(uBot, vec3(1.0), 0.25), uHaze * smoothstep(0.1, 1.0, uv.y));
+  col += uFlash * vec3(0.75, 0.8, 1.0) * (0.5 + 0.5 * cn);
+  col += (hash(frag + fract(uTime)) - 0.5) / 180.0;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+
+let el, canvas, gl, prog, state, raf = 0, last = 0, flash = 0, nextFlash = 0, rainCanvas, rainRaf;
+const U = {};
+const start = performance.now();
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const active = () => document.body.classList.contains('has-sky') && document.body.dataset.section === '' && !document.hidden;
 
+function initGL() {
+  canvas = h('canvas', { class: 'sky-gl' });
+  gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  if (!gl) { canvas = null; return false; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) { console.warn('sky', e); canvas = null; gl = null; return false; }
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  ['uRes', 'uTime', 'uScroll', 'uCover', 'uStars', 'uMoon', 'uSun', 'uHaze', 'uFlash', 'uScale', 'uTop', 'uMid', 'uBot', 'uLit', 'uShade', 'uSunPos']
+    .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+  return true;
+}
 
+function size() {
+  // clouds are soft, so the sky renders a little below full resolution and the browser smooths it up
+  const s = Math.min(window.devicePixelRatio || 1, 2) * 0.62;
+  const w = Math.round(innerWidth * s), hgt = Math.round(innerHeight * s);
+  if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; gl.viewport(0, 0, w, hgt); }
+}
 
+function render(now) {
+  if (!gl || !state) return;
+  size();
+  if (state.storm) {
+    if (now > nextFlash) { flash = 0.9; nextFlash = now + 5000 + Math.random() * 9000; }
+    flash *= 0.86;
+  } else flash = 0;
+  gl.uniform2f(U.uRes, canvas.width, canvas.height);
+  gl.uniform1f(U.uTime, reduced() ? 40 : (now - start) / 1000);
+  gl.uniform1f(U.uScroll, window.scrollY * (window.devicePixelRatio || 1));
+  gl.uniform1f(U.uCover, state.cover);
+  gl.uniform1f(U.uStars, state.stars);
+  gl.uniform1f(U.uMoon, state.moon);
+  gl.uniform1f(U.uSun, state.sun);
+  gl.uniform1f(U.uHaze, state.haze);
+  gl.uniform1f(U.uFlash, flash);
+  gl.uniform1f(U.uScale, innerWidth > 900 ? 0.9 : 1.15);
+  gl.uniform3fv(U.uTop, hex(state.sky[0]));
+  gl.uniform3fv(U.uMid, hex(state.sky[1]));
+  gl.uniform3fv(U.uBot, hex(state.sky[2]));
+  gl.uniform3fv(U.uLit, hex(state.cloud[0]));
+  gl.uniform3fv(U.uShade, hex(state.cloud[1]));
+  gl.uniform2f(U.uSunPos, state.sunPos[0], state.sunPos[1]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// A gentle 30 fps loop that stops whenever Today isn't on screen.
+function loop(now) {
+  raf = 0;
+  if (!active()) return;
+  if (now - last > 33) { last = now; render(now); }
+  if (!reduced()) raf = requestAnimationFrame(loop);
+}
+const kick = () => { if (!raf && gl) raf = requestAnimationFrame(loop); };
+
+// ---------- rain ----------
 function startRain(heavy) {
   stopRain();
   if (reduced()) return;
   rainCanvas = h('canvas', { class: 'sky-rain' });
-  layers.rain.append(rainCanvas);
+  el.append(rainCanvas);
   const ctx = rainCanvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let W, H, drops;
-  const size = () => {
+  const fit = () => {
     W = rainCanvas.width = innerWidth * dpr; H = rainCanvas.height = innerHeight * dpr;
-    drops = Array.from({ length: heavy ? 140 : 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: (9 + Math.random() * 7) * dpr, l: (10 + Math.random() * 14) * dpr }));
+    drops = Array.from({ length: heavy ? 150 : 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: (10 + Math.random() * 8) * dpr, l: (12 + Math.random() * 16) * dpr, a: 0.12 + Math.random() * 0.25 }));
   };
-  size(); addEventListener('resize', size);
+  fit(); addEventListener('resize', fit);
   const tick = () => {
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1 * dpr; ctx.beginPath();
-    for (const d of drops) {
-      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * 0.18, d.y + d.l);
-      d.y += d.v; d.x -= d.v * 0.18;
-      if (d.y > H) { d.y = -d.l; d.x = Math.random() * W * 1.1; }
+    if (active()) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineWidth = dpr; ctx.lineCap = 'round';
+      for (const d of drops) {
+        ctx.strokeStyle = `rgba(220,230,245,${d.a})`;
+        ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * 0.12, d.y + d.l); ctx.stroke();
+        d.y += d.v; d.x -= d.v * 0.12;
+        if (d.y > H) { d.y = -d.l; d.x = Math.random() * W * 1.1; }
+      }
     }
-    ctx.stroke();
     rainRaf = requestAnimationFrame(tick);
   };
   tick();
 }
 function stopRain() { cancelAnimationFrame(rainRaf); rainCanvas?.remove(); rainCanvas = null; }
 
-function draw({ phase, cond }) {
-  const [top, mid, bottom] = skyColours(phase, cond.kind);
-  el.style.setProperty('--sky-top', top);
-  el.style.setProperty('--sky-mid', mid);
-  el.style.setProperty('--sky-bottom', bottom);
-  el.dataset.phase = phase;
-  el.dataset.kind = cond.kind;
-  setThemeColour(top);
-
-  const key = photoFor(phase, cond.kind);
-  const [id, tone] = PHOTOS[key];
-  document.body.dataset.skyTone = tone;
-  if (layers.photo.dataset.key !== key) {
-    layers.photo.dataset.key = key;
-    const url = photoUrl(id);
-    const img = new Image();
-    img.onload = () => { if (layers.photo.dataset.key === key) { layers.photo.style.backgroundImage = `url("${url}")`; layers.photo.classList.add('shown'); } };
-    layers.photo.classList.remove('shown');
-    img.src = url;
-  }
-  if (['rain', 'storm', 'drizzle'].includes(cond.kind)) startRain(cond.kind !== 'drizzle'); else stopRain();
-}
-
-function onScroll() {
-  if (!el || reduced()) return;
-  const y = window.scrollY;
-  layers.photo.style.transform = `translate3d(0, ${-y * 0.22}px, 0) scale(${1 + Math.min(y, 600) / 6000})`;
-  layers.rain.style.transform = `translate3d(0, ${-y * 0.4}px, 0)`;
-}
-
-function debugOverride() {
-  const q = new URLSearchParams(location.search).get('sky');
-  if (!q) return null;
-  const [phase, kind] = q.split(',');
-  return { phase, cond: { kind: kind || 'clear', label: kind || 'Clear' }, temp: 24 };
-}
-
-export function mountSky(onWeather) {
-  if (!el) {
-    layers = { base: h('div', { class: 'sky-base' }), photo: h('div', { class: 'sky-photo' }), scrim: h('div', { class: 'sky-scrim' }), rain: h('div', { class: 'sky-layer' }) };
-    el = h('div', { class: 'sky', 'aria-hidden': 'true' }, layers.base, layers.photo, layers.scrim, layers.rain);
-    document.body.prepend(el);
-  }
-  if (!scrollBound) {
-    let raf = 0;
-    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(onScroll); }, { passive: true });
-    scrollBound = true;
-  }
-  document.body.classList.add('has-sky');
-  onScroll();
-
-  const now = istNow();
-  const nowMin = now.getUTCHours() * 60 + now.getUTCMinutes();
-  const dbg = debugOverride();
-  if (dbg) { draw(dbg); onWeather?.({ temp: dbg.temp, label: dbg.cond.label }); return; }
-
-  // time of day straight away, real weather as soon as it arrives
-  draw({ phase: phaseOf(nowMin), cond: condition(0, 0) });
-  fetchWeather().then((w) => {
-    const cond = condition(w.code, w.cover);
-    draw({ phase: phaseOf(nowMin, w.sunrise, w.sunset), cond });
-    onWeather?.({ temp: w.temp, label: cond.label });
-  }).catch(() => { /* no weather: the time-of-day sky stays */ });
-}
-
+// ---------- status bar colour ----------
 let originalTheme;
 function setThemeColour(c) {
   const m = document.querySelector('meta[name="theme-color"]');
@@ -239,9 +281,48 @@ function setThemeColour(c) {
   m.content = c ?? originalTheme;
 }
 
+function apply(phase, kind) {
+  state = look(phase, kind);
+  el.style.setProperty('--sky-top', state.sky[0]);
+  el.style.setProperty('--sky-mid', state.sky[1]);
+  el.style.setProperty('--sky-bottom', state.sky[2]);
+  el.dataset.phase = phase; el.dataset.kind = kind;
+  document.body.dataset.skyTone = toneFor(mixHex(state.sky[0], state.sky[1], 0.35));
+  setThemeColour(state.sky[0]);
+  if (['rain', 'storm', 'drizzle'].includes(kind)) startRain(kind !== 'drizzle'); else stopRain();
+  render(performance.now());
+  kick();
+}
+
+let listening = false;
+export function mountSky() {
+  if (!el) {
+    el = h('div', { class: 'sky', 'aria-hidden': 'true' }, h('div', { class: 'sky-base' }));
+    if (initGL()) el.append(canvas);
+    document.body.prepend(el);
+  }
+  if (!listening) {
+    listening = true;
+    addEventListener('scroll', () => { if (reduced()) render(performance.now()); kick(); }, { passive: true });
+    addEventListener('resize', () => render(performance.now()));
+    document.addEventListener('visibilitychange', kick);
+  }
+  document.body.classList.add('has-sky');
+
+  const q = new URLSearchParams(location.search).get('sky');   // preview: ?sky=dusk,rain
+  if (q) { const [phase, kind] = q.split(','); apply(phase, kind || 'clear'); return; }
+
+  const now = istNow();
+  const nowMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+  apply(phaseOf(nowMin), 'clear');
+  fetchWeather()
+    .then((w) => apply(phaseOf(nowMin, w.sunrise, w.sunset), condition(w.code, w.cover)))
+    .catch(() => { /* no weather: the time-of-day sky stays */ });
+}
+
 export function unmountSky() {
-  if (originalTheme !== undefined) setThemeColour(null);
   document.body.classList.remove('has-sky');
   delete document.body.dataset.skyTone;
+  if (originalTheme !== undefined) setThemeColour(null);
   stopRain();
 }
