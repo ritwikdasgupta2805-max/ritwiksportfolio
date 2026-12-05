@@ -1,17 +1,14 @@
 // Today: what needs doing, with the action right on the row; then the month in one line.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError } from '../ui.js';
+import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting } from '../ui.js';
+import { quoteOfTheDay } from '../quotes.js';
 import { icon } from '../icons.js';
 import { stageTiles } from './project-bits.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 const SHOW = 4;
 
-function greeting() {
-  const hr = +new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', hourCycle: 'h23' }).format(new Date());
-  return hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-}
 
 export async function render(page) {
   const head = h('div', { class: 'today' }, h('h1', null, greeting()), h('p', null, ' '));
@@ -20,7 +17,7 @@ export async function render(page) {
   page.lastChild.remove();
 
   const today = todayISO();
-  const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date());
+  const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(today + 'T00:00:00Z').getUTCDay()];
 
   // ---------------------------------------------------------------- one list of things to do
   const tasks = [
@@ -109,6 +106,9 @@ export async function render(page) {
       h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, MONTHS_LONG[+today.slice(5, 7) - 1]),
         change != null && h('span', { class: 'muted', style: { fontSize: '14px', fontWeight: 500 } }, `Income ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% on last month`)),
         month, activity)));
+
+  const q = quoteOfTheDay(today);
+  page.append(h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)));
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".

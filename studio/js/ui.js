@@ -55,9 +55,16 @@ export const pct = (n) => `${Math.round(n)}%`;
 
 // ------------------------------------------------------------------ dates (studio time = India)
 const TZ = 'Asia/Kolkata';
+// India has one time zone and no daylight saving, so India time is simply UTC + 5:30.
+// Working from the offset (rather than the phone's own zone) keeps dates and greetings right anywhere.
+const IST_MS = 5.5 * 3600 * 1000;
+export const istNow = () => new Date(Date.now() + IST_MS); // read with getUTC… methods
 export function todayISO(offsetDays = 0) {
-  const d = new Date(Date.now() + offsetDays * 864e5);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return new Date(Date.now() + IST_MS + offsetDays * 864e5).toISOString().slice(0, 10);
+}
+export function greeting() {
+  const hr = istNow().getUTCHours();
+  return hr >= 5 && hr < 12 ? 'Good morning' : hr >= 12 && hr < 17 ? 'Good afternoon' : hr >= 17 && hr < 23 ? 'Good evening' : 'Working late';
 }
 const dOnly = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 export const daysBetween = (a, b) => Math.round((dOnly(b) - dOnly(a)) / 864e5);

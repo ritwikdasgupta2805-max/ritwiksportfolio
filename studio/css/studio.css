@@ -892,3 +892,8 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 .exhibit.flip .ex-top { justify-content: flex-end; }
 .stock-line { font-size: 17px; color: var(--ink-3); margin: 0 0 16px; letter-spacing: -0.015em; }
 .stock-line b { color: var(--ink); font-weight: 600; }
+.daily-quote { margin: 56px auto 8px; max-width: 34em; text-align: center; padding: 28px 8px 0; border-top: 1px solid var(--line); }
+.daily-quote blockquote { margin: 0; font: italic 400 19px/1.5 Georgia, 'Iowan Old Style', 'Times New Roman', serif; color: var(--ink-2); letter-spacing: -0.005em; }
+.daily-quote figcaption { margin-top: 10px; font-size: 14px; font-weight: 500; color: var(--ink-3); }
+.daily-quote figcaption::before { content: '— '; }
+@media (min-width: 960px) { .daily-quote blockquote { font-size: 22px; } }
