@@ -1,0 +1,886 @@
+-- =====================================================================
+-- Parul Sao Studio Manager – database schema (version 1)
+--
+-- Run this whole file once in Supabase → SQL Editor → New query → Run.
+-- It is safe to run again: it only creates what is missing and replaces
+-- functions/views/policies with their current versions. It never deletes data.
+--
+-- Money is stored as numeric(12,2) in INR (exact decimal, never floating point).
+-- Every table is locked by row-level security: only logged-in users listed in
+-- public.members can read or write anything. The first person to log in to the
+-- app claims the studio (becomes its owner); after that nobody else can join
+-- unless the owner adds them (see "Adding another login" in studio/README.md).
+-- =====================================================================
+
+set client_min_messages = warning;
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------- helpers
+create or replace function public.studio_today() returns date
+language sql stable set search_path = public as $$
+  select (now() at time zone 'Asia/Kolkata')::date
+$$;
+
+create or replace function public.touch_updated_at() returns trigger
+language plpgsql set search_path = public as $$
+begin new.updated_at := now(); return new; end $$;
+
+-- ---------------------------------------------------------------- members
+create table if not exists public.members (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  name       text,
+  role       text not null default 'owner' check (role in ('owner','staff')),
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.members where user_id = auth.uid())
+$$;
+
+create or replace function public.assert_member() returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_member() then
+    raise exception 'You are not authorised to use this studio.' using errcode = '42501';
+  end if;
+end $$;
+
+-- First login claims an empty studio. Returns whether the caller is a member.
+create or replace function public.claim_studio() returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Please log in.' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(424242);
+  if not exists (select 1 from public.members) then
+    insert into public.members (user_id, role) values (auth.uid(), 'owner');
+  end if;
+  return jsonb_build_object('member', public.is_member());
+end $$;
+
+-- ---------------------------------------------------------------- lookups
+create table if not exists public.product_types (
+  id        serial primary key,
+  name      text not null unique,
+  position  int not null default 100,
+  archived  boolean not null default false
+);
+
+create table if not exists public.categories (
+  id         serial primary key,
+  kind       text not null check (kind in ('income','expense')),
+  name       text not null,
+  is_service boolean not null default false,
+  position   int not null default 100,
+  archived   boolean not null default false,
+  unique (kind, name)
+);
+
+-- ---------------------------------------------------------------- codes
+create sequence if not exists public.client_code_seq;
+create sequence if not exists public.project_code_seq;
+create sequence if not exists public.order_code_seq;
+create sequence if not exists public.product_code_seq;
+create sequence if not exists public.transaction_code_seq;
+
+-- ---------------------------------------------------------------- clients
+create table if not exists public.clients (
+  id          uuid primary key default gen_random_uuid(),
+  code        text not null unique default ('CL-' || lpad(nextval('public.client_code_seq')::text, 4, '0')),
+  name        text not null check (btrim(name) <> ''),
+  phone       text,
+  email       text,
+  address     text,
+  notes       text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  archived_at timestamptz
+);
+
+-- Indian numbers are stored as +91XXXXXXXXXX whatever way they were typed.
+create or replace function public.normalize_client() returns trigger
+language plpgsql set search_path = public as $$
+declare d text;
+begin
+  new.name := btrim(new.name);
+  new.email := nullif(lower(btrim(coalesce(new.email, ''))), '');
+  if new.phone is not null then
+    d := regexp_replace(new.phone, '\D', '', 'g');
+    if d = '' then new.phone := null;
+    elsif length(d) = 10 then new.phone := '+91' || d;
+    elsif length(d) = 11 and left(d, 1) = '0' then new.phone := '+91' || right(d, 10);
+    elsif length(d) = 12 and left(d, 2) = '91' then new.phone := '+' || d;
+    elsif left(btrim(new.phone), 1) = '+' then new.phone := '+' || d;
+    else new.phone := d;
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------- projects
+create table if not exists public.projects (
+  id             uuid primary key default gen_random_uuid(),
+  code           text not null unique default ('PR-' || lpad(nextval('public.project_code_seq')::text, 3, '0')),
+  client_id      uuid references public.clients(id) on delete restrict,
+  name           text not null check (btrim(name) <> ''),
+  description    text,
+  start_date     date default public.studio_today(),
+  deadline       date,
+  status         text not null default 'active' check (status in ('active','on_hold','completed','cancelled')),
+  expected_order text,
+  notes          text,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  archived_at    timestamptz
+);
+
+create table if not exists public.project_stages (
+  id            uuid primary key default gen_random_uuid(),
+  project_id    uuid not null references public.projects(id) on delete cascade,
+  position      smallint not null,
+  name          text not null,
+  status        text not null default 'not_started' check (status in ('not_started','in_progress','completed','on_hold')),
+  planned_date  date,
+  completed_at  timestamptz,
+  notes         text,
+  updated_at    timestamptz not null default now(),
+  unique (project_id, position)
+);
+
+create or replace function public.create_project_stages() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  insert into public.project_stages (project_id, position, name)
+  select new.id, s.pos, s.name
+  from unnest(array['Project Brief','Reference Images','Sample','Order Details',
+                    'Bisque Firing','Glazing','Glaze Firing','Order Delivered'])
+       with ordinality as s(name, pos);
+  return new;
+end $$;
+
+-- Completing a stage stamps the date and time; reopening it clears the stamp.
+create or replace function public.stamp_stage() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.status = 'completed' and (tg_op = 'INSERT' or old.status is distinct from 'completed') then
+    new.completed_at := coalesce(new.completed_at, now());
+  elsif new.status <> 'completed' then
+    new.completed_at := null;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------- inventory
+create table if not exists public.products (
+  id               uuid primary key default gen_random_uuid(),
+  code             text not null unique default ('PD-' || lpad(nextval('public.product_code_seq')::text, 4, '0')),
+  name             text not null check (btrim(name) <> ''),
+  product_type_id  int references public.product_types(id) on delete set null,
+  pieces           int not null default 1 check (pieces >= 0),
+  made_on          date default public.studio_today(),
+  size_class       text check (size_class in ('small','medium','large')),
+  clay_type        text,
+  clay_amount      numeric(10,3) check (clay_amount >= 0),
+  clay_unit        text default 'kg',
+  size_before      text,
+  size_after       text,
+  width_cm         numeric(8,2) check (width_cm >= 0),
+  height_cm        numeric(8,2) check (height_cm >= 0),
+  length_cm        numeric(8,2) check (length_cm >= 0),
+  volume_ml        numeric(10,2) check (volume_ml >= 0),
+  glaze            text,
+  colour           text,
+  finish           text,
+  notes            text,
+  primary_media_id uuid,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  archived_at      timestamptz
+);
+
+-- ---------------------------------------------------------------- orders
+create table if not exists public.orders (
+  id                   uuid primary key default gen_random_uuid(),
+  code                 text not null unique default ('OR-' || lpad(nextval('public.order_code_seq')::text, 4, '0')),
+  client_id            uuid not null references public.clients(id) on delete restrict,
+  project_id           uuid references public.projects(id) on delete set null,
+  name                 text not null check (btrim(name) <> ''),
+  placed_on            date not null default public.studio_today(),
+  expected_on          date,
+  delivered_on         date,
+  status               text not null default 'placed' check (status in ('placed','in_progress','ready','delivered','cancelled')),
+  total_value          numeric(12,2) not null default 0 check (total_value >= 0),
+  special_instructions text,
+  delivery_notes       text,
+  notes                text,
+  created_at           timestamptz not null default now(),
+  updated_at           timestamptz not null default now(),
+  archived_at          timestamptz
+);
+
+create table if not exists public.order_items (
+  id            uuid primary key default gen_random_uuid(),
+  order_id      uuid not null references public.orders(id) on delete cascade,
+  product_id    uuid references public.products(id) on delete set null,
+  position      int not null default 0,
+  name          text not null check (btrim(name) <> ''),
+  product_type  text,
+  quantity      int not null default 1 check (quantity > 0),
+  size          text,
+  dimensions    text,
+  specs         text,
+  instructions  text,
+  unit_price    numeric(12,2) check (unit_price >= 0),
+  notes         text,
+  created_at    timestamptz not null default now()
+);
+
+create or replace function public.prepare_order() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.client_id is null and new.project_id is not null then
+    select client_id into new.client_id from public.projects where id = new.project_id;
+  end if;
+  if new.status = 'delivered' and new.delivered_on is null then
+    new.delivered_on := public.studio_today();
+  end if;
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------- finance
+create table if not exists public.transactions (
+  id           uuid primary key default gen_random_uuid(),
+  code         text not null unique default ('TX-' || lpad(nextval('public.transaction_code_seq')::text, 5, '0')),
+  direction    text not null check (direction in ('in','out')),
+  amount       numeric(12,2) not null check (amount > 0),
+  occurred_on  date not null default public.studio_today(),
+  method       text not null default 'upi' check (method in ('upi','cash','card','bank')),
+  person_name  text,
+  client_id    uuid references public.clients(id) on delete restrict,
+  project_id   uuid references public.projects(id) on delete restrict,
+  order_id     uuid references public.orders(id) on delete restrict,
+  category_id  int references public.categories(id) on delete set null,
+  description  text,
+  notes        text,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  deleted_at   timestamptz
+);
+
+-- One transaction, linked everywhere: an order fills in its client and project,
+-- a project fills in its client, a client fills in the person's name.
+create or replace function public.prepare_transaction() returns trigger
+language plpgsql set search_path = public as $$
+declare o record; ckind text;
+begin
+  if new.order_id is not null then
+    select client_id, project_id into o from public.orders where id = new.order_id;
+    new.client_id := coalesce(new.client_id, o.client_id);
+    new.project_id := coalesce(new.project_id, o.project_id);
+    if new.category_id is null and new.direction = 'in' then
+      select id into new.category_id from public.categories where kind = 'income' and name = 'Order payment';
+    end if;
+  end if;
+  if new.project_id is not null and new.client_id is null then
+    select client_id into new.client_id from public.projects where id = new.project_id;
+  end if;
+  if (new.person_name is null or btrim(new.person_name) = '') and new.client_id is not null then
+    select name into new.person_name from public.clients where id = new.client_id;
+  end if;
+  if new.category_id is not null then
+    select kind into ckind from public.categories where id = new.category_id;
+    if ckind is distinct from (case new.direction when 'in' then 'income' else 'expense' end) then
+      raise exception 'That category is for % entries.', case ckind when 'income' then 'money received' else 'money sent' end
+        using errcode = '23514';
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------- media (images + attachments)
+-- Files live in the private Storage bucket "studio"; rows here only hold their paths.
+-- The same row is what Inventory and Gallery both show (no duplicate images).
+create table if not exists public.media (
+  id              uuid primary key default gen_random_uuid(),
+  kind            text not null default 'product' check (kind in ('product','reference','proof','stage','gallery')),
+  path            text not null,
+  thumb_path      text,
+  mime            text,
+  width           int,
+  height          int,
+  bytes           int,
+  caption         text,
+  position        int not null default 0,
+  product_id      uuid references public.products(id) on delete cascade,
+  project_id      uuid references public.projects(id) on delete cascade,
+  stage_id        uuid references public.project_stages(id) on delete cascade,
+  order_id        uuid references public.orders(id) on delete cascade,
+  transaction_id  uuid references public.transactions(id) on delete cascade,
+  created_at      timestamptz not null default now()
+);
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'products_primary_media_fk') then
+    alter table public.products add constraint products_primary_media_fk
+      foreign key (primary_media_id) references public.media(id) on delete set null;
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------- indexes
+create index if not exists projects_client_idx      on public.projects(client_id);
+create index if not exists stages_project_idx       on public.project_stages(project_id);
+create index if not exists orders_client_idx        on public.orders(client_id);
+create index if not exists orders_project_idx       on public.orders(project_id);
+create index if not exists order_items_order_idx    on public.order_items(order_id);
+create index if not exists order_items_product_idx  on public.order_items(product_id);
+create index if not exists tx_client_idx            on public.transactions(client_id);
+create index if not exists tx_project_idx           on public.transactions(project_id);
+create index if not exists tx_order_idx             on public.transactions(order_id);
+create index if not exists tx_date_idx              on public.transactions(occurred_on);
+create index if not exists media_product_idx        on public.media(product_id);
+create index if not exists media_project_idx        on public.media(project_id);
+create index if not exists media_stage_idx          on public.media(stage_id);
+create index if not exists media_order_idx          on public.media(order_id);
+create index if not exists media_tx_idx             on public.media(transaction_id);
+
+-- ---------------------------------------------------------------- triggers
+drop trigger if exists clients_normalize on public.clients;
+create trigger clients_normalize before insert or update on public.clients
+  for each row execute function public.normalize_client();
+drop trigger if exists clients_touch on public.clients;
+create trigger clients_touch before update on public.clients
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists projects_stages on public.projects;
+create trigger projects_stages after insert on public.projects
+  for each row execute function public.create_project_stages();
+drop trigger if exists projects_touch on public.projects;
+create trigger projects_touch before update on public.projects
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists stages_stamp on public.project_stages;
+create trigger stages_stamp before insert or update on public.project_stages
+  for each row execute function public.stamp_stage();
+
+drop trigger if exists products_touch on public.products;
+create trigger products_touch before update on public.products
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists orders_prepare on public.orders;
+create trigger orders_prepare before insert or update on public.orders
+  for each row execute function public.prepare_order();
+drop trigger if exists orders_touch on public.orders;
+create trigger orders_touch before update on public.orders
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists transactions_prepare on public.transactions;
+create trigger transactions_prepare before insert or update on public.transactions
+  for each row execute function public.prepare_transaction();
+
+-- ---------------------------------------------------------------- seed lookups
+insert into public.product_types (name, position) values
+  ('Cup',1),('Mug',2),('Planter',3),('Small Plate',4),('Large Plate',5),('Serving Tray',6),
+  ('Vase',7),('Sculpture',8),('Teapot',9),('Glass',10),('Bowl',11),('Other',99)
+on conflict (name) do nothing;
+
+insert into public.categories (kind, name, is_service, position) values
+  ('income','Bisque Firing',true,1),('income','Glaze Firing',true,2),('income','Glazing',true,3),
+  ('income','Open Studio',true,4),('income','Order payment',false,5),('income','Product sale',false,6),
+  ('income','Workshop',false,7),('income','Other',false,99),
+  ('expense','Clay',false,1),('expense','Glazes',false,2),('expense','Oxides & materials',false,3),
+  ('expense','Tools & supplies',false,4),('expense','Production potter',false,5),
+  ('expense','Kiln & electricity',false,6),('expense','Rent',false,7),('expense','Packaging',false,8),
+  ('expense','Shipping & transport',false,9),('expense','Marketing & website',false,10),
+  ('expense','Repairs',false,11),('expense','Other',false,99)
+on conflict (kind, name) do nothing;
+
+-- ---------------------------------------------------------------- views (respect RLS)
+create or replace view public.v_orders with (security_invoker = true) as
+select o.*,
+       c.name as client_name, c.phone as client_phone,
+       p.name as project_name, p.code as project_code,
+       coalesce(pay.paid, 0)::numeric(12,2) as paid,
+       (o.total_value - coalesce(pay.paid, 0))::numeric(12,2) as outstanding,
+       pay.last_paid_on,
+       coalesce(it.item_count, 0) as item_count,
+       coalesce(it.pieces, 0) as pieces,
+       coalesce(it.items_value, 0)::numeric(12,2) as items_value
+from public.orders o
+join public.clients c on c.id = o.client_id
+left join public.projects p on p.id = o.project_id
+left join lateral (
+  select sum(t.amount) as paid, max(t.occurred_on) as last_paid_on
+  from public.transactions t
+  where t.order_id = o.id and t.direction = 'in' and t.deleted_at is null
+) pay on true
+left join lateral (
+  select count(*) as item_count, sum(i.quantity) as pieces,
+         sum(i.quantity * coalesce(i.unit_price, 0)) as items_value
+  from public.order_items i where i.order_id = o.id
+) it on true;
+
+create or replace view public.v_projects with (security_invoker = true) as
+select p.*,
+       c.name as client_name, c.phone as client_phone,
+       st.total_stages, st.done_stages,
+       case when st.total_stages > 0 then round(100.0 * st.done_stages / st.total_stages) else 0 end::int as progress,
+       st.current_stage, st.current_stage_status, st.next_due,
+       st.overdue_stages, st.late_stages,
+       (p.status in ('active','on_hold') and (st.overdue_stages > 0 or (p.deadline is not null and p.deadline < public.studio_today()))) as is_delayed
+from public.projects p
+left join public.clients c on c.id = p.client_id
+left join lateral (
+  select count(*) as total_stages,
+         count(*) filter (where s.status = 'completed') as done_stages,
+         (select s2.name from public.project_stages s2 where s2.project_id = p.id and s2.status <> 'completed' order by s2.position limit 1) as current_stage,
+         (select s2.status from public.project_stages s2 where s2.project_id = p.id and s2.status <> 'completed' order by s2.position limit 1) as current_stage_status,
+         min(s.planned_date) filter (where s.status <> 'completed' and s.planned_date >= public.studio_today()) as next_due,
+         count(*) filter (where s.status <> 'completed' and s.planned_date < public.studio_today()) as overdue_stages,
+         count(*) filter (where s.status = 'completed' and s.planned_date is not null and (s.completed_at at time zone 'Asia/Kolkata')::date > s.planned_date) as late_stages
+  from public.project_stages s where s.project_id = p.id
+) st on true;
+
+create or replace view public.v_transactions with (security_invoker = true) as
+select t.*,
+       c.name as client_name,
+       p.name as project_name, p.code as project_code,
+       o.name as order_name, o.code as order_code,
+       cat.name as category_name, coalesce(cat.is_service, false) as is_service,
+       coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'path', m.path, 'thumb_path', m.thumb_path, 'mime', m.mime) order by m.position, m.created_at)
+                 from public.media m where m.transaction_id = t.id), '[]'::jsonb) as attachments
+from public.transactions t
+left join public.clients c on c.id = t.client_id
+left join public.projects p on p.id = t.project_id
+left join public.orders o on o.id = t.order_id
+left join public.categories cat on cat.id = t.category_id;
+
+create or replace view public.v_products with (security_invoker = true) as
+select pr.*,
+       pt.name as product_type,
+       pm.path as image_path, pm.thumb_path as image_thumb,
+       (select count(*) from public.media m where m.product_id = pr.id) as image_count,
+       (select count(*) from public.order_items i where i.product_id = pr.id) as order_uses
+from public.products pr
+left join public.product_types pt on pt.id = pr.product_type_id
+left join lateral (
+  select m.path, m.thumb_path from public.media m
+  where m.product_id = pr.id
+  order by (m.id = pr.primary_media_id) desc, m.position, m.created_at
+  limit 1
+) pm on true;
+
+-- ---------------------------------------------------------------- generic save / delete
+-- save_record('clients', {"name": "…"}) inserts; with "id" it updates only the keys given.
+create or replace function public.save_record(tbl text, rec jsonb) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare
+  allowed text[] := array['clients','projects','project_stages','orders','order_items','products',
+                          'media','transactions','product_types','categories'];
+  protected text[] := array['id','code','created_at','updated_at','archived_at','deleted_at'];
+  k text; v jsonb; typ text; clean jsonb := '{}'::jsonb; cols text[] := '{}'; collist text;
+  rid text := nullif(rec ->> 'id', ''); result jsonb;
+begin
+  perform public.assert_member();
+  if not (tbl = any(allowed)) then raise exception 'Unknown record type %', tbl; end if;
+  for k, v in select * from jsonb_each(coalesce(rec, '{}'::jsonb)) loop
+    select format_type(a.atttypid, a.atttypmod) into typ
+    from pg_attribute a
+    where a.attrelid = ('public.' || quote_ident(tbl))::regclass and a.attname = k and a.attnum > 0 and not a.attisdropped;
+    continue when typ is null or k = any(protected);
+    if jsonb_typeof(v) = 'string' then
+      if btrim(v #>> '{}') = '' then v := 'null'::jsonb;
+      elsif typ = 'text' then v := to_jsonb(btrim(v #>> '{}'));
+      end if;
+    end if;
+    clean := clean || jsonb_build_object(k, v);
+    cols := cols || k;
+  end loop;
+  select string_agg(quote_ident(c), ', ') into collist from unnest(cols) c;
+
+  if rid is not null then
+    if collist is null then
+      execute format('select to_jsonb(t) from public.%I t where t.id::text = $1', tbl) into result using rid;
+    else
+      execute format('update public.%I t set (%s) = (select %s from jsonb_populate_record(null::public.%I, $1)) where t.id::text = $2 returning to_jsonb(t)',
+                     tbl, collist, collist, tbl) into result using clean, rid;
+    end if;
+    if result is null then raise exception 'That record no longer exists.' using errcode = 'P0002'; end if;
+  else
+    if collist is null then
+      execute format('insert into public.%I default values returning to_jsonb(%I.*)', tbl, tbl) into result;
+    else
+      execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1) returning to_jsonb(%I.*)',
+                     tbl, collist, collist, tbl, tbl) into result using clean;
+    end if;
+  end if;
+  return result;
+end $$;
+
+-- Deleting never destroys money history: transactions are moved to "deleted" (restorable),
+-- clients/projects/products/orders are archived. Images and order lines are really deleted.
+create or replace function public.delete_record(tbl text, rid text) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare result jsonb;
+begin
+  perform public.assert_member();
+  if tbl = 'transactions' then
+    update public.transactions set deleted_at = now() where id::text = rid returning to_jsonb(transactions) into result;
+  elsif tbl in ('clients','projects','products','orders') then
+    execute format('update public.%I t set archived_at = now() where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
+  elsif tbl in ('media','order_items') then
+    execute format('delete from public.%I t where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
+  elsif tbl in ('product_types','categories') then
+    execute format('update public.%I t set archived = true where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
+  else
+    raise exception 'Cannot delete %', tbl;
+  end if;
+  if result is null then raise exception 'That record no longer exists.' using errcode = 'P0002'; end if;
+  return result;
+end $$;
+
+create or replace function public.restore_record(tbl text, rid text) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare result jsonb;
+begin
+  perform public.assert_member();
+  if tbl = 'transactions' then
+    update public.transactions set deleted_at = null where id::text = rid returning to_jsonb(transactions) into result;
+  elsif tbl in ('clients','projects','products','orders') then
+    execute format('update public.%I t set archived_at = null where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
+  else
+    raise exception 'Cannot restore %', tbl;
+  end if;
+  return result;
+end $$;
+
+-- ---------------------------------------------------------------- reads
+create or replace function public.lookups() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return jsonb_build_object(
+    'product_types', (select coalesce(jsonb_agg(to_jsonb(x) order by x.position, x.name), '[]') from public.product_types x where not x.archived),
+    'categories',    (select coalesce(jsonb_agg(to_jsonb(x) order by x.kind, x.position, x.name), '[]') from public.categories x where not x.archived),
+    'clients',       (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'code', c.code, 'name', c.name, 'phone', c.phone) order by lower(c.name)), '[]')
+                      from public.clients c where c.archived_at is null),
+    'projects',      (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'name', p.name, 'client_id', p.client_id, 'status', p.status) order by p.created_at desc), '[]')
+                      from public.projects p where p.archived_at is null),
+    'orders',        (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'code', o.code, 'name', o.name, 'client_id', o.client_id,
+                        'project_id', o.project_id, 'status', o.status, 'outstanding', o.outstanding) order by o.placed_on desc, o.created_at desc), '[]')
+                      from public.v_orders o where o.archived_at is null),
+    'products',      (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'name', p.name, 'product_type', p.product_type,
+                        'size_class', p.size_class, 'colour', p.colour, 'image_thumb', p.image_thumb) order by lower(p.name)), '[]')
+                      from public.v_products p where p.archived_at is null)
+  );
+end $$;
+
+create or replace function public.order_json(o public.v_orders) returns jsonb
+language sql stable security invoker set search_path = public as $$
+  select to_jsonb(o) || jsonb_build_object(
+    'items', (select coalesce(jsonb_agg(to_jsonb(i) || jsonb_build_object('product_code', pr.code, 'product_name', pr.name, 'image_thumb', pr.image_thumb)
+                order by i.position, i.created_at), '[]')
+              from public.order_items i left join public.v_products pr on pr.id = i.product_id where i.order_id = o.id),
+    'payments', (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on, t.created_at), '[]')
+                 from public.v_transactions t where t.order_id = o.id and t.deleted_at is null),
+    'references', (select coalesce(jsonb_agg(to_jsonb(m) order by m.position, m.created_at), '[]')
+                   from public.media m where m.order_id = o.id)
+  )
+$$;
+
+create or replace function public.client_list(include_archived boolean default false) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (
+    select coalesce(jsonb_agg(to_jsonb(c) || jsonb_build_object(
+      'active_orders', (select count(*) from public.orders o where o.client_id = c.id and o.archived_at is null and o.status not in ('delivered','cancelled')),
+      'outstanding',   (select coalesce(sum(greatest(o.outstanding, 0)), 0) from public.v_orders o where o.client_id = c.id and o.archived_at is null and o.status <> 'cancelled'),
+      'received',      (select coalesce(sum(t.amount), 0) from public.transactions t where t.client_id = c.id and t.direction = 'in' and t.deleted_at is null),
+      'project_names', (select coalesce(jsonb_agg(p.name || ' ' || p.code), '[]') from public.projects p where p.client_id = c.id and p.archived_at is null),
+      'order_codes',   (select coalesce(jsonb_agg(o.code || ' ' || o.name), '[]') from public.orders o where o.client_id = c.id and o.archived_at is null),
+      'last_activity', greatest(c.created_at::date,
+                         (select max(t.occurred_on) from public.transactions t where t.client_id = c.id and t.deleted_at is null),
+                         (select max(o.placed_on) from public.orders o where o.client_id = c.id))
+    ) order by lower(c.name)), '[]')
+    from public.clients c
+    where include_archived or c.archived_at is null
+  );
+end $$;
+
+create or replace function public.client_detail(cid uuid) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+declare c public.clients;
+begin
+  perform public.assert_member();
+  select * into c from public.clients where id = cid;
+  if c.id is null then raise exception 'Client not found.' using errcode = 'P0002'; end if;
+  return jsonb_build_object(
+    'client', to_jsonb(c),
+    'projects', (select coalesce(jsonb_agg(to_jsonb(p) order by p.created_at desc), '[]') from public.v_projects p where p.client_id = cid and p.archived_at is null),
+    'orders', (select coalesce(jsonb_agg(public.order_json(o) order by o.placed_on desc, o.created_at desc), '[]') from public.v_orders o where o.client_id = cid and o.archived_at is null),
+    'transactions', (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on desc, t.created_at desc), '[]') from public.v_transactions t where t.client_id = cid and t.deleted_at is null),
+    'products', (select coalesce(jsonb_agg(distinct jsonb_build_object('id', pr.id, 'code', pr.code, 'name', pr.name, 'product_type', pr.product_type, 'image_thumb', pr.image_thumb)), '[]')
+                 from public.order_items i join public.orders o on o.id = i.order_id join public.v_products pr on pr.id = i.product_id
+                 where o.client_id = cid and o.archived_at is null),
+    'totals', jsonb_build_object(
+      'received', (select coalesce(sum(amount), 0) from public.transactions where client_id = cid and direction = 'in' and deleted_at is null),
+      'sent',     (select coalesce(sum(amount), 0) from public.transactions where client_id = cid and direction = 'out' and deleted_at is null),
+      'order_value', (select coalesce(sum(total_value), 0) from public.orders where client_id = cid and archived_at is null and status <> 'cancelled'),
+      'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where client_id = cid and archived_at is null and status <> 'cancelled'),
+      'services', (select coalesce(sum(amount), 0) from public.v_transactions where client_id = cid and is_service and direction = 'in' and deleted_at is null)
+    )
+  );
+end $$;
+
+create or replace function public.project_list(include_archived boolean default false) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(to_jsonb(p) || jsonb_build_object(
+            'cover', (select m.thumb_path from public.media m where m.project_id = p.id order by m.position, m.created_at limit 1))
+          order by (p.status in ('completed','cancelled')), p.deadline nulls last, p.created_at desc), '[]')
+          from public.v_projects p where include_archived or p.archived_at is null);
+end $$;
+
+create or replace function public.project_detail(pid uuid) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+declare p public.v_projects;
+begin
+  perform public.assert_member();
+  select * into p from public.v_projects where id = pid;
+  if p.id is null then raise exception 'Project not found.' using errcode = 'P0002'; end if;
+  return jsonb_build_object(
+    'project', to_jsonb(p),
+    'stages', (select coalesce(jsonb_agg(to_jsonb(s) || jsonb_build_object(
+                  'media', (select coalesce(jsonb_agg(to_jsonb(m) order by m.position, m.created_at), '[]') from public.media m where m.stage_id = s.id))
+                order by s.position), '[]') from public.project_stages s where s.project_id = pid),
+    'references', (select coalesce(jsonb_agg(to_jsonb(m) order by m.position, m.created_at), '[]') from public.media m where m.project_id = pid and m.stage_id is null),
+    'orders', (select coalesce(jsonb_agg(public.order_json(o) order by o.placed_on, o.created_at), '[]') from public.v_orders o where o.project_id = pid and o.archived_at is null),
+    'transactions', (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on desc, t.created_at desc), '[]') from public.v_transactions t where t.project_id = pid and t.deleted_at is null),
+    'totals', jsonb_build_object(
+      'received', (select coalesce(sum(amount), 0) from public.transactions where project_id = pid and direction = 'in' and deleted_at is null),
+      'sent',     (select coalesce(sum(amount), 0) from public.transactions where project_id = pid and direction = 'out' and deleted_at is null),
+      'order_value', (select coalesce(sum(total_value), 0) from public.orders where project_id = pid and archived_at is null and status <> 'cancelled'),
+      'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where project_id = pid and archived_at is null and status <> 'cancelled')
+    )
+  );
+end $$;
+
+create or replace function public.order_detail(oid uuid) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+declare o public.v_orders;
+begin
+  perform public.assert_member();
+  select * into o from public.v_orders where id = oid;
+  if o.id is null then raise exception 'Order not found.' using errcode = 'P0002'; end if;
+  return public.order_json(o);
+end $$;
+
+create or replace function public.product_list(include_archived boolean default false) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(to_jsonb(p) order by p.made_on desc nulls last, p.created_at desc), '[]')
+          from public.v_products p where include_archived or p.archived_at is null);
+end $$;
+
+create or replace function public.product_detail(pid uuid) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+declare p public.v_products;
+begin
+  perform public.assert_member();
+  select * into p from public.v_products where id = pid;
+  if p.id is null then raise exception 'Product not found.' using errcode = 'P0002'; end if;
+  return jsonb_build_object(
+    'product', to_jsonb(p),
+    'media', (select coalesce(jsonb_agg(to_jsonb(m) order by (m.id = p.primary_media_id) desc, m.position, m.created_at), '[]') from public.media m where m.product_id = pid),
+    'uses', (select coalesce(jsonb_agg(jsonb_build_object('item_id', i.id, 'quantity', i.quantity, 'size', i.size,
+               'order_id', o.id, 'order_code', o.code, 'order_name', o.name, 'status', o.status, 'placed_on', o.placed_on,
+               'client_id', c.id, 'client_name', c.name, 'project_id', pj.id, 'project_name', pj.name) order by o.placed_on desc), '[]')
+             from public.order_items i join public.orders o on o.id = i.order_id join public.clients c on c.id = o.client_id
+             left join public.projects pj on pj.id = o.project_id
+             where i.product_id = pid and o.archived_at is null)
+  );
+end $$;
+
+create or replace function public.gallery() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(jsonb_build_object(
+            'id', m.id, 'path', m.path, 'thumb_path', m.thumb_path, 'width', m.width, 'height', m.height, 'caption', m.caption,
+            'is_primary', m.id = p.primary_media_id, 'product', to_jsonb(p) - 'notes')
+          order by p.made_on desc nulls last, p.created_at desc, (m.id = p.primary_media_id) desc, m.position, m.created_at), '[]')
+          from public.media m join public.v_products p on p.id = m.product_id
+          where p.archived_at is null);
+end $$;
+
+create or replace function public.transaction_list(include_deleted boolean default false) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on desc, t.created_at desc), '[]')
+          from public.v_transactions t where include_deleted or t.deleted_at is null);
+end $$;
+
+create or replace function public.transaction_get(tid uuid) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select to_jsonb(t) from public.v_transactions t where t.id = tid);
+end $$;
+
+create or replace function public.dashboard() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+declare today date := public.studio_today(); m0 date := date_trunc('month', public.studio_today())::date;
+begin
+  perform public.assert_member();
+  return jsonb_build_object(
+    'today', today,
+    'month', jsonb_build_object(
+      'income',  (select coalesce(sum(amount), 0) from public.transactions where direction = 'in'  and deleted_at is null and occurred_on >= m0 and occurred_on <= today),
+      'expense', (select coalesce(sum(amount), 0) from public.transactions where direction = 'out' and deleted_at is null and occurred_on >= m0 and occurred_on <= today),
+      'prev_income',  (select coalesce(sum(amount), 0) from public.transactions where direction = 'in'  and deleted_at is null and occurred_on >= (m0 - interval '1 month')::date and occurred_on < m0),
+      'prev_expense', (select coalesce(sum(amount), 0) from public.transactions where direction = 'out' and deleted_at is null and occurred_on >= (m0 - interval '1 month')::date and occurred_on < m0)),
+    'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where archived_at is null and status <> 'cancelled'),
+    'outstanding_count', (select count(*) from public.v_orders where archived_at is null and status <> 'cancelled' and outstanding > 0),
+    'outstanding_orders', (select coalesce(jsonb_agg(x order by x.outstanding desc), '[]') from (
+        select o.id, o.code, o.name, o.client_id, o.client_name, o.outstanding, o.total_value, o.status
+        from public.v_orders o where o.archived_at is null and o.status <> 'cancelled' and o.outstanding > 0
+        order by o.outstanding desc limit 5) x),
+    'active_projects', (select coalesce(jsonb_agg(x), '[]') from (
+        select p.id, p.code, p.name, p.client_name, p.progress, p.current_stage, p.deadline, p.next_due, p.is_delayed, p.overdue_stages,
+               (select m.thumb_path from public.media m where m.project_id = p.id order by m.position, m.created_at limit 1) as cover
+        from public.v_projects p where p.archived_at is null and p.status in ('active','on_hold')
+        order by p.is_delayed desc, coalesce(p.next_due, p.deadline) nulls last limit 6) x),
+    'active_project_count', (select count(*) from public.projects where archived_at is null and status in ('active','on_hold')),
+    'upcoming', (select coalesce(jsonb_agg(x order by x.planned_date), '[]') from (
+        select s.id, s.name, s.planned_date, s.status, p.id as project_id, p.name as project_name, p.code as project_code
+        from public.project_stages s join public.projects p on p.id = s.project_id
+        where p.archived_at is null and p.status in ('active','on_hold') and s.status <> 'completed'
+          and s.planned_date between today and today + 14
+        order by s.planned_date limit 8) x),
+    'overdue', (select coalesce(jsonb_agg(x order by x.planned_date), '[]') from (
+        select s.id, s.name, s.planned_date, s.status, p.id as project_id, p.name as project_name, p.code as project_code
+        from public.project_stages s join public.projects p on p.id = s.project_id
+        where p.archived_at is null and p.status in ('active','on_hold') and s.status <> 'completed' and s.planned_date < today
+        order by s.planned_date limit 8) x),
+    'recent_transactions', (select coalesce(jsonb_agg(x), '[]') from (
+        select t.id, t.code, t.direction, t.amount, t.occurred_on, t.method, t.person_name, t.client_name, t.category_name, t.description, t.project_name, t.order_code
+        from public.v_transactions t where t.deleted_at is null order by t.occurred_on desc, t.created_at desc limit 6) x),
+    'recent_orders', (select coalesce(jsonb_agg(x), '[]') from (
+        select o.id, o.code, o.name, o.client_id, o.client_name, o.status, o.total_value, o.outstanding, o.placed_on, o.expected_on, o.pieces
+        from public.v_orders o where o.archived_at is null order by o.placed_on desc, o.created_at desc limit 5) x),
+    'inventory', jsonb_build_object(
+      'products', (select count(*) from public.products where archived_at is null),
+      'pieces',   (select coalesce(sum(pieces), 0) from public.products where archived_at is null),
+      'images',   (select count(*) from public.media m join public.products p on p.id = m.product_id where p.archived_at is null),
+      'recent',   (select coalesce(jsonb_agg(x), '[]') from (
+                     select p.id, p.name, p.product_type, p.colour, p.image_thumb from public.v_products p
+                     where p.archived_at is null order by p.created_at desc limit 6) x))
+  );
+end $$;
+
+-- ---------------------------------------------------------------- multi-row saves (atomic)
+-- Saves an order and replaces its item list in one go. Items without "id" are added;
+-- existing items left out of the list are removed.
+create or replace function public.save_order(o jsonb, items jsonb default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare saved jsonb; oid uuid; keep uuid[] := '{}'; it jsonb; pos int := 0; r jsonb;
+begin
+  perform public.assert_member();
+  saved := public.save_record('orders', o);
+  oid := (saved ->> 'id')::uuid;
+  if items is not null then
+    for it in select * from jsonb_array_elements(items) loop
+      pos := pos + 1;
+      r := public.save_record('order_items', it || jsonb_build_object('order_id', oid, 'position', pos));
+      keep := keep || (r ->> 'id')::uuid;
+    end loop;
+    delete from public.order_items where order_id = oid and not (id = any(keep));
+  end if;
+  return public.order_detail(oid);
+end $$;
+
+-- Saves a project and, optionally, its stages (matched by id or by position 1–8).
+create or replace function public.save_project(p jsonb, stages jsonb default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare saved jsonb; pid uuid; s jsonb; sid uuid;
+begin
+  perform public.assert_member();
+  saved := public.save_record('projects', p);
+  pid := (saved ->> 'id')::uuid;
+  if stages is not null then
+    for s in select * from jsonb_array_elements(stages) loop
+      sid := nullif(s ->> 'id', '')::uuid;
+      if sid is null then
+        select id into sid from public.project_stages where project_id = pid and position = (s ->> 'position')::int;
+      end if;
+      continue when sid is null;
+      perform public.save_record('project_stages', (s - 'project_id' - 'position') || jsonb_build_object('id', sid));
+    end loop;
+  end if;
+  return public.project_detail(pid);
+end $$;
+
+-- Full export of every table (Settings → Download backup).
+create or replace function public.export_all() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return jsonb_build_object(
+    'exported_at', now(), 'version', 1,
+    'clients', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.clients x),
+    'projects', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.projects x),
+    'project_stages', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.project_stages x),
+    'orders', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.orders x),
+    'order_items', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.order_items x),
+    'products', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.products x),
+    'media', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.media x),
+    'transactions', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.transactions x),
+    'product_types', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.product_types x),
+    'categories', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.categories x)
+  );
+end $$;
+
+-- ---------------------------------------------------------------- security
+do $$
+declare t text;
+begin
+  foreach t in array array['members','clients','projects','project_stages','orders','order_items',
+                           'products','media','transactions','product_types','categories'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists studio_members on public.%I', t);
+    if t = 'members' then
+      execute 'create policy studio_members on public.members for select to authenticated using (public.is_member())';
+    else
+      execute format('create policy studio_members on public.%I for all to authenticated using (public.is_member()) with check (public.is_member())', t);
+    end if;
+  end loop;
+end $$;
+
+revoke all on all tables in schema public from anon, public;
+revoke all on all sequences in schema public from anon, public;
+revoke execute on all functions in schema public from anon, public;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+revoke insert, update, delete on public.members from authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+
+-- ---------------------------------------------------------------- file storage
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('studio', 'studio', false, 15728640, array['image/jpeg','image/png','image/webp','image/heic','application/pdf'])
+on conflict (id) do update set public = false;
+
+drop policy if exists studio_files_read   on storage.objects;
+drop policy if exists studio_files_write  on storage.objects;
+drop policy if exists studio_files_update on storage.objects;
+drop policy if exists studio_files_delete on storage.objects;
+create policy studio_files_read   on storage.objects for select to authenticated using (bucket_id = 'studio' and public.is_member());
+create policy studio_files_write  on storage.objects for insert to authenticated with check (bucket_id = 'studio' and public.is_member());
+create policy studio_files_update on storage.objects for update to authenticated using (bucket_id = 'studio' and public.is_member());
+create policy studio_files_delete on storage.objects for delete to authenticated using (bucket_id = 'studio' and public.is_member());

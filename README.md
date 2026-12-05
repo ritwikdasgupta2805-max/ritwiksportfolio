@@ -33,3 +33,9 @@ the Word export are all built from that file. Libraries live in `surveyor/vendor
 `crossword/` (ritwiksportfolio.com/crossword/) is a standalone, offline-capable crossword game with a Daily puzzle
 and a 150-level Journey. It shares nothing with the other games (own storage keys, own service worker scope). See
 `crossword/README.md`. Before deploying a change to it, run `node crossword/tools/bump-version.mjs`.
+
+## Studio Manager
+
+`studio/` (ritwiksportfolio.com/studio/) is Parul Sao's private studio app: projects, finance, inventory, gallery and
+clients, backed by Supabase. It is not linked from any page and needs a login. Setup and testing are in
+`studio/README.md`; the database schema is `studio/supabase/schema.sql`.

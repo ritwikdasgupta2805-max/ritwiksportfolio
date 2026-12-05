@@ -1,0 +1,160 @@
+// Studio Manager – boot, login, layout and routing (hash routes work on GitHub Pages and in an APK).
+import { api } from './api.js';
+import { store } from './store.js';
+import { h, clear, field, input, toastError, sheet, closeAllSheets, errorBox } from './ui.js';
+import { icon, brandMark } from './icons.js';
+
+const root = document.getElementById('root');
+
+const NAV = [
+  { path: '', label: 'Today', icon: 'home' },
+  { path: 'projects', label: 'Projects', icon: 'projects' },
+  { path: 'finance', label: 'Finance', icon: 'finance' },
+  { path: 'inventory', label: 'Inventory', icon: 'inventory' },
+  { path: 'gallery', label: 'Gallery', icon: 'gallery' },
+  { path: 'clients', label: 'Clients', icon: 'clients' },
+];
+const MOBILE_NAV = ['', 'projects', 'finance', 'inventory', 'clients'];
+
+const ROUTES = [
+  [/^$/, () => import('./views/dashboard.js')],
+  [/^projects$/, () => import('./views/projects.js')],
+  [/^projects\/([\w-]+)$/, () => import('./views/project.js')],
+  [/^finance$/, () => import('./views/finance.js')],
+  [/^inventory$/, () => import('./views/inventory.js')],
+  [/^inventory\/([\w-]+)$/, () => import('./views/product.js')],
+  [/^gallery$/, () => import('./views/gallery.js')],
+  [/^clients$/, () => import('./views/clients.js')],
+  [/^clients\/([\w-]+)$/, () => import('./views/client.js')],
+  [/^orders\/([\w-]+)$/, () => import('./views/order.js')],
+  [/^settings$/, () => import('./views/settings.js')],
+];
+
+function parseHash() {
+  const raw = location.hash.replace(/^#\/?/, '');
+  const [path, qs = ''] = raw.split('?');
+  return { path: path.replace(/\/$/, ''), query: Object.fromEntries(new URLSearchParams(qs)) };
+}
+export const go = (path) => { location.hash = '#/' + path; };
+
+// ------------------------------------------------------------------ screens before the app
+function setupScreen() {
+  clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, brandMark(),
+    h('h1', null, 'Studio isn’t connected yet'),
+    h('p', null, 'Add the Supabase project address and publishable key to studio/config.js, then reload this page. The steps are in studio/README.md.'))));
+}
+
+function loginScreen(message) {
+  const email = input({ type: 'email', autocomplete: 'username', inputmode: 'email', autofocus: true, required: true });
+  const pw = input({ type: 'password', autocomplete: 'current-password', required: true });
+  const err = h('div', { class: 'errmsg', role: 'alert' }, message || '');
+  const btn = h('button', { class: 'btn primary block', type: 'submit', style: { height: '52px', marginTop: '8px' } }, 'Log in');
+  const form = h('form', { class: 'form', onsubmit: async (e) => {
+    e.preventDefault();
+    btn.disabled = true; btn.textContent = 'Logging in…'; err.textContent = '';
+    try { await api.login(email.value, pw.value); await start(); }
+    catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Log in'; }
+  } }, field('Email', email), field('Password', pw), err, btn);
+  clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card page-enter' }, brandMark(),
+    h('h1', null, 'Parul Sao Studio'), h('p', null, 'Log in to manage projects, orders, money and pieces.'), form)));
+}
+
+function notMemberScreen() {
+  clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, brandMark(),
+    h('h1', null, 'This login has no studio access'),
+    h('p', null, 'Ask the studio owner to add this email as a member, then log in again.'),
+    h('button', { class: 'btn block', onclick: async () => { await api.logout(); loginScreen(); } }, 'Log out'))));
+}
+
+// ------------------------------------------------------------------ layout
+let main, sideLinks = [], bottomLinks = [];
+function layout() {
+  const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, icon(n.icon), h('span', null, n.label));
+  sideLinks = NAV.map((n) => link(n));
+  bottomLinks = NAV.filter((n) => MOBILE_NAV.includes(n.path)).map((n) => link(n));
+  main = h('main', { class: 'main', id: 'main' });
+  const fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => quickAdd(fab) }, icon('plus'));
+  clear(root, h('div', { class: 'app' },
+    h('aside', { class: 'side' },
+      h('a', { class: 'brand', href: '#/' }, brandMark(), h('div', null, h('b', null, 'Parul Sao'), h('span', null, 'Studio'))),
+      h('button', { class: 'btn primary new-btn', onclick: () => quickAdd() }, icon('plus'), 'New'),
+      h('nav', null, sideLinks),
+      h('div', { class: 'side-foot' }, h('nav', null, h('a', { href: '#/settings', dataset: { path: 'settings' } }, icon('settings'), h('span', null, 'Settings'))))),
+    main,
+    h('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, bottomLinks),
+    fab));
+  sideLinks.push(root.querySelector('.side-foot a'));
+}
+
+export function quickAdd(fab) {
+  const opt = (ic, title, sub, fn) => h('button', { onclick: () => { s.close(); setTimeout(fn, 60); } },
+    h('span', { class: 'qi' }, icon(ic)), h('span', null, h('b', null, title), h('small', null, sub)));
+  fab?.classList.add('open');
+  const s = sheet({
+    title: 'Add new',
+    onClose: () => fab?.classList.remove('open'),
+    body: h('div', { class: 'quick' },
+      opt('finance', 'Transaction', 'Money received or sent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
+      opt('order', 'Order', 'Pieces a client has asked for', async () => (await import('./forms/order.js')).openOrderForm()),
+      opt('projects', 'Project', 'A commission with stages and deadlines', async () => (await import('./forms/project.js')).openProjectForm()),
+      opt('inventory', 'Inventory piece', 'A product with photos and details', async () => (await import('./forms/product.js')).openProductForm()),
+      opt('clients', 'Client', 'Name, phone and address', async () => (await import('./forms/client.js')).openClientForm())),
+  });
+}
+
+// ------------------------------------------------------------------ router
+let renderToken = 0;
+async function route({ animate = true } = {}) {
+  const { path, query } = parseHash();
+  const section = path.split('/')[0];
+  [...sideLinks, ...bottomLinks].forEach((a) => {
+    const p = a.dataset.path;
+    a.classList.toggle('on', p === section || (p === 'inventory' && section === 'gallery' && a.closest('.bottom-nav')));
+  });
+  const hit = ROUTES.find(([re]) => re.test(path));
+  const token = ++renderToken;
+  const page = h('div', { class: 'page' + (animate ? ' page-enter' : '') });
+  if (!hit) { clear(main, clear(page, errorBox('That page doesn’t exist.'))); return; }
+  const params = path.match(hit[0]).slice(1);
+  try {
+    const mod = await hit[1]();
+    if (token !== renderToken) return;
+    if (animate) { clear(main, page); window.scrollTo(0, 0); }
+    else { const old = main.querySelector('.page'); page.style.minHeight = (old?.offsetHeight || 0) + 'px'; }
+    await mod.render(page, params, query);
+    if (token !== renderToken) return;
+    if (!animate) { clear(main, page); requestAnimationFrame(() => (page.style.minHeight = '')); }
+    const title = page.querySelector('h1')?.textContent;
+    document.title = title ? `${title} – Studio` : 'Studio';
+  } catch (e) {
+    if (token !== renderToken) return;
+    console.error(e);
+    clear(main, clear(page, errorBox(e)));
+  }
+}
+
+// ------------------------------------------------------------------ start
+async function start() {
+  if (!api.configured()) return setupScreen();
+  if (!api.session) return loginScreen();
+  try {
+    const r = await api.rpc('claim_studio');
+    if (!r?.member) return notMemberScreen();
+  } catch (e) {
+    if (!api.session) return loginScreen(e.message);
+    clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, brandMark(), h('h1', null, 'Can’t open the studio'),
+      h('p', null, e.message), h('button', { class: 'btn primary block', onclick: start }, 'Try again'))));
+    return;
+  }
+  layout();
+  store.rerender = () => route({ animate: false });
+  store.lookups().catch(() => {});
+  await route();
+}
+
+window.addEventListener('hashchange', () => { if (main) { closeAllSheets(); route(); } });
+api.onAuth((s) => { if (!s && main) { main = null; closeAllSheets(); loginScreen('Your session has ended. Please log in again.'); } });
+window.addEventListener('unhandledrejection', (e) => { if (e.reason?.message) toastError(e.reason); });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+start();

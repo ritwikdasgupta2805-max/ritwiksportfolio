@@ -1,0 +1,291 @@
+// Small UI toolkit: element builder, formatting, sheets, toasts, form controls.
+import { icon } from './icons.js';
+import { signedSrc } from './api.js';
+
+// ------------------------------------------------------------------ elements
+export function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k in el && k !== 'list' && k !== 'form' && typeof v !== 'string') el[k] = v;
+    else if (k === 'value' || k === 'checked') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  append(el, kids);
+  return el;
+}
+function append(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+}
+export const clear = (el, ...kids) => { el.replaceChildren(); append(el, kids); return el; };
+export const debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+export const esc = (s) => String(s ?? '');
+
+// ------------------------------------------------------------------ money (integer paise; never floats)
+export function paise(v) {
+  if (v == null || v === '') return 0;
+  if (typeof v === 'number') return Math.round(v * 100);
+  const s = String(v).replace(/[,₹\s]/g, '');
+  if (!/^-?\d*(\.\d{0,2})?$/.test(s) || s === '' || s === '-') return NaN;
+  const neg = s.startsWith('-');
+  const [r, d = ''] = s.replace('-', '').split('.');
+  const p = (+r || 0) * 100 + +(d + '00').slice(0, 2);
+  return neg ? -p : p;
+}
+export const toRupeeString = (p) => `${p < 0 ? '-' : ''}${Math.trunc(Math.abs(p) / 100)}.${String(Math.abs(p) % 100).padStart(2, '0')}`;
+const nf0 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+export function inr(p, { sign = false, compact = false } = {}) {
+  if (p == null || Number.isNaN(p)) return '–';
+  p = Math.round(p);
+  const neg = p < 0; const a = Math.abs(p);
+  let body;
+  if (compact && a >= 100_000_00) body = (a / 100_000_00).toFixed(a >= 1_000_000_00 ? 0 : 1).replace(/\.0$/, '') + 'L';
+  else if (compact && a >= 1000_00) body = (a / 1000_00).toFixed(a >= 10_000_00 ? 0 : 1).replace(/\.0$/, '') + 'k';
+  else body = nf0.format(Math.trunc(a / 100)) + (a % 100 ? '.' + String(a % 100).padStart(2, '0') : '');
+  return `${neg ? '−' : sign && p > 0 ? '+' : ''}₹${body}`;
+}
+export const pct = (n) => `${Math.round(n)}%`;
+
+// ------------------------------------------------------------------ dates (studio time = India)
+const TZ = 'Asia/Kolkata';
+export function todayISO(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 864e5);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+const dOnly = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+export const daysBetween = (a, b) => Math.round((dOnly(b) - dOnly(a)) / 864e5);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function fmtDate(iso, { year } = {}) {
+  if (!iso) return '';
+  const d = dOnly(iso);
+  const showYear = year ?? d.getUTCFullYear() !== +todayISO().slice(0, 4);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${showYear ? ' ' + d.getUTCFullYear() : ''}`;
+}
+export function fmtDateTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const time = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(d);
+  return `${fmtDate(date)}, ${time}`;
+}
+export const isoOfTs = (ts) => ts ? new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts)) : null;
+export function relDay(iso) {
+  if (!iso) return '';
+  const n = daysBetween(todayISO(), iso);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n === -1) return 'Yesterday';
+  if (n > 1 && n < 7) return `In ${n} days`;
+  if (n < -1 && n > -7) return `${-n} days ago`;
+  return fmtDate(iso);
+}
+export function dueText(iso) {
+  if (!iso) return '';
+  const n = daysBetween(todayISO(), iso);
+  if (n < 0) return `${-n} day${n === -1 ? '' : 's'} overdue`;
+  if (n === 0) return 'Due today';
+  if (n === 1) return 'Due tomorrow';
+  return `Due in ${n} days`;
+}
+
+// ------------------------------------------------------------------ phone
+export function fmtPhone(p) {
+  if (!p) return '';
+  const m = p.match(/^\+91(\d{5})(\d{5})$/);
+  return m ? `+91 ${m[1]} ${m[2]}` : p;
+}
+export const telHref = (p) => `tel:${p}`;
+export const waHref = (p) => `https://wa.me/${String(p).replace(/\D/g, '')}`;
+
+// ------------------------------------------------------------------ images from the private bucket
+export function simg(path, { alt = '', cls = '', onclick, fallback } = {}) {
+  const im = h('img', { alt, class: cls, loading: 'lazy', decoding: 'async', onclick });
+  if (!path) { if (fallback) return fallback; im.style.visibility = 'hidden'; return im; }
+  signedSrc(path).then((url) => { if (url) { im.src = url; im.addEventListener('load', () => im.classList.add('loaded'), { once: true }); } });
+  return im;
+}
+
+// ------------------------------------------------------------------ toasts
+let toastBox;
+export function toast(msg, { undo, error, ms = 3800 } = {}) {
+  toastBox ||= document.body.appendChild(h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }));
+  const t = h('div', { class: 'toast' + (error ? ' error' : '') },
+    h('span', { class: 'tick' }, icon(error ? 'x' : 'check')),
+    h('span', { class: 'grow' }, msg),
+    undo && h('button', { onclick: async () => { dismiss(); await undo(); } }, 'Undo'));
+  const dismiss = () => { t.classList.add('out-anim'); setTimeout(() => t.remove(), 260); };
+  toastBox.append(t);
+  setTimeout(dismiss, undo ? 6500 : ms);
+}
+export const toastError = (e) => toast(e?.message || String(e), { error: true, ms: 6000 });
+
+// ------------------------------------------------------------------ sheets
+const stack = [];
+const ignorePop = [];
+window.addEventListener('popstate', () => { if (ignorePop.length) { ignorePop.shift()(); return; } const top = stack[stack.length - 1]; if (top && !top.closing) top.close(true); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stack.length) stack[stack.length - 1].close(); });
+
+export function sheet({ title, body, foot, onClose, wide }) {
+  const scrim = h('div', { class: 'scrim' });
+  const headActions = h('div');
+  const el = h('section', { class: 'sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    h('div', { class: 'grab' }),
+    h('header', { class: 'sheet-head' }, h('h2', null, title), h('div', { style: { display: 'flex', gap: '4px' } }, headActions,
+      h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => api.close() }, icon('x')))),
+    h('div', { class: 'sheet-body' }, body),
+    foot && h('footer', { class: 'sheet-foot' }, foot));
+  document.body.append(scrim, el);
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); }));
+  scrim.onclick = () => api.close();
+  history.pushState({ sheet: stack.length + 1 }, '');
+  const api = {
+    el, headActions, closing: false,
+    setTitle(t) { el.querySelector('.sheet-head h2').textContent = t; },
+    close(fromPop = false) {
+      if (api.closing) return Promise.resolve();
+      api.closing = true;
+      stack.splice(stack.indexOf(api), 1);
+      scrim.classList.remove('on'); el.classList.remove('on');
+      setTimeout(() => { scrim.remove(); el.remove(); if (!stack.length) document.body.style.overflow = ''; }, 380);
+      onClose?.();
+      if (!fromPop && history.state?.sheet) {
+        return new Promise((res) => { ignorePop.push(res); history.back(); setTimeout(res, 400); });
+      }
+      return Promise.resolve();
+    },
+  };
+  stack.push(api);
+  setTimeout(() => el.querySelector('[autofocus]')?.focus({ preventScroll: true }), 420);
+  return api;
+}
+export const closeAllSheets = () => [...stack].reverse().forEach((s) => s.close());
+
+export function confirmSheet(title, text, { confirm = 'Delete', danger = true } = {}) {
+  return new Promise((resolve) => {
+    let done = false;
+    const s = sheet({
+      title,
+      body: h('div', { class: 'confirm' }, h('p', null, text)),
+      foot: [
+        h('button', { class: 'btn ghost', onclick: async () => { done = true; await s.close(); resolve(false); } }, 'Cancel'),
+        h('button', { class: 'btn ' + (danger ? 'primary' : 'primary'), style: danger ? { background: 'var(--iron)', borderColor: 'var(--iron)' } : null, onclick: async () => { done = true; await s.close(); resolve(true); } }, confirm),
+      ],
+      onClose: () => { if (!done) resolve(false); },
+    });
+  });
+}
+
+// ------------------------------------------------------------------ form controls
+export function field(label, control, { hint, optional, full, cls = '' } = {}) {
+  const errEl = h('div', { class: 'errmsg hidden' });
+  const f = h('label', { class: `field ${full ? 'full' : ''} ${cls}` },
+    h('span', null, label, optional ? h('em', null, ' optional') : null), control, hint && h('div', { class: 'hint' }, hint), errEl);
+  f.setError = (msg) => { f.classList.toggle('err', !!msg); errEl.textContent = msg || ''; errEl.classList.toggle('hidden', !msg); };
+  return f;
+}
+export const input = (attrs = {}) => h('input', { type: 'text', autocomplete: 'off', ...attrs });
+export const textarea = (attrs = {}) => h('textarea', { rows: 3, ...attrs });
+export function select(options, value, attrs = {}) {
+  const s = h('select', attrs, options.map((o) => {
+    const [v, label] = Array.isArray(o) ? o : [o.value ?? o.id ?? o, o.label ?? o.name ?? o];
+    return h('option', { value: v ?? '' }, label);
+  }));
+  s.value = value ?? '';
+  return s;
+}
+
+// Segmented control with a sliding indicator.
+export function seg(options, value, onChange, { cls = '' } = {}) {
+  const ind = h('span', { class: 'ind' });
+  const wrap = h('div', { class: 'seg ' + cls, role: 'tablist' }, ind);
+  let cur = value;
+  const btns = options.map(([v, label]) => {
+    const b = h('button', { type: 'button', role: 'tab', dataset: { v }, onclick: () => set(v, true) }, label);
+    wrap.append(b);
+    return b;
+  });
+  function place() {
+    const b = btns.find((x) => x.dataset.v === String(cur));
+    btns.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    if (b && b.offsetWidth) { ind.style.left = b.offsetLeft + 'px'; ind.style.width = b.offsetWidth + 'px'; }
+  }
+  function set(v, user) { cur = v; place(); if (user) onChange?.(v); }
+  new ResizeObserver(place).observe(wrap);
+  requestAnimationFrame(place);
+  wrap.set = set; wrap.get = () => cur;
+  return wrap;
+}
+
+// Chip choice (single); clicking the selected chip clears it when allowClear.
+export function chipChoice(options, value, onChange, { allowClear = true } = {}) {
+  let cur = value;
+  const wrap = h('div', { class: 'choice-row' });
+  const render = () => clear(wrap, options.map(([v, label]) => h('button', {
+    type: 'button', class: 'chip' + (String(cur) === String(v) ? ' on' : ''),
+    onclick: () => { cur = (allowClear && String(cur) === String(v)) ? null : v; render(); onChange?.(cur); },
+  }, label)));
+  render();
+  wrap.get = () => cur; wrap.set = (v) => { cur = v; render(); };
+  return wrap;
+}
+
+// Autocomplete on a text input. source(q) → [{label, sub, value}]; onPick(item|null for new text).
+export function autocomplete(inp, { source, onPick, newLabel }) {
+  const wrap = h('div', { class: 'ac' });
+  inp.replaceWith?.(wrap);
+  wrap.append(inp);
+  let list = null; let items = []; let active = -1;
+  const close = () => { list?.remove(); list = null; active = -1; };
+  const pick = (it) => { close(); onPick(it); };
+  const render = () => {
+    const q = inp.value.trim();
+    items = source(q).slice(0, 8);
+    close();
+    if (!q && !items.length) return;
+    list = h('div', { class: 'ac-list', role: 'listbox' },
+      items.map((it, i) => h('div', { class: 'ac-item' + (i === active ? ' on' : ''), role: 'option', onmousedown: (e) => { e.preventDefault(); pick(it); } },
+        h('span', null, it.label), it.sub && h('small', null, it.sub))),
+      q && newLabel && !items.some((it) => it.label.toLowerCase() === q.toLowerCase()) &&
+        h('div', { class: 'ac-item new', onmousedown: (e) => { e.preventDefault(); close(); onPick(null, q); } }, newLabel(q)));
+    if (!list.children.length) { close(); return; }
+    wrap.append(list);
+  };
+  inp.addEventListener('input', () => { active = -1; render(); });
+  inp.addEventListener('focus', render);
+  inp.addEventListener('blur', () => setTimeout(close, 120));
+  inp.addEventListener('keydown', (e) => {
+    if (!list) return;
+    if (e.key === 'ArrowDown') { active = Math.min(active + 1, items.length - 1); e.preventDefault(); render(); }
+    else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); e.preventDefault(); render(); }
+    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(items[active]); }
+  });
+  return wrap;
+}
+
+// ------------------------------------------------------------------ states
+export function empty(title, text, action, art = 'inventory') {
+  return h('div', { class: 'empty' }, icon(art, 'art'), h('h3', null, title), text && h('p', null, text), action);
+}
+export const skeleton = (n = 4, height = 58) => h('div', { class: 'panel' }, Array.from({ length: n }, () =>
+  h('div', { style: { padding: '12px 18px' } }, h('div', { class: 'skel', style: { height: height - 24 + 'px' } }))));
+export const errorBox = (e) => h('div', { class: 'err-box' }, e?.message || String(e));
+
+// ------------------------------------------------------------------ status labels
+export const PROJECT_STATUS = { active: ['Active', 'blue'], on_hold: ['On hold', 'ochre'], completed: ['Completed', 'green'], cancelled: ['Cancelled', ''] };
+export const STAGE_STATUS = { not_started: 'Not started', in_progress: 'In progress', completed: 'Completed', on_hold: 'On hold' };
+export const ORDER_STATUS = { placed: ['Placed', 'blue'], in_progress: ['In progress', 'blue'], ready: ['Ready', 'ochre'], delivered: ['Delivered', 'green'], cancelled: ['Cancelled', ''] };
+export const METHODS = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
+export const tag = (text, color = '', plain = false) => h('span', { class: `tag ${color} ${plain ? 'plain' : ''}` }, text);
+export const statusTag = (map, key) => { const [t, c] = map[key] || [key, '']; return tag(t, c); };
+
+export const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || '·';
+export function plural(n, one, many = one + 's') { return `${n} ${n === 1 ? one : many}`; }

@@ -1,0 +1,173 @@
+// Talks to Supabase over plain HTTPS: password login, database functions (/rest/v1/rpc),
+// and the private "studio" file bucket. No SDK needed; the same calls work in a
+// Capacitor/Android build because they are ordinary fetch() requests.
+import { CONFIG } from '../config.js';
+
+const SESSION_KEY = 'studio.session.v1';
+const BUCKET = 'studio';
+let session = readSession();
+let refreshing = null;
+const listeners = new Set();
+
+function readSession() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
+}
+function writeSession(s) {
+  session = s;
+  try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch {}
+  listeners.forEach((fn) => fn(s));
+}
+
+export class ApiError extends Error {
+  constructor(message, { code, status, raw } = {}) { super(message); this.code = code; this.status = status; this.raw = raw; }
+}
+
+const FIELD_NAMES = {
+  name: 'Name', amount: 'Amount', client_id: 'Client', direction: 'Money received or sent', quantity: 'Quantity',
+  occurred_on: 'Date', total_value: 'Order value', placed_on: 'Order date',
+};
+function friendly(body, status) {
+  const code = body?.code || body?.error_code;
+  const msg = body?.message || body?.msg || body?.error_description || '';
+  if (status === 401 || code === 'PGRST301') return 'Your session has ended. Please log in again.';
+  if (code === '42501') return 'You are not authorised to do that.';
+  if (code === '23502') {
+    const col = (msg.match(/column "([^"]+)"/) || [])[1];
+    return `${FIELD_NAMES[col] || 'A required field'} is required.`;
+  }
+  if (code === '23503') return 'This is still linked to other records, so it can’t be removed.';
+  if (code === '23505') return 'That already exists.';
+  if (code === '23514') {
+    if (/amount_check/.test(msg)) return 'Amount must be more than zero.';
+    if (/name_check/.test(msg)) return 'Name is required.';
+    if (/quantity_check/.test(msg)) return 'Quantity must be at least 1.';
+    return /check constraint/.test(msg) ? 'Some values aren’t valid. Please check the form.' : msg;
+  }
+  if (code === '22P02' || code === '22007' || code === '22008') return 'A date or number isn’t in the right format.';
+  if (code === 'P0002') return msg || 'That record no longer exists.';
+  return msg || `Something went wrong (${status}).`;
+}
+
+async function request(path, { method = 'POST', body, headers = {}, auth = true, raw = false, retried = false } = {}) {
+  if (!CONFIG.url) throw new ApiError('The studio is not connected to its database yet.');
+  const h = { apikey: CONFIG.key, ...headers };
+  if (auth) {
+    const token = await accessToken();
+    if (token) h.Authorization = `Bearer ${token}`;
+  }
+  if (body !== undefined && !(body instanceof ArrayBuffer) && !(body instanceof Blob) && !h['Content-Type']) h['Content-Type'] = 'application/json';
+  let res;
+  try {
+    res = await fetch(CONFIG.url + path, { method, headers: h, body: body === undefined ? undefined : (body instanceof ArrayBuffer || body instanceof Blob) ? body : JSON.stringify(body) });
+  } catch (e) {
+    throw new ApiError(navigator.onLine === false ? 'You’re offline. Check the connection and try again.' : 'Couldn’t reach the studio database. Please try again.', { code: 'network' });
+  }
+  if (res.status === 401 && auth && session?.refresh_token && !retried) {
+    await refresh(true);
+    return request(path, { method, body, headers, auth, raw, retried: true });
+  }
+  if (raw) return res;
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) {
+    if (res.status === 401 && auth) writeSession(null);
+    throw new ApiError(friendly(data, res.status), { code: data?.code || data?.error_code, status: res.status, raw: data });
+  }
+  return data;
+}
+
+async function refresh(force = false) {
+  if (!session?.refresh_token) return null;
+  if (!force && session.expires_at * 1000 - Date.now() > 60_000) return session.access_token;
+  refreshing ||= (async () => {
+    try {
+      const s = await request('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: session.refresh_token }, auth: false });
+      writeSession(s);
+      return s.access_token;
+    } catch (e) {
+      if (e.code !== 'network') writeSession(null);
+      throw e;
+    } finally { refreshing = null; }
+  })();
+  return refreshing;
+}
+async function accessToken() {
+  if (!session) return null;
+  return refresh(false);
+}
+
+// ------------------------------------------------------------------ public API
+export const api = {
+  configured: () => Boolean(CONFIG.url && CONFIG.key),
+  get session() { return session; },
+  onAuth(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+
+  async login(email, password) {
+    try {
+      const s = await request('/auth/v1/token?grant_type=password', { body: { email: email.trim(), password }, auth: false });
+      writeSession(s);
+      return s;
+    } catch (e) {
+      if (e.status === 400) throw new ApiError('That email and password don’t match.');
+      throw e;
+    }
+  },
+  async logout() {
+    try { await request('/auth/v1/logout', { body: {} }); } catch {}
+    signed.clear();
+    writeSession(null);
+  },
+
+  rpc: (fn, args = {}) => request(`/rest/v1/rpc/${fn}`, { body: args }),
+  save: (tbl, rec) => api.rpc('save_record', { tbl, rec }),
+  remove: (tbl, id) => api.rpc('delete_record', { tbl, rid: String(id) }),
+  restore: (tbl, id) => api.rpc('restore_record', { tbl, rid: String(id) }),
+
+  // ------------------------------------------------ files
+  async upload(path, data, type) {
+    const buf = data instanceof ArrayBuffer ? data : await data.arrayBuffer();
+    await request(`/storage/v1/object/${BUCKET}/${path}`, { body: buf, headers: { 'Content-Type': type, 'x-upsert': 'false', 'cache-control': 'max-age=31536000' } });
+    return path;
+  },
+  async deleteFiles(paths) {
+    const list = paths.filter(Boolean);
+    if (list.length) await request(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: { prefixes: list } });
+  },
+  // Signed URLs are cached for 50 minutes (they last 60).
+  async signedUrls(paths) {
+    const now = Date.now();
+    const need = [...new Set(paths.filter((p) => p && !(signed.get(p)?.exp > now)))];
+    if (need.length) {
+      for (let i = 0; i < need.length; i += 100) {
+        const chunk = need.slice(i, i + 100);
+        const out = await request(`/storage/v1/object/sign/${BUCKET}`, { body: { expiresIn: 3600, paths: chunk } });
+        for (const r of out || []) if (r.signedURL) signed.set(r.path, { url: CONFIG.url + '/storage/v1' + r.signedURL, exp: now + 50 * 60_000 });
+      }
+    }
+    const map = {};
+    for (const p of paths) if (signed.get(p)) map[p] = signed.get(p).url;
+    return map;
+  },
+};
+const signed = new Map();
+
+// Batches every <img> that needs a signed URL in the same tick into one request.
+let pending = new Map();
+let timer = null;
+export function signedSrc(path) {
+  if (!path) return Promise.resolve(null);
+  const hit = signed.get(path);
+  if (hit && hit.exp > Date.now()) return Promise.resolve(hit.url);
+  return new Promise((resolve) => {
+    if (!pending.has(path)) pending.set(path, []);
+    pending.get(path).push(resolve);
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const batch = pending; pending = new Map();
+      let map = {};
+      try { map = await api.signedUrls([...batch.keys()]); } catch {}
+      for (const [p, fns] of batch) fns.forEach((fn) => fn(map[p] || null));
+    }, 0);
+  });
+}

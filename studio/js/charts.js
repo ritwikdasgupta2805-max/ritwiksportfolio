@@ -1,0 +1,143 @@
+// Hand-built SVG charts (no library). Amounts come in as integer paise.
+// Colours were checked for colour-blind separation: income #1F8A70, expense #D0582A.
+import { h, inr } from './ui.js';
+
+export const C = { income: '#1F8A70', expense: '#D0582A', net: '#2E2621', single: '#27468A' };
+const NS = 'http://www.w3.org/2000/svg';
+const s = (tag, attrs = {}, ...kids) => {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+  for (const k of kids.flat()) if (k) el.append(k);
+  return el;
+};
+const text = (x, y, str, attrs = {}) => { const t = s('text', { x, y, ...attrs }); t.textContent = str; return t; };
+
+function niceMax(v) {
+  if (v <= 0) return 100_00;
+  const rupees = v / 100;
+  const p = 10 ** Math.floor(Math.log10(rupees));
+  const m = [1, 2, 2.5, 5, 10].find((x) => x * p >= rupees);
+  return m * p * 100;
+}
+const axisLabel = (p) => inr(Math.round(p / 100) * 100, { compact: true });
+
+let tip;
+function showTip(e, html) {
+  tip ||= document.body.appendChild(h('div', { class: 'chart-tip' }));
+  tip.replaceChildren(...html);
+  tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px';
+  tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + 'px';
+}
+const hideTip = () => { if (tip) tip.style.display = 'none'; };
+addEventListener('scroll', hideTip, { passive: true });
+
+// Columns per period for income and expenses, with the net as a line on the same ₹ axis.
+export function incomeExpenseChart({ labels, income, expense }, W = 680) {
+  const H = 260, L = 52, R = 10, T = 14, B = 28;
+  const n = labels.length;
+  const net = income.map((v, i) => v - expense[i]);
+  const max = niceMax(Math.max(...income, ...expense, ...net, 1));
+  const minNet = Math.min(0, ...net);
+  const min = minNet < 0 ? -niceMax(-minNet) : 0;
+  const y = (v) => T + (H - T - B) * (1 - (v - min) / (max - min));
+  const band = (W - L - R) / n;
+  const bw = Math.min(18, band * 0.32);
+  const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Income and expenses by period' });
+  for (let i = 0; i <= 4; i++) {
+    const v = min + ((max - min) * i) / 4;
+    svg.append(s('line', { class: 'grid', x1: L, x2: W - R, y1: y(v), y2: y(v) }), text(L - 8, y(v) + 4, axisLabel(v), { 'text-anchor': 'end' }));
+  }
+  if (min < 0) svg.append(s('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: '#CFCFC6' }));
+  const every = Math.ceil(n / Math.max(2, Math.floor((W - L) / 52)));
+  labels.forEach((lab, i) => {
+    const cx = L + band * i + band / 2;
+    if (i % every === 0) svg.append(text(cx, H - 8, lab, { 'text-anchor': 'middle' }));
+    const bar = (v, x, color, d) => {
+      if (v <= 0) return null;
+      const top = y(v), base = y(0), hh = Math.max(1, base - top), r = Math.min(4, hh / 2);
+      return s('path', { class: 'bar', d: `M${x},${base}V${top + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${base}z`, fill: color, style: `animation-delay:${i * 30 + d}ms` });
+    };
+    svg.append(bar(income[i], cx - bw - 1, C.income, 0), bar(expense[i], cx + 1, C.expense, 60));
+    const hit = s('rect', { x: L + band * i, y: T, width: band, height: H - T - B, fill: 'transparent' });
+    const show = (e) => showTip(e, [h('b', null, lab), h('div', null, `Received ${inr(income[i])}`), h('div', null, `Spent ${inr(expense[i])}`), h('div', null, `Net ${inr(net[i], { sign: true })}`)]);
+    hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', hideTip);
+    svg.append(hit);
+  });
+  const pts = net.map((v, i) => [L + band * i + band / 2, y(v)]);
+  if (n > 1) svg.append(s('path', { class: 'line', d: 'M' + pts.map((p) => p.join(',')).join('L'), fill: 'none', stroke: C.net, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none' }));
+  pts.forEach(([x, yy]) => svg.append(s('circle', { cx: x, cy: yy, r: 4, fill: C.net, stroke: '#FBFBF8', 'stroke-width': 2, 'pointer-events': 'none' })));
+  return h('div', null, svg, h('div', { class: 'legend' },
+    h('span', null, h('i', { style: { background: C.income } }), 'Received'), h('span', null, h('i', { style: { background: C.expense } }), 'Spent'),
+    h('span', null, h('i', { style: { background: C.net, height: '3px', verticalAlign: '3px' } }), 'Net cash flow')));
+}
+
+// One series over time: line + soft area, with a crosshair tooltip.
+export function trendChart({ labels, values, color, name }, W = 680) {
+  const H = 200, L = 52, R = 14, T = 14, B = 28;
+  const n = labels.length;
+  const max = niceMax(Math.max(...values, 1));
+  const x = (i) => L + (n === 1 ? (W - L - R) / 2 : ((W - L - R) * i) / (n - 1));
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': name });
+  for (let i = 0; i <= 4; i++) { const v = (max * i) / 4; svg.append(s('line', { class: 'grid', x1: L, x2: W - R, y1: y(v), y2: y(v) }), text(L - 8, y(v) + 4, axisLabel(v), { 'text-anchor': 'end' })); }
+  const every = Math.ceil(n / Math.max(2, Math.floor((W - L) / 52)));
+  labels.forEach((lab, i) => { if (i % every === 0) svg.append(text(x(i), H - 8, lab, { 'text-anchor': 'middle' })); });
+  const pts = values.map((v, i) => [x(i), y(v)]);
+  const line = 'M' + pts.map((p) => p.join(',')).join('L');
+  svg.append(s('path', { d: `${line}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}z`, fill: color, opacity: 0.1 }),
+    s('path', { class: 'line', d: line, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  const last = pts[pts.length - 1];
+  svg.append(s('circle', { cx: last[0], cy: last[1], r: 4, fill: color, stroke: '#FBFBF8', 'stroke-width': 2 }));
+  const cross = s('line', { x1: 0, x2: 0, y1: T, y2: H - B, stroke: '#8D8781', 'stroke-width': 1, visibility: 'hidden' });
+  const dot = s('circle', { r: 5, fill: color, stroke: '#FBFBF8', 'stroke-width': 2, visibility: 'hidden' });
+  svg.append(cross, dot);
+  const hit = s('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' });
+  const move = (e) => {
+    const box = svg.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    const i = Math.max(0, Math.min(n - 1, Math.round(n === 1 ? 0 : ((px - L) / (W - L - R)) * (n - 1))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(values[i])); dot.setAttribute('visibility', 'visible');
+    showTip(e, [h('b', null, labels[i]), h('div', null, `${name} ${inr(values[i])}`)]);
+  };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { hideTip(); cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); });
+  svg.append(hit);
+  return svg;
+}
+
+// Ranked horizontal bars with the amount and share at the tip.
+export function rankBars(rows, { color = C.single } = {}, W = 680) {
+  const total = rows.reduce((a, r) => a + r.value, 0);
+  const sorted = rows.filter((r) => r.value > 0).sort((a, b) => b.value - a.value);
+  const rowH = 34, L = Math.min(150, Math.round(W * 0.3)), R = 112;
+  const H = sorted.length * rowH + 4;
+  const max = sorted[0]?.value || 1;
+  const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' });
+  sorted.forEach((r, i) => {
+    const yy = i * rowH + 6, bh = 18;
+    const w = Math.max(3, ((W - L - R) * r.value) / max);
+    const rr = Math.min(4, w / 2);
+    svg.append(text(L - 12, yy + 13, r.label.length > 20 ? r.label.slice(0, 19) + '…' : r.label, { 'text-anchor': 'end', style: 'font-size:12.5px;fill:#5C554F' }),
+      s('path', { class: 'hbar', d: `M${L},${yy}h${w - rr}q${rr},0 ${rr},${rr}v${bh - 2 * rr}q0,${rr} -${rr},${rr}h-${w - rr}z`, fill: color, style: `animation-delay:${i * 50}ms` }),
+      text(L + w + 8, yy + 13, `${inr(r.value)}  ${Math.round((r.value / total) * 100)}%`, { style: 'font-size:12.5px;fill:#2E2621;font-weight:600' }));
+    const hit = s('rect', { x: 0, y: yy - 6, width: W, height: rowH, fill: 'transparent' });
+    const show = (e) => showTip(e, [h('b', null, r.label), h('div', null, `${inr(r.value)}, ${Math.round((r.value / total) * 100)}% of the total`), r.count ? h('div', null, `${r.count} transaction${r.count === 1 ? '' : 's'}`) : null]);
+    hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', hideTip);
+    svg.append(hit);
+  });
+  return svg;
+}
+
+// Draws a chart at the real width of its box (so text stays 11–13px), redrawing on resize.
+export function fit(build) {
+  const box = h('div', { style: { width: '100%' } });
+  let last = 0;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width);
+    if (w > 0 && Math.abs(w - last) > 12) { last = w; box.replaceChildren(build(Math.max(280, w))); }
+  }).observe(box);
+  return box;
+}

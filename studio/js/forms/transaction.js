@@ -1,0 +1,134 @@
+// Quick transaction entry: amount first, everything else one tap away.
+import { api } from '../api.js';
+import { store, categoriesFor } from '../store.js';
+import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, METHODS, confirmSheet, inr } from '../ui.js';
+import { clientPicker } from './pickers.js';
+import { imagePicker } from '../images.js';
+import { icon } from '../icons.js';
+
+export async function openTransactionForm(existing = null, preset = {}) {
+  let lk;
+  try { lk = await store.lookups(); } catch (e) { return toastError(e); }
+  const t = existing ? { ...existing } : {
+    direction: preset.direction || 'in', occurred_on: todayISO(), method: 'upi',
+    client_id: preset.client_id || null, project_id: preset.project_id || null, order_id: preset.order_id || null,
+    amount: preset.amount || '', category_id: preset.category_id || null, description: preset.description || '',
+  };
+  if (t.order_id && !t.client_id) {
+    const o = lk.orders.find((x) => x.id === t.order_id);
+    if (o) { t.client_id = o.client_id; t.project_id ||= o.project_id; }
+  }
+  if (t.project_id && !t.client_id) t.client_id = lk.projects.find((p) => p.id === t.project_id)?.client_id || null;
+  const clientName = t.client_name || lk.clients.find((c) => c.id === t.client_id)?.name || t.person_name || '';
+
+  return new Promise((resolve) => {
+    let saved = null;
+    let dir = t.direction;
+    const dirSeg = seg([['in', 'Money received'], ['out', 'Money sent']], dir, (v) => { dir = v; renderCats(); renderLinks(); }, { cls: 'big in-out' });
+
+    const amountI = h('input', { inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: t.amount ? toRupeeString(paise(t.amount)).replace(/\.00$/, '') : '', autofocus: !existing, 'aria-label': 'Amount in rupees' });
+    const fAmount = field('Amount', h('div', { class: 'amount-input' }, h('b', null, '₹'), amountI), { full: true });
+
+    const dateI = input({ type: 'date', value: t.occurred_on, max: todayISO(60) });
+    const dateChips = chipChoice([[todayISO(), 'Today'], [todayISO(-1), 'Yesterday']], t.occurred_on, (v) => { if (v) dateI.value = v; }, { allowClear: false });
+    dateI.addEventListener('change', () => dateChips.set(dateI.value));
+    const method = chipChoice(Object.entries(METHODS), t.method, null, { allowClear: false });
+
+    let person = { client: t.client_id ? { id: t.client_id, name: clientName } : null, name: clientName };
+    const picker = clientPicker({ clientId: t.client_id, name: clientName, allowFreeText: true, onChange: (v) => { person = v; renderLinks(); } });
+
+    const catBox = h('div');
+    let cat = t.category_id;
+    function renderCats() {
+      const cats = categoriesFor(lk, dir);
+      if (!cats.some((c) => c.id === cat)) cat = null;
+      const label = dir === 'in' ? 'Service or source' : 'Spent on';
+      const cc = chipChoice(cats.map((c) => [c.id, c.name]), cat, (v) => { cat = v; });
+      clear(catBox, h('div', { class: 'field' }, h('span', null, label, h('em', null, ' optional')), cc));
+    }
+
+    // Project / order links, filtered to the selected client.
+    const linkBox = h('div', { class: 'fields' });
+    let projectId = t.project_id, orderId = t.order_id;
+    function renderLinks() {
+      const cid = person.client?.id;
+      const projects = lk.projects.filter((p) => !cid || p.client_id === cid || p.id === projectId);
+      const orders = lk.orders.filter((o) => (!cid || o.client_id === cid || o.id === orderId) && (o.status !== 'cancelled' || o.id === orderId));
+      const pSel = select([['', 'No project'], ...projects.map((p) => [p.id, `${p.name} (${p.code})`])], projectId || '');
+      const oSel = select([['', 'No order'], ...orders.map((o) => [o.id, `${o.code} ${o.name}${dir === 'in' && o.outstanding > 0 ? ` – ${inr(paise(o.outstanding))} due` : ''}`])], orderId || '');
+      pSel.onchange = () => { projectId = pSel.value || null; };
+      oSel.onchange = () => {
+        orderId = oSel.value || null;
+        const o = lk.orders.find((x) => x.id === orderId);
+        if (o) {
+          if (o.project_id) { projectId = o.project_id; }
+          if (!person.client || person.client.id !== o.client_id) {
+            const c = lk.clients.find((x) => x.id === o.client_id);
+            if (c) { person = { client: c, name: c.name }; picker.input.value = c.name; picker.input.dispatchEvent(new Event('input')); person = { client: c, name: c.name }; }
+          }
+          if (dir === 'in' && !amountI.value && o.outstanding > 0) amountI.value = toRupeeString(paise(o.outstanding)).replace(/\.00$/, '');
+        }
+        renderLinks();
+      };
+      clear(linkBox, field('Project', pSel, { optional: true }), field('Order', oSel, { optional: true }));
+    }
+
+    const descI = input({ value: t.description || '', placeholder: dir === 'in' ? 'e.g. Glaze firing – ¾ kiln' : 'e.g. 25 kg stoneware clay' });
+    const notesI = textarea({ value: t.notes || '', rows: 2 });
+    const proof = imagePicker({ existing: t.attachments || [], kind: 'proof', links: t.id ? { transaction_id: t.id } : null, allowPdf: true });
+
+    renderCats(); renderLinks();
+    const anyLink = t.project_id || t.order_id;
+    const form = h('form', { id: 'tx-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(false); } },
+      dirSeg, fAmount,
+      h('div', { class: 'field' }, h('span', null, 'Date'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, dateChips, h('div', { style: { flex: '1 1 150px' } }, dateI))),
+      h('div', { class: 'field' }, h('span', null, 'Paid by'), method),
+      field(dir === 'in' ? 'From' : 'To', picker.el, { hint: 'Pick a client to add this to their profile, or just type a name.' }),
+      catBox,
+      field('Description', descI, { optional: true }),
+      h('details', { class: 'more', open: !!anyLink || undefined }, h('summary', null, 'Link to a project or order', icon('down')), h('div', { class: 'fgroup' }, linkBox)),
+      h('div', { class: 'field' }, h('span', null, 'Screenshot or receipt', h('em', null, ' optional')), proof.el),
+      h('details', { class: 'more', open: !!t.notes || undefined }, h('summary', null, 'Notes', icon('down')), h('div', { class: 'fgroup' }, field('Notes', notesI))));
+
+    const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'tx-form' }, existing ? 'Save changes' : 'Save');
+    const againBtn = !existing && h('button', { class: 'btn', type: 'button', onclick: () => submit(true) }, 'Save & add another');
+
+    async function submit(again) {
+      const p = paise(amountI.value);
+      if (!(p > 0)) { fAmount.setError('Enter an amount above zero, like 2000 or 1499.50.'); amountI.focus(); return; }
+      fAmount.setError('');
+      if (proof.busy()) { toast('Wait for the attachment to finish uploading.'); return; }
+      saveBtn.disabled = true; if (againBtn) againBtn.disabled = true;
+      try {
+        const rec = {
+          id: t.id, direction: dir, amount: toRupeeString(p), occurred_on: dateI.value || todayISO(), method: method.get(),
+          client_id: person.client?.id || null, person_name: person.name || null,
+          project_id: projectId || null, order_id: orderId || null, category_id: cat || null,
+          description: descI.value, notes: notesI.value,
+        };
+        saved = await api.save('transactions', rec);
+        if (proof.pending()) await proof.flush({ transaction_id: saved.id });
+        toast(`${dir === 'in' ? 'Received' : 'Sent'} ${inr(p)} saved`);
+        await s.close();
+        store.changed();
+        if (again) setTimeout(() => openTransactionForm(null, { direction: dir }), 420);
+      } catch (e) { toastError(e); saveBtn.disabled = false; if (againBtn) againBtn.disabled = false; }
+    }
+
+    const s = sheet({
+      title: existing ? `Edit ${existing.code}` : 'New transaction', body: form,
+      foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), againBtn, saveBtn],
+      onClose: () => resolve(saved),
+    });
+    if (existing) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Delete transaction', onclick: async () => {
+      if (!(await confirmSheet('Delete this transaction?', `${inr(paise(existing.amount))} on ${existing.occurred_on} will be removed from all totals. You can undo this right after.`))) return;
+      try { await deleteTransaction(existing); s.close(); } catch (e) { toastError(e); }
+    } }, icon('trash')));
+  });
+}
+
+export async function deleteTransaction(tx) {
+  await api.remove('transactions', tx.id);
+  store.changed();
+  toast('Transaction deleted', { undo: async () => { await api.restore('transactions', tx.id); toast('Transaction restored'); store.changed(); } });
+}

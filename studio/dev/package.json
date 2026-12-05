@@ -1,0 +1,8 @@
+{
+  "name": "studio-dev",
+  "private": true,
+  "type": "module",
+  "description": "Local test server for the Studio Manager (not deployed, not needed in production)",
+  "scripts": { "start": "node devserver.mjs", "reset": "bash reset-db.sh" },
+  "dependencies": { "pg": "^8.13.0" }
+}
