@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { moreButton, confirmSheet, toast, toastError } from '../ui.js';
+import { moreButton, confirmSheet, toast, toastError, put } from '../ui.js';
 import { h, clear, skeleton, fmtDate, simg, statusTag, ORDER_STATUS, PIECE_STATUS, plural, paise, inr } from '../ui.js';
 import { icon } from '../icons.js';
 import { lightbox, chooseFiles, uploadMedia } from '../images.js';
@@ -53,7 +53,7 @@ export async function render(page, [id]) {
   const size = p.size_class ? p.size_class[0].toUpperCase() + p.size_class.slice(1) : null;
   const canSell = p.status === 'for_sale' && p.in_stock > 0;
 
-  page.append(
+  put(page,
     h('a', { class: 'back', href: '#/pieces' }, icon('left'), 'Pieces'),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, [p.code, p.product_type, plural(p.pieces, 'piece')].filter(Boolean).join(', '))),
@@ -82,10 +82,9 @@ export async function render(page, [id]) {
         group('Measurements', [row('Before firing', p.size_before), row('After firing', p.size_after), row('Shrinkage', shrinkageText(p.size_before, p.size_after)), row('Width', p.width_cm && `${+p.width_cm} cm`),
           row('Height', p.height_cm && `${+p.height_cm} cm`), row('Length', p.length_cm && `${+p.length_cm} cm`), row('Volume', p.volume_ml && `${+p.volume_ml} ml`)]),
         p.notes && h('div', { class: 'spec-group' }, h('h3', null, 'Notes'), h('div', { style: { whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, p.notes)))),
-    d.sales.length > 0 && h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Sales')),
-    d.sales.length > 0 && h('div', { class: 'panel list' }, d.sales.map((t) => h('div', { class: 'row', onclick: () => forms('transaction').then((m) => m.openTransactionForm(t)) },
+    d.sales.length > 0 ? h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Sales')) : '',
+    d.sales.length > 0 ? h('div', { class: 'panel list' }, d.sales.map((t) => h('div', { class: 'row', onclick: () => forms('transaction').then((m) => m.openTransactionForm(t)) },
       h('span', { class: 'dir-dot in' }, icon('in')),
       h('div', { class: 'grow' }, h('div', { class: 't' }, `${t.quantity || ''} sold${t.person_name ? ` to ${t.person_name}` : ''}`), h('div', { class: 's' }, fmtDate(t.occurred_on))),
-      h('div', { class: 'end tx-amt in' }, inr(paise(t.amount)))))),
-    '');
+      h('div', { class: 'end tx-amt in' }, inr(paise(t.amount)))))) : '');
 }

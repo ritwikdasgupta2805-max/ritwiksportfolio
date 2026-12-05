@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { moreButton, confirmSheet } from '../ui.js';
+import { moreButton, confirmSheet, put } from '../ui.js';
 import { h, skeleton, fmtDate, paise, inr, simg, toast, toastError, ORDER_STATUS, METHODS, seg, plural } from '../ui.js';
 import { icon } from '../icons.js';
 import { lightbox } from '../images.js';
@@ -23,7 +23,7 @@ export async function render(page, [id]) {
     ? h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, h('span', { class: 'tag' }, 'Cancelled'), h('button', { class: 'btn sm', onclick: () => setStatus('placed') }, 'Reopen'))
     : seg([['placed', 'Placed'], ['in_progress', 'Making'], ['ready', 'Ready'], ['delivered', 'Delivered']], o.status, setStatus, { cls: 'big' });
 
-  page.append(
+  put(page,
     h('a', { class: 'back', href: `#/clients/${o.client_id}` }, icon('left'), o.client_name),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, o.name), h('p', { class: 'sub' }, `${o.code}, for `, h('a', { href: `#/clients/${o.client_id}` }, o.client_name),

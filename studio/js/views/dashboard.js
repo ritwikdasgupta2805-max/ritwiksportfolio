@@ -1,7 +1,7 @@
 // Today: what needs doing, with the action right on the row; then the month in one line.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine } from '../ui.js';
+import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
 import { mountSky } from '../sky.js';
@@ -15,7 +15,7 @@ const SHOW = 4;
 export async function render(page) {
   const head = h('div', { class: 'today' }, h('h1', null, greeting()), h('p', null, ' '));
   mountSky();
-  page.append(head, skeleton(4));
+  put(page, head, skeleton(4));
   const d = await api.rpc('dashboard');
   page.lastChild.remove();
 
@@ -101,7 +101,7 @@ export async function render(page) {
         h('div', { class: 's' }, [t.category_name, relDay(t.occurred_on)].filter(Boolean).join(', '))),
       h('div', { class: 'end tx-amt ' + t.direction }, (t.direction === 'in' ? '+' : '−') + inr(paise(t.amount)))))));
 
-  page.append(head,
+  put(page, head,
     h('div', { class: 'grid2' },
       h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, 'Up next')),
         tasks.length ? list : h('div', { class: 'panel pad muted' }, 'Nothing overdue, no deadlines close and no payments waiting.'),

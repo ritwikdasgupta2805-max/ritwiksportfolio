@@ -25,6 +25,8 @@ function append(el, kids) {
   }
 }
 export const clear = (el, ...kids) => { el.replaceChildren(); append(el, kids); return el; };
+// Like el.append, but skips false/null so conditional pieces never print "false".
+export const put = (el, ...kids) => { append(el, kids); return el; };
 export const debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 export const esc = (s) => String(s ?? '');
 

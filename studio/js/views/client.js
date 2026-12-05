@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton } from '../ui.js';
+import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put } from '../ui.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
@@ -16,7 +16,7 @@ export async function render(page, [id], query) {
   const t = d.totals;
   const services = d.transactions.filter((x) => x.is_service && x.direction === 'in');
 
-  page.append(
+  put(page,
     h('a', { class: 'back', href: '#/clients' }, icon('left'), 'Clients'),
     h('header', { class: 'head', style: { alignItems: 'center' } },
       h('div', { style: { display: 'flex', gap: '16px', alignItems: 'center' } }, h('span', { class: 'avatar lg', style: { '--ac': glazeFor(c.name) } }, initials(c.name)),

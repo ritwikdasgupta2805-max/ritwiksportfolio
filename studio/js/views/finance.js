@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { incomeExpenseChart, trendChart, rankBars, fit, C } from '../charts.js';
@@ -100,7 +100,7 @@ export async function render(page, _p, query) {
     const chartPanel = (title, cap, chart, wide) => h('div', { class: 'panel chart-panel' + (wide ? ' wide' : '') }, h('h3', null, title), cap && h('p', { class: 'cap' }, cap), chart);
     const noData = (txt) => h('div', { class: 'muted', style: { padding: '18px 0' } }, txt);
 
-    wrap.append(
+    put(wrap,
       h('div', { class: 'toolbar' }, viewSeg, rangeSel),
       h('div', { class: 'figures' },
         h('div', null, h('div', { class: 'k' }, 'Total received'), h('div', { class: 'v in' }, inr(totIn)), h('div', { class: 'd' }, cap1(rangeName))),
@@ -212,7 +212,7 @@ export async function render(page, _p, query) {
       state.deleted ? { label: 'Back to the ledger', icon: 'finance', onClick: () => { state.deleted = false; draw(false); } }
         : { label: `Deleted transactions (${deleted.length})`, icon: 'trash', onClick: () => { state.deleted = true; draw(false); } },
     ]);
-    wrap.append(
+    put(wrap,
       state.deleted ? h('div', { class: 'panel pad', style: { marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' } },
         h('span', null, h('b', null, 'Deleted transactions. '), h('span', { class: 'muted' }, 'Restore any to put it back in all totals.')),
         h('button', { class: 'btn sm', onclick: () => { state.deleted = false; draw(false); } }, 'Done')) : '',

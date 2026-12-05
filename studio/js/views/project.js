@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, skeleton, fmtDate, fmtDateTime, dueText, relDay, statusTag, PROJECT_STATUS, STAGE_STATUS, paise, inr, simg, toast, toastError,
-  field, input, textarea, seg, todayISO, isoOfTs, daysBetween, plural } from '../ui.js';
+  field, input, textarea, seg, todayISO, isoOfTs, daysBetween, plural, put } from '../ui.js';
 import { icon } from '../icons.js';
 import { moreButton, confirmSheet } from '../ui.js';
 import { stageTiles, stageGlaze } from './project-bits.js';
@@ -26,7 +26,7 @@ export async function render(page, [id]) {
   else if (overdue.length) line = [h('b', null, `${overdue[0].name} is ${plural(daysBetween(overdue[0].planned_date, today), 'day')} overdue.`), ` It was due ${fmtDate(overdue[0].planned_date)}; ${done} of 8 stages are done.`];
   else line = [h('b', null, `Now at ${current.name}.`), ` ${current.planned_date ? dueText(current.planned_date) + '; ' : ''}${done} of 8 stages are done.`];
 
-  page.append(
+  put(page,
     h('a', { class: 'back', href: '#/projects' }, icon('left'), 'Projects'),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, p.code, p.client_id ? [', for ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '')),
