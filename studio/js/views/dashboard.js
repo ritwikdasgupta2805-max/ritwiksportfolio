@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
+import { pieceOfTheDay } from '../piece-of-day.js';
 import { icon } from '../icons.js';
 import { stageTiles } from './project-bits.js';
 
@@ -17,7 +18,6 @@ export async function render(page) {
   page.lastChild.remove();
 
   const today = todayISO();
-  const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(today + 'T00:00:00Z').getUTCDay()];
 
   // ---------------------------------------------------------------- one list of things to do
   const tasks = [
@@ -32,7 +32,7 @@ export async function render(page) {
   if (d.upcoming.length) summary.push([h('b', null, plural(d.upcoming.length, 'deadline')), ' in the next two weeks']);
   clear(head,
     h('div', { class: 'today-top' },
-      h('div', null, h('p', { class: 'eyebrow' }, `${weekday}, ${fmtDate(today, { year: false })}`), h('h1', null, greeting())),
+      h('div', null, h('h1', null, greeting())),
       h('button', { class: 'btn primary new-btn desk-only', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New')),
     h('p', null, summary.length ? [...sentence(summary), '.'] : freeLine()));
 
@@ -108,7 +108,7 @@ export async function render(page) {
         month, activity)));
 
   const q = quoteOfTheDay(today);
-  page.append(h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)));
+  page.append(h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)), dailyPiece(today));
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".
@@ -120,3 +120,17 @@ function sentence(parts) {
   return out;
 }
 
+
+// One ceramic piece a day from the V&A, photographed by the museum.
+function dailyPiece(today) {
+  const p = pieceOfTheDay(today);
+  const fig = h('figure', { class: 'daily-piece' });
+  const img = h('img', { src: p.image, alt: `${p.title} by ${p.artist}`, loading: 'eager', decoding: 'async' });
+  img.onload = () => fig.classList.add('shown');
+  img.onerror = () => fig.remove();
+  fig.append(
+    h('a', { class: 'dp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img),
+    h('figcaption', null, h('i', { class: 'dp-title' }, p.title), h('i', { class: 'dp-artist' }, p.artist)),
+    h('small', null, 'Victoria and Albert Museum, London'));
+  return fig;
+}

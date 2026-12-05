@@ -898,3 +898,15 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 .daily-quote figcaption::before { content: '— '; }
 @media (min-width: 960px) { .daily-quote blockquote { font-size: 22px; } }
 
+
+/* Piece of the day */
+.daily-quote { margin-top: 36px; }
+.daily-piece { margin: 28px auto 24px; max-width: 30em; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+.daily-piece.shown { opacity: 1; transform: none; }
+.dp-frame { display: block; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(20, 24, 40, .05), 0 10px 30px rgba(20, 24, 40, .06); }
+.dp-frame img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: #fff; }
+.daily-piece figcaption { margin-top: 14px; display: grid; gap: 3px; font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; }
+.dp-title { font-size: 18px; color: var(--ink); }
+.dp-artist { font-size: 15px; color: var(--ink-3); }
+.daily-piece small { display: block; margin-top: 8px; font-size: 11px; color: var(--ink-3); opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .daily-piece { transition: none; transform: none; } }
