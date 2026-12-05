@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
+import { mountSky } from '../sky.js';
 import { icon } from '../icons.js';
 import { stageTiles } from './project-bits.js';
 
@@ -12,7 +13,9 @@ const SHOW = 4;
 
 
 export async function render(page) {
+  const wx = h('div', { class: 'today-wx' });
   const head = h('div', { class: 'today' }, h('h1', null, greeting()), h('p', null, ' '));
+  mountSky(({ temp, label }) => wx.replaceChildren(h('b', null, `${temp}°`), h('span', null, label)));
   page.append(head, skeleton(4));
   const d = await api.rpc('dashboard');
   page.lastChild.remove();
@@ -33,7 +36,8 @@ export async function render(page) {
   clear(head,
     h('div', { class: 'today-top' },
       h('div', null, h('h1', null, greeting())),
-      h('button', { class: 'btn primary new-btn desk-only', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New')),
+      h('div', { class: 'today-right' }, wx,
+      h('button', { class: 'btn primary new-btn desk-only', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New'))),
     h('p', null, summary.length ? [...sentence(summary), '.'] : freeLine()));
 
   const list = h('div', { class: 'panel list upnext' });

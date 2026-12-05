@@ -918,3 +918,52 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 /* Short rule between the piece and the quote */
 .daily-quote::before { content: ''; display: block; width: 40px; height: 1px; margin: 0 auto 26px; background: var(--line-2, var(--line)); }
 .daily-quote { margin-top: 30px; }
+
+/* ---------------- Today's sky ---------------- */
+.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .6s var(--ease); }
+body.has-sky[data-section=""] .sky { opacity: 1; }
+.app { position: relative; z-index: 1; }
+.sky-base { position: absolute; inset: 0; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-bottom) 100%); transition: background 1s var(--ease); }
+.sky-layer { position: absolute; inset: -10% 0 -40%; will-change: transform; }
+.sky-clouds i { position: absolute; border-radius: 50%; filter: blur(34px); animation: cloudDrift linear infinite alternate; }
+@keyframes cloudDrift { from { transform: translateX(-6%); } to { transform: translateX(8%); } }
+.sky-stars i { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 6s ease-in-out infinite alternate; }
+@keyframes twinkle { 50% { opacity: .25; } }
+.sky-sun { position: absolute; right: -12%; top: -10%; width: 440px; height: 440px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,250,225,.95) 0 9%, rgba(255,240,190,.45) 18%, rgba(255,240,200,0) 62%); }
+.sky-sun.low { top: 16%; background: radial-gradient(circle, rgba(255,226,170,.95) 0 8%, rgba(255,190,140,.45) 20%, rgba(255,190,150,0) 64%); }
+.sky-moon { position: absolute; right: 9%; top: 31%; width: 54px; height: 54px; border-radius: 50%; background: #F3F1E8;
+  box-shadow: 0 0 40px 10px rgba(230,235,255,.18), inset -10px -6px 0 rgba(0,0,0,.08); }
+.sky-fog { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0) 10%, rgba(255,255,255,.35) 60%, rgba(255,255,255,.5)); }
+.sky-rain { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .sky-clouds i, .sky-stars i { animation: none; } }
+
+/* Today on the sky: no glaze wash, frosted cards, pure white or black type */
+body.has-sky[data-section=""] .main::before { display: none; }
+body.has-sky[data-section=""] .page .panel { background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
+body.has-sky[data-section=""] .dp-frame { box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+
+.today-top { align-items: flex-start; }
+.today-right { display: flex; align-items: center; gap: 16px; }
+.today-wx { text-align: right; line-height: 1.1; padding-top: 6px; }
+.today-wx b { display: block; font: 300 34px/1 var(--display); letter-spacing: -0.03em; }
+.today-wx span { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; }
+@media (min-width: 960px) { .today-wx b { font-size: 44px; } }
+
+body.has-sky[data-sky-tone="dark"][data-section=""] { --on-sky: #fff; --on-sky-2: rgba(255,255,255,.86); --on-sky-line: rgba(255,255,255,.35); }
+body.has-sky[data-sky-tone="light"][data-section=""] { --on-sky: #000; --on-sky-2: rgba(0,0,0,.78); --on-sky-line: rgba(0,0,0,.22); }
+body.has-sky[data-section=""] .today h1,
+body.has-sky[data-section=""] .today p b,
+body.has-sky[data-section=""] .today-wx,
+body.has-sky[data-section=""] .page > .grid2 h2.sec,
+body.has-sky[data-section=""] .dp-title,
+body.has-sky[data-section=""] .daily-quote blockquote { color: var(--on-sky); }
+body.has-sky[data-section=""] .today p,
+body.has-sky[data-section=""] .page > .grid2 .sec-row .muted,
+body.has-sky[data-section=""] .dp-head,
+body.has-sky[data-section=""] .dp-artist,
+body.has-sky[data-section=""] .daily-piece small,
+body.has-sky[data-section=""] .daily-quote figcaption { color: var(--on-sky-2); opacity: 1; }
+body.has-sky[data-section=""] .daily-piece { border-top-color: var(--on-sky-line); }
+body.has-sky[data-section=""] .daily-quote::before { background: var(--on-sky-line); }
+body.has-sky[data-sky-tone="dark"][data-section=""] .today h1 { text-shadow: 0 1px 12px rgba(0,0,0,.15); }
