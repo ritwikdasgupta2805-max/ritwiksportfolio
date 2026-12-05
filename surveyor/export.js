@@ -120,6 +120,7 @@
           else if (p.w || p.line) runs.push(run(' '.repeat(Math.max(6, Math.round((p.w || 200) / 6))), base));
           continue;
         }
+        if (p.o && window.SV_IS_PICK(tpl, p)) { runs.push(run(d[p.o] || '', { ...base, size: base.size && base.size < 14 ? 15 : base.size, color: INK })); continue; }
         if (p.o) {
           const v = d[p.o] || '';
           p.opts.forEach((o, i) => {

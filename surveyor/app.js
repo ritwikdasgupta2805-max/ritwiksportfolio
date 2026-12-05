@@ -153,6 +153,14 @@
       if (wraps) return `<textarea class="fi line${cls}${state.auto[p.f] ? ' auto' : ''}" data-k="${p.f}" rows="1" autocomplete="off" spellcheck="false">${esc(v)}</textarea>`;
       return `<input class="fi${cls}${state.auto[p.f] ? ' auto' : ''}" data-k="${p.f}" value="${esc(v)}" ${style} autocomplete="off" spellcheck="false"${p.list ? ` list="dl-${p.list}"` : ''}${p.money ? ' inputmode="decimal"' : ''}${p.fit ? ` data-fit="${p.fit}"` : ''}>`;
     }
+    if (p.o && window.SV_IS_PICK(renderTpl, p)) {
+      // new-format forms: one answer, picked from a list
+      const v = d[p.o] ?? '';
+      if (m === 'print') return `<span class="pv one-ans">${esc(v)}</span>`;
+      const opts = p.opts.includes(v) || !v ? p.opts : [v, ...p.opts];
+      return `<span class="ans${state.auto[p.o] ? ' auto' : ''}"><select class="ans-sel" data-k="${p.o}" aria-label="Choose">
+        <option value=""${v ? '' : ' selected'}></option>${opts.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></span>`;
+    }
     if (p.o) {
       const v = d[p.o] ?? '';
       const items = p.opts.map((o) => m === 'print'
@@ -229,7 +237,9 @@
     }
   }
 
+  let renderTpl = null;
   function sheetHTML(t, m) {
+    renderTpl = t;
     const body = t.blocks.map((b) => blockHTML(b, t, m)).join('');
     const ft = LH[t.style].footer;
     return `<div class="sheet theme-${t.theme} style-${t.style}${m === 'print' ? ' print' : ''}">
@@ -412,6 +422,13 @@
       if (el.dataset.fit) el.style.width = fitW(el.value, +el.dataset.fit) + 'px';
       if (el.dataset.k === 'marketValue') updateWords();
       if (el.dataset.k === 'marketWords') state.wordsManual = !!el.value.trim();
+      save();
+    });
+    wrap.addEventListener('change', (e) => {
+      const sel = e.target.closest('.ans-sel');
+      if (!sel) return;
+      setField(sel.dataset.k, sel.value);
+      sel.parentElement.classList.remove('auto');
       save();
     });
     wrap.addEventListener('keydown', (e) => {

@@ -12,6 +12,7 @@
   const F = (k, o = {}) => ({ f: k, ...o });
   const O = (k, opts) => ({ o: k, opts: opts.split(/\s*\/\s*/), sep: / \/ /.test(opts) ? ' / ' : '/' });
   const K = (k) => ({ k });
+  const OC = (k, opts) => ({ ...O(k, opts), circle: true }); // stays as circled options
   const P = (k, opts) => ({ p: k, opts: opts.split('/') });
   const B = (t) => ({ b: t }); // bold static text
 
@@ -53,7 +54,8 @@
   /* ---------------- Commercial vehicle ---------------- */
   const commercial = {
     id: 'commercial', name: 'Truck / Tanker / Tipper / Bus', kind: 'Pre-inspection · Commercial', theme: 'khaki', art: null, icon: 'commercial', style: 'pre', parent: 'commercial',
-    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. , RJN', recommended: 'YES', rcVerified: 'YES' },
+    pick: true, noDefault: ['cabin', 'loadBody'],
+    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. , Rajnandgaon', recommended: 'YES', rcVerified: 'YES', stepny: 'Average' },
     blocks: [
       { t: 'letterhead' },
       head('COMMERCIAL VEHICLE INSPECTION REPORT', ''),
@@ -71,8 +73,8 @@
         ['Fuel Used', F('fuel', { list: 'fuel' }), 'Odometer Reading', F('odometer')],
         [{ c: 'Body Parts', span: 4, cls: 'band u' }],
         ['Cowl/Dash Board', O('cowl', 'Intact/Damaged'), { c: 'Truck / Tanker / Tipper', span: 2, cls: 'band u' }],
-        ['Bonnet/Front Grill', O('bonnet', 'Intact/Damaged'), { c: ['Cabin ( ', O('cabinMat', 'Steel/Wooden'), ')'] }, O('cabin', 'Good/Average/Poor')],
-        ['W/S Glass/Glasses', O('wsGlass', 'Intact/Broken'), { c: ['Load Body ( ', O('loadMat', 'Steel/Wooden'), ')'] }, O('loadBody', 'Good/Average/Poor')],
+        ['Bonnet/Front Grill', O('bonnet', 'Intact/Damaged'), { c: ['Cabin ( ', OC('cabinMat', 'Steel/Wooden'), ')'] }, O('cabin', 'Good/Average/Poor')],
+        ['W/S Glass/Glasses', O('wsGlass', 'Intact/Broken'), { c: ['Load Body ( ', OC('loadMat', 'Steel/Wooden'), ')'] }, O('loadBody', 'Good/Average/Poor')],
         ['Bumper', O('bumper', 'Intact/Damaged'), { c: 'Bus Body', span: 2, cls: 'band u' }],
         ['Headlight', O('headlight', 'Intact/Broken'), 'Left Bus Body', O('busLeft', 'Intact/Scratch/Accidental')],
         ['Mud guards', O('mudguards', 'Intact/Damaged'), 'Left Window Glasses', O('busLeftGlass', 'Intact/Broken')],
@@ -81,19 +83,19 @@
         ['Front Shock Absorber', O('frontShock', 'Intact/Broken/NF'), 'Qtr. Glasses (both side)', O('qtrGlass', 'Intact/Broken')],
         ['Rear Shock Absorber', O('rearShock', 'Intact/Broken/NF'), 'Rear Bus Body', O('busRear', 'Intact/Damaged')],
         ['Wheel Rims', O('wheelRims', 'Intact/Cracked/Repaired/Rusted'), 'Back Glasses', O('backGlass', 'Intact/Broken/NF')],
-        ['Tyres', O('tyres', 'Good/Average/Poor'), { c: ['Seats (', O('seatLayout', '2x2 / 3x2'), ')'] }, O('seats', 'Good/Average/Poor')],
-        ['Stepny', O('stepny', 'Good/Average/Poor/NF'), 'Interior', O('interior', 'Good/Average/Damaged')],
-        ['FR & Rear Axle', O('axle', 'Intact/Cracked/Repaired/Rusted'), { c: 'Excavator / Crane', span: 2, cls: 'band u' }],
-        ['Spring Assy', O('spring', 'Intact/Cracked/Repaired/Rusted'), 'Cabin', O('exCabin', 'Intact/Damaged')],
-        [{ c: ['Any Other', F('anyOther', { area: true, rows: 3 })], span: 2, rowspan: 3, cls: 'top' }, 'Engine Outer Body', O('exEngine', 'Intact/Damaged')],
-        ['Boom', O('exBoom', 'Intact/Damaged')],
-        ['Bucket', O('exBucket', 'Intact/Damaged')],
+        ['Tyres', O('tyres', 'Good/Average/Poor'), { c: ['Seats (', OC('seatLayout', '2x2 / 3x2'), ')'] }, O('seats', 'Good/Average/Poor')],
+        ['Stepny', O('stepny', 'Good/Average/Poor/Not Fitted'), 'Interior', O('interior', 'Good/Average/Damaged')],
+        ['FR & Rear Axle', O('axle', 'Intact/Cracked/Repaired/Rusted'), { c: 'Engine & Transmission', span: 2, cls: 'band u' }],
+        ['Spring Assy', O('spring', 'Intact/Cracked/Repaired/Rusted'), 'Engine', O('etEngine', 'Good Working Condition/Average/Poor/Not Working')],
+        ['Battery', O('battery', 'Good Working Condition/Average/Poor/Not Working'), 'Transmission', O('etTransmission', 'Good Working Condition/Average/Poor/Not Working')],
+        [{ c: ['Any Other', F('anyOther', { area: true, rows: 2 })], span: 2, rowspan: 2, cls: 'top' }, 'Suspension', O('etSuspension', 'Good Working Condition/Average/Poor/Not Working')],
+        ['Steering System', O('etSteering', 'Good Working Condition/Average/Poor/Not Working')],
       ] },
       ...tail([
         { t: 'table', cols: [100], rows: [[{ c: [B('Value as on date : '), F('value')] }]] },
         { t: 'table', cols: [50, 50], rows: [[
-          { c: [{ b: 'Recommended for insurance' }, '   :   ', O('recommended', 'YES/NO')], cls: 'big' },
-          { c: ['R/c Verified', '   :   ', O('rcVerified', 'YES/NO')] },
+          { c: [{ b: 'Recommended for insurance' }, '   :   ', OC('recommended', 'YES/NO')], cls: 'big' },
+          { c: ['R/c Verified', '   :   ', OC('rcVerified', 'YES/NO')] },
         ]] },
       ]),
       { t: 'footer' },
@@ -103,7 +105,8 @@
   /* ---------------- Two wheeler ---------------- */
   const twowheeler = {
     id: 'twowheeler', name: 'Two Wheeler', kind: 'Pre-inspection', theme: 'slate', art: null, icon: 'bike', style: 'pre',
-    defaults: { ...defaultsPre, insurer: 'The Oriental Insu. Co. Ltd., Rajnandgaon', bodyType: 'Solo' },
+    pick: true,
+    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd., Rajnandgaon' },
     blocks: [
       { t: 'letterhead' },
       head('TWO WHEELER INSPECTION REPORT', ''),
@@ -172,7 +175,7 @@
           opt('Visor', 'scVisor', 'Intact/Broken/Scratched'),
           opt('Spoiler', 'scSpoiler', 'Intact/Broken/Scratched/NF'),
           hdr('Break in Insurance'),
-          [{ c: O('breakIn', '<90 Days/>90 Days'), span: 2, cls: 'brk' }],
+          [{ c: OC('breakIn', '<90 Days/>90 Days'), span: 2, cls: 'brk' }],
           [{ c: ['', F('breakNote')], span: 2 }],
           [B('R/c Verified:'), O('rcVerified', 'Yes/No')],
         ];
@@ -193,8 +196,9 @@
   /* ---------------- Motor car ---------------- */
   const car = {
     id: 'car', name: 'Motor Car', kind: 'Pre-inspection', theme: 'sage', art: null, icon: 'car', style: 'pre',
-    defaults: { ...defaultsPre, insurer: 'The Oriental Insu. Co. Ltd. RJN', engineWorking: 'Yes', ac: 'Yes',
-      stereo: '—', elecOther: '—', seatCovers: '✓', centralLock: '✓', nonElecOther: '—', recommended: 'YES', rcVerified: 'YES' },
+    pick: true,
+    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. Rajnandgaon', engineWorking: 'Yes', ac: 'Yes',
+      stereo: 'No', powerWindow: 'Yes', seatCovers: 'Yes', centralLock: 'Yes', upholstery: 'Yes', recommended: 'YES', rcVerified: 'YES' },
     blocks: [
       { t: 'letterhead' },
       head('MOTOR CAR INSPECTION REPORT', ''),
@@ -248,13 +252,13 @@
             ['Engine Working', O('engineWorking', 'Yes/No')],
             [{ c: '', span: 2 }],
             hdr('Accessories Electrical'),
-            ['Stereo/CD changer', K('stereo')],
+            ['Stereo/CD changer', O('stereo', 'Yes/No')],
             ['A/c', O('ac', 'Yes/No')],
-            ['Any other', K('elecOther')],
+            ['Power Window', O('powerWindow', 'Yes/No')],
             hdr('Accessories Non Electrical'),
-            ['Seat Covers', K('seatCovers')],
-            ['Central Lock', K('centralLock')],
-            ['Any other', K('nonElecOther')],
+            ['Seat Covers', O('seatCovers', 'Yes/No')],
+            ['Central Lock', O('centralLock', 'Yes/No')],
+            ['Upholstery', O('upholstery', 'Yes/No')],
             hdr('Glass'),
             ['Front W.S. Glass', O('frontWs', 'Intact/Scratch/Broken')],
             ['Left Front Door Glass', O('lfGlass', 'Intact/Broken')],
@@ -271,8 +275,8 @@
       ...tail([
         { t: 'table', cols: [100], rows: [[{ c: [B('Value as on date : '), F('value')] }]] },
         { t: 'table', cols: [56, 44], rows: [[
-          { c: [{ b: 'Recommended for insurance' }, '   :   ', O('recommended', 'YES/NO')], cls: 'big' },
-          { c: [B('R/c Verified'), '   :   ', O('rcVerified', 'YES/NO')] },
+          { c: [{ b: 'Recommended for insurance' }, '   :   ', OC('recommended', 'YES/NO')], cls: 'big' },
+          { c: [B('R/c Verified'), '   :   ', OC('rcVerified', 'YES/NO')] },
         ]] },
       ]),
       { t: 'footer' },
@@ -624,7 +628,8 @@
   const smIf = (o) => (o.length > 30 ? 'sm' : '');
   const threewheeler = {
     id: 'threewheeler', name: 'Three Wheeler', kind: 'Pre-inspection', theme: 'green', icon: 'three', style: 'pre',
-    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. RJN' },
+    pick: true,
+    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. Rajnandgaon', recommended: 'YES', rcVerified: 'YES' },
     blocks: [
       { t: 'letterhead' },
       head('THREE WHEELER ( Passenger/Goods) INSPECTION REPORT', ''),
@@ -655,10 +660,30 @@
   const LISTS = {
     cond: ['Good', 'Average', 'Poor', 'Good working order', 'O.K.', 'Make - Exide', 'MRF', 'Not Provided', 'NA'],
     yn: ['Yes', 'No', 'Not Provided', 'NA'],
-    insurer: ['The New India Assu. Co. Ltd. , RJN', 'The Oriental Insu. Co. Ltd. , RJN', 'National Insurance Co. Ltd. , DURG'],
+    insurer: ['The New India Assu. Co. Ltd. , Rajnandgaon', 'The Oriental Insu. Co. Ltd. , Rajnandgaon', 'The New India Assu. Co. Ltd. , RJN', 'The Oriental Insu. Co. Ltd. , RJN', 'National Insurance Co. Ltd. , DURG'],
     fuel: ['Diesel', 'Petrol', 'CNG', 'LPG', 'Petrol/CNG', 'Electric'],
     ok: ['OK', 'Not OK'],
   };
+
+  /* New-format forms ("pick"): every choice row holds one answer, pre-filled the way his
+     masters are: Intact, Average (tyres, seats, interior), Yes, Good Working Condition. */
+  function pickDefaults(t) {
+    const skip = new Set(t.noDefault || []);
+    const walk = (p) => {
+      if (!p) return;
+      if (Array.isArray(p)) return p.forEach(walk);
+      if (typeof p !== 'object') return;
+      if ('c' in p) return walk(p.c);
+      if (p.o && !p.circle && !skip.has(p.o) && t.defaults[p.o] === undefined) {
+        const pref = ['Intact', 'Good Working Condition', 'Average', 'Yes', 'YES'].find((x) => p.opts.includes(x));
+        if (pref) t.defaults[p.o] = pref;
+      }
+    };
+    t.blocks.forEach((b) => { if (b.rows) b.rows.forEach((r) => r.forEach(walk)); if (b.parts) walk(b.parts); });
+  }
+  [commercial, twowheeler, car, threewheeler].forEach(pickDefaults);
+  // one place that decides how a choice is shown: a single answer, or circled options
+  window.SV_IS_PICK = (t, p) => !!(t && t.pick && p && p.o && !p.circle);
 
   window.SV_TEMPLATES = { valuation, commercial, twowheeler, car, threewheeler, tractor, trolley, harvester, mixer, excavator };
   window.SV_LISTS = LISTS;
