@@ -4,7 +4,7 @@ import { h, clear, skeleton, fmtDate, fmtDateTime, dueText, relDay, statusTag, P
   field, input, textarea, seg, todayISO, isoOfTs, daysBetween, plural } from '../ui.js';
 import { icon } from '../icons.js';
 import { moreButton, confirmSheet } from '../ui.js';
-import { stageTiles } from './project-bits.js';
+import { stageTiles, stageGlaze } from './project-bits.js';
 import { imagePicker, lightbox } from '../images.js';
 import { orderBlock, txRows } from './shared.js';
 
@@ -57,7 +57,7 @@ export async function render(page, [id]) {
   if (current && p.status !== 'completed') {
     const due = current.planned_date ? (current.planned_date < today ? dueText(current.planned_date) : `Due ${relDay(current.planned_date).toLowerCase() === 'today' ? 'today' : fmtDate(current.planned_date)}`) : 'No deadline set';
     const doneBtn = h('button', { class: 'btn primary', onclick: () => toggle(current, doneBtn) }, icon('check'), 'Mark done');
-    page.append(h('div', { class: 'now-card' },
+    page.append(h('div', { class: 'now-card', style: { '--tc': stageGlaze(current.position) } },
       h('div', { class: 'now-top' },
         h('div', null, h('div', { class: 'eyebrow' }, `Stage ${current.position} of 8`), h('div', { class: 'now-name' }, current.name),
           h('div', { class: current.planned_date && current.planned_date < today ? 'out now-due' : 'now-due' }, due)),
@@ -79,7 +79,7 @@ export async function render(page, [id]) {
     }
     const dot = h('button', { class: 'dot', 'aria-label': s.status === 'completed' ? `Reopen ${s.name}` : `Mark ${s.name} complete`,
       onclick: () => toggle(s, dot) }, s.status === 'completed' ? icon('check') : String(s.position));
-    const row = h('div', { class: `stage ${s.status} ${isOver ? 'overdue' : ''}` },
+    const row = h('div', { class: `stage ${s.status} ${isOver ? 'overdue' : ''}`, style: { '--tc': stageGlaze(s.position) } },
       dot,
       h('div', null,
         h('div', { class: 'name' }, s.name),

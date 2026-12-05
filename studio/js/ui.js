@@ -8,7 +8,7 @@ export function h(tag, props, ...kids) {
   if (props) for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; }
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k in el && k !== 'list' && k !== 'form' && typeof v !== 'string') el[k] = v;
@@ -287,6 +287,8 @@ export const METHODS = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank tra
 export const tag = (text, color = '', plain = false) => h('span', { class: `tag ${color} ${plain ? 'plain' : ''}` }, text);
 export const statusTag = (map, key) => { const [t, c] = map[key] || [key, '']; return tag(t, c); };
 
+// A steady glaze per person, picked from their name.
+export const glazeFor = (name = '') => { const g = ['cobalt', 'turquoise', 'jade', 'chun', 'copper', 'honey', 'iris', 'midnight']; let n = 0; for (const ch of name) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return `var(--g-${g[n % g.length]})`; };
 export const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || '·';
 export function plural(n, one, many = one + 's') { return `${n} ${n === 1 ? one : many}`; }
 
@@ -314,7 +316,8 @@ export function filterBar(defs, state, onChange) {
   function active() { return defs.filter((d) => state[d.key] != null && state[d.key] !== ''); }
   function render() {
     const n = active().length;
-    clear(btn, icon('filter'), n ? `Filters ${n}` : 'Filters');
+    clear(btn, icon('filter'), h('span', { class: 'fl' }, 'Filters'), n ? h('span', { class: 'fn' }, n) : null);
+    btn.setAttribute('aria-label', n ? `Filters, ${n} on` : 'Filters');
     btn.classList.toggle('on', n > 0);
     clear(pills, active().map((d) => {
       const label = d.type === 'date' ? `${d.label} ${fmtDate(state[d.key], { year: true })}` : d.options.find(([v]) => String(v) === String(state[d.key]))?.[1] ?? state[d.key];

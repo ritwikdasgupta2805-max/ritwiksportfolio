@@ -7,11 +7,11 @@ import { icon, brandMark } from './icons.js';
 const root = document.getElementById('root');
 
 const NAV = [
-  { path: '', label: 'Today', icon: 'home' },
-  { path: 'projects', label: 'Projects', icon: 'projects' },
-  { path: 'finance', label: 'Finance', icon: 'finance' },
-  { path: 'pieces', label: 'Pieces', icon: 'inventory' },
-  { path: 'clients', label: 'Clients', icon: 'clients' },
+  { path: '', label: 'Today', icon: 'home', glaze: 'cobalt' },
+  { path: 'projects', label: 'Projects', icon: 'projects', glaze: 'turquoise' },
+  { path: 'finance', label: 'Finance', icon: 'finance', glaze: 'jade' },
+  { path: 'pieces', label: 'Pieces', icon: 'inventory', glaze: 'chun' },
+  { path: 'clients', label: 'Clients', icon: 'clients', glaze: 'copper' },
 ];
 const MOBILE_NAV = ['', 'projects', 'finance', 'pieces', 'clients'];
 
@@ -75,7 +75,9 @@ const FAB_ACTION = {
 };
 function layout() {
   const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, icon(n.icon), h('span', null, n.label));
-  sideLinks = NAV.map((n) => link(n));
+  const sideLink = (n) => h('a', { href: '#/' + n.path, dataset: { path: n.path } },
+    h('span', { class: 'ni', style: { '--c': `var(--g-${n.glaze})` } }, icon(n.icon)), h('span', null, n.label));
+  sideLinks = NAV.map(sideLink);
   bottomLinks = NAV.filter((n) => MOBILE_NAV.includes(n.path)).map((n) => link(n));
   main = h('main', { class: 'main', id: 'main' });
   fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
@@ -83,7 +85,7 @@ function layout() {
     h('aside', { class: 'side' },
       h('a', { class: 'brand', href: '#/' }, brandMark(), h('div', null, h('b', null, 'Parul Sao'), h('span', null, 'Studio'))),
       h('nav', null, sideLinks),
-      h('div', { class: 'side-foot' }, h('nav', null, h('a', { href: '#/settings', dataset: { path: 'settings' } }, icon('settings'), h('span', null, 'Settings'))))),
+      h('div', { class: 'side-foot' }, h('nav', null, sideLink({ path: 'settings', label: 'Settings', icon: 'settings', glaze: 'midnight' })))),
     main,
     h('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, bottomLinks),
     fab));
@@ -113,6 +115,7 @@ async function route({ animate = true } = {}) {
   const raw = path.split('/')[0];
   const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : raw;
   currentSection = section;
+  document.body.dataset.section = section;
   fab?.classList.toggle('hidden', path.includes('/') || section === 'settings');
   [...sideLinks, ...bottomLinks].forEach((a) => {
     const p = a.dataset.path;

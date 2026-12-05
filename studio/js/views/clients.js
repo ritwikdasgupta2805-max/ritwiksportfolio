@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, clear, skeleton, empty, paise, inr, fmtPhone, relDay, debounce, initials, select } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtPhone, relDay, debounce, initials, glazeFor, select } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 
@@ -38,7 +38,7 @@ export async function render(page) {
       h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
         h('thead', null, h('tr', null, h('th', null, 'Client'), h('th', null, 'Phone'), h('th', { class: 'r' }, 'Active orders'), h('th', { class: 'r' }, 'Due'), h('th', { class: 'r' }, 'Paid in total'), h('th', null, 'Last activity'))),
         h('tbody', null, rows.map((c) => h('tr', { onclick: () => (location.hash = `#/clients/${c.id}`) },
-          h('td', null, h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } }, h('span', { class: 'avatar', style: { width: '36px', height: '36px', fontSize: '15px', borderRadius: '11px' } }, initials(c.name)),
+          h('td', null, h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } }, h('span', { class: 'avatar', style: { width: '36px', height: '36px', fontSize: '15px', borderRadius: '11px' , '--ac': glazeFor(c.name) } }, initials(c.name)),
             h('div', null, h('a', { href: `#/clients/${c.id}`, style: { color: 'var(--ink)', fontWeight: 650 } }, c.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, c.code)))),
           h('td', { class: 'num' }, fmtPhone(c.phone) || h('span', { class: 'muted' }, '–')),
           h('td', { class: 'r num' }, c.active_orders || h('span', { class: 'muted' }, '0')),
@@ -46,7 +46,7 @@ export async function render(page) {
           h('td', { class: 'r num' }, inr(paise(c.received))),
           h('td', { class: 'muted' }, relDay(c.last_activity))))))),
       h('div', { class: 'panel list only-mob' }, rows.map((c) => h('a', { class: 'row', href: `#/clients/${c.id}` },
-        h('span', { class: 'avatar' }, initials(c.name)),
+        h('span', { class: 'avatar', style: { '--ac': glazeFor(c.name) } }, initials(c.name)),
         h('div', { class: 'grow' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, [fmtPhone(c.phone), c.active_orders ? `${c.active_orders} active order${c.active_orders > 1 ? 's' : ''}` : null].filter(Boolean).join(', ') || c.code)),
         paise(c.outstanding) > 0 && h('div', { class: 'end' }, h('div', { class: 'tx-amt out' }, inr(paise(c.outstanding))), h('div', { class: 's' }, 'due'))))));
   }

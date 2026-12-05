@@ -775,3 +775,62 @@ svg.chart text { font-family: var(--sans); }
   .back + .head .actions:has(> :only-child.icon-only) { display: contents; }
   .head .actions { width: 100%; }
 }
+
+/* ================================================================ glaze colours
+   A potter's test board: rich, glassy glazes used in small doses for character.
+   Each section wears one glaze (nav tile, the soft wash behind the title, small accents);
+   the eight project stages are eight test tiles, each fired in a different glaze. */
+:root {
+  --g-cobalt: #2F5BD3; --g-turquoise: #10A0A8; --g-jade: #2F9A6B; --g-chun: #7466D6;
+  --g-copper: #C8385A; --g-honey: #E19A1C; --g-iris: #A458C9; --g-midnight: #1E2E5C;
+  --glaze: var(--g-cobalt); --glaze-2: var(--g-chun);
+}
+body[data-section=""]         { --glaze: var(--g-cobalt);    --glaze-2: var(--g-turquoise); }
+body[data-section="projects"] { --glaze: var(--g-turquoise); --glaze-2: var(--g-cobalt); }
+body[data-section="finance"]  { --glaze: var(--g-jade);      --glaze-2: var(--g-turquoise); }
+body[data-section="pieces"]   { --glaze: var(--g-chun);      --glaze-2: var(--g-iris); }
+body[data-section="clients"]  { --glaze: var(--g-copper);    --glaze-2: var(--g-honey); }
+body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-chun); }
+
+/* a soft pool of glaze behind the page title */
+.main { position: relative; isolation: isolate; }
+.main::before {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 420px; pointer-events: none;
+  background:
+    radial-gradient(55% 75% at 12% 0%, color-mix(in srgb, var(--glaze) 20%, transparent), transparent 72%),
+    radial-gradient(40% 60% at 70% 0%, color-mix(in srgb, var(--glaze-2) 12%, transparent), transparent 72%);
+  transition: background .6s var(--ease);
+}
+.today .eyebrow, .now-card .eyebrow { color: var(--glaze); }
+
+/* sidebar: each section's icon sits on its glaze, like test tiles */
+.side nav a .ni { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 78%, white), var(--c) 60%, color-mix(in srgb, var(--c) 82%, black)); }
+.side nav a .ni svg { width: 17px; height: 17px; color: #fff !important; stroke-width: 2; }
+.side nav a { padding: 7px 10px; }
+.bottom-nav a.on { color: var(--glaze); }
+.fab { background: var(--glaze); box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--glaze) 60%, transparent); transition: background .4s var(--ease); }
+
+/* stage test tiles, glazed as they're completed */
+.tile.completed, .tile.late.completed {
+  border-color: var(--tc); background:
+    radial-gradient(120% 60% at 50% 0%, rgba(255,255,255,.28), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tc) 80%, white) 0%, var(--tc) 45%, color-mix(in srgb, var(--tc) 78%, black) 100%);
+}
+.tile.in_progress { border-color: var(--tc); background: linear-gradient(to top, color-mix(in srgb, var(--tc) 22%, white) 55%, var(--white) 55%); }
+.tile.overdue { border-color: var(--iron); background: var(--iron-wash); }
+.stage.completed .dot { background: var(--tc); border-color: var(--tc); }
+.stage.in_progress .dot { border-color: var(--tc); color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, white); }
+.now-card { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc, var(--glaze)) 30%, white); }
+.now-card .eyebrow { color: var(--tc, var(--glaze)); }
+
+/* clients get a glaze of their own */
+.avatar { background: color-mix(in srgb, var(--ac, var(--g-cobalt)) 14%, white); color: var(--ac, var(--g-cobalt)); }
+
+/* login: the full glaze pool */
+.login { background:
+  radial-gradient(50% 60% at 20% 10%, color-mix(in srgb, var(--g-cobalt) 18%, transparent), transparent 70%),
+  radial-gradient(45% 55% at 85% 20%, color-mix(in srgb, var(--g-copper) 12%, transparent), transparent 70%),
+  radial-gradient(50% 50% at 60% 100%, color-mix(in srgb, var(--g-turquoise) 14%, transparent), transparent 70%), var(--porcelain); }
+.filter-btn .fn { min-width: 20px; height: 20px; border-radius: 10px; background: var(--white); color: var(--ink); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; padding: 0 5px; }
+@media (max-width: 599px) { .search-row .filter-btn { width: 48px; padding: 0; justify-content: center; } .search-row .filter-btn .fl { display: none; } .search-row .filter-btn .fn { position: absolute; transform: translate(12px, -12px); background: var(--glaze); color: #fff; } .search-row .filter-btn { position: relative; } }
