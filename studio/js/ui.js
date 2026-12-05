@@ -283,6 +283,7 @@ export const errorBox = (e) => h('div', { class: 'err-box' }, e?.message || Stri
 export const PROJECT_STATUS = { active: ['Active', 'blue'], on_hold: ['On hold', 'ochre'], completed: ['Completed', 'green'], cancelled: ['Cancelled', ''] };
 export const STAGE_STATUS = { not_started: 'Not started', in_progress: 'In progress', completed: 'Completed', on_hold: 'On hold' };
 export const ORDER_STATUS = { placed: ['Placed', 'blue'], in_progress: ['Making', 'blue'], ready: ['Ready', 'ochre'], delivered: ['Delivered', 'green'], cancelled: ['Cancelled', ''] };
+export const PIECE_STATUS = { for_sale: ['For sale', 'green'], sold: ['Sold', ''], not_for_sale: ['Not for sale', 'ochre'], commission: ['Commission', 'blue'] };
 export const METHODS = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
 export const tag = (text, color = '', plain = false) => h('span', { class: `tag ${color} ${plain ? 'plain' : ''}` }, text);
 export const statusTag = (map, key) => { const [t, c] = map[key] || [key, '']; return tag(t, c); };

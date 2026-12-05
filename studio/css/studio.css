@@ -882,3 +882,13 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 }
 .photo-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .shrink { display: inline-flex; align-self: start; margin-top: 2px; padding: 4px 10px; border-radius: 980px; background: color-mix(in srgb, var(--glaze) 12%, white); color: var(--glaze); font-size: 13.5px; font-weight: 600; }
+.sell-total { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: 15px; }
+.sell-total b { font: 700 26px/1 var(--display); letter-spacing: -0.025em; }
+.pieces-tabs { margin: -6px 0 20px; max-width: 420px; }
+.status-pill { border: 0; cursor: pointer; gap: 6px; }
+.status-pill svg { width: 12px; height: 12px; stroke-width: 2.4; }
+.status-pill.plain::before { display: none; }
+.ex-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.exhibit.flip .ex-top { justify-content: flex-end; }
+.stock-line { font-size: 17px; color: var(--ink-3); margin: 0 0 16px; letter-spacing: -0.015em; }
+.stock-line b { color: var(--ink); font-weight: 600; }

@@ -347,6 +347,31 @@ create index if not exists media_stage_idx          on public.media(stage_id);
 create index if not exists media_order_idx          on public.media(order_id);
 create index if not exists media_tx_idx             on public.media(transaction_id);
 
+-- ---------------------------------------------------------------- version 2: gallery vs inventory
+-- Every piece stays in the Gallery for good. Its status says where it stands, and
+-- in_stock counts how many are still in the studio to sell (the Inventory).
+alter table public.products add column if not exists status text not null default 'for_sale';
+alter table public.products add column if not exists in_stock int;
+alter table public.products add column if not exists price numeric(12,2);
+update public.products set in_stock = pieces where in_stock is null;
+alter table public.products alter column in_stock set default 0;
+alter table public.products alter column in_stock set not null;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'products_status_check') then
+    alter table public.products add constraint products_status_check check (status in ('for_sale','sold','not_for_sale','commission'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'products_in_stock_check') then
+    alter table public.products add constraint products_in_stock_check check (in_stock >= 0);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'products_price_check') then
+    alter table public.products add constraint products_price_check check (price >= 0);
+  end if;
+end $$;
+-- A sale can name the piece and how many were sold, so stock can follow it.
+alter table public.transactions add column if not exists product_id uuid references public.products(id) on delete set null;
+alter table public.transactions add column if not exists quantity int check (quantity > 0);
+create index if not exists tx_product_idx on public.transactions(product_id);
+
 -- ---------------------------------------------------------------- triggers
 drop trigger if exists clients_normalize on public.clients;
 create trigger clients_normalize before insert or update on public.clients
@@ -381,6 +406,44 @@ drop trigger if exists transactions_prepare on public.transactions;
 create trigger transactions_prepare before insert or update on public.transactions
   for each row execute function public.prepare_transaction();
 
+-- Stock follows sales: deleting a sale puts the pieces back; restoring it takes them out again.
+create or replace function public.sale_stock() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.product_id is null or coalesce(new.quantity, 0) = 0 or new.direction <> 'in' then return new; end if;
+  if old.deleted_at is null and new.deleted_at is not null then
+    update public.products set in_stock = in_stock + new.quantity,
+      status = case when status = 'sold' then 'for_sale' else status end where id = new.product_id;
+  elsif old.deleted_at is not null and new.deleted_at is null then
+    update public.products set in_stock = greatest(in_stock - new.quantity, 0),
+      status = case when status = 'for_sale' and in_stock - new.quantity <= 0 then 'sold' else status end where id = new.product_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists transactions_sale_stock on public.transactions;
+create trigger transactions_sale_stock after update of deleted_at on public.transactions
+  for each row execute function public.sale_stock();
+
+-- Delivering an order takes its inventory pieces out of stock (and puts them back if undone).
+create or replace function public.order_stock() returns trigger
+language plpgsql set search_path = public as $$
+declare sign int;
+begin
+  if new.status = 'delivered' and old.status is distinct from 'delivered' then sign := -1;
+  elsif old.status = 'delivered' and new.status <> 'delivered' then sign := 1;
+  else return new; end if;
+  update public.products p set
+    in_stock = greatest(p.in_stock + sign * x.qty, 0),
+    status = case when sign < 0 and p.status = 'for_sale' and p.in_stock - x.qty <= 0 then 'sold'
+                  when sign > 0 and p.status = 'sold' then 'for_sale' else p.status end
+  from (select product_id, sum(quantity) as qty from public.order_items where order_id = new.id and product_id is not null group by product_id) x
+  where p.id = x.product_id and p.status in ('for_sale', 'sold');
+  return new;
+end $$;
+drop trigger if exists orders_stock on public.orders;
+create trigger orders_stock after update of status on public.orders
+  for each row execute function public.order_stock();
+
 -- ---------------------------------------------------------------- seed lookups
 insert into public.product_types (name, position) values
   ('Cup',1),('Mug',2),('Planter',3),('Small Plate',4),('Large Plate',5),('Serving Tray',6),
@@ -399,6 +462,9 @@ insert into public.categories (kind, name, is_service, position) values
 on conflict (kind, name) do nothing;
 
 -- ---------------------------------------------------------------- views (respect RLS)
+-- Dropped and recreated each run so they pick up new columns (functions that use them are recreated below).
+drop view if exists public.v_orders, public.v_projects, public.v_transactions, public.v_products cascade;
+
 create or replace view public.v_orders with (security_invoker = true) as
 select o.*,
        c.name as client_name, c.phone as client_phone,
@@ -703,7 +769,8 @@ begin
                'client_id', c.id, 'client_name', c.name, 'project_id', pj.id, 'project_name', pj.name) order by o.placed_on desc), '[]')
              from public.order_items i join public.orders o on o.id = i.order_id join public.clients c on c.id = o.client_id
              left join public.projects pj on pj.id = o.project_id
-             where i.product_id = pid and o.archived_at is null)
+             where i.product_id = pid and o.archived_at is null),
+    'sales', (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on desc, t.created_at desc), '[]') from public.v_transactions t where t.product_id = pid and t.deleted_at is null)
   );
 end $$;
 
@@ -777,6 +844,9 @@ begin
         from public.v_orders o where o.archived_at is null order by o.placed_on desc, o.created_at desc limit 5) x),
     'inventory', jsonb_build_object(
       'products', (select count(*) from public.products where archived_at is null),
+      'for_sale', (select count(*) from public.products where archived_at is null and status = 'for_sale' and in_stock > 0),
+      'in_stock', (select coalesce(sum(in_stock), 0) from public.products where archived_at is null and status = 'for_sale'),
+      'stock_value', (select coalesce(sum(in_stock * price), 0) from public.products where archived_at is null and status = 'for_sale'),
       'pieces',   (select coalesce(sum(pieces), 0) from public.products where archived_at is null),
       'images',   (select count(*) from public.media m join public.products p on p.id = m.product_id where p.archived_at is null),
       'recent',   (select coalesce(jsonb_agg(x), '[]') from (
@@ -825,6 +895,27 @@ begin
     end loop;
   end if;
   return public.project_detail(pid);
+end $$;
+
+-- Records a sale from Inventory in one step: the payment in Finance and the stock change.
+create or replace function public.sell_piece(pid uuid, qty int, unit_price numeric, method text default 'upi',
+  client uuid default null, person text default null, sold_on date default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare p public.products; t jsonb; cat int;
+begin
+  perform public.assert_member();
+  select * into p from public.products where id = pid for update;
+  if p.id is null then raise exception 'Piece not found.' using errcode = 'P0002'; end if;
+  if qty is null or qty < 1 then raise exception 'Sell at least one piece.' using errcode = '23514'; end if;
+  if qty > p.in_stock then raise exception 'Only % in the studio.', p.in_stock using errcode = '23514'; end if;
+  if unit_price is null or unit_price <= 0 then raise exception 'Enter the price.' using errcode = '23514'; end if;
+  select id into cat from public.categories where kind = 'income' and name = 'Product sale';
+  t := public.save_record('transactions', jsonb_build_object('direction', 'in', 'amount', (qty * unit_price)::text,
+        'occurred_on', coalesce(sold_on, public.studio_today()), 'method', coalesce(method, 'upi'), 'client_id', client,
+        'person_name', person, 'category_id', cat, 'product_id', pid, 'quantity', qty,
+        'description', qty || ' × ' || p.name));
+  update public.products set in_stock = in_stock - qty, status = case when in_stock - qty = 0 then 'sold' else status end where id = pid;
+  return t;
 end $$;
 
 -- Full export of every table (Settings → Download backup).

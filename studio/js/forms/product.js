@@ -1,7 +1,8 @@
 // Add or edit an inventory piece. Photos saved here are the same records the Gallery shows.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, sheet, field, input, textarea, select, chipChoice, toast, toastError, todayISO, confirmSheet } from '../ui.js';
+import { h, clear, sheet, field, input, textarea, select, chipChoice, toast, toastError, todayISO, confirmSheet, paise, toRupeeString, PIECE_STATUS } from '../ui.js';
+import { stepper } from './piece-status.js';
 import { imagePicker } from '../images.js';
 import { shrinkageText } from '../ceramics.js';
 import { icon } from '../icons.js';
@@ -13,7 +14,7 @@ const numStr = (v) => (v == null || v === '' ? '' : String(+v));
 export async function openProductForm(detail = null) {
   let lk;
   try { lk = await store.lookups(); } catch (e) { return toastError(e); }
-  const p = detail?.product ? { ...detail.product } : { pieces: 1, made_on: todayISO(), clay_unit: 'kg' };
+  const p = detail?.product ? { ...detail.product } : { pieces: 1, in_stock: 1, status: 'for_sale', made_on: todayISO(), clay_unit: 'kg' };
 
   return new Promise((resolve) => {
     let saved = null;
@@ -45,6 +46,17 @@ export async function openProductForm(detail = null) {
     }
     renderType();
     const piecesI = input({ inputmode: 'numeric', value: p.pieces ?? 1 });
+    // Status: where the piece stands. For sale pieces also have a stock count and price (the Inventory).
+    let status = p.status || 'for_sale';
+    let piecesTouched = !!detail;
+    piecesI.addEventListener('input', () => { piecesTouched = true; });
+    const stock = stepper(p.in_stock ?? 1, { onChange: (v) => { if (!piecesTouched) piecesI.value = Math.max(v, 1); } });
+    const priceI = input({ inputmode: 'decimal', value: p.price ? toRupeeString(paise(p.price)).replace(/\.00$/, '') : '', placeholder: 'e.g. 450' });
+    const fPrice = field('Price each (₹)', priceI, { optional: true });
+    const saleBox = h('div', { class: 'fields' }, h('div', { class: 'field' }, h('span', null, 'In the studio'), stock), fPrice);
+    const showSale = () => saleBox.classList.toggle('hidden', status !== 'for_sale');
+    const statusChips = chipChoice(Object.entries(PIECE_STATUS).map(([k, [l]]) => [k, l]), status, (v) => { status = v; showSale(); }, { allowClear: false });
+    showSale();
     const madeI = input({ type: 'date', value: p.made_on || '' });
     const size = chipChoice([['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], p.size_class || null);
 
@@ -83,10 +95,11 @@ export async function openProductForm(detail = null) {
       h('datalist', { id: 'colour-list' }, COLOURS.map((c) => h('option', { value: c }))),
       h('div', { class: 'field' }, h('span', null, 'Photos'), photos.el),
       h('div', { class: 'fields' }, fName, field('Type', typeWrap), field('Colour', colourI, { optional: true }), field('Size', size, { full: true })),
+      h('div', { class: 'fgroup' }, h('div', { class: 'field' }, h('span', null, 'Status'), statusChips), saleBox),
       h('details', { class: 'more', open: !!(hasClay || hasMeasure || p.glaze || p.finish || p.notes || (p.pieces ?? 1) !== 1) || undefined },
         h('summary', null, 'More details', icon('down')),
         h('div', { class: 'fgroup' }, h('div', { class: 'fields' },
-          field('Number of pieces', piecesI), field('Date made', madeI),
+          field('Pieces made', piecesI), field('Date made', madeI),
           field('Glaze', glazeI, { optional: true }), field('Finish', finishI, { optional: true }),
           field('Clay type', clayI, { optional: true }),
           h('div', { class: 'field' }, h('span', null, 'Clay used', h('em', null, ' optional')), h('div', { style: { display: 'flex', gap: '8px' } }, clayAmtI, h('div', { style: { width: '110px', flex: 'none' } }, clayUnit))),
@@ -111,7 +124,10 @@ export async function openProductForm(detail = null) {
       if (photos.busy()) { toast('Wait for the photos to finish uploading.'); return; }
       saveBtn.disabled = true;
       try {
-        const rec = { id: p.id, name: nameI.value, product_type_id: typeId, pieces, made_on: madeI.value || null, size_class: size.get() || null,
+        const price = priceI.value.trim() ? paise(priceI.value) : null;
+        if (price != null && !(price >= 0)) { fPrice.setError('Enter the price in rupees, like 450.'); saveBtn.disabled = false; return; }
+        const rec = { id: p.id, name: nameI.value, product_type_id: typeId, pieces, made_on: madeI.value || null,
+          status, in_stock: status === 'for_sale' ? stock.get() : status === 'sold' ? 0 : (p.in_stock ?? 0), price: price != null ? toRupeeString(price) : null, size_class: size.get() || null,
           clay_type: clayI.value, clay_amount: clayAmtI.value || null, clay_unit: clayUnit.value, size_before: beforeI.value, size_after: afterI.value,
           width_cm: wI.value || null, height_cm: hI.value || null, length_cm: lI.value || null, volume_ml: vI.value || null,
           glaze: glazeI.value, colour: colourI.value, finish: finishI.value, notes: notesI.value };

@@ -114,6 +114,24 @@ begin
   perform public.save_record('media', jsonb_build_object('product_id', d->>'id', 'path','product/x.webp','thumb_path','product/x_t.webp'));
   assert jsonb_array_length(public.gallery()) = 1;
   assert (public.product_list()->0->>'image_count')::int = 1;
+  -- inventory: selling, deleting a sale, delivering an order
+  d := public.save_record('products', '{"name":"Test mug","pieces":5,"in_stock":5,"price":"450","status":"for_sale"}');
+  t := public.sell_piece((d->>'id')::uuid, 2, 450, 'cash', null, 'Walk-in', null);
+  assert (t->>'amount')::numeric = 900 and (t->>'quantity')::int = 2, 'sale amount';
+  assert (select in_stock from public.products where id = (d->>'id')::uuid) = 3, 'stock after sale';
+  begin perform public.sell_piece((d->>'id')::uuid, 4, 450); raise exception 'FAIL oversell';
+  exception when check_violation then null; end;
+  perform public.delete_record('transactions', t->>'id');
+  assert (select in_stock from public.products where id = (d->>'id')::uuid) = 5, 'stock back after delete';
+  perform public.restore_record('transactions', t->>'id');
+  assert (select in_stock from public.products where id = (d->>'id')::uuid) = 3, 'stock after restore';
+  o := public.save_order(jsonb_build_object('client_id', c->>'id', 'name','mugs from stock','total_value','1350'), jsonb_build_array(jsonb_build_object('name','Test mug','product_id', d->>'id','quantity',3)));
+  perform public.save_order(jsonb_build_object('id', o->>'id', 'status','delivered'));
+  assert (select in_stock from public.products where id = (d->>'id')::uuid) = 0, 'stock after delivery';
+  assert (select status from public.products where id = (d->>'id')::uuid) = 'sold', 'sold when stock runs out';
+  perform public.save_order(jsonb_build_object('id', o->>'id', 'status','ready'));
+  assert (select in_stock from public.products where id = (d->>'id')::uuid) = 3 and (select status from public.products where id = (d->>'id')::uuid) = 'for_sale', 'undo delivery';
+  assert jsonb_array_length(public.product_detail((d->>'id')::uuid)->'sales') = 1, 'sales on piece';
   perform public.dashboard();
   perform public.lookups();
   perform public.export_all();

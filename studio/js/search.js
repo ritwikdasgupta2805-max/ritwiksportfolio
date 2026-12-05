@@ -63,7 +63,7 @@ const T_TYPES = phraseTable(TYPES), T_COL = phraseTable(COLOURS), T_SIZE = phras
 
 export function parseQuery(q) {
   let words = norm(q).split(' ').filter(Boolean).map(stem);
-  const found = { type: null, colours: [], size: null, clay: null, tall: false, short: false, free: [] };
+  const found = { type: null, colours: [], colourWords: [], size: null, clay: null, tall: false, short: false, free: [] };
   const take = (table, cb) => {
     for (const [phrase, key] of table) {
       const pw = phrase.split(' ');
@@ -76,7 +76,7 @@ export function parseQuery(q) {
   take(T_CLAY, (k) => { found.clay = k; });
   take(T_TYPES, (k) => { found.type ||= k; });
   take(T_SIZE, (k) => { found.size ||= k; });
-  take(T_COL, (k) => { if (!found.colours.includes(k)) found.colours.push(k); });
+  take(T_COL, (k, phrase) => { if (!found.colours.includes(k)) found.colours.push(k); found.colourWords.push(phrase); });
   words = words.filter((w) => w !== '\u0000');
   for (const w of words) {
     if (TALL.includes(w)) found.tall = true;
@@ -118,7 +118,7 @@ const sizeKeyOf = (p) => {
 
 // Prepares a product for repeated searching.
 export function indexProduct(p) {
-  const text = norm([p.name, p.code, p.product_type, p.colour, p.glaze, p.finish, p.clay_type, p.size_class, p.size_before, p.size_after, p.notes].filter(Boolean).join(' '));
+  const text = norm([p.name, p.code, p.product_type, p.colour, p.glaze, p.finish, p.clay_type, p.size_class, p.size_before, p.size_after, p.notes, p.status && p.status.replace(/_/g, ' ')].filter(Boolean).join(' '));
   return {
     p, text, words: text.split(' ').map(stem),
     type: p.product_type ? typeKeyOf(p.product_type) : typeKeyOf(p.name || ''),
@@ -134,6 +134,7 @@ export function indexProduct(p) {
 export function searchProducts(indexed, query) {
   const q = parseQuery(query);
   if (!query.trim()) return indexed.map((x) => x.p);
+  const rawWords = norm(query).split(' ').filter((w) => !STOP.has(w)).map(stem);
   const heights = indexed.map((x) => x.height).filter(Boolean).sort((a, b) => a - b);
   const median = heights.length ? heights[Math.floor(heights.length / 2)] : 0;
   const out = [];
@@ -157,6 +158,8 @@ export function searchProducts(indexed, query) {
     }
     if (q.tall) { if (median && x.height && x.height < median) continue; score += x.height ? 1 + x.height / 100 : 0.2; }
     if (q.short) { if (median && x.height && x.height > median) continue; score += 1; }
+    // Exact words the person typed count extra, so "celadon" ranks a celadon vase above any green piece.
+    for (const w of rawWords) if (w.length > 2 && x.words.includes(w)) score += 3;
     let freeHits = 0;
     for (const w of q.free) { const s = wordHit(w, x.words, x.text); if (s) { freeHits++; score += 2 * s; } }
     if (q.free.length && !freeHits) continue;
@@ -171,7 +174,7 @@ export function describeQuery(query) {
   const bits = [];
   if (q.size) bits.push(q.size);
   if (q.tall) bits.push('tall');
-  if (q.colours.length) bits.push(q.colours.join(' or '));
+  if (q.colourWords.length) bits.push(q.colourWords.join(' or '));
   if (q.clay) bits.push(q.clay + ' clay');
   if (q.type) bits.push(q.type);
   if (q.free.length) bits.push(`“${q.free.join(' ')}”`);

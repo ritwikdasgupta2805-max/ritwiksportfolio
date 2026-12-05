@@ -1,6 +1,6 @@
 // Pieces: the studio's inventory, shown as photos (the gallery) or as a list. One place, two views.
 import { api } from '../api.js';
-import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, MONTHS_LONG } from '../ui.js';
+import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, seg, paise, inr, MONTHS_LONG, PIECE_STATUS } from '../ui.js';
 import { icon } from '../icons.js';
 import { indexProduct, searchProducts, describeQuery } from '../search.js';
 import { lightbox } from '../images.js';
@@ -15,19 +15,28 @@ export function swatchFor(colour) {
 export const sizeLabel = (p) => [p.size_class && p.size_class[0].toUpperCase() + p.size_class.slice(1), p.height_cm && `${+p.height_cm} cm tall`].filter(Boolean).join(', ');
 export const dims = (p) => [p.width_cm && `W ${+p.width_cm}`, p.height_cm && `H ${+p.height_cm}`, p.length_cm && `L ${+p.length_cm}`].filter(Boolean).join(' × ') + (p.width_cm || p.height_cm || p.length_cm ? ' cm' : '');
 
-const state = { q: '', view: 'photos', type: '', colour: '', clay: '', glaze: '', size: '', month: '', sort: 'made', dir: -1 };
+const state = { tab: 'gallery', q: '', view: 'photos', status: '', type: '', colour: '', clay: '', glaze: '', size: '', month: '', sort: 'made', dir: -1 };
+const inv = { q: '' };
 const cap = (v) => v[0].toUpperCase() + v.slice(1);
 
 export async function render(page, _p, query) {
   if (query.view) state.view = query.view;
+  if (query.tab) state.tab = query.tab;
   const addBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add piece');
   page.append(h('header', { class: 'head' }, h('h1', null, 'Pieces'), h('div', { class: 'actions' }, addBtn)));
+  const tabs = seg([['gallery', 'Gallery'], ['inventory', 'Inventory']], state.tab, (v) => { state.tab = v; history.replaceState(history.state, '', `#/pieces?tab=${v}`); show(true); }, { cls: 'big' });
   const body = h('div', null, skeleton(4, 120));
-  page.append(body);
+  page.append(h('div', { class: 'pieces-tabs' }, tabs), body);
   const [list, media] = await Promise.all([api.rpc('product_list'), api.rpc('gallery')]);
+  const galleryBody = h('div'), inventoryBody = h('div');
+  function show(anim) {
+    clear(body, state.tab === 'inventory' ? inventoryBody : galleryBody);
+    if (anim) { body.firstChild.classList.remove('page-enter'); void body.offsetWidth; body.firstChild.classList.add('page-enter'); }
+    if (state.tab === 'inventory') drawInventory();
+  }
 
   if (!list.length) {
-    clear(body, h('div', { class: 'panel' }, empty('No pieces yet', 'Add a piece with a photo. It shows up here, ready to search and add to orders.', null, 'inventory')));
+    clear(body, h('div', { class: 'panel' }, empty('No pieces yet', 'Add each piece you make, with its photos. Everything you add stays in the Gallery; pieces marked For sale also appear in Inventory.', null, 'inventory')));
     return;
   }
   const photosOf = new Map();
@@ -40,6 +49,7 @@ export async function render(page, _p, query) {
   const uniq = (f) => [...new Set(list.map(f).filter(Boolean).map((x) => String(x).trim()))].sort((a, b) => a.localeCompare(b));
   const opts = (vals, fmt = (v) => v) => vals.map((v) => [v, fmt(v)]);
   const defs = [
+    { key: 'status', label: 'Status', options: Object.entries(PIECE_STATUS).filter(([k]) => list.some((p) => p.status === k)).map(([k, [l]]) => [k, l]) },
     { key: 'type', label: 'Type', options: opts(uniq((p) => p.product_type)) },
     { key: 'colour', label: 'Colour', options: opts(uniq((p) => p.colour)) },
     { key: 'size', label: 'Size', options: opts(['small', 'medium', 'large'], cap) },
@@ -54,7 +64,7 @@ export async function render(page, _p, query) {
   drawToggle();
   const understood = h('div', { class: 'hint', style: { margin: '-6px 2px 12px' } });
   const out = h('div');
-  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), defs.length ? filters.button : null, toggle),
+  clear(galleryBody, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), defs.length ? filters.button : null, toggle),
     filters.pills, understood, out);
 
   const SORTS = {
@@ -69,7 +79,7 @@ export async function render(page, _p, query) {
   function draw(anim) {
     let rows = state.q.trim() ? searchProducts(indexed, state.q) : [...list];
     clear(understood, state.q.trim() && describeQuery(state.q) ? `Looking for ${describeQuery(state.q)}` : '');
-    rows = rows.filter((p) => (!state.type || p.product_type === state.type) && (!state.colour || (p.colour || '').trim() === state.colour)
+    rows = rows.filter((p) => (!state.status || p.status === state.status) && (!state.type || p.product_type === state.type) && (!state.colour || (p.colour || '').trim() === state.colour)
       && (!state.clay || (p.clay_type || '').trim() === state.clay) && (!state.glaze || (p.glaze || '').trim() === state.glaze)
       && (!state.size || p.size_class === state.size) && (!state.month || (p.made_on || '').startsWith(state.month)));
     if (!state.q.trim()) rows.sort((a, b) => state.dir * SORTS[state.sort](a, b));
@@ -94,7 +104,7 @@ export async function render(page, _p, query) {
       const material = [p.clay_type, p.glaze && `${p.glaze} glaze`].filter(Boolean).join(', ');
       const size = dims(p) || sizeLabel(p);
       const label = h('div', { class: 'ex-label' },
-        h('div', { class: 'ex-no' }, `No. ${String(i + 1).padStart(2, '0')}`),
+        h('div', { class: 'ex-top' }, h('span', { class: 'ex-no' }, `No. ${String(i + 1).padStart(2, '0')}`), statusPill(p)),
         h('h2', { class: 'ex-title' }, p.name),
         material && h('div', { class: 'ex-line' }, material),
         h('div', { class: 'ex-line muted' }, [size, year, p.pieces > 1 ? `${p.pieces} pieces` : null].filter(Boolean).join(', ')),
@@ -121,10 +131,11 @@ export async function render(page, _p, query) {
       label, state.sort === key && !state.q ? h('span', { class: 'arr' }, state.dir > 0 ? '▲' : '▼') : null) : h('th', { class: cls }, label);
     return h('div', null,
       h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
-        h('thead', null, h('tr', null, th(''), th('Piece', 'name'), th('Type', 'type'), th('Qty', 'pieces', 'r'), th('Colour', 'colour'), th('Glaze', 'glaze'), th('Clay', 'clay'), th('Size'), th('Made', 'made'))),
+        h('thead', null, h('tr', null, th(''), th('Piece', 'name'), th('Status'), th('Type', 'type'), th('Qty', 'pieces', 'r'), th('Colour', 'colour'), th('Glaze', 'glaze'), th('Clay', 'clay'), th('Size'), th('Made', 'made'))),
         h('tbody', null, rows.map((p) => h('tr', { onclick: () => (location.hash = `#/inventory/${p.id}`) },
           h('td', { style: { width: '62px' } }, simg(p.image_thumb, { cls: 'thumb', alt: p.name })),
           h('td', null, h('a', { href: `#/inventory/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, p.code)),
+          h('td', null, statusPill(p)),
           h('td', null, p.product_type || '–'), h('td', { class: 'r num' }, p.pieces),
           h('td', null, p.colour ? [swatchFor(p.colour), p.colour] : '–'), h('td', null, p.glaze || '–'),
           h('td', null, [p.clay_type, p.clay_amount && `${+p.clay_amount} ${p.clay_unit || 'kg'}`].filter(Boolean).join(', ') || '–'),
@@ -134,7 +145,58 @@ export async function render(page, _p, query) {
         simg(p.image_thumb, { cls: 'thumb lg', alt: p.name }),
         h('div', { class: 'grow' }, h('div', { class: 't' }, p.name),
           h('div', { class: 's' }, [p.product_type, p.colour, sizeLabel(p)].filter(Boolean).join(', ')),
-          h('div', { class: 's' }, [`${p.pieces} pc`, p.glaze, p.clay_type].filter(Boolean).join(', ')))))));
+          h('div', { style: { marginTop: '6px' } }, statusPill(p)))))));
   }
+  // ---------------------------------------------------------------- inventory: what's in the studio to sell
+  function drawInventory() {
+    const stock = list.filter((p) => p.status === 'for_sale' && p.in_stock > 0).sort((a, b) => a.name.localeCompare(b.name));
+    const count = stock.reduce((a, p) => a + p.in_stock, 0);
+    const value = stock.reduce((a, p) => a + p.in_stock * (paise(p.price) || 0), 0);
+    const unpriced = stock.filter((p) => !p.price).length;
+    if (!stock.length) {
+      clear(inventoryBody, h('div', { class: 'panel' }, empty('Nothing for sale right now', 'Pieces marked For sale, with some in the studio, show up here. Change a piece’s status from the Gallery.', null, 'inventory')));
+      return;
+    }
+    const qI = h('input', { type: 'search', placeholder: 'Search what’s for sale', value: inv.q, 'aria-label': 'Search inventory' });
+    const out = h('div');
+    const draw = () => {
+      const rows = inv.q.trim() ? searchProducts(stock.map(indexProduct), inv.q) : stock;
+      if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('Nothing matches', 'Try fewer words.', null, 'search')));
+      const sell = (p) => h('button', { class: 'btn sm primary', onclick: (e) => { e.preventDefault(); e.stopPropagation(); import('../forms/piece-status.js').then((m) => m.openSellSheet(p)); } }, 'Sell');
+      clear(out,
+        h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
+          h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Piece'), h('th', null, 'Type'), h('th', { class: 'r' }, 'In the studio'), h('th', { class: 'r' }, 'Price each'), h('th', { class: 'r' }, 'Value'), h('th', null, ''))),
+          h('tbody', null, rows.map((p) => h('tr', { onclick: () => (location.hash = `#/inventory/${p.id}`) },
+            h('td', { style: { width: '62px' } }, simg(p.image_thumb, { cls: 'thumb', alt: p.name })),
+            h('td', null, h('b', { style: { fontWeight: 600 } }, p.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, [p.colour, p.glaze].filter(Boolean).join(', '))),
+            h('td', null, p.product_type || '–'),
+            h('td', { class: 'r num' }, p.in_stock),
+            h('td', { class: 'r num' }, p.price ? inr(paise(p.price)) : h('span', { class: 'muted' }, 'Not set')),
+            h('td', { class: 'r num' }, p.price ? inr(paise(p.price) * p.in_stock) : '–'),
+            h('td', { class: 'r' }, sell(p))))))),
+        h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row', href: `#/inventory/${p.id}` },
+          simg(p.image_thumb, { cls: 'thumb lg', alt: p.name }),
+          h('div', { class: 'grow' }, h('div', { class: 't' }, p.name),
+            h('div', { class: 's' }, `${p.in_stock} in the studio${p.price ? `, ${inr(paise(p.price))} each` : ''}`)),
+          sell(p)))));
+    };
+    qI.addEventListener('input', debounce(() => { inv.q = qI.value; draw(); }, 120));
+    clear(inventoryBody,
+      h('div', { class: 'stock-line' }, h('b', null, `${count} piece${count === 1 ? '' : 's'}`), ' in the studio across ', h('b', null, `${stock.length} design${stock.length === 1 ? '' : 's'}`),
+        value ? [', worth ', h('b', null, inr(value))] : '', unpriced ? h('span', { class: 'muted' }, ` (${unpriced} without a price)`) : '', '.'),
+      stock.length > 6 ? h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), qI)) : null,
+      out);
+    draw();
+  }
+
   draw();
+  show(false);
+}
+
+// Tappable status, so a piece found in the Gallery can be marked sold or for sale on the spot.
+function statusPill(p) {
+  const [label, color] = PIECE_STATUS[p.status] || PIECE_STATUS.for_sale;
+  const text = p.status === 'for_sale' ? (p.in_stock > 0 ? `For sale, ${p.in_stock} left` : 'For sale, none left') : label;
+  return h('button', { class: `tag status-pill ${color}`, 'aria-label': `Status: ${text}. Change`, onclick: (e) => { e.preventDefault(); e.stopPropagation(); import('../forms/piece-status.js').then((m) => m.openStatusSheet(p)); } },
+    text, icon('down'));
 }
