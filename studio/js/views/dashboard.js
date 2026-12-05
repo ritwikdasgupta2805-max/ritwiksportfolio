@@ -108,7 +108,7 @@ export async function render(page) {
         month, activity)));
 
   const q = quoteOfTheDay(today);
-  page.append(h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)), dailyPiece(today));
+  page.append(dailyPiece(today), h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)));
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".
@@ -129,6 +129,7 @@ function dailyPiece(today) {
   img.onload = () => fig.classList.add('shown');
   img.onerror = () => fig.remove();
   fig.append(
+    h('p', { class: 'dp-head' }, 'Inspiration for the day'),
     h('a', { class: 'dp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img),
     h('figcaption', null, h('i', { class: 'dp-title' }, p.title), h('i', { class: 'dp-artist' }, p.artist)),
     h('small', null, 'Victoria and Albert Museum, London'));
