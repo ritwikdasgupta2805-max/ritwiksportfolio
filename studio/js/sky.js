@@ -87,11 +87,6 @@ function lum(c) {
   const [r, g, b] = hex(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-// White or black, whichever has more contrast against the colour the headline sits on.
-function toneFor(c) {
-  const L = lum(c);
-  return (1.05) / (L + 0.05) >= (L + 0.05) / 0.05 ? 'dark' : 'light';
-}
 
 function skyColours(phase, kind) {
   const base = SKIES[phase];
@@ -101,44 +96,47 @@ function skyColours(phase, kind) {
   return base;
 }
 
+
+// ---------- real photographs (Unsplash License: free to use, no attribution needed) ----------
+// [image id, text tone over it]
+const PHOTOS = {
+  stars:       ['1768467040818-3594e3f7ef4f', 'dark'],   // starry night, Sobolev Maksim
+  nightCloudy: ['1725020227524-369986cb425f', 'dark'],   // cloudy night with moon, Nastia Petruk
+  lightning:   ['1559087867-ce4c91325525', 'dark'],      // lightning at night, Michał Mancewicz
+  dusk:        ['1750560813794-6c33decf299c', 'dark'],   // purple dusk, Jim Luo
+  dawn:        ['1732298476570-b350f05541f4', 'light'],  // pink and blue morning sky, Dave Hoefler
+  clear:       ['1590859543789-1dcca53b0635', 'light'],  // clear blue sky, Elijah Ekdahl
+  partly:      ['1625171617170-45a03365a5f5', 'light'],  // white clouds on blue, Justin
+  overcast:    ['1754215624552-41ff8ad1819b', 'dark'],   // overcast, dark clouds, Hombre
+  rain:        ['1682946688922-39fb6a12c38c', 'dark'],   // rain clouds, Artem Skokov
+  storm:       ['1725598942717-bb8ec6543fc4', 'dark'],   // storm over a plain, Charles Marleau
+  fog:         ['1685517905451-3436c62667f6', 'light'],  // fog over a field, Charnette Howard
+  sunset:      ['1584267385494-9fdd9a71ad75', 'dark'],   // orange clouds at sunset, NOAA
+};
+
+function photoFor(phase, kind) {
+  const wet = ['rain', 'drizzle'].includes(kind);
+  if (kind === 'storm') return phase === 'night' || phase === 'dusk' ? 'lightning' : 'storm';
+  if (phase === 'night') return ['clear', 'fair'].includes(kind) ? 'stars' : 'nightCloudy';
+  if (phase === 'dusk') return ['clear', 'fair', 'partly'].includes(kind) ? 'dusk' : 'nightCloudy';
+  if (wet) return 'rain';
+  if (kind === 'fog') return 'fog';
+  if (kind === 'overcast') return 'overcast';
+  if (phase === 'dawn') return 'dawn';
+  if (phase === 'golden') return 'sunset';
+  return kind === 'clear' ? 'clear' : 'partly';
+}
+
+const photoUrl = (id) => {
+  const w = Math.min(2400, Math.round(Math.max(innerWidth, innerHeight * 0.75) * Math.min(devicePixelRatio || 1, 2) / 100) * 100);
+  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=72`;
+};
+
 // ---------- drawing ----------
 let el, layers, rainCanvas, rainRaf, scrollBound = false;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function cloudLayer(count, colour, opacity, seed) {
-  const wrap = h('div', { class: 'sky-clouds' });
-  let s = seed;
-  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  for (let i = 0; i < count; i++) {
-    const w = 260 + rnd() * 420;
-    wrap.append(h('i', {
-      style: {
-        left: `${-20 + rnd() * 110}%`, top: `${-4 + rnd() * 62}%`,
-        width: `${w}px`, height: `${w * (0.32 + rnd() * 0.18)}px`,
-        background: colour, opacity: String(opacity * (0.6 + rnd() * 0.4)),
-        animationDuration: `${90 + rnd() * 120}s`, animationDelay: `${-rnd() * 120}s`,
-      },
-    }));
-  }
-  return wrap;
-}
 
-function stars() {
-  const wrap = h('div', { class: 'sky-stars' });
-  let s = 7;
-  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  for (let i = 0; i < 70; i++) {
-    const big = rnd() > 0.86;
-    wrap.append(h('i', {
-      style: {
-        left: `${rnd() * 100}%`, top: `${rnd() * 70}%`,
-        width: big ? '2.5px' : '1.5px', height: big ? '2.5px' : '1.5px',
-        opacity: String(0.35 + rnd() * 0.6), animationDelay: `${-rnd() * 6}s`,
-      },
-    }));
-  }
-  return wrap;
-}
 
 function startRain(heavy) {
   stopRain();
@@ -170,40 +168,32 @@ function stopRain() { cancelAnimationFrame(rainRaf); rainCanvas?.remove(); rainC
 
 function draw({ phase, cond }) {
   const [top, mid, bottom] = skyColours(phase, cond.kind);
-  const night = phase === 'night' || phase === 'dusk';
   el.style.setProperty('--sky-top', top);
   el.style.setProperty('--sky-mid', mid);
   el.style.setProperty('--sky-bottom', bottom);
-  // the headline sits about a fifth of the way down the sky
-  document.body.dataset.skyTone = toneFor(mix(top, mid, 0.45));
   el.dataset.phase = phase;
-  setThemeColour(top);
   el.dataset.kind = cond.kind;
+  setThemeColour(top);
 
-  layers.far.replaceChildren();
-  layers.near.replaceChildren();
-  layers.glow.replaceChildren();
-  const clear = ['clear', 'fair', 'partly'].includes(cond.kind);
-  if (night && clear) layers.far.append(stars());
-  if (clear) layers.glow.append(h('i', { class: night ? 'sky-moon' : phase === 'golden' || phase === 'dawn' ? 'sky-sun low' : 'sky-sun' }));
-
-  const cloudCol = night ? 'rgba(150,165,200,1)' : cond.kind === 'clear' ? '#fff' : 'rgba(255,255,255,1)';
-  const amount = { clear: 0, fair: 3, partly: 6, overcast: 9, drizzle: 9, fog: 7, rain: 9, storm: 10 }[cond.kind];
-  const op = night ? 0.22 : ['rain', 'storm'].includes(cond.kind) ? 0.22 : cond.kind === 'overcast' ? 0.42 : 0.7;
-  if (amount) {
-    layers.far.append(cloudLayer(Math.ceil(amount / 2), cloudCol, op * 0.7, 11));
-    layers.near.append(cloudLayer(Math.floor(amount / 2) + 1, cloudCol, op, 29));
+  const key = photoFor(phase, cond.kind);
+  const [id, tone] = PHOTOS[key];
+  document.body.dataset.skyTone = tone;
+  if (layers.photo.dataset.key !== key) {
+    layers.photo.dataset.key = key;
+    const url = photoUrl(id);
+    const img = new Image();
+    img.onload = () => { if (layers.photo.dataset.key === key) { layers.photo.style.backgroundImage = `url("${url}")`; layers.photo.classList.add('shown'); } };
+    layers.photo.classList.remove('shown');
+    img.src = url;
   }
-  if (cond.kind === 'fog') layers.near.append(h('div', { class: 'sky-fog' }));
   if (['rain', 'storm', 'drizzle'].includes(cond.kind)) startRain(cond.kind !== 'drizzle'); else stopRain();
 }
 
 function onScroll() {
   if (!el || reduced()) return;
   const y = window.scrollY;
-  layers.far.style.transform = `translate3d(0, ${-y * 0.08}px, 0)`;
-  layers.glow.style.transform = `translate3d(0, ${-y * 0.18}px, 0)`;
-  layers.near.style.transform = `translate3d(0, ${-y * 0.32}px, 0)`;
+  layers.photo.style.transform = `translate3d(0, ${-y * 0.22}px, 0) scale(${1 + Math.min(y, 600) / 6000})`;
+  layers.rain.style.transform = `translate3d(0, ${-y * 0.4}px, 0)`;
 }
 
 function debugOverride() {
@@ -215,8 +205,8 @@ function debugOverride() {
 
 export function mountSky(onWeather) {
   if (!el) {
-    layers = { base: h('div', { class: 'sky-base' }), far: h('div', { class: 'sky-layer' }), glow: h('div', { class: 'sky-layer' }), near: h('div', { class: 'sky-layer' }), rain: h('div', { class: 'sky-layer' }) };
-    el = h('div', { class: 'sky', 'aria-hidden': 'true' }, layers.base, layers.far, layers.glow, layers.near, layers.rain);
+    layers = { base: h('div', { class: 'sky-base' }), photo: h('div', { class: 'sky-photo' }), scrim: h('div', { class: 'sky-scrim' }), rain: h('div', { class: 'sky-layer' }) };
+    el = h('div', { class: 'sky', 'aria-hidden': 'true' }, layers.base, layers.photo, layers.scrim, layers.rain);
     document.body.prepend(el);
   }
   if (!scrollBound) {

@@ -966,7 +966,13 @@ body.has-sky[data-section=""] .daily-piece small,
 body.has-sky[data-section=""] .daily-quote figcaption { color: var(--on-sky-2); opacity: 1; }
 body.has-sky[data-section=""] .daily-piece { border-top-color: var(--on-sky-line); }
 body.has-sky[data-section=""] .daily-quote::before { background: var(--on-sky-line); }
-body.has-sky[data-sky-tone="dark"][data-section=""] .today h1 { text-shadow: 0 1px 12px rgba(0,0,0,.15); }
+body.has-sky[data-sky-tone="dark"][data-section=""] .today h1, body.has-sky[data-sky-tone="dark"][data-section=""] .today p, body.has-sky[data-sky-tone="dark"][data-section=""] h2.sec { text-shadow: 0 1px 14px rgba(0,0,0,.25); }
 /* three figures: full-width last on phones, three across on desktop */
 .figures > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 960px) { .figures:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); } .figures > div:last-child:nth-child(odd) { grid-column: auto; } }
+/* the sky is a real photograph, gently parallaxed */
+.sky-photo { position: absolute; inset: -6% 0 -30%; background: center 30% / cover no-repeat; opacity: 0; transition: opacity .9s var(--ease); will-change: transform; transform-origin: 50% 0; }
+.sky-photo.shown { opacity: 1; }
+.sky-scrim { position: absolute; inset: 0; pointer-events: none; }
+body[data-sky-tone="dark"] .sky-scrim { background: linear-gradient(180deg, rgba(0,0,0,.34) 0%, rgba(0,0,0,.12) 38%, rgba(0,0,0,.28) 100%); }
+body[data-sky-tone="light"] .sky-scrim { background: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.12) 40%, rgba(255,255,255,.3) 100%); }
