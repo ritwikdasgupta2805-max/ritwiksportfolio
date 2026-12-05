@@ -39,7 +39,8 @@ export async function render(page, [id], query) {
       h('div', null, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(paise(t.received)))),
       h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v ' + (paise(t.outstanding) > 0 ? 'out' : '') }, inr(paise(t.outstanding)))),
       h('div', null, h('div', { class: 'k' }, 'Orders'), h('div', { class: 'v' }, d.orders.length), h('div', { class: 'd' }, `${inr(paise(t.order_value))} in value`)),
-      h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services))), h('div', { class: 'd' }, plural(services.length, 'visit')))),
+      services.length ? h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services))), h('div', { class: 'd' }, plural(services.length, 'visit')))
+        : h('div', null, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length), h('div', { class: 'd' }, d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length + ' active'))),
     c.notes ? h('div', { class: 'panel pad', style: { marginTop: '14px', whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, c.notes) : '');
 
   // ---------------------------------------------------------------- tabs

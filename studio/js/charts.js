@@ -38,15 +38,15 @@ export function incomeExpenseChart({ labels, income, expense }, W = 680) {
   const H = 260, L = 52, R = 10, T = 14, B = 28;
   const n = labels.length;
   const net = income.map((v, i) => v - expense[i]);
-  const max = niceMax(Math.max(...income, ...expense, ...net, 1));
-  const minNet = Math.min(0, ...net);
-  const min = minNet < 0 ? -niceMax(-minNet) : 0;
+  // Even, round steps that include zero.
+  const hi = Math.max(...income, ...expense, ...net, 1), lo = Math.min(0, ...net);
+  const step = niceMax((hi - lo) / 4) || 100_00;
+  const max = Math.ceil(hi / step) * step, min = lo < 0 ? -Math.ceil(-lo / step) * step : 0;
   const y = (v) => T + (H - T - B) * (1 - (v - min) / (max - min));
   const band = (W - L - R) / n;
   const bw = Math.min(18, band * 0.32);
   const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Income and expenses by period' });
-  for (let i = 0; i <= 4; i++) {
-    const v = min + ((max - min) * i) / 4;
+  for (let v = min; v <= max + 1; v += step) {
     svg.append(s('line', { class: 'grid', x1: L, x2: W - R, y1: y(v), y2: y(v) }), text(L - 8, y(v) + 4, axisLabel(v), { 'text-anchor': 'end' }));
   }
   if (min < 0) svg.append(s('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: '#D2D2D7' }));
