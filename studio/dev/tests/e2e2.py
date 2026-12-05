@@ -1,7 +1,6 @@
-import os
 import re
 from playwright.sync_api import sync_playwright, expect
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'e2e.py')).read().split("with sync_playwright()")[0])
+exec(open('e2e.py').read().split("with sync_playwright()")[0])
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx=b.new_context(viewport={'width':1400,'height':900}, accept_downloads=True)
@@ -44,12 +43,6 @@ with sync_playwright() as p:
         assert '28 Nov' in meta and 'early' in meta.lower() and 'mood board' in meta, meta
         assert pg.locator('.stage').nth(1).locator('.imgs img').count()==1
         ok('P1','stage editor: manual completion date, notes, photo; shows "1 day early"')
-        # order status chip
-        pg.locator('.order-block a', has_text='12 ceramic mugs').click(); pg.wait_for_selector('.head h1')
-        pg.get_by_role('tab', name='Ready').click(); toast_wait(pg,'Marked ready')
-        pg.wait_for_timeout(800); assert pg.locator('.seg button.on').inner_text()=='Ready'
-        assert pg.locator('text=Balance after').count()==2
-        ok('O1','order status change and running balance per payment')
         # product edit: change cover
         pg.goto(BASE+'#/pieces?view=list'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Black Small Planter').click(); pg.wait_for_selector('.prod-strip img')
         pg.get_by_role('button', name='Edit', exact=True).click(); pg.wait_for_timeout(700); s=sheet(pg)
@@ -98,5 +91,5 @@ with sync_playwright() as p:
         ctx3=b.new_context(); p3=ctx3.new_page(); p3.goto(BASE+'#/finance'); p3.wait_for_selector('input[type=email]'); assert p3.locator('table').count()==0
         ok('S3','direct URL without login shows the login screen only')
     except Exception:
-        pg.screenshot(path='/tmp/fail2.png'); print('\n'.join(errs)); raise
+        pg.screenshot(path='/home/claude/shots/fail2.png'); print('\n'.join(errs)); raise
     print('\n'.join(errs) or 'no browser errors')

@@ -1,7 +1,7 @@
 import re, sys
 from playwright.sync_api import sync_playwright, expect
 BASE='http://localhost:8787/studio/'
-import os; IMG=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'img/')
+IMG='/home/claude/testimg/'
 ok=lambda n,msg: print(f'PASS {n}: {msg}')
 def login(pg):
     pg.goto(BASE); pg.wait_for_selector('input[type=email]')
@@ -62,39 +62,17 @@ with sync_playwright() as p:
         assert 'Completed' in meta and ('late' in meta or 'early' in meta or 'On time' in meta), meta
         ok(4,'stage completed with timestamp and comparison: '+meta.replace('\n',' | '))
 
-        # 5. order details with multiple products
-        pg.get_by_role('button', name='Add order details').click(); pg.wait_for_timeout(700); s=sheet(pg)
-        s.locator('summary', has_text='More details').last.click(); lab(s,'Order name').fill('12 ceramic mugs')
-        cards = s.locator('.item-card')
-        cards.nth(0).locator('.top input').first.fill('Mug')
-        cards.nth(0).locator('label.field:has(span:text-is("Size")) input').fill('Small')
-        cards.nth(0).locator('.qty input').fill('4')
-        cards.nth(0).locator('label.field:has(span:text-is("Price per piece (₹)")) input').fill('400')
-        s.get_by_role('button', name='Duplicate for another size').first.click(); pg.wait_for_timeout(200)
-        s.locator('.item-card').nth(1).locator('label.field:has(span:text-is("Size")) input').fill('Medium')
-        s.locator('.item-card').nth(1).locator('label.field:has(span:text-is("Price per piece (₹)")) input').fill('450')
-        s.get_by_role('button', name='Duplicate for another size').nth(1).click(); pg.wait_for_timeout(200)
-        s.locator('.item-card').nth(2).locator('label.field:has(span:text-is("Size")) input').fill('Large')
-        s.locator('.item-card').nth(2).locator('label.field:has(span:text-is("Price per piece (₹)")) input').fill('500')
-        pg.wait_for_timeout(200)
-        total = lab(s,'Order value (₹)').input_value()
-        assert total=='5400', total
-        s.get_by_role('button', name='Create order').click(); toast_wait(pg,'created'); pg.wait_for_timeout(1200)
-        txt = pg.locator('.order-block').first.inner_text()
-        assert '4×' in txt and 'Small' in txt and 'Large' in txt, txt
-        ok(5,'order with 3 product lines (4 small, 4 medium, 4 large), total ₹5,400 auto-summed')
-
-        # 10-11. two payments against the order
+        # 5/10/11. two payments recorded against the project
         for amt, meth in [('2000','UPI'),('1500','Cash')]:
-            pg.locator('.order-block').first.get_by_role('button', name='Record payment').click(); pg.wait_for_timeout(700); s=sheet(pg)
+            pg.locator('.sec-row', has_text='Transactions').get_by_role('button', name='Add').click(); pg.wait_for_timeout(700); s=sheet(pg)
             s.locator('.amount-input input').fill(amt); s.locator('.choice-row button', has_text=meth).first.click()
             if amt=='2000':
                 with pg.expect_file_chooser() as fc: s.locator('.add-tile', has_text='Attach').click()
                 fc.value.set_files(IMG+'proof.jpg')
-            s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg, f'₹{int(amt):,}'.replace(',', ',')); pg.wait_for_timeout(900)
-        blk = pg.locator('.order-block').first.inner_text()
-        assert '₹1,900 due' in blk, blk
-        ok(10,'two payments recorded against one order'); ok(11,'outstanding = ₹5,400 − ₹2,000 − ₹1,500 = ₹1,900')
+            s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg, f'₹{int(amt):,}'); pg.wait_for_timeout(900)
+        figs = pg.locator('.figures').last.inner_text()
+        assert '₹3,500' in figs, figs
+        ok(10,'two payments recorded against the project (₹2,000 UPI with proof, ₹1,500 cash)'); ok(11,'project shows ₹3,500 received')
 
         # 6. product with images → gallery
         quick(pg,'Piece'); s=sheet(pg)
@@ -128,7 +106,7 @@ with sync_playwright() as p:
         ok(6,'every photo shows in the exhibition (4 pieces, both photos of the planter, browsable in the viewer)')
         pg.locator('.search input').fill('black small planter'); pg.wait_for_timeout(400)
         assert pg.locator('.exhibit').count()==1
-        pg.screenshot(path='/tmp/gallery_search.png')
+        pg.screenshot(path='/home/claude/shots/gallery_search.png')
 
         # 7. inventory natural-language search
         pg.goto(BASE+'#/pieces?view=list'); pg.wait_for_selector('table.t'); 
@@ -165,29 +143,28 @@ with sync_playwright() as p:
         pg.get_by_role('tab', name=re.compile('Services')).click(); pg.wait_for_timeout(400)
         assert 'Glaze Firing' in pg.locator('.panel.list').last.inner_text()
         ok(8,'income transaction shows on client profile (paid in total ₹2,000)'); ok(12,'service shows in client service history')
-        pg.screenshot(path='/tmp/client_parul.png', full_page=True)
+        pg.screenshot(path='/home/claude/shots/client_parul.png', full_page=True)
 
-        # 13. client with order + payments history
-        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill('OR-0001'); pg.wait_for_timeout(300)
+        # 13. client with project payments history
+        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill('rumi'); pg.wait_for_timeout(300)
         assert pg.locator('table.t tbody tr').count()==1
-        pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.order-block')
-        assert '₹1,900 due' in pg.locator('.order-block').inner_text()
+        pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.figures')
         pg.get_by_role('tab', name=re.compile('Payments')).click(); pg.wait_for_timeout(400)
         assert pg.locator('.panel.list .row').count()==2
-        ok(13,'client found by order ID; profile shows order, balance and 2 payments')
+        ok(13,'client found by search; profile shows the 2 project payments')
 
         # 14. finance
         pg.goto(BASE+'#/finance'); pg.wait_for_selector('.figures'); pg.wait_for_timeout(800)
         figs = pg.locator('.figures').first.inner_text()
-        assert '₹6,100' in figs and '₹850.50' in figs and '₹1,900' in figs, figs
-        pg.screenshot(path='/tmp/finance_overview.png', full_page=True)
+        assert '₹6,100' in figs and '₹850.50' in figs, figs
+        pg.screenshot(path='/home/claude/shots/finance_overview.png', full_page=True)
         pg.get_by_role('tab', name='Yearly').click(); pg.wait_for_timeout(500)
         pg.get_by_role('tab', name='Ledger').click(); pg.wait_for_timeout(600)
         assert pg.locator('table.t tbody tr').count()==5
         pg.locator('.filter-btn').click(); pg.wait_for_timeout(500); sheet(pg).locator('.chip', has_text='Money sent').click(); sheet(pg).get_by_role('button', name='Done').click(); pg.wait_for_timeout(600)
         assert pg.locator('table.t tbody tr').count()==1
         ok(9,'expense in finance totals (₹850.50 spent)'); ok(14,'monthly/yearly views and ledger filters work; received ₹6,100')
-        pg.screenshot(path='/tmp/finance_ledger.png', full_page=True)
+        pg.screenshot(path='/home/claude/shots/finance_ledger.png', full_page=True)
 
         # 16. persistence: reload + second device
         pg.reload(); pg.wait_for_timeout(1500)
@@ -200,4 +177,4 @@ with sync_playwright() as p:
         b.close()
 
     except Exception as ex:
-        pg.screenshot(path='/tmp/fail.png'); print('\n'.join(errs)); raise
+        pg.screenshot(path='/home/claude/shots/fail.png'); print('\n'.join(errs)); raise

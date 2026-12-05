@@ -59,17 +59,15 @@ export async function render(page, [id]) {
       h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, [p.code, p.product_type, plural(p.pieces, 'piece')].filter(Boolean).join(', '))),
       h('div', { class: 'actions' },
         moreButton(p.name, [
-          canSell && { label: 'Add to an order', icon: 'order', onClick: () => forms('order').then((m) => m.openOrderForm(null, { items: [{ product_id: p.id, product_name: p.name, name: p.name, product_type: p.product_type, quantity: 1, size: size || '' }] })) },
           { label: 'Change status', icon: 'edit', onClick: () => forms('piece-status').then((m) => m.openStatusSheet(p)) },
           { label: 'Remove from Pieces', icon: 'archive', danger: true, onClick: async () => {
-            if (!(await confirmSheet('Remove this piece?', 'It will be hidden from Pieces. Orders that include it keep their details.', { confirm: 'Remove' }))) return;
+            if (!(await confirmSheet('Remove this piece?', 'It will be hidden from Pieces. Its sales stay in Finance.', { confirm: 'Remove' }))) return;
             try { await api.remove('products', p.id); store.changed(); toast('Piece removed', { undo: async () => { await api.restore('products', p.id); store.changed(); } }); location.hash = '#/pieces'; }
             catch (e) { toastError(e); }
           } },
         ]),
         h('button', { class: 'btn', onclick: () => forms('product').then((m) => m.openProductForm(d)) }, icon('edit'), 'Edit'),
-        canSell ? h('button', { class: 'btn primary', onclick: () => forms('piece-status').then((m) => m.openSellSheet(p)) }, 'Sell')
-          : h('button', { class: 'btn primary', onclick: () => forms('order').then((m) => m.openOrderForm(null, { items: [{ product_id: p.id, product_name: p.name, name: p.name, product_type: p.product_type, quantity: 1, size: size || '' }] })) }, icon('order'), 'Add to an order'))),
+        canSell && h('button', { class: 'btn primary', onclick: () => forms('piece-status').then((m) => m.openSellSheet(p)) }, 'Sell'))),
     h('div', { class: 'facts', style: { margin: '-10px 0 22px', alignItems: 'center' } },
       h('button', { class: `tag status-pill ${(PIECE_STATUS[p.status] || [])[1] || ''}`, onclick: () => forms('piece-status').then((m) => m.openStatusSheet(p)) }, (PIECE_STATUS[p.status] || ['For sale'])[0], icon('down')),
       p.status === 'for_sale' && h('span', null, h('b', null, p.in_stock), ' in the studio'),
@@ -89,9 +87,5 @@ export async function render(page, [id]) {
       h('span', { class: 'dir-dot in' }, icon('in')),
       h('div', { class: 'grow' }, h('div', { class: 't' }, `${t.quantity || ''} sold${t.person_name ? ` to ${t.person_name}` : ''}`), h('div', { class: 's' }, fmtDate(t.occurred_on))),
       h('div', { class: 'end tx-amt in' }, inr(paise(t.amount)))))),
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'In orders')),
-    d.uses.length ? h('div', { class: 'panel list' }, d.uses.map((u) => h('a', { class: 'row', href: `#/orders/${u.order_id}` },
-      h('div', { class: 'grow' }, h('div', { class: 't' }, `${u.client_name}`), h('div', { class: 's' }, [`${u.quantity} in ${u.order_code} ${u.order_name}`, u.size, u.project_name, fmtDate(u.placed_on)].filter(Boolean).join(', '))),
-      h('div', { class: 'end' }, statusTag(ORDER_STATUS, u.status)))))
-      : h('div', { class: 'panel pad muted' }, 'Not part of any client order yet. Use “Add to an order” to link it.'));
+    '');
 }

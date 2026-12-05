@@ -28,7 +28,6 @@ export async function render(page, [id], query) {
           c.archived_at ? { label: 'Restore client', icon: 'undo', onClick: async () => { await api.restore('clients', c.id); toast('Client restored'); store.changed(); } }
             : { label: 'Archive client', icon: 'archive', danger: true, onClick: archive },
         ]),
-        h('button', { class: 'btn', onclick: () => forms('order').then((m) => m.openOrderForm(null, { client_id: c.id })) }, icon('order'), 'New order'),
         h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id })) }, icon('plus'), 'Add payment'))),
     h('div', { class: 'contact-line', style: { marginBottom: '20px' } },
       c.phone && h('a', { href: telHref(c.phone) }, icon('phone'), fmtPhone(c.phone)),
@@ -37,28 +36,24 @@ export async function render(page, [id], query) {
       c.address && h('span', null, icon('pin'), c.address)),
     h('div', { class: 'figures' },
       h('div', null, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(paise(t.received)))),
-      h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v ' + (paise(t.outstanding) > 0 ? 'out' : '') }, inr(paise(t.outstanding)))),
-      h('div', null, h('div', { class: 'k' }, 'Orders'), h('div', { class: 'v' }, d.orders.length), h('div', { class: 'd' }, `${inr(paise(t.order_value))} in value`)),
+      h('div', null, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length), h('div', { class: 'd' }, d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length + ' active')),
       services.length ? h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services))), h('div', { class: 'd' }, plural(services.length, 'visit')))
-        : h('div', null, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length), h('div', { class: 'd' }, d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length + ' active'))),
+        : ''),
     c.notes ? h('div', { class: 'panel pad', style: { marginTop: '14px', whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, c.notes) : '');
 
   // ---------------------------------------------------------------- tabs
-  const TABS = [['orders', `Orders ${d.orders.length}`], ['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];
-  const counts = { orders: d.orders.length, projects: d.projects.length, payments: d.transactions.length, services: services.length, products: d.products.length };
-  const shownTabs = TABS.filter(([k]) => k === 'orders' || counts[k] > 0);
-  let tab = query.tab || tabMemory[id] || 'orders';
-  if (!shownTabs.some(([k]) => k === tab)) tab = 'orders';
+  const TABS = [['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];
+  const counts = { projects: d.projects.length, payments: d.transactions.length, services: services.length, products: d.products.length };
+  const shownTabs = TABS.filter(([k]) => k === 'payments' || counts[k] > 0);
+  let tab = query.tab || tabMemory[id] || shownTabs[0][0];
+  if (!shownTabs.some(([k]) => k === tab)) tab = shownTabs[0][0];
   const panel = h('div');
   const tabs = seg(shownTabs, tab, (v) => { tab = v; tabMemory[id] = v; draw(true); });
   page.append(h('div', { class: 'tabs-bar' }, tabs), panel);
 
   function draw(anim) {
     const wrap = h('div', { class: anim ? 'page-enter' : '' });
-    if (tab === 'orders') {
-      wrap.append(d.orders.length ? h('div', { class: 'panel' }, d.orders.map((o) => orderBlock(o, { showClient: false })))
-        : emptyLine('No orders yet.'));
-    } else if (tab === 'projects') {
+    if (tab === 'projects') {
       wrap.append(d.projects.length ? h('div', { class: 'panel list' }, d.projects.map((p) => h('a', { class: 'row', href: `#/projects/${p.id}` },
         h('div', { class: 'grow' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [p.code, p.current_stage ? `now: ${p.current_stage}` : 'all stages done', p.deadline && `deadline ${fmtDate(p.deadline)}`].filter(Boolean).join(', '))),
         h('div', { class: 'end', style: { display: 'grid', gap: '6px', justifyItems: 'end' } }, p.is_delayed ? h('span', { class: 'tag red' }, 'Delayed') : statusTag(PROJECT_STATUS, p.status), stageTiles(p.progress, true)))))
@@ -75,14 +70,14 @@ export async function render(page, [id], query) {
     } else if (tab === 'products') {
       wrap.append(d.products.length ? h('div', { class: 'prod-cards', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' } }, d.products.map((p) => h('a', { class: 'prod-card', href: `#/inventory/${p.id}` },
         h('div', { class: 'ph' }, simg(p.image_thumb)), h('div', null, h('div', { class: 't' }, p.name), h('div', { class: 'attrs' }, p.product_type, p.code)))))
-        : h('div', { class: 'panel pad muted' }, 'Inventory pieces linked to this client’s orders appear here.'));
+        : h('div', { class: 'panel pad muted' }, 'Pieces this client has bought appear here.'));
     }
     clear(panel, wrap);
   }
   draw(false);
 
   async function archive() {
-    if (!(await confirmSheet(`Archive ${c.name}?`, 'They’ll be hidden from lists and suggestions. Their orders, projects and payments stay in your records.', { confirm: 'Archive' }))) return;
+    if (!(await confirmSheet(`Archive ${c.name}?`, 'They’ll be hidden from lists and suggestions. Their projects and payments stay in your records.', { confirm: 'Archive' }))) return;
     try { await api.remove('clients', c.id); store.changed(); toast(`${c.name} archived`, { undo: async () => { await api.restore('clients', c.id); store.changed(); } }); location.hash = '#/clients'; }
     catch (e) { toastError(e); }
   }

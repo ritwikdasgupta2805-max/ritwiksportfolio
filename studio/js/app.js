@@ -55,7 +55,7 @@ function loginScreen(message) {
     catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Log in'; }
   } }, field('Email', email), field('Password', pw), err, btn);
   clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card page-enter' }, brandMark(),
-    h('h1', null, 'Parul Sao Studio'), h('p', null, 'Log in to manage projects, orders, money and pieces.'), form)));
+    h('h1', null, 'Parul Sao Studio'), h('p', null, 'Log in to manage projects, money and pieces.'), form)));
 }
 
 function notMemberScreen() {
@@ -102,7 +102,6 @@ export function quickAdd(fab) {
     onClose: () => fab?.classList.remove('open'),
     body: h('div', { class: 'quick' },
       opt('finance', 'Transaction', 'Money received or sent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
-      opt('order', 'Order', 'Pieces a client has asked for', async () => (await import('./forms/order.js')).openOrderForm()),
       opt('projects', 'Project', 'A commission with stages and deadlines', async () => (await import('./forms/project.js')).openProjectForm()),
       opt('inventory', 'Piece', 'Something the studio made, with photos', async () => (await import('./forms/product.js')).openProductForm()),
       opt('clients', 'Client', 'Name, phone and address', async () => (await import('./forms/client.js')).openClientForm())),

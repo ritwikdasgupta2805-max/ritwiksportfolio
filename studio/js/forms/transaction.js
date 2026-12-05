@@ -75,7 +75,7 @@ export async function openTransactionForm(existing = null, preset = {}) {
         }
         renderLinks();
       };
-      clear(linkBox, field('Project', pSel, { optional: true }), field('Order', oSel, { optional: true }));
+      clear(linkBox, field('Project', pSel, { optional: true }));
     }
 
     const descI = input({ value: t.description || '', placeholder: dir === 'in' ? 'e.g. Glaze firing – ¾ kiln' : 'e.g. 25 kg stoneware clay' });

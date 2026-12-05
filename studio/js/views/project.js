@@ -32,7 +32,6 @@ export async function render(page, [id]) {
       h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, p.code, p.client_id ? [', for ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '')),
       h('div', { class: 'actions' }, moreButton(p.name, [
         { label: 'Edit project', icon: 'edit', onClick: () => forms('project').then((m) => m.openProjectForm(d)) },
-        { label: 'Add an order', icon: 'order', onClick: () => forms('order').then((m) => m.openOrderForm(null, { project_id: p.id, client_id: p.client_id, navigate: false })) },
         { label: 'Add a payment or cost', icon: 'finance', onClick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) },
         { label: 'Archive project', icon: 'archive', danger: true, onClick: archive },
       ]))),
@@ -45,7 +44,7 @@ export async function render(page, [id]) {
         p.start_date && h('span', null, 'Started ', h('b', null, fmtDate(p.start_date))))));
 
   async function archive() {
-    if (!(await confirmSheet('Archive this project?', 'It will be hidden from Projects. Its orders and payments stay in Finance and in the client’s history.', { confirm: 'Archive' }))) return;
+    if (!(await confirmSheet('Archive this project?', 'It will be hidden from Projects. Its payments stay in Finance and in the client’s history.', { confirm: 'Archive' }))) return;
     try {
       await api.remove('projects', p.id); store.changed();
       toast('Project archived', { undo: async () => { await api.restore('projects', p.id); store.changed(); } });
@@ -144,20 +143,13 @@ export async function render(page, [id]) {
   renderStages();
 
   // ---------------------------------------------------------------- right column
-  const orders = h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Order details'),
-      h('button', { class: 'btn sm', onclick: () => forms('order').then((m) => m.openOrderForm(null, { project_id: p.id, client_id: p.client_id, navigate: false })) }, icon('plus'), d.orders.length ? 'Add order' : 'Add order details')),
-    d.orders.length ? h('div', { class: 'panel' }, d.orders.map((o) => orderBlock(o, { showClient: false })))
-      : h('div', { class: 'panel pad muted' }, p.expected_order ? `Expected: ${p.expected_order}` : 'No products listed yet. Add the pieces, quantities and sizes the client wants.'));
-
   const t = d.totals;
   const money = h('section', null,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Transactions'),
       h('button', { class: 'btn sm', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) }, icon('plus'), 'Add')),
-    h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '12px' } },
+    h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(2, 1fr)', marginBottom: '12px' } },
       h('div', null, h('div', { class: 'k' }, 'Received'), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(paise(t.received)))),
-      h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(paise(t.sent)))),
-      h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v', style: { fontSize: '22px' } }, inr(paise(t.outstanding))))),
+      h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(paise(t.sent))))),
     d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideProject: true })) : h('div', { class: 'panel pad muted' }, 'No payments or costs linked to this project yet.'));
 
   const refPicker = imagePicker({ existing: d.references, kind: 'reference', links: { project_id: p.id }, label: 'Add references' });
@@ -176,6 +168,6 @@ export async function render(page, [id]) {
   page.append(h('div', { class: 'grid2' },
     h('div', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Stages')),
       h('div', { class: 'panel', style: { padding: '4px 18px' } }, stageList), about),
-    h('div', null, orders, money, refs)));
+    h('div', null, money, refs)));
   void relDay;
 }

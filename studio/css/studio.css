@@ -967,3 +967,6 @@ body.has-sky[data-section=""] .daily-quote figcaption { color: var(--on-sky-2); 
 body.has-sky[data-section=""] .daily-piece { border-top-color: var(--on-sky-line); }
 body.has-sky[data-section=""] .daily-quote::before { background: var(--on-sky-line); }
 body.has-sky[data-sky-tone="dark"][data-section=""] .today h1 { text-shadow: 0 1px 12px rgba(0,0,0,.15); }
+/* three figures: full-width last on phones, three across on desktop */
+.figures > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 960px) { .figures:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); } .figures > div:last-child:nth-child(odd) { grid-column: auto; } }
