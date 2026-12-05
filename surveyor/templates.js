@@ -55,7 +55,7 @@
   const commercial = {
     id: 'commercial', name: 'Truck / Tanker / Tipper / Bus', kind: 'Pre-inspection · Commercial', theme: 'khaki', art: null, icon: 'commercial', style: 'pre', parent: 'commercial',
     pick: true, noDefault: ['cabin', 'loadBody'],
-    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. , Rajnandgaon', recommended: 'YES', rcVerified: 'YES', stepny: 'Average' },
+    defaults: { ...defaultsPre, recommended: 'YES', rcVerified: 'YES', stepny: 'Average' },
     blocks: [
       { t: 'letterhead' },
       head('COMMERCIAL VEHICLE INSPECTION REPORT', ''),
@@ -106,7 +106,7 @@
   const twowheeler = {
     id: 'twowheeler', name: 'Two Wheeler', kind: 'Pre-inspection', theme: 'slate', art: null, icon: 'bike', style: 'pre',
     pick: true,
-    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd., Rajnandgaon' },
+    defaults: { ...defaultsPre },
     blocks: [
       { t: 'letterhead' },
       head('TWO WHEELER INSPECTION REPORT', ''),
@@ -197,7 +197,7 @@
   const car = {
     id: 'car', name: 'Motor Car', kind: 'Pre-inspection', theme: 'sage', art: null, icon: 'car', style: 'pre',
     pick: true,
-    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. Rajnandgaon', engineWorking: 'Yes', ac: 'Yes',
+    defaults: { ...defaultsPre, engineWorking: 'Yes', ac: 'Yes',
       stereo: 'No', powerWindow: 'Yes', seatCovers: 'Yes', centralLock: 'Yes', upholstery: 'Yes', recommended: 'YES', rcVerified: 'YES' },
     blocks: [
       { t: 'letterhead' },
@@ -295,7 +295,7 @@
 
   const valuation = {
     id: 'valuation', name: 'Valuation Report', kind: 'Valuation', theme: 'plain', art: null, style: 'val',
-    defaults: { insurer: 'National Insurance Co. Ltd. , DURG', marketValueNote: '' },
+    defaults: { marketValueNote: '' },
     blocks: [
       { t: 'letterhead' },
       { t: 'text', parts: 'VALUATION  REPORT', cls: 'vtitle' },
@@ -303,7 +303,7 @@
         { c: [B('Report No : '), { b: FY + '/' }, F('reportNo', { w: 60, bold: true })], cls: 'v13' },
         { c: ['Date : ', F('reportDate', { w: 110 })], cls: 'v13 r' },
       ]] },
-      { t: 'text', parts: ['To,   ', F('insurer', { w: 380 })], cls: 'v13' },
+      { t: 'text', parts: ['To,   ', F('insurer', { w: 380, list: 'insurer' })], cls: 'v13' },
       { t: 'text', parts: 'INSPECTION DETAILS:', cls: 'v13 vsec0' },
       { t: 'text', parts: ['Inspection Date & Time : ', F('inspDate', { w: 100 }), ' at ', F('inspTime', { w: 80 }), ', Inspected at : ', F('inspPlace')], cls: 'v13' },
       { t: 'text', parts: 'REGISTRATION DETAILS:', cls: 'vsec' },
@@ -430,7 +430,7 @@
 
   const tractor = {
     id: 'tractor', name: 'Tractor', kind: 'Pre-inspection · Commercial', theme: 'gold', art: null, icon: 'tractor', style: 'pre', parent: 'commercial',
-    defaults: { ...defaultsPre, insurer: NIA },
+    defaults: { ...defaultsPre },
     blocks: [
       { t: 'letterhead' },
       head('COMMERCIAL VEHICLE/ TRACTOR INSPECTION REPORT', ''),
@@ -443,7 +443,7 @@
 
   const trolley = {
     id: 'trolley', name: 'Tractor + Trolley', kind: 'Pre-inspection · Commercial', theme: 'gold', art: null, icon: 'trolley', style: 'pre', parent: 'commercial',
-    defaults: { ...defaultsPre, insurer: NIA },
+    defaults: { ...defaultsPre },
     blocks: [
       { t: 'letterhead' },
       head('COMMERCIAL VEHICLE/ TRACTOR INSPECTION REPORT', ''),
@@ -487,7 +487,7 @@
 
   const harvester = {
     id: 'harvester', name: 'Harvester', kind: 'Pre-inspection · Commercial', theme: 'grey', icon: 'harvester', style: 'pre', parent: 'commercial',
-    defaults: { ...defaultsPre, insurer: NIA },
+    defaults: { ...defaultsPre },
     blocks: [
       { t: 'letterhead' },
       head('COMMERCIAL VEHICLE (HARVESTER) INSPECTION REPORT', ''),
@@ -521,7 +521,7 @@
 
   const mixer = {
     id: 'mixer', name: 'Concrete Mixer', kind: 'Pre-inspection · Commercial', theme: 'grey', icon: 'mixer', style: 'pre', parent: 'commercial',
-    defaults: { ...defaultsPre, insurer: NIA, mxDrum: 'OK', mxLiners: 'OK', mxPaint: 'OK' },
+    defaults: { ...defaultsPre, mxDrum: 'OK', mxLiners: 'OK', mxPaint: 'OK' },
     blocks: [
       { t: 'letterhead' },
       head('COMMERCIAL VEHICLE (MIXER MACHINE) INSPECTION REPORT', ''),
@@ -556,7 +556,7 @@
   const IBD = 'Intact/Bent/Damaged';
   const excavator = {
     id: 'excavator', name: 'Excavator / Crane / Loader', kind: 'Pre-inspection · Commercial', theme: 'gold', art: null, icon: 'excavator', style: 'pre', parent: 'commercial',
-    defaults: { ...defaultsPre, insurer: NIA },
+    defaults: { ...defaultsPre },
     blocks: [
       { t: 'letterhead' },
       head('COMMERCIAL VEHICLE (Hydraulic Excavator/Crane/Loader) INSPECTION REPORT', ''),
@@ -629,7 +629,7 @@
   const threewheeler = {
     id: 'threewheeler', name: 'Three Wheeler', kind: 'Pre-inspection', theme: 'green', icon: 'three', style: 'pre',
     pick: true,
-    defaults: { ...defaultsPre, insurer: 'The New India Assu. Co. Ltd. Rajnandgaon', recommended: 'YES', rcVerified: 'YES' },
+    defaults: { ...defaultsPre, recommended: 'YES', rcVerified: 'YES' },
     blocks: [
       { t: 'letterhead' },
       head('THREE WHEELER ( Passenger/Goods) INSPECTION REPORT', ''),
