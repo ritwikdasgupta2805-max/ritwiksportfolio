@@ -163,7 +163,7 @@ h2.sec { font: 650 21px/1.2 var(--display); letter-spacing: -0.018em; margin: 0;
   border-top: 1px solid var(--line); color: var(--ink); cursor: pointer; transition: background .15s;
 }
 .row:first-child { border-top: 0; }
-.row:hover { background: rgba(46, 38, 33, .025); }
+@media (hover: hover) { .row:hover { background: rgba(46, 38, 33, .025); } }
 .row .grow { flex: 1; min-width: 0; }
 .row .t { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .s { color: var(--ink-3); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -595,7 +595,8 @@ h2.sec { font-size: 22px; font-weight: 700; letter-spacing: -0.022em; }
 /* surfaces */
 .panel { background: var(--white); border: 0; border-radius: 22px; box-shadow: none; }
 .row { border-top: 1px solid var(--line); }
-.row:hover, table.t tbody tr:hover { background: #FAFAFC; }
+@media (hover: hover) { .row:hover, table.t tbody tr:hover { background: #FAFAFC; } }
+.row:active { background: rgba(0, 0, 0, .04); }
 table.t th { background: var(--white); color: var(--ink-3); font-weight: 500; font-size: 13px; }
 .prod-card { background: var(--white); border: 0; border-radius: 20px; }
 .item-card, .stage-edit { border: 0; background: var(--porcelain); border-radius: 18px; }
@@ -984,3 +985,7 @@ body.has-sky[data-sky-tone="dark"][data-section=""] .dp-artist,
 body.has-sky[data-sky-tone="dark"][data-section=""] .daily-piece small,
 body.has-sky[data-sky-tone="dark"][data-section=""] .daily-quote { text-shadow: 0 1px 10px rgba(0,0,0,.35); }
 .sky-gl { inset: 0 0 auto 0; height: 130%; will-change: transform; }
+
+/* rows never paint past a card's rounded corners */
+.panel.list, .panel:has(> .row) { overflow: clip; }
+@supports not (overflow: clip) { .panel.list { overflow: hidden; } }
