@@ -56,7 +56,7 @@ export async function render(page, [id]) {
   const items = h('section', null,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Products')),
     o.items.length ? h('div', { class: 'panel list' }, o.items.map((i) => h('div', { class: 'row', style: { cursor: 'default', alignItems: 'flex-start' } },
-      i.image_thumb ? h('a', { href: `#/inventory/${i.product_id}` }, simg(i.image_thumb, { cls: 'thumb' })) : h('div', { class: 'thumb', style: { display: 'grid', placeItems: 'center', font: '400 17px var(--serif)', color: 'var(--ink-2)' } }, `${i.quantity}`),
+      i.image_thumb ? h('a', { href: `#/inventory/${i.product_id}` }, simg(i.image_thumb, { cls: 'thumb' })) : h('div', { class: 'thumb', style: { display: 'grid', placeItems: 'center', font: '600 17px var(--display)', color: 'var(--ink-2)' } }, `${i.quantity}`),
       h('div', { class: 'grow' },
         h('div', { class: 't', style: { whiteSpace: 'normal' } }, `${i.quantity} × ${i.name}`),
         h('div', { class: 's', style: { whiteSpace: 'normal' } }, [i.product_type, i.size, i.dimensions].filter(Boolean).join(', ') || 'No size given'),

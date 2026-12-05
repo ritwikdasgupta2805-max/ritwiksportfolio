@@ -21,9 +21,9 @@ export async function render(page, [id]) {
   const current = d.stages.find((s) => s.status !== 'completed');
   const overdue = d.stages.filter((s) => s.status !== 'completed' && s.planned_date && s.planned_date < today);
   let line;
-  if (p.status === 'completed' || !current) line = `All ${d.stages.length} stages are complete.`;
-  else if (overdue.length) line = `${overdue[0].name} was due ${fmtDate(overdue[0].planned_date)}, ${daysBetween(overdue[0].planned_date, today)} days ago. ${done} of 8 stages done.`;
-  else line = `Now at ${current.name}${current.planned_date ? `, ${dueText(current.planned_date).toLowerCase()}` : ''}. ${done} of 8 stages done.`;
+  if (p.status === 'completed' || !current) line = [h('b', null, `All ${d.stages.length} stages are complete.`)];
+  else if (overdue.length) line = [h('b', null, `${overdue[0].name} is ${plural(daysBetween(overdue[0].planned_date, today), 'day')} overdue.`), ` It was due ${fmtDate(overdue[0].planned_date)}; ${done} of 8 stages are done.`];
+  else line = [h('b', null, `Now at ${current.name}.`), ` ${current.planned_date ? dueText(current.planned_date) + '; ' : ''}${done} of 8 stages are done.`];
 
   page.append(
     h('a', { class: 'back', href: '#/projects' }, icon('left'), 'Projects'),

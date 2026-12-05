@@ -18,13 +18,13 @@ export async function render(page) {
 
   const overdue = d.overdue.length, due = paise(d.outstanding);
   const bits = [];
-  if (overdue) bits.push(`${plural(overdue, 'stage')} ${overdue === 1 ? 'is' : 'are'} overdue`);
-  if (d.upcoming.length) bits.push(`${plural(d.upcoming.length, 'deadline')} in the next two weeks`);
-  if (due > 0) bits.push(`${inr(due)} still due from clients`);
+  if (overdue) bits.push([h('b', null, `${plural(overdue, 'stage')} ${overdue === 1 ? 'is' : 'are'} overdue`)]);
+  if (d.upcoming.length) bits.push([h('b', null, plural(d.upcoming.length, 'deadline')), ' in the next two weeks']);
+  if (due > 0) bits.push([h('b', null, inr(due)), ' still due from clients']);
   const today = todayISO();
   const dateLine = `${fmtDate(today, { year: false })}, ${new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date())}`;
   clear(head, h('p', { class: 'muted', style: { margin: '0 0 6px', fontWeight: 600 } }, dateLine), h('h1', null, greeting()),
-    h('p', null, bits.length ? sentence(bits) + '.' : d.active_project_count ? 'Nothing needs your attention right now.' : 'Start by adding a client, a project or today’s first transaction.'));
+    h('p', null, bits.length ? [...sentence(bits), '.'] : d.active_project_count ? 'Nothing needs your attention right now.' : 'Start by adding a client, a project or today’s first transaction.'));
 
   const qa = h('div', { class: 'quick-actions' },
     h('button', { class: 'btn primary', onclick: () => open('transaction', 'openTransactionForm') }, icon('plus'), 'Add transaction'),
@@ -101,8 +101,12 @@ export async function render(page) {
   page.append(head, qa, h('div', { class: 'grid2' }, h('div', null, attention, projects, orders), h('div', null, money, recentTx, shelf)));
 }
 
+// Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".
 function sentence(parts) {
-  if (parts.length === 1) return cap(parts[0]);
-  return cap(parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]);
+  const out = [];
+  parts.forEach((p, i) => { if (i) out.push(i === parts.length - 1 ? ' and ' : ', '); out.push(...p); });
+  const first = out[0];
+  if (first instanceof Node) first.textContent = first.textContent[0].toUpperCase() + first.textContent.slice(1);
+  else out[0] = first[0].toUpperCase() + first.slice(1);
+  return out;
 }
-const cap = (s) => s[0].toUpperCase() + s.slice(1);

@@ -61,7 +61,7 @@ export async function openProjectForm(detail = null, preset = {}) {
         field('Description', descI, { full: true, optional: true }),
         field('Expected order', expectedI, { full: true, optional: true })),
       h('div', { class: 'fgroup' },
-        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } }, h('h3', { style: { margin: 0, font: '400 17px var(--serif)' } }, 'Stage deadlines'), planBtn),
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } }, h('h3', { style: { margin: 0, font: '600 17px var(--display)' } }, 'Stage deadlines'), planBtn),
         h('div', { class: 'hint', style: { marginTop: '-6px' } }, 'Optional. “Plan for me” spreads them between the start date and the deadline.'),
         stageBox),
       h('div', { class: 'field' }, h('span', null, 'Reference images and inspiration', h('em', null, ' optional')), refs.el),

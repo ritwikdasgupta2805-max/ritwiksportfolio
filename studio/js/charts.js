@@ -2,7 +2,7 @@
 // Colours were checked for colour-blind separation: income #1F8A70, expense #D0582A.
 import { h, inr } from './ui.js';
 
-export const C = { income: '#1F8A70', expense: '#D0582A', net: '#2E2621', single: '#27468A' };
+export const C = { income: '#1F8A70', expense: '#D0582A', net: '#1D1D1F', single: '#0071E3' };
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
   const el = document.createElementNS(NS, tag);
@@ -49,7 +49,7 @@ export function incomeExpenseChart({ labels, income, expense }, W = 680) {
     const v = min + ((max - min) * i) / 4;
     svg.append(s('line', { class: 'grid', x1: L, x2: W - R, y1: y(v), y2: y(v) }), text(L - 8, y(v) + 4, axisLabel(v), { 'text-anchor': 'end' }));
   }
-  if (min < 0) svg.append(s('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: '#CFCFC6' }));
+  if (min < 0) svg.append(s('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: '#D2D2D7' }));
   const every = Math.ceil(n / Math.max(2, Math.floor((W - L) / 52)));
   labels.forEach((lab, i) => {
     const cx = L + band * i + band / 2;
@@ -67,7 +67,7 @@ export function incomeExpenseChart({ labels, income, expense }, W = 680) {
   });
   const pts = net.map((v, i) => [L + band * i + band / 2, y(v)]);
   if (n > 1) svg.append(s('path', { class: 'line', d: 'M' + pts.map((p) => p.join(',')).join('L'), fill: 'none', stroke: C.net, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none' }));
-  pts.forEach(([x, yy]) => svg.append(s('circle', { cx: x, cy: yy, r: 4, fill: C.net, stroke: '#FBFBF8', 'stroke-width': 2, 'pointer-events': 'none' })));
+  pts.forEach(([x, yy]) => svg.append(s('circle', { cx: x, cy: yy, r: 4, fill: C.net, stroke: '#FFFFFF', 'stroke-width': 2, 'pointer-events': 'none' })));
   return h('div', null, svg, h('div', { class: 'legend' },
     h('span', null, h('i', { style: { background: C.income } }), 'Received'), h('span', null, h('i', { style: { background: C.expense } }), 'Spent'),
     h('span', null, h('i', { style: { background: C.net, height: '3px', verticalAlign: '3px' } }), 'Net cash flow')));
@@ -89,9 +89,9 @@ export function trendChart({ labels, values, color, name }, W = 680) {
   svg.append(s('path', { d: `${line}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}z`, fill: color, opacity: 0.1 }),
     s('path', { class: 'line', d: line, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
   const last = pts[pts.length - 1];
-  svg.append(s('circle', { cx: last[0], cy: last[1], r: 4, fill: color, stroke: '#FBFBF8', 'stroke-width': 2 }));
-  const cross = s('line', { x1: 0, x2: 0, y1: T, y2: H - B, stroke: '#8D8781', 'stroke-width': 1, visibility: 'hidden' });
-  const dot = s('circle', { r: 5, fill: color, stroke: '#FBFBF8', 'stroke-width': 2, visibility: 'hidden' });
+  svg.append(s('circle', { cx: last[0], cy: last[1], r: 4, fill: color, stroke: '#FFFFFF', 'stroke-width': 2 }));
+  const cross = s('line', { x1: 0, x2: 0, y1: T, y2: H - B, stroke: '#86868B', 'stroke-width': 1, visibility: 'hidden' });
+  const dot = s('circle', { r: 5, fill: color, stroke: '#FFFFFF', 'stroke-width': 2, visibility: 'hidden' });
   svg.append(cross, dot);
   const hit = s('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' });
   const move = (e) => {
@@ -120,9 +120,9 @@ export function rankBars(rows, { color = C.single } = {}, W = 680) {
     const yy = i * rowH + 6, bh = 18;
     const w = Math.max(3, ((W - L - R) * r.value) / max);
     const rr = Math.min(4, w / 2);
-    svg.append(text(L - 12, yy + 13, r.label.length > 20 ? r.label.slice(0, 19) + '…' : r.label, { 'text-anchor': 'end', style: 'font-size:12.5px;fill:#5C554F' }),
+    svg.append(text(L - 12, yy + 13, r.label.length > 20 ? r.label.slice(0, 19) + '…' : r.label, { 'text-anchor': 'end', style: 'font-size:12.5px;fill:#424245' }),
       s('path', { class: 'hbar', d: `M${L},${yy}h${w - rr}q${rr},0 ${rr},${rr}v${bh - 2 * rr}q0,${rr} -${rr},${rr}h-${w - rr}z`, fill: color, style: `animation-delay:${i * 50}ms` }),
-      text(L + w + 8, yy + 13, `${inr(r.value)}  ${Math.round((r.value / total) * 100)}%`, { style: 'font-size:12.5px;fill:#2E2621;font-weight:600' }));
+      text(L + w + 8, yy + 13, `${inr(r.value)}  ${Math.round((r.value / total) * 100)}%`, { style: 'font-size:12.5px;fill:#1D1D1F;font-weight:600' }));
     const hit = s('rect', { x: 0, y: yy - 6, width: W, height: rowH, fill: 'transparent' });
     const show = (e) => showTip(e, [h('b', null, r.label), h('div', null, `${inr(r.value)}, ${Math.round((r.value / total) * 100)}% of the total`), r.count ? h('div', null, `${r.count} transaction${r.count === 1 ? '' : 's'}`) : null]);
     hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', hideTip);
