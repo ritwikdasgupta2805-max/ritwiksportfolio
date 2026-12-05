@@ -36,6 +36,7 @@ export async function render(page, [id], query) {
       c.address && h('span', null, icon('pin'), c.address)),
     h('div', { class: 'figures' },
       h('div', null, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(paise(t.received)))),
+      paise(t.outstanding) > 0 ? h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v out' }, inr(paise(t.outstanding)))) : '',
       h('div', null, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length), h('div', { class: 'd' }, d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length + ' active')),
       services.length ? h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services))), h('div', { class: 'd' }, plural(services.length, 'visit')))
         : ''),

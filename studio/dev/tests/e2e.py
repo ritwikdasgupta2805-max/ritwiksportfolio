@@ -73,6 +73,16 @@ with sync_playwright() as p:
         figs = pg.locator('.figures').last.inner_text()
         assert '₹3,500' in figs, figs
         ok(10,'two payments recorded against the project (₹2,000 UPI with proof, ₹1,500 cash)'); ok(11,'project shows ₹3,500 received')
+        # quoted price → still due
+        pg.locator('button[aria-label="More actions"]').first.click(); pg.wait_for_timeout(400)
+        pg.locator('.sheet.on button', has_text='Edit project').first.click(); pg.wait_for_timeout(700); s=sheet(pg)
+        lab(s,'Quoted (₹)').fill('5400'); s.get_by_role('button', name='Save project').click(); pg.wait_for_timeout(1500)
+        figs = pg.locator('.figures').last.inner_text()
+        assert '₹5,400' in figs and '₹3,500' in figs and '₹1,900' in figs, figs
+        pg.goto(BASE+'#/'); pg.wait_for_selector('.upnext')
+        assert '₹1,900 from Café Rumi' in pg.locator('.upnext').inner_text()
+        pg.goto(project_url); pg.wait_for_selector('.figures')
+        ok('Q1','quoted ₹5,400 − paid ₹3,500 = ₹1,900 still due, also in Up next')
 
         # 6. product with images → gallery
         quick(pg,'Piece'); s=sheet(pg)

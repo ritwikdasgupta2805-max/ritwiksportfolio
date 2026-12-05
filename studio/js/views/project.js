@@ -147,9 +147,14 @@ export async function render(page, [id]) {
   const money = h('section', null,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Transactions'),
       h('button', { class: 'btn sm', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) }, icon('plus'), 'Add')),
-    h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(2, 1fr)', marginBottom: '12px' } },
-      h('div', null, h('div', { class: 'k' }, 'Received'), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(paise(t.received)))),
-      h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(paise(t.sent))))),
+    t.quoted != null
+      ? h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '12px' } },
+          h('div', null, h('div', { class: 'k' }, 'Quoted'), h('div', { class: 'v', style: { fontSize: '22px' } }, inr(paise(t.quoted)))),
+          h('div', null, h('div', { class: 'k' }, 'Paid'), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(paise(t.received)))),
+          h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v ' + (paise(t.outstanding) > 0 ? 'out' : ''), style: { fontSize: '22px' } }, inr(paise(t.outstanding)))))
+      : h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(2, 1fr)', marginBottom: '12px' } },
+          h('div', null, h('div', { class: 'k' }, 'Received'), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(paise(t.received)))),
+          h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(paise(t.sent))))),
     d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideProject: true })) : h('div', { class: 'panel pad muted' }, 'No payments or costs linked to this project yet.'));
 
   const refPicker = imagePicker({ existing: d.references, kind: 'reference', links: { project_id: p.id }, label: 'Add references' });

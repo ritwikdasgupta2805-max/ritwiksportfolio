@@ -1,7 +1,7 @@
 // Create or edit a project, with a deadline for each of the eight stages.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, sheet, field, input, textarea, select, toast, toastError, todayISO, PROJECT_STATUS, confirmSheet, daysBetween, fmtDate } from '../ui.js';
+import { h, clear, sheet, field, input, textarea, select, toast, toastError, todayISO, PROJECT_STATUS, confirmSheet, daysBetween, fmtDate, paise, toRupeeString } from '../ui.js';
 import { clientPicker } from './pickers.js';
 import { imagePicker } from '../images.js';
 import { icon } from '../icons.js';
@@ -27,6 +27,7 @@ export async function openProjectForm(detail = null, preset = {}) {
     const descI = textarea({ value: p.description || '', rows: 3, placeholder: 'What the client wants, in a few lines' });
     const startI = input({ type: 'date', value: p.start_date || todayISO() });
     const deadlineI = input({ type: 'date', value: p.deadline || '' });
+    const quotedI = input({ inputmode: 'decimal', value: p.quoted != null ? toRupeeString(paise(p.quoted)).replace(/\.00$/, '') : '', placeholder: 'e.g. 5400' });
     const statusSel = select(Object.entries(PROJECT_STATUS).map(([k, [l]]) => [k, l]), p.status);
     const expectedI = textarea({ value: p.expected_order || '', rows: 2, placeholder: 'e.g. About 40 mugs and 20 plates' });
     const notesI = textarea({ value: p.notes || '', rows: 2 });
@@ -61,6 +62,7 @@ export async function openProjectForm(detail = null, preset = {}) {
     const form = h('form', { id: 'project-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
       h('div', { class: 'fields' }, fName, fClient,
         field('Deadline', deadlineI, { optional: true, hint: detail ? null : 'Stage deadlines are planned from this; change them any time.' }),
+        field('Quoted (₹)', quotedI, { optional: true, hint: 'What you quoted the client. Payments you record on this project count against it.' }),
         detail && field('Status', statusSel)),
       h('details', { class: 'more', open: !!(detail && (p.description || p.expected_order || p.notes)) || undefined }, h('summary', null, 'More details', icon('down')),
         h('div', { class: 'fgroup' }, h('div', { class: 'fields' },
@@ -83,7 +85,8 @@ export async function openProjectForm(detail = null, preset = {}) {
       saveBtn.disabled = true;
       try {
         const rec = { id: p.id, name: nameI.value, client_id: client?.id || null, description: descI.value, start_date: startI.value || null,
-          deadline: deadlineI.value || null, expected_order: expectedI.value, notes: notesI.value };
+          deadline: deadlineI.value || null, expected_order: expectedI.value, notes: notesI.value,
+          quoted: quotedI.value.trim() ? toRupeeString(paise(quotedI.value)) : null };
         if (detail) rec.status = statusSel.value;
         if (deadlineI.value && !stages.some((x) => x.planned_date)) planStages(true);
         const st = stages.map((s) => ({ id: s.id, position: s.position, planned_date: s.planned_date || null }));

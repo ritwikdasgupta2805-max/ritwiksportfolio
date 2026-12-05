@@ -67,8 +67,9 @@ export async function render(page) {
     const o = t.o;
     return h('div', { class: 'row task' },
       h('span', { class: 'check money' }, '₹'),
-      h('a', { class: 'grow', href: `#/orders/${o.id}` }, h('div', { class: 't' }, `${inr(paise(o.outstanding))} from ${o.client_name}`), h('div', { class: 's' }, o.name)),
-      h('button', { class: 'btn sm', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', order_id: o.id })) }, 'Record'));
+      h('a', { class: 'grow', href: o.kind === 'project' ? `#/projects/${o.id}` : `#/orders/${o.id}` }, h('div', { class: 't' }, `${inr(paise(o.outstanding))} from ${o.client_name || 'client'}`), h('div', { class: 's' }, o.name)),
+      h('button', { class: 'btn sm', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, o.kind === 'project'
+        ? { direction: 'in', project_id: o.id, client_id: o.client_id, amount: o.outstanding } : { direction: 'in', order_id: o.id })) }, 'Record'));
   }
   drawTasks();
 

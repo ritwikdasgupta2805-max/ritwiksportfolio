@@ -135,6 +135,8 @@ create table if not exists public.projects (
   updated_at     timestamptz not null default now(),
   archived_at    timestamptz
 );
+-- v3: what the client was quoted; payments linked to the project count against it.
+alter table public.projects add column if not exists quoted numeric(12,2) check (quoted is null or quoted >= 0);
 
 create table if not exists public.project_stages (
   id            uuid primary key default gen_random_uuid(),
@@ -496,9 +498,15 @@ select p.*,
        case when st.total_stages > 0 then round(100.0 * st.done_stages / st.total_stages) else 0 end::int as progress,
        st.current_stage, st.current_stage_status, st.next_due,
        st.overdue_stages, st.late_stages,
-       (p.status in ('active','on_hold') and (st.overdue_stages > 0 or (p.deadline is not null and p.deadline < public.studio_today()))) as is_delayed
+       (p.status in ('active','on_hold') and (st.overdue_stages > 0 or (p.deadline is not null and p.deadline < public.studio_today()))) as is_delayed,
+       coalesce(pay.received, 0)::numeric(12,2) as received,
+       (case when p.quoted is not null and p.status <> 'cancelled' then greatest(p.quoted - coalesce(pay.received, 0), 0) else 0 end)::numeric(12,2) as due
 from public.projects p
 left join public.clients c on c.id = p.client_id
+left join lateral (
+  select sum(t.amount) as received from public.transactions t
+  where t.project_id = p.id and t.direction = 'in' and t.deleted_at is null
+) pay on true
 left join lateral (
   select count(*) as total_stages,
          count(*) filter (where s.status = 'completed') as done_stages,
@@ -664,7 +672,8 @@ begin
   return (
     select coalesce(jsonb_agg(to_jsonb(c) || jsonb_build_object(
       'active_orders', (select count(*) from public.orders o where o.client_id = c.id and o.archived_at is null and o.status not in ('delivered','cancelled')),
-      'outstanding',   (select coalesce(sum(greatest(o.outstanding, 0)), 0) from public.v_orders o where o.client_id = c.id and o.archived_at is null and o.status <> 'cancelled'),
+      'outstanding',   (select coalesce(sum(greatest(o.outstanding, 0)), 0) from public.v_orders o where o.client_id = c.id and o.archived_at is null and o.status <> 'cancelled')
+                       + (select coalesce(sum(p.due), 0) from public.v_projects p where p.client_id = c.id and p.archived_at is null),
       'received',      (select coalesce(sum(t.amount), 0) from public.transactions t where t.client_id = c.id and t.direction = 'in' and t.deleted_at is null),
       'project_names', (select coalesce(jsonb_agg(p.name || ' ' || p.code), '[]') from public.projects p where p.client_id = c.id and p.archived_at is null),
       'order_codes',   (select coalesce(jsonb_agg(o.code || ' ' || o.name), '[]') from public.orders o where o.client_id = c.id and o.archived_at is null),
@@ -696,7 +705,8 @@ begin
       'received', (select coalesce(sum(amount), 0) from public.transactions where client_id = cid and direction = 'in' and deleted_at is null),
       'sent',     (select coalesce(sum(amount), 0) from public.transactions where client_id = cid and direction = 'out' and deleted_at is null),
       'order_value', (select coalesce(sum(total_value), 0) from public.orders where client_id = cid and archived_at is null and status <> 'cancelled'),
-      'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where client_id = cid and archived_at is null and status <> 'cancelled'),
+      'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where client_id = cid and archived_at is null and status <> 'cancelled')
+                     + (select coalesce(sum(due), 0) from public.v_projects where client_id = cid and archived_at is null),
       'services', (select coalesce(sum(amount), 0) from public.v_transactions where client_id = cid and is_service and direction = 'in' and deleted_at is null)
     )
   );
@@ -731,7 +741,8 @@ begin
       'received', (select coalesce(sum(amount), 0) from public.transactions where project_id = pid and direction = 'in' and deleted_at is null),
       'sent',     (select coalesce(sum(amount), 0) from public.transactions where project_id = pid and direction = 'out' and deleted_at is null),
       'order_value', (select coalesce(sum(total_value), 0) from public.orders where project_id = pid and archived_at is null and status <> 'cancelled'),
-      'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where project_id = pid and archived_at is null and status <> 'cancelled')
+      'quoted', p.quoted,
+      'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where project_id = pid and archived_at is null and status <> 'cancelled') + p.due
     )
   );
 end $$;
@@ -813,12 +824,18 @@ begin
       'expense', (select coalesce(sum(amount), 0) from public.transactions where direction = 'out' and deleted_at is null and occurred_on >= m0 and occurred_on <= today),
       'prev_income',  (select coalesce(sum(amount), 0) from public.transactions where direction = 'in'  and deleted_at is null and occurred_on >= (m0 - interval '1 month')::date and occurred_on < m0),
       'prev_expense', (select coalesce(sum(amount), 0) from public.transactions where direction = 'out' and deleted_at is null and occurred_on >= (m0 - interval '1 month')::date and occurred_on < m0)),
-    'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where archived_at is null and status <> 'cancelled'),
-    'outstanding_count', (select count(*) from public.v_orders where archived_at is null and status <> 'cancelled' and outstanding > 0),
+    'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where archived_at is null and status <> 'cancelled')
+                   + (select coalesce(sum(due), 0) from public.v_projects where archived_at is null),
+    'outstanding_count', (select count(*) from public.v_orders where archived_at is null and status <> 'cancelled' and outstanding > 0)
+                       + (select count(*) from public.v_projects where archived_at is null and due > 0),
     'outstanding_orders', (select coalesce(jsonb_agg(x order by x.outstanding desc), '[]') from (
-        select o.id, o.code, o.name, o.client_id, o.client_name, o.outstanding, o.total_value, o.status
-        from public.v_orders o where o.archived_at is null and o.status <> 'cancelled' and o.outstanding > 0
-        order by o.outstanding desc limit 5) x),
+        select * from (
+          select o.id, o.code, o.name, o.client_id, o.client_name, o.outstanding, o.total_value, o.status, 'order' as kind
+          from public.v_orders o where o.archived_at is null and o.status <> 'cancelled' and o.outstanding > 0
+          union all
+          select p.id, p.code, p.name, p.client_id, p.client_name, p.due, p.quoted, p.status, 'project'
+          from public.v_projects p where p.archived_at is null and p.due > 0) u
+        order by outstanding desc limit 5) x),
     'active_projects', (select coalesce(jsonb_agg(x), '[]') from (
         select p.id, p.code, p.name, p.client_name, p.progress, p.current_stage, p.deadline, p.next_due, p.is_delayed, p.overdue_stages,
                (select m.thumb_path from public.media m where m.project_id = p.id order by m.position, m.created_at limit 1) as cover
