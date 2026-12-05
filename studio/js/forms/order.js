@@ -23,8 +23,8 @@ export async function openOrderForm(existing = null, preset = {}) {
     const picker = clientPicker({ clientId: o.client_id, name: client?.name || '', onChange: (v) => { client = v.client; renderProject(); }, autofocus: !existing && !o.client_id });
     const fClient = field('Client', picker.el, { full: true });
 
-    const nameI = input({ value: o.name || '', placeholder: 'e.g. Café Rumi – mugs and plates', autocapitalize: 'sentences' });
-    const fName = field('Order name', nameI, { full: true });
+    const nameI = input({ value: o.name || '', placeholder: 'e.g. Café Rumi mugs', autocapitalize: 'sentences' });
+    const fName = field('Order name', nameI, { full: true, optional: true, hint: 'Leave blank to name it after the products.' });
     let projectId = o.project_id;
     const projBox = h('div', { class: 'full' });
     function renderProject() {
@@ -44,7 +44,7 @@ export async function openOrderForm(existing = null, preset = {}) {
     const itemsBox = h('div', { class: 'items' });
     const sumLine = h('div', { class: 'hint' });
     const totalI = h('input', { inputmode: 'decimal', value: o.total_value ? toRupeeString(paise(o.total_value)).replace(/\.00$/, '') : '', placeholder: '0' });
-    const fTotal = field('Total order value (₹)', totalI, { hint: 'Payments against this order are taken off this to show what’s still due.' });
+    const fTotal = field('Order value (₹)', totalI);
     fTotal.append(sumLine);
     let totalTouched = !!o.total_value;
     totalI.addEventListener('input', () => { totalTouched = true; });
@@ -96,11 +96,10 @@ export async function openOrderForm(existing = null, preset = {}) {
       return h('div', { class: 'item-card' },
         h('div', { class: 'top' }, h('div', { class: 'grow' }, ac), qty),
         linkNote,
-        h('div', { class: 'fields' },
-          field('Type', typeSel), field('Size', sizeI),
-          field('Dimensions', dimI, { optional: true }), field('Price per piece (₹)', priceI, { optional: true })),
-        h('details', { class: 'more', open: !!(it.specs || it.instructions || it.notes) || undefined }, h('summary', null, 'Specifications and instructions', icon('down')),
-          h('div', { class: 'fgroup' }, field('Specifications', specsI), field('Special instructions', instrI), field('Notes', notesI))),
+        h('div', { class: 'fields' }, field('Size', sizeI, { optional: true }), field('Price per piece (₹)', priceI, { optional: true })),
+        h('details', { class: 'more', open: !!(it.product_type || it.dimensions || it.specs || it.instructions || it.notes) || undefined }, h('summary', null, 'Type, dimensions and instructions', icon('down')),
+          h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, field('Type', typeSel), field('Dimensions', dimI, { optional: true })),
+            field('Specifications', specsI, { optional: true }), field('Special instructions', instrI, { optional: true }), field('Notes', notesI, { optional: true }))),
         h('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end' } },
           h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { items.splice(idx + 1, 0, { ...it, id: undefined, size: '' }); renderItems(); } }, 'Duplicate for another size'),
           items.length > 1 && h('button', { type: 'button', class: 'btn ghost sm danger', onclick: () => { items.splice(idx, 1); renderItems(); } }, icon('trash'), 'Remove')));
@@ -115,22 +114,24 @@ export async function openOrderForm(existing = null, preset = {}) {
 
     const form = h('form', { id: 'order-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
       h('datalist', { id: 'size-presets' }, SIZE_PRESETS.map((s) => h('option', { value: s }))),
-      h('div', { class: 'fields' }, fClient, fName, projBox,
-        field('Order placed', placedI), field('Expected delivery', expectedI, { optional: true }),
-        existing?.status === 'delivered' && field('Delivered on', deliveredI, { optional: true })),
+      h('div', { class: 'fields' }, fClient),
       h('div', { class: 'fgroup' }, h('h3', null, 'Products'), itemsBox,
         h('button', { type: 'button', class: 'btn', onclick: () => { items.push({ quantity: 1 }); renderItems(); itemsBox.lastChild?.querySelector('input')?.focus(); } }, icon('plus'), 'Add another product')),
-      h('div', { class: 'fgroup' }, h('h3', null, 'Value'), fTotal),
-      h('div', { class: 'field' }, h('span', null, 'Reference images', h('em', null, ' optional')), refs.el),
-      h('details', { class: 'more', open: !!(o.special_instructions || o.delivery_notes || o.notes) || undefined }, h('summary', null, 'Instructions and notes', icon('down')),
-        h('div', { class: 'fgroup' }, field('Special instructions', instrI), field('Delivery notes', delivI), field('Notes', notesI))));
+      h('div', { class: 'fields' }, fTotal, field('Expected delivery', expectedI, { optional: true })),
+      h('details', { class: 'more', open: !!(existing && (o.special_instructions || o.delivery_notes || o.notes || o.references?.length)) || undefined },
+        h('summary', null, 'More details', icon('down')),
+        h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, fName, projBox, field('Order placed', placedI),
+          existing?.status === 'delivered' && field('Delivered on', deliveredI, { optional: true })),
+          h('div', { class: 'field' }, h('span', null, 'Reference images', h('em', null, ' optional')), refs.el),
+          field('Special instructions', instrI, { optional: true }), field('Delivery notes', delivI, { optional: true }), field('Notes', notesI, { optional: true }))));
 
     const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'order-form' }, existing ? 'Save order' : 'Create order');
     async function submit() {
       const { client: c, name } = picker.get();
       fClient.setError(c ? '' : name ? 'Pick a client from the list, or choose “Add as a new client”.' : 'Choose who the order is for.');
       const nm = nameI.value.trim() || items.filter((i) => i.name).map((i) => `${i.quantity} ${i.name}`).join(', ');
-      fName.setError(nm ? '' : 'Give the order a name.');
+      fName.setError(nm ? '' : 'Add a product or an order name.');
+      if (!nm) fName.closest('details').open = true;
       const total = totalI.value.trim() === '' ? 0 : paise(totalI.value);
       fTotal.setError(Number.isNaN(total) || total < 0 ? 'Enter the value in rupees, like 5400.' : '');
       const cleanItems = items.filter((i) => (i.name || '').trim());
@@ -153,13 +154,5 @@ export async function openOrderForm(existing = null, preset = {}) {
     }
     const s = sheet({ title: existing ? `Edit ${existing.code}` : 'New order', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
-    if (existing) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Archive order', onclick: async () => {
-      if (!(await confirmSheet('Archive this order?', 'It will be hidden from lists. Payments already recorded stay in Finance.', { confirm: 'Archive' }))) return;
-      try {
-        await api.remove('orders', o.id); await s.close(); store.changed();
-        toast('Order archived', { undo: async () => { await api.restore('orders', o.id); store.changed(); } });
-        location.hash = '#/clients/' + o.client_id;
-      } catch (e) { toastError(e); }
-    } }, icon('trash')));
   });
 }

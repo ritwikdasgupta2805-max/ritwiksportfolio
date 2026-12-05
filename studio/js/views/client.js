@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet } from '../ui.js';
+import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton } from '../ui.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
@@ -22,7 +22,12 @@ export async function render(page, [id], query) {
       h('div', { style: { display: 'flex', gap: '16px', alignItems: 'center' } }, h('span', { class: 'avatar lg' }, initials(c.name)),
         h('div', null, h('h1', null, c.name), h('p', { class: 'sub', style: { marginTop: '2px' } }, `${c.code}, client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : ''))),
       h('div', { class: 'actions' },
-        h('button', { class: 'btn', onclick: () => forms('client').then((m) => m.openClientForm(c)) }, icon('edit'), 'Edit'),
+        moreButton(c.name, [
+          { label: 'Edit details', icon: 'edit', onClick: () => forms('client').then((m) => m.openClientForm(c)) },
+          { label: 'New project', icon: 'projects', onClick: () => forms('project').then((m) => m.openProjectForm(null, { client_id: c.id })) },
+          c.archived_at ? { label: 'Restore client', icon: 'undo', onClick: async () => { await api.restore('clients', c.id); toast('Client restored'); store.changed(); } }
+            : { label: 'Archive client', icon: 'archive', danger: true, onClick: archive },
+        ]),
         h('button', { class: 'btn', onclick: () => forms('order').then((m) => m.openOrderForm(null, { client_id: c.id })) }, icon('order'), 'New order'),
         h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id })) }, icon('plus'), 'Add payment'))),
     h('div', { class: 'contact-line', style: { marginBottom: '20px' } },
@@ -35,13 +40,16 @@ export async function render(page, [id], query) {
       h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v ' + (paise(t.outstanding) > 0 ? 'out' : '') }, inr(paise(t.outstanding)))),
       h('div', null, h('div', { class: 'k' }, 'Orders'), h('div', { class: 'v' }, d.orders.length), h('div', { class: 'd' }, `${inr(paise(t.order_value))} in value`)),
       h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services))), h('div', { class: 'd' }, plural(services.length, 'visit')))),
-    c.notes ? h('div', { class: 'panel pad', style: { marginTop: '14px', whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, c.notes) : null);
+    c.notes ? h('div', { class: 'panel pad', style: { marginTop: '14px', whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, c.notes) : '');
 
   // ---------------------------------------------------------------- tabs
   const TABS = [['orders', `Orders ${d.orders.length}`], ['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];
+  const counts = { orders: d.orders.length, projects: d.projects.length, payments: d.transactions.length, services: services.length, products: d.products.length };
+  const shownTabs = TABS.filter(([k]) => k === 'orders' || counts[k] > 0);
   let tab = query.tab || tabMemory[id] || 'orders';
+  if (!shownTabs.some(([k]) => k === tab)) tab = 'orders';
   const panel = h('div');
-  const tabs = seg(TABS, tab, (v) => { tab = v; tabMemory[id] = v; draw(true); });
+  const tabs = seg(shownTabs, tab, (v) => { tab = v; tabMemory[id] = v; draw(true); });
   page.append(h('div', { class: 'tabs-bar' }, tabs), panel);
 
   function draw(anim) {
@@ -72,14 +80,11 @@ export async function render(page, [id], query) {
   }
   draw(false);
 
-  page.append(h('div', { style: { marginTop: '40px', display: 'flex', justifyContent: 'center' } },
-    c.archived_at
-      ? h('button', { class: 'btn ghost', onclick: async () => { await api.restore('clients', c.id); toast('Client restored'); store.changed(); } }, 'Restore client')
-      : h('button', { class: 'btn ghost danger', onclick: async () => {
-        if (!(await confirmSheet(`Archive ${c.name}?`, 'They’ll be hidden from lists and suggestions. Their orders, projects and payments stay in your records.', { confirm: 'Archive' }))) return;
-        try { await api.remove('clients', c.id); store.changed(); toast(`${c.name} archived`, { undo: async () => { await api.restore('clients', c.id); store.changed(); } }); location.hash = '#/clients'; }
-        catch (e) { toastError(e); }
-      } }, icon('trash'), 'Archive client')));
+  async function archive() {
+    if (!(await confirmSheet(`Archive ${c.name}?`, 'They’ll be hidden from lists and suggestions. Their orders, projects and payments stay in your records.', { confirm: 'Archive' }))) return;
+    try { await api.remove('clients', c.id); store.changed(); toast(`${c.name} archived`, { undo: async () => { await api.restore('clients', c.id); store.changed(); } }); location.hash = '#/clients'; }
+    catch (e) { toastError(e); }
+  }
   void relDay;
 }
 

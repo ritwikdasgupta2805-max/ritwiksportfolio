@@ -41,31 +41,37 @@ export async function openProjectForm(detail = null, preset = {}) {
       }));
     }
     renderStages();
-    const planBtn = h('button', { type: 'button', class: 'btn sm', onclick: () => {
+    // Spreads the stage deadlines between the start date and the overall deadline.
+    function planStages(quiet = false) {
       const start = startI.value || todayISO();
       const end = deadlineI.value;
-      if (!end) { toast('Set the overall deadline first.', { error: true }); deadlineI.focus(); return; }
+      if (!end) { if (!quiet) { toast('Set the deadline first.', { error: true }); deadlineI.focus(); } return false; }
       const span = daysBetween(start, end);
-      if (span < 8) { toast('The deadline is too close to plan eight stages.', { error: true }); return; }
+      if (span < 8) { if (!quiet) toast('The deadline is too close to plan eight stages.', { error: true }); return false; }
       const total = WEIGHTS.reduce((a, b) => a + b, 0);
       let acc = 0;
       stages.forEach((s, i) => { acc += WEIGHTS[i]; if (s.status !== 'completed') s.planned_date = addDays(start, Math.round((span * acc) / total)); });
       renderStages();
-      toast(`Stages spread from ${fmtDate(start)} to ${fmtDate(end)}`);
-    } }, icon('calendar'), 'Plan for me');
+      if (!quiet) toast(`Stages spread from ${fmtDate(start)} to ${fmtDate(end)}`);
+      return true;
+    }
+    const planBtn = h('button', { type: 'button', class: 'btn sm', onclick: () => planStages() }, icon('calendar'), 'Plan for me');
 
+    const anyStageDates = stages.some((x) => x.planned_date);
     const form = h('form', { id: 'project-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
       h('div', { class: 'fields' }, fName, fClient,
-        field('Start date', startI), field('Overall deadline', deadlineI, { optional: true }),
-        detail && field('Status', statusSel),
-        field('Description', descI, { full: true, optional: true }),
-        field('Expected order', expectedI, { full: true, optional: true })),
-      h('div', { class: 'fgroup' },
-        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } }, h('h3', { style: { margin: 0, font: '600 17px var(--display)' } }, 'Stage deadlines'), planBtn),
-        h('div', { class: 'hint', style: { marginTop: '-6px' } }, 'Optional. “Plan for me” spreads them between the start date and the deadline.'),
-        stageBox),
-      h('div', { class: 'field' }, h('span', null, 'Reference images and inspiration', h('em', null, ' optional')), refs.el),
-      field('Notes', notesI, { optional: true }));
+        field('Deadline', deadlineI, { optional: true, hint: detail ? null : 'Stage deadlines are planned from this; change them any time.' }),
+        detail && field('Status', statusSel)),
+      h('details', { class: 'more', open: !!(detail && (p.description || p.expected_order || p.notes)) || undefined }, h('summary', null, 'More details', icon('down')),
+        h('div', { class: 'fgroup' }, h('div', { class: 'fields' },
+          field('Start date', startI),
+          field('Description', descI, { full: true, optional: true }),
+          field('Expected order', expectedI, { full: true, optional: true }),
+          field('Notes', notesI, { full: true, optional: true })),
+          h('div', { class: 'field' }, h('span', null, 'Reference images', h('em', null, ' optional')), refs.el))),
+      h('details', { class: 'more', open: (detail && anyStageDates) || undefined }, h('summary', null, 'Stage deadlines', icon('down')),
+        h('div', { class: 'fgroup' }, h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } },
+          h('span', { class: 'hint' }, 'Spread evenly from start to deadline, or set each one.'), planBtn), stageBox)));
 
     const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'project-form' }, detail ? 'Save project' : 'Create project');
     async function submit() {
@@ -79,6 +85,7 @@ export async function openProjectForm(detail = null, preset = {}) {
         const rec = { id: p.id, name: nameI.value, client_id: client?.id || null, description: descI.value, start_date: startI.value || null,
           deadline: deadlineI.value || null, expected_order: expectedI.value, notes: notesI.value };
         if (detail) rec.status = statusSel.value;
+        if (deadlineI.value && !stages.some((x) => x.planned_date)) planStages(true);
         const st = stages.map((s) => ({ id: s.id, position: s.position, planned_date: s.planned_date || null }));
         saved = await api.rpc('save_project', { p: rec, stages: st });
         if (refs.pending()) await refs.flush({ project_id: saved.project.id });
@@ -90,13 +97,5 @@ export async function openProjectForm(detail = null, preset = {}) {
     }
     const s = sheet({ title: detail ? 'Edit project' : 'New project', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
-    if (detail) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Archive project', onclick: async () => {
-      if (!(await confirmSheet('Archive this project?', 'It will be hidden from the project list. Its orders and payments stay in Finance and in the client’s history.', { confirm: 'Archive' }))) return;
-      try {
-        await api.remove('projects', p.id); await s.close(); store.changed();
-        toast('Project archived', { undo: async () => { await api.restore('projects', p.id); store.changed(); } });
-        location.hash = '#/projects';
-      } catch (e) { toastError(e); }
-    } }, icon('trash')));
   });
 }

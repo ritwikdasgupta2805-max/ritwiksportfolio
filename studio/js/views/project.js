@@ -3,6 +3,7 @@ import { store } from '../store.js';
 import { h, clear, skeleton, fmtDate, fmtDateTime, dueText, relDay, statusTag, PROJECT_STATUS, STAGE_STATUS, paise, inr, simg, toast, toastError,
   field, input, textarea, seg, todayISO, isoOfTs, daysBetween, plural } from '../ui.js';
 import { icon } from '../icons.js';
+import { moreButton, confirmSheet } from '../ui.js';
 import { stageTiles } from './project-bits.js';
 import { imagePicker, lightbox } from '../images.js';
 import { orderBlock, txRows } from './shared.js';
@@ -29,18 +30,41 @@ export async function render(page, [id]) {
     h('a', { class: 'back', href: '#/projects' }, icon('left'), 'Projects'),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, p.code, p.client_id ? [', for ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '')),
-      h('div', { class: 'actions' },
-        h('button', { class: 'btn', onclick: () => forms('project').then((m) => m.openProjectForm(d)) }, icon('edit'), 'Edit'),
-        )),
+      h('div', { class: 'actions' }, moreButton(p.name, [
+        { label: 'Edit project', icon: 'edit', onClick: () => forms('project').then((m) => m.openProjectForm(d)) },
+        { label: 'Add an order', icon: 'order', onClick: () => forms('order').then((m) => m.openOrderForm(null, { project_id: p.id, client_id: p.client_id, navigate: false })) },
+        { label: 'Add a payment or cost', icon: 'finance', onClick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) },
+        { label: 'Archive project', icon: 'archive', danger: true, onClick: archive },
+      ]))),
     h('div', { class: 'proj-hero' },
       h('div', { class: 'status-line' }, line),
       stageTiles(d.stages, false, true, true),
       h('div', { class: 'facts' },
-        h('span', null, 'Status ', p.is_delayed ? h('span', { class: 'tag red' }, 'Delayed') : statusTag(PROJECT_STATUS, p.status)),
-        p.start_date && h('span', null, 'Started ', h('b', null, fmtDate(p.start_date))),
+        ['on_hold', 'cancelled'].includes(p.status) && statusTag(PROJECT_STATUS, p.status),
         h('span', null, 'Deadline ', p.deadline ? h('b', { class: p.deadline < today && p.status !== 'completed' ? 'out' : '' }, fmtDate(p.deadline)) : h('b', { class: 'muted' }, 'not set')),
-        h('span', null, 'Progress ', h('b', null, `${p.progress}%`)),
-        p.late_stages > 0 && h('span', { class: 'out' }, `${plural(p.late_stages, 'stage')} finished late`))));
+        p.start_date && h('span', null, 'Started ', h('b', null, fmtDate(p.start_date))))));
+
+  async function archive() {
+    if (!(await confirmSheet('Archive this project?', 'It will be hidden from Projects. Its orders and payments stay in Finance and in the client’s history.', { confirm: 'Archive' }))) return;
+    try {
+      await api.remove('projects', p.id); store.changed();
+      toast('Project archived', { undo: async () => { await api.restore('projects', p.id); store.changed(); } });
+      location.hash = '#/projects';
+    } catch (e) { toastError(e); }
+  }
+
+  // ---------------------------------------------------------------- the stage in hand, front and centre
+  if (current && p.status !== 'completed') {
+    const due = current.planned_date ? (current.planned_date < today ? dueText(current.planned_date) : `Due ${relDay(current.planned_date).toLowerCase() === 'today' ? 'today' : fmtDate(current.planned_date)}`) : 'No deadline set';
+    const doneBtn = h('button', { class: 'btn primary', onclick: () => toggle(current, doneBtn) }, icon('check'), 'Mark done');
+    page.append(h('div', { class: 'now-card' },
+      h('div', { class: 'now-top' },
+        h('div', null, h('div', { class: 'eyebrow' }, `Stage ${current.position} of 8`), h('div', { class: 'now-name' }, current.name),
+          h('div', { class: current.planned_date && current.planned_date < today ? 'out now-due' : 'now-due' }, due)),
+        h('div', { class: 'now-actions' }, doneBtn,
+          h('button', { class: 'btn', onclick: () => { openStage = current.id; renderStages(); stageList.querySelector('.stage-edit')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 'Add notes or photos'))),
+      current.notes && h('div', { class: 'notes' }, current.notes)));
+  }
 
   // ---------------------------------------------------------------- stages
   const stageList = h('div', { class: 'stage-list' });
@@ -150,7 +174,7 @@ export async function render(page, [id]) {
       p.notes && h('div', null, h('div', { class: 'muted', style: { fontSize: '13.5px', fontWeight: 600 } }, 'Notes'), p.notes)));
 
   page.append(h('div', { class: 'grid2' },
-    h('div', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Stages'), h('span', { class: 'muted', style: { fontSize: '13.5px' } }, 'Tap a number to mark it complete')),
+    h('div', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Stages')),
       h('div', { class: 'panel', style: { padding: '4px 18px' } }, stageList), about),
     h('div', null, orders, money, refs)));
   void relDay;

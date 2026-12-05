@@ -24,7 +24,8 @@ export async function openTransactionForm(existing = null, preset = {}) {
   return new Promise((resolve) => {
     let saved = null;
     let dir = t.direction;
-    const dirSeg = seg([['in', 'Money received'], ['out', 'Money sent']], dir, (v) => { dir = v; renderCats(); renderLinks(); }, { cls: 'big in-out' });
+    let setFromLabel;
+    const dirSeg = seg([['in', 'Money received'], ['out', 'Money sent']], dir, (v) => { dir = v; renderCats(); renderLinks(); setFromLabel?.(); }, { cls: 'big in-out' });
 
     const amountI = h('input', { inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: t.amount ? toRupeeString(paise(t.amount)).replace(/\.00$/, '') : '', autofocus: !existing, 'aria-label': 'Amount in rupees' });
     const fAmount = field('Amount', h('div', { class: 'amount-input' }, h('b', null, '₹'), amountI), { full: true });
@@ -82,17 +83,21 @@ export async function openTransactionForm(existing = null, preset = {}) {
     const proof = imagePicker({ existing: t.attachments || [], kind: 'proof', links: t.id ? { transaction_id: t.id } : null, allowPdf: true });
 
     renderCats(); renderLinks();
-    const anyLink = t.project_id || t.order_id;
+    // Linked from an order or project: say so in one line instead of showing the pickers.
+    const linkedOrder = lk.orders.find((o) => o.id === t.order_id);
+    const linkedProject = lk.projects.find((p) => p.id === t.project_id);
+    const linkLine = (linkedOrder || linkedProject) && h('div', { class: 'linked', style: { marginTop: '-6px' } }, icon('link'),
+      linkedOrder ? `For order ${linkedOrder.code}, ${linkedOrder.name}` : `For project ${linkedProject.name}`);
+    const fFrom = field(dir === 'in' ? 'From' : 'To', picker.el, { hint: 'Pick a client to add it to their profile, or just type a name.' });
+    setFromLabel = () => { fFrom.querySelector('span').textContent = dir === 'in' ? 'From' : 'To'; };
+    const hasMore = !!(t.description || t.notes || ((t.project_id || t.order_id) && !linkLine));
     const form = h('form', { id: 'tx-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
-      dirSeg, fAmount,
-      h('div', { class: 'field' }, h('span', null, 'Date'), h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, dateChips, dateWrap)),
-      h('div', { class: 'field' }, h('span', null, 'Paid by'), method),
-      field(dir === 'in' ? 'From' : 'To', picker.el, { hint: 'Pick a client to add this to their profile, or just type a name.' }),
-      catBox,
-      field('Description', descI, { optional: true }),
-      h('details', { class: 'more', open: !!anyLink || undefined }, h('summary', null, 'Link to a project or order', icon('down')), h('div', { class: 'fgroup' }, linkBox)),
-      h('div', { class: 'field' }, h('span', null, 'Screenshot or receipt', h('em', null, ' optional')), proof.el),
-      h('details', { class: 'more', open: !!t.notes || undefined }, h('summary', null, 'Notes', icon('down')), h('div', { class: 'fgroup' }, field('Notes', notesI))));
+      dirSeg, fAmount, fFrom, linkLine, catBox,
+      h('div', { class: 'field' }, h('span', null, 'Paid'), method,
+        h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginTop: '4px' } }, dateChips, dateWrap)),
+      h('div', { class: 'field' }, h('span', null, 'Receipt', h('em', null, ' optional')), proof.el),
+      h('details', { class: 'more', open: hasMore || undefined }, h('summary', null, 'More details', icon('down')),
+        h('div', { class: 'fgroup' }, field('Description', descI, { optional: true }), linkBox, field('Notes', notesI, { optional: true }))));
 
     const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'tx-form' }, existing ? 'Save changes' : 'Save');
 

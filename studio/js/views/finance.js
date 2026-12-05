@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { incomeExpenseChart, trendChart, rankBars, fit, C } from '../charts.js';
@@ -47,7 +47,7 @@ function bucketLabel(key, view, multiYear) {
 export async function render(page, _p, query) {
   if (query.tab) state.tab = query.tab;
   page.append(h('header', { class: 'head' },
-    h('div', null, h('h1', null, 'Finance'), h('p', { class: 'sub' }, 'Every rupee in and out of the studio, from one ledger.')),
+    h('div', null, h('h1', null, 'Finance'), ),
     h('div', { class: 'actions' },
       h('button', { class: 'btn primary desk-only', onclick: () => forms('transaction').then((m) => m.openTransactionForm()) }, icon('plus'), 'Add transaction'))));
   const tabs = seg([['overview', 'Overview'], ['ledger', 'Ledger']], state.tab, (v) => { state.tab = v; history.replaceState(history.state, '', `#/finance?tab=${v}`); draw(true); });
@@ -107,21 +107,22 @@ export async function render(page, _p, query) {
         h('div', null, h('div', { class: 'k' }, 'Total spent'), h('div', { class: 'v out' }, inr(totOut)), h('div', { class: 'd' }, cap1(rangeName))),
         h('div', null, h('div', { class: 'k' }, 'Net cash flow'), h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), h('div', { class: 'd' }, 'Received minus spent')),
         h('div', null, h('div', { class: 'k' }, 'Outstanding payments'), h('div', { class: 'v' }, inr(outstanding)), h('div', { class: 'd' }, 'Still due on client orders'))),
-      h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'What the numbers say')),
+      h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Highlights')),
       h('div', { class: 'panel insights' }, insights(txs).map((t) => h('div', { class: 'insight' }, icon('spark'), h('span', null, t)))),
       h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
-      h('div', { class: 'charts' },
-        chartPanel('Income and expenses', 'Columns show money received and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w)), true),
-        chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Received' }, w))),
-        chartPanel('Spending trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => exp[k]), color: C.expense, name: 'Spent' }, w))),
+      chartPanel('Income and expenses', 'Columns are money received and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
+      h('div', { class: 'charts', style: { marginTop: '18px' } },
         chartPanel('Income by service', `Where money came from, ${rangeName}.`, byService.length ? fit((w) => rankBars(byService, { color: C.income }, w)) : noData('No income in this period.')),
-        chartPanel('Expenses by category', `Where money went, ${rangeName}.`, byExpense.length ? fit((w) => rankBars(byExpense, { color: C.expense }, w)) : noData('No expenses in this period.')),
-        chartPanel('Payment methods', 'All transactions in this period, by how they were paid.', byMethod.length ? fit((w) => rankBars(byMethod, {}, w)) : noData('No transactions in this period.'), true)),
-      h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Table')),
-      h('div', { class: 'panel table-wrap' }, h('table', { class: 't' },
-        h('thead', null, h('tr', null, h('th', null, 'Period'), h('th', { class: 'r' }, 'Received'), h('th', { class: 'r' }, 'Spent'), h('th', { class: 'r' }, 'Net'))),
-        h('tbody', null, [...keys].reverse().map((k) => h('tr', { style: { cursor: 'default' } }, h('td', null, bucketLabel(k, state.view, true)),
-          h('td', { class: 'r num in' }, inr(inc[k])), h('td', { class: 'r num out' }, inr(exp[k])), h('td', { class: 'r num', style: { fontWeight: 650 } }, inr(inc[k] - exp[k], { sign: true }))))))));
+        chartPanel('Expenses by category', `Where money went, ${rangeName}.`, byExpense.length ? fit((w) => rankBars(byExpense, { color: C.expense }, w)) : noData('No expenses in this period.'))),
+      h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, 'Trends, payment methods and the full table', icon('down')),
+        h('div', { class: 'charts', style: { marginTop: '16px' } },
+          chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Received' }, w))),
+          chartPanel('Spending trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => exp[k]), color: C.expense, name: 'Spent' }, w))),
+          chartPanel('Payment methods', 'All transactions in this period, by how they were paid.', byMethod.length ? fit((w) => rankBars(byMethod, {}, w)) : noData('No transactions in this period.'), true)),
+        h('div', { class: 'panel table-wrap', style: { marginTop: '18px' } }, h('table', { class: 't' },
+          h('thead', null, h('tr', null, h('th', null, 'Period'), h('th', { class: 'r' }, 'Received'), h('th', { class: 'r' }, 'Spent'), h('th', { class: 'r' }, 'Net'))),
+          h('tbody', null, [...keys].reverse().map((k) => h('tr', { style: { cursor: 'default' } }, h('td', null, bucketLabel(k, state.view, true)),
+            h('td', { class: 'r num in' }, inr(inc[k])), h('td', { class: 'r num out' }, inr(exp[k])), h('td', { class: 'r num', style: { fontWeight: 650 } }, inr(inc[k] - exp[k], { sign: true })))))))));
   }
 
   // ---------------------------------------------------------------- insights (only from real data)
@@ -189,37 +190,35 @@ export async function render(page, _p, query) {
   // ---------------------------------------------------------------- ledger
   function ledger(wrap) {
     const source = state.deleted ? deleted : txs;
-    const searchI = h('input', { type: 'search', placeholder: 'Search people, descriptions, projects or codes', value: state.q, 'aria-label': 'Search transactions' });
+    const searchI = h('input', { type: 'search', placeholder: 'Search transactions', value: state.q, 'aria-label': 'Search transactions' });
     const out = h('div');
     const redraw = () => drawRows(out, source);
     searchI.addEventListener('input', debounce(() => { state.q = searchI.value; redraw(); }, 120));
-    const sel = (key, opts, label) => {
-      const s = select([['', label], ...opts], state[key], { class: 'chip' + (state[key] ? ' on' : ''), 'aria-label': label });
-      s.onchange = () => { state[key] = s.value; if (key === 'month' && s.value) { state.from = state.to = ''; fromI.value = toI.value = ''; } s.classList.toggle('on', !!s.value); redraw(); };
-      return s;
-    };
     const monthsPresent = [...new Set(source.map((t) => t.occurred_on.slice(0, 7)))].sort().reverse();
     const years = [...new Set(source.map((t) => t.occurred_on.slice(0, 4)))].sort().reverse();
     const people = [...new Set(source.map((t) => t.person_name || t.client_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    const fromI = input({ type: 'date', value: state.from, 'aria-label': 'From date', class: 'input', style: { height: '36px', width: '150px', borderRadius: '999px', fontSize: '14px' } });
-    const toI = input({ type: 'date', value: state.to, 'aria-label': 'To date', class: 'input', style: { height: '36px', width: '150px', borderRadius: '999px', fontSize: '14px' } });
-    fromI.onchange = () => { state.from = fromI.value; redraw(); };
-    toI.onchange = () => { state.to = toI.value; redraw(); };
-    const clearBtn = h('button', { class: 'btn ghost sm', onclick: () => { Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '' }); draw(false); } }, 'Clear filters');
+    const defs = [
+      { key: 'dir', label: 'Type', options: [['in', 'Money received'], ['out', 'Money sent']] },
+      { key: 'month', label: 'Month', options: monthsPresent.map((m) => [m, `${MONTHS_LONG[+m.slice(5) - 1]} ${m.slice(0, 4)}`]) },
+      { key: 'year', label: 'Year', options: years.map((y) => [y, y]) },
+      { key: 'method', label: 'Paid by', options: Object.entries(METHODS) },
+      { key: 'cat', label: 'Service or category', options: lk.categories.map((c) => [String(c.id), c.name]) },
+      { key: 'person', label: 'Person', options: people.map((p) => [p, p]) },
+      { key: 'from', label: 'From', type: 'date' },
+      { key: 'to', label: 'To', type: 'date' },
+    ];
+    const filters = filterBar(defs, state, redraw);
+    const more = moreButton('Ledger', [
+      { label: 'Download as CSV', icon: 'download', onClick: () => exportCsv(filtered(source)) },
+      state.deleted ? { label: 'Back to the ledger', icon: 'finance', onClick: () => { state.deleted = false; draw(false); } }
+        : { label: `Deleted transactions (${deleted.length})`, icon: 'trash', onClick: () => { state.deleted = true; draw(false); } },
+    ]);
     wrap.append(
-      h('div', { class: 'toolbar' }, h('label', { class: 'search' }, icon('search'), searchI)),
-      h('div', { class: 'toolbar chips', style: { flexWrap: 'nowrap' } },
-        sel('dir', [['in', 'Money received'], ['out', 'Money sent']], 'In and out'),
-        sel('month', monthsPresent.map((m) => [m, `${MONTHS_LONG[+m.slice(5) - 1]} ${m.slice(0, 4)}`]), 'Any month'),
-        sel('year', years.map((y) => [y, y]), 'Any year'),
-        sel('method', Object.entries(METHODS), 'Any method'),
-        sel('cat', lk.categories.map((c) => [String(c.id), `${c.name}${c.kind === 'expense' ? ' (expense)' : ''}`]), 'Any service or category'),
-        sel('person', people.map((p) => [p, p]), 'Anyone')),
-      h('div', { class: 'toolbar' }, h('span', { class: 'muted', style: { fontSize: '14px', fontWeight: 600 } }, 'Dates'), fromI, h('span', { class: 'muted' }, 'to'), toI, clearBtn,
-        h('span', { style: { flex: 1 } }),
-        h('button', { class: 'btn sm', onclick: () => exportCsv(filtered(source)) }, icon('download'), 'Export CSV'),
-        h('button', { class: 'chip' + (state.deleted ? ' on' : ''), onclick: () => { state.deleted = !state.deleted; draw(false); } }, `Deleted ${deleted.length}`)),
-      out);
+      state.deleted ? h('div', { class: 'panel pad', style: { marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' } },
+        h('span', null, h('b', null, 'Deleted transactions. '), h('span', { class: 'muted' }, 'Restore any to put it back in all totals.')),
+        h('button', { class: 'btn sm', onclick: () => { state.deleted = false; draw(false); } }, 'Done')) : '',
+      h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), filters.button, more),
+      filters.pills, out);
     redraw();
   }
   function filtered(source) {

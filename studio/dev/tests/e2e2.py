@@ -27,7 +27,8 @@ with sync_playwright() as p:
         assert pg.locator('table.t tbody tr', has_text='Walk-in visitor').count()==1
         ok('F1','edit transaction, delete with confirmation-free undo, restore')
         # CSV export
-        with pg.expect_download() as dl: pg.get_by_role('button', name='Export CSV').click()
+        pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500)
+        with pg.expect_download() as dl: sheet(pg).get_by_role('button', name='Download as CSV').click()
         path = dl.value.path(); txt=open(path, encoding='utf-8-sig').read(); assert txt.count('\n')==5, txt
         ok('F2','CSV export of ledger')
         # stage inline editor
@@ -45,14 +46,15 @@ with sync_playwright() as p:
         ok('P1','stage editor: manual completion date, notes, photo; shows "1 day early"')
         # order status chip
         pg.locator('.order-block a', has_text='12 ceramic mugs').click(); pg.wait_for_selector('.head h1')
-        pg.locator('.choice-row .chip', has_text='Ready').click(); toast_wait(pg,'Marked ready')
-        pg.wait_for_timeout(800); assert pg.locator('.choice-row .chip.on').inner_text()=='Ready'
+        pg.get_by_role('tab', name='Ready').click(); toast_wait(pg,'Marked ready')
+        pg.wait_for_timeout(800); assert pg.locator('.seg button.on').inner_text()=='Ready'
         assert pg.locator('text=Balance after').count()==2
         ok('O1','order status change and running balance per payment')
         # product edit: change cover
-        pg.goto(BASE+'#/inventory'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Black Small Planter').click(); pg.wait_for_selector('.prod-strip img')
-        pg.get_by_role('button', name='Edit').click(); pg.wait_for_timeout(700); s=sheet(pg)
+        pg.goto(BASE+'#/pieces?view=list'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Black Small Planter').click(); pg.wait_for_selector('.prod-strip img')
+        pg.get_by_role('button', name='Edit', exact=True).click(); pg.wait_for_timeout(700); s=sheet(pg)
         s.locator('.pick .star', has_text='Set cover').first.click(); pg.wait_for_timeout(800)
+        if s.locator('details.more:not([open]) > summary', has_text='More details').count(): s.locator('details.more > summary', has_text='More details').click()
         lab(s,'Number of pieces').fill('3'); s.get_by_role('button', name='Save changes').click(); toast_wait(pg,'Piece saved'); pg.wait_for_timeout(1000)
         assert '3 pieces' in pg.locator('.head .sub').inner_text()
         ok('I1','edit piece, change cover photo')
@@ -69,7 +71,7 @@ with sync_playwright() as p:
         ok('X2','backup export with every table')
         # archive client with history; still in finance
         pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Parul Sharma').click(); pg.wait_for_selector('.figures')
-        pg.get_by_role('button', name='Archive client').click(); pg.wait_for_timeout(500); sheet(pg).get_by_role('button', name='Archive').click()
+        pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500); sheet(pg).get_by_role('button', name='Archive client').click(); pg.wait_for_timeout(600); sheet(pg).get_by_role('button', name='Archive', exact=True).click()
         pg.wait_for_url(re.compile('#/clients$')); pg.wait_for_timeout(1000)
         assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==0
         pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==1

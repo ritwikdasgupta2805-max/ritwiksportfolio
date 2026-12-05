@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, skeleton, fmtDate, paise, inr, simg, toast, toastError, ORDER_STATUS, METHODS, chipChoice, plural } from '../ui.js';
+import { moreButton, confirmSheet } from '../ui.js';
+import { h, skeleton, fmtDate, paise, inr, simg, toast, toastError, ORDER_STATUS, METHODS, seg, plural } from '../ui.js';
 import { icon } from '../icons.js';
 import { lightbox } from '../images.js';
 
@@ -13,10 +14,14 @@ export async function render(page, [id]) {
   const total = paise(o.total_value), paid = paise(o.paid), due = paise(o.outstanding);
   const ratio = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
 
-  const status = chipChoice(Object.entries(ORDER_STATUS).map(([k, [l]]) => [k, l]), o.status, async (v) => {
+  // Progress through the order in one control; cancelling lives in the ⋯ menu.
+  const setStatus = async (v) => {
     try { await api.rpc('save_order', { o: { id: o.id, status: v } }); toast(`Marked ${ORDER_STATUS[v][0].toLowerCase()}`); store.changed(); }
     catch (e) { toastError(e); }
-  }, { allowClear: false });
+  };
+  const status = o.status === 'cancelled'
+    ? h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, h('span', { class: 'tag' }, 'Cancelled'), h('button', { class: 'btn sm', onclick: () => setStatus('placed') }, 'Reopen'))
+    : seg([['placed', 'Placed'], ['in_progress', 'Making'], ['ready', 'Ready'], ['delivered', 'Delivered']], o.status, setStatus, { cls: 'big' });
 
   page.append(
     h('a', { class: 'back', href: `#/clients/${o.client_id}` }, icon('left'), o.client_name),
@@ -24,9 +29,19 @@ export async function render(page, [id]) {
       h('div', null, h('h1', null, o.name), h('p', { class: 'sub' }, `${o.code}, for `, h('a', { href: `#/clients/${o.client_id}` }, o.client_name),
         o.project_id ? [', part of ', h('a', { href: `#/projects/${o.project_id}` }, o.project_name)] : '')),
       h('div', { class: 'actions' },
-        h('button', { class: 'btn', onclick: () => forms('order').then((m) => m.openOrderForm(o)) }, icon('edit'), 'Edit'),
+        moreButton(o.name, [
+          { label: 'Edit order', icon: 'edit', onClick: () => forms('order').then((m) => m.openOrderForm(o)) },
+          o.status !== 'cancelled' && { label: 'Cancel order', icon: 'x', danger: true, onClick: async () => {
+            if (await confirmSheet('Cancel this order?', 'It stops counting towards what clients owe. You can reopen it later.', { confirm: 'Cancel order' })) setStatus('cancelled');
+          } },
+          { label: 'Archive order', icon: 'archive', danger: true, onClick: async () => {
+            if (!(await confirmSheet('Archive this order?', 'It will be hidden from lists. Payments already recorded stay in Finance.', { confirm: 'Archive' }))) return;
+            try { await api.remove('orders', o.id); store.changed(); toast('Order archived', { undo: async () => { await api.restore('orders', o.id); store.changed(); } }); location.hash = '#/clients/' + o.client_id; }
+            catch (e) { toastError(e); }
+          } },
+        ]),
         o.status !== 'cancelled' && h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', order_id: o.id })) }, icon('plus'), 'Record payment'))),
-    h('div', { style: { overflowX: 'auto', marginBottom: '18px' } }, status),
+    h('div', { style: { marginBottom: '18px', maxWidth: '560px' } }, status),
     h('div', { class: 'facts', style: { marginBottom: '22px' } },
       h('span', null, 'Placed ', h('b', null, fmtDate(o.placed_on))),
       h('span', null, 'Expected ', h('b', null, o.expected_on ? fmtDate(o.expected_on) : 'not set')),

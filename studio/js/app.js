@@ -10,20 +10,18 @@ const NAV = [
   { path: '', label: 'Today', icon: 'home' },
   { path: 'projects', label: 'Projects', icon: 'projects' },
   { path: 'finance', label: 'Finance', icon: 'finance' },
-  { path: 'inventory', label: 'Inventory', icon: 'inventory' },
-  { path: 'gallery', label: 'Gallery', icon: 'gallery' },
+  { path: 'pieces', label: 'Pieces', icon: 'inventory' },
   { path: 'clients', label: 'Clients', icon: 'clients' },
 ];
-const MOBILE_NAV = ['', 'projects', 'finance', 'inventory', 'clients'];
+const MOBILE_NAV = ['', 'projects', 'finance', 'pieces', 'clients'];
 
 const ROUTES = [
   [/^$/, () => import('./views/dashboard.js')],
   [/^projects$/, () => import('./views/projects.js')],
   [/^projects\/([\w-]+)$/, () => import('./views/project.js')],
   [/^finance$/, () => import('./views/finance.js')],
-  [/^inventory$/, () => import('./views/inventory.js')],
+  [/^(?:pieces|inventory|gallery)$/, () => import('./views/pieces.js')],
   [/^inventory\/([\w-]+)$/, () => import('./views/product.js')],
-  [/^gallery$/, () => import('./views/gallery.js')],
   [/^clients$/, () => import('./views/clients.js')],
   [/^clients\/([\w-]+)$/, () => import('./views/client.js')],
   [/^orders\/([\w-]+)$/, () => import('./views/order.js')],
@@ -72,8 +70,7 @@ let main, fab, currentSection = '', sideLinks = [], bottomLinks = [];
 const FAB_ACTION = {
   projects: () => import('./forms/project.js').then((m) => m.openProjectForm()),
   finance: () => import('./forms/transaction.js').then((m) => m.openTransactionForm()),
-  inventory: () => import('./forms/product.js').then((m) => m.openProductForm()),
-  gallery: () => import('./forms/product.js').then((m) => m.openProductForm()),
+  pieces: () => import('./forms/product.js').then((m) => m.openProductForm()),
   clients: () => import('./forms/client.js').then((m) => m.openClientForm()),
 };
 function layout() {
@@ -104,7 +101,7 @@ export function quickAdd(fab) {
       opt('finance', 'Transaction', 'Money received or sent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
       opt('order', 'Order', 'Pieces a client has asked for', async () => (await import('./forms/order.js')).openOrderForm()),
       opt('projects', 'Project', 'A commission with stages and deadlines', async () => (await import('./forms/project.js')).openProjectForm()),
-      opt('inventory', 'Inventory piece', 'A product with photos and details', async () => (await import('./forms/product.js')).openProductForm()),
+      opt('inventory', 'Piece', 'Something the studio made, with photos', async () => (await import('./forms/product.js')).openProductForm()),
       opt('clients', 'Client', 'Name, phone and address', async () => (await import('./forms/client.js')).openClientForm())),
   });
 }
@@ -113,12 +110,13 @@ export function quickAdd(fab) {
 let renderToken = 0;
 async function route({ animate = true } = {}) {
   const { path, query } = parseHash();
-  const section = path.split('/')[0];
+  const raw = path.split('/')[0];
+  const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : raw;
   currentSection = section;
   fab?.classList.toggle('hidden', path.includes('/') || section === 'settings');
   [...sideLinks, ...bottomLinks].forEach((a) => {
     const p = a.dataset.path;
-    a.classList.toggle('on', p === section || (p === 'inventory' && section === 'gallery' && a.closest('.bottom-nav')));
+    a.classList.toggle('on', p === section);
   });
   const hit = ROUTES.find(([re]) => re.test(path));
   const token = ++renderToken;

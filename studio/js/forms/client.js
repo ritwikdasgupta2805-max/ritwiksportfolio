@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
+import { icon } from '../icons.js';
 import { h, sheet, field, input, textarea, toast, toastError, fmtPhone } from '../ui.js';
 
 export function phoneProblem(v) {
@@ -42,8 +43,10 @@ export function openClientForm(existing = null, { name = '' } = {}) {
         s.close();
         store.changed();
       } catch (ex) { toastError(ex); save.disabled = false; }
-    } }, h('div', { class: 'fields' }, fName, fPhone, field('Email', emailI, { optional: true }),
-      field('Address', addrI, { optional: true, full: true }), field('Notes', notesI, { optional: true, full: true })));
+    } }, h('div', { class: 'fields' }, fName, h('div', { class: 'full' }, fPhone)),
+      h('details', { class: 'more', open: !!(c.email || c.address || c.notes) || undefined }, h('summary', null, 'Email, address and notes', icon('down')),
+        h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, field('Email', emailI, { optional: true, full: true }),
+          field('Address', addrI, { optional: true, full: true }), field('Notes', notesI, { optional: true, full: true })))));
     const s = sheet({ title: existing ? 'Edit client' : 'New client', body: form, foot: [save], onClose: () => resolve(result) });
   });
 }

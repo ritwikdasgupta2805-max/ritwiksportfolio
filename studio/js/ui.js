@@ -282,10 +282,60 @@ export const errorBox = (e) => h('div', { class: 'err-box' }, e?.message || Stri
 // ------------------------------------------------------------------ status labels
 export const PROJECT_STATUS = { active: ['Active', 'blue'], on_hold: ['On hold', 'ochre'], completed: ['Completed', 'green'], cancelled: ['Cancelled', ''] };
 export const STAGE_STATUS = { not_started: 'Not started', in_progress: 'In progress', completed: 'Completed', on_hold: 'On hold' };
-export const ORDER_STATUS = { placed: ['Placed', 'blue'], in_progress: ['In progress', 'blue'], ready: ['Ready', 'ochre'], delivered: ['Delivered', 'green'], cancelled: ['Cancelled', ''] };
+export const ORDER_STATUS = { placed: ['Placed', 'blue'], in_progress: ['Making', 'blue'], ready: ['Ready', 'ochre'], delivered: ['Delivered', 'green'], cancelled: ['Cancelled', ''] };
 export const METHODS = { upi: 'UPI', cash: 'Cash', card: 'Card', bank: 'Bank transfer' };
 export const tag = (text, color = '', plain = false) => h('span', { class: `tag ${color} ${plain ? 'plain' : ''}` }, text);
 export const statusTag = (map, key) => { const [t, c] = map[key] || [key, '']; return tag(t, c); };
 
 export const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || '·';
 export function plural(n, one, many = one + 's') { return `${n} ${n === 1 ? one : many}`; }
+
+// ------------------------------------------------------------------ "⋯" actions (an iOS-style action sheet)
+// actions: [{ label, icon, onClick, danger }]
+export function moreButton(title, actions) {
+  return h('button', { class: 'btn icon-only', 'aria-label': 'More actions', onclick: () => actionSheet(title, actions) }, iconEl('more'));
+}
+export function actionSheet(title, actions) {
+  const s = sheet({
+    title,
+    body: h('div', { class: 'actions-list' }, actions.filter(Boolean).map((a) => h('button', {
+      class: a.danger ? 'danger' : '', onclick: async () => { await s.close(); a.onClick(); },
+    }, a.icon && iconEl(a.icon), h('span', null, a.label)))),
+  });
+  return s;
+}
+const iconEl = (n) => icon(n);
+
+// ------------------------------------------------------------------ filters: one button, a sheet, removable pills
+// defs: [{ key, label, options: [[value, label]] }]; state: object holding the chosen values.
+export function filterBar(defs, state, onChange) {
+  const btn = h('button', { class: 'chip filter-btn', onclick: open });
+  const pills = h('div', { class: 'pills' });
+  function active() { return defs.filter((d) => state[d.key] != null && state[d.key] !== ''); }
+  function render() {
+    const n = active().length;
+    clear(btn, icon('filter'), n ? `Filters ${n}` : 'Filters');
+    btn.classList.toggle('on', n > 0);
+    clear(pills, active().map((d) => {
+      const label = d.type === 'date' ? `${d.label} ${fmtDate(state[d.key], { year: true })}` : d.options.find(([v]) => String(v) === String(state[d.key]))?.[1] ?? state[d.key];
+      return h('button', { class: 'pill', 'aria-label': `Remove ${label}`, onclick: () => { state[d.key] = ''; render(); onChange(); } }, label, icon('x'));
+    }));
+    pills.classList.toggle('hidden', !n);
+  }
+  function open() {
+    const body = h('div', { class: 'form' }, defs.map((d) => {
+      if (d.type === 'date') {
+        const inp = input({ type: 'date', value: state[d.key] || '' });
+        inp.onchange = () => { state[d.key] = inp.value; render(); onChange(); };
+        return h('label', { class: 'field' }, h('span', null, d.label), inp);
+      }
+      return h('div', { class: 'field' }, h('span', null, d.label),
+        chipChoice(d.options, state[d.key] || null, (v) => { state[d.key] = v ?? ''; render(); onChange(); }));
+    }));
+    const s = sheet({ title: 'Filters', body, foot: [
+      h('button', { class: 'btn', onclick: () => { defs.forEach((d) => (state[d.key] = '')); render(); onChange(); s.close(); } }, 'Clear all'),
+      h('button', { class: 'btn primary', onclick: () => s.close() }, 'Done')] });
+  }
+  render();
+  return { button: btn, pills, refresh: render };
+}

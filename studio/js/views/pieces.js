@@ -1,0 +1,118 @@
+// Pieces: the studio's inventory, shown as photos (the gallery) or as a list. One place, two views.
+import { api } from '../api.js';
+import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, MONTHS_LONG } from '../ui.js';
+import { icon } from '../icons.js';
+import { indexProduct, searchProducts, describeQuery } from '../search.js';
+import { lightbox } from '../images.js';
+
+export const SWATCH = { black: '#26211e', white: '#f4f2ec', blue: '#2f56a6', green: '#6f9a80', brown: '#7a4a2a', red: '#9c3d33', grey: '#8f8f8a', yellow: '#d4a72c', pink: '#e1a3a8', orange: '#d27a3e', purple: '#7a5a8c', terracotta: '#b5643c', beige: '#d9c7a7' };
+export function swatchFor(colour) {
+  const c = String(colour || '').toLowerCase();
+  const key = Object.keys(SWATCH).find((k) => c.includes(k)) || (/(cobalt|navy|indigo)/.test(c) ? 'blue' : /(celadon|sage|olive|jade)/.test(c) ? 'green' : /(ivory|cream|off)/.test(c) ? 'white' : /(rust|iron)/.test(c) ? 'brown' : null);
+  return key ? h('span', { class: 'swatch', style: { background: SWATCH[key] } }) : null;
+}
+export const sizeLabel = (p) => [p.size_class && p.size_class[0].toUpperCase() + p.size_class.slice(1), p.height_cm && `${+p.height_cm} cm tall`].filter(Boolean).join(', ');
+export const dims = (p) => [p.width_cm && `W ${+p.width_cm}`, p.height_cm && `H ${+p.height_cm}`, p.length_cm && `L ${+p.length_cm}`].filter(Boolean).join(' × ') + (p.width_cm || p.height_cm || p.length_cm ? ' cm' : '');
+
+const state = { q: '', view: 'photos', type: '', colour: '', clay: '', glaze: '', size: '', month: '', sort: 'made', dir: -1 };
+const cap = (v) => v[0].toUpperCase() + v.slice(1);
+
+export async function render(page, _p, query) {
+  if (query.view) state.view = query.view;
+  const addBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add piece');
+  page.append(h('header', { class: 'head' }, h('h1', null, 'Pieces'), h('div', { class: 'actions' }, addBtn)));
+  const body = h('div', null, skeleton(4, 120));
+  page.append(body);
+  const [list, media] = await Promise.all([api.rpc('product_list'), api.rpc('gallery')]);
+
+  if (!list.length) {
+    clear(body, h('div', { class: 'panel' }, empty('No pieces yet', 'Add a piece with a photo. It shows up here, ready to search and add to orders.', null, 'inventory')));
+    return;
+  }
+  const photosOf = new Map();
+  for (const m of media) { if (!photosOf.has(m.product.id)) photosOf.set(m.product.id, []); photosOf.get(m.product.id).push(m); }
+  const indexed = list.map(indexProduct);
+
+  // ---------------------------------------------------------------- controls
+  const searchI = h('input', { type: 'search', placeholder: 'Search pieces', value: state.q, 'aria-label': 'Search pieces' });
+  searchI.addEventListener('input', debounce(() => { state.q = searchI.value; draw(); }, 120));
+  const uniq = (f) => [...new Set(list.map(f).filter(Boolean).map((x) => String(x).trim()))].sort((a, b) => a.localeCompare(b));
+  const opts = (vals, fmt = (v) => v) => vals.map((v) => [v, fmt(v)]);
+  const defs = [
+    { key: 'type', label: 'Type', options: opts(uniq((p) => p.product_type)) },
+    { key: 'colour', label: 'Colour', options: opts(uniq((p) => p.colour)) },
+    { key: 'size', label: 'Size', options: opts(['small', 'medium', 'large'], cap) },
+    { key: 'clay', label: 'Clay', options: opts(uniq((p) => p.clay_type)) },
+    { key: 'glaze', label: 'Glaze', options: opts(uniq((p) => p.glaze)) },
+    { key: 'month', label: 'Made in', options: opts(uniq((p) => p.made_on?.slice(0, 7)).reverse(), (v) => `${MONTHS_LONG[+v.slice(5) - 1]} ${v.slice(0, 4)}`) },
+  ].filter((d) => d.options.length > 1 || state[d.key]);
+  const filters = filterBar(defs, state, () => draw());
+  const toggle = h('div', { class: 'view-toggle', role: 'tablist', 'aria-label': 'View' });
+  const drawToggle = () => clear(toggle, [['photos', 'grid', 'Photos'], ['list', 'list', 'List']].map(([v, ic, label]) =>
+    h('button', { class: state.view === v ? 'on' : '', role: 'tab', 'aria-label': label, 'aria-selected': state.view === v, onclick: () => { state.view = v; drawToggle(); draw(true); } }, icon(ic))));
+  drawToggle();
+  const understood = h('div', { class: 'hint', style: { margin: '-6px 2px 12px' } });
+  const out = h('div');
+  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), defs.length ? filters.button : null, toggle),
+    filters.pills, understood, out);
+
+  const SORTS = {
+    made: (a, b) => String(a.made_on || '').localeCompare(String(b.made_on || '')) || a.created_at.localeCompare(b.created_at),
+    name: (a, b) => a.name.localeCompare(b.name), pieces: (a, b) => a.pieces - b.pieces,
+    type: (a, b) => String(a.product_type || '').localeCompare(String(b.product_type || '')),
+    clay: (a, b) => String(a.clay_type || '').localeCompare(String(b.clay_type || '')),
+    colour: (a, b) => String(a.colour || '').localeCompare(String(b.colour || '')),
+    glaze: (a, b) => String(a.glaze || '').localeCompare(String(b.glaze || '')),
+  };
+
+  function draw(anim) {
+    let rows = state.q.trim() ? searchProducts(indexed, state.q) : [...list];
+    clear(understood, state.q.trim() && describeQuery(state.q) ? `Looking for ${describeQuery(state.q)}` : '');
+    rows = rows.filter((p) => (!state.type || p.product_type === state.type) && (!state.colour || (p.colour || '').trim() === state.colour)
+      && (!state.clay || (p.clay_type || '').trim() === state.clay) && (!state.glaze || (p.glaze || '').trim() === state.glaze)
+      && (!state.size || p.size_class === state.size) && (!state.month || (p.made_on || '').startsWith(state.month)));
+    if (!state.q.trim()) rows.sort((a, b) => state.dir * SORTS[state.sort](a, b));
+    if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('Nothing matches', state.q ? `No pieces match “${state.q}”. Try fewer words, or remove a filter.` : 'Try removing a filter.', null, 'search')));
+    const wrap = h('div', { class: anim ? 'page-enter' : '' });
+    clear(out, wrap);
+    if (state.view === 'photos') wrap.append(photos(rows)); else wrap.append(table(rows));
+  }
+
+  function openPhotos(p, start = 0) {
+    const pics = photosOf.get(p.id) || [];
+    if (!pics.length) { location.hash = `#/inventory/${p.id}`; return; }
+    lightbox(pics.map((x) => ({ ...x, title: p.name, attrs: [p.product_type, p.colour, p.glaze, dims(p), p.clay_type], link: { href: `#/inventory/${p.id}`, label: 'Open details' } })), start);
+  }
+  function photos(rows) {
+    return h('div', { class: 'gallery' }, rows.map((p) => {
+      const pics = photosOf.get(p.id) || [];
+      const m = pics[0];
+      return h('figure', { class: 'g-item', onclick: () => openPhotos(p) },
+        h('div', { class: 'ph', style: m?.width && m?.height ? { aspectRatio: `${m.width} / ${m.height}` } : { aspectRatio: '4 / 5' } },
+          m ? simg(m.thumb_path || m.path, { alt: p.name }) : h('div', { class: 'no-photo' }, icon('camera'), 'No photo')),
+        pics.length > 1 && h('span', { class: 'count' }, pics.length),
+        h('figcaption', { class: 'cap' }, h('b', null, p.name), h('span', null, [p.product_type, p.colour, sizeLabel(p) || dims(p)].filter(Boolean).join(', '))));
+    }));
+  }
+  function table(rows) {
+    const th = (label, key, cls = '') => key ? h('th', { class: 'sortable ' + cls, onclick: () => { if (state.sort === key) state.dir *= -1; else { state.sort = key; state.dir = 1; } draw(); } },
+      label, state.sort === key && !state.q ? h('span', { class: 'arr' }, state.dir > 0 ? '▲' : '▼') : null) : h('th', { class: cls }, label);
+    return h('div', null,
+      h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
+        h('thead', null, h('tr', null, th(''), th('Piece', 'name'), th('Type', 'type'), th('Qty', 'pieces', 'r'), th('Colour', 'colour'), th('Glaze', 'glaze'), th('Clay', 'clay'), th('Size'), th('Made', 'made'))),
+        h('tbody', null, rows.map((p) => h('tr', { onclick: () => (location.hash = `#/inventory/${p.id}`) },
+          h('td', { style: { width: '62px' } }, simg(p.image_thumb, { cls: 'thumb', alt: p.name })),
+          h('td', null, h('a', { href: `#/inventory/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, p.code)),
+          h('td', null, p.product_type || '–'), h('td', { class: 'r num' }, p.pieces),
+          h('td', null, p.colour ? [swatchFor(p.colour), p.colour] : '–'), h('td', null, p.glaze || '–'),
+          h('td', null, [p.clay_type, p.clay_amount && `${+p.clay_amount} ${p.clay_unit || 'kg'}`].filter(Boolean).join(', ') || '–'),
+          h('td', null, sizeLabel(p) || dims(p) || '–'),
+          h('td', { class: 'muted', style: { whiteSpace: 'nowrap' } }, fmtDate(p.made_on))))))),
+      h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row', href: `#/inventory/${p.id}` },
+        simg(p.image_thumb, { cls: 'thumb lg', alt: p.name }),
+        h('div', { class: 'grow' }, h('div', { class: 't' }, p.name),
+          h('div', { class: 's' }, [p.product_type, p.colour, sizeLabel(p)].filter(Boolean).join(', ')),
+          h('div', { class: 's' }, [`${p.pieces} pc`, p.glaze, p.clay_type].filter(Boolean).join(', ')))))));
+  }
+  draw();
+}

@@ -7,7 +7,7 @@ const state = { q: '', filter: 'all', sort: 'name' };
 
 export async function render(page) {
   const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/client.js').then((m) => m.openClientForm()) }, icon('plus'), 'New client');
-  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Clients'), h('p', { class: 'sub' }, 'Everyone the studio works with, and what they’ve ordered and paid.')), h('div', { class: 'actions' }, newBtn)));
+  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Clients'), ), h('div', { class: 'actions' }, newBtn)));
   const body = h('div', null, skeleton(6));
   page.append(body);
   const list = await api.rpc('client_list');
@@ -20,10 +20,8 @@ export async function render(page) {
   const F = [['all', 'All', list.length], ['owing', 'Owes money', owing], ['active', 'Active orders', active]];
   const renderChips = () => clear(chips, F.map(([k, l, n]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { state.filter = k; renderChips(); draw(); } }, l, h('span', { class: 'n' }, n))));
   renderChips();
-  const sortSel = select([['name', 'Sort: name'], ['recent', 'Sort: recent activity'], ['due', 'Sort: amount due'], ['received', 'Sort: total paid']], state.sort, { class: 'chip', 'aria-label': 'Sort clients' });
-  sortSel.onchange = () => { state.sort = sortSel.value; draw(); };
   const out = h('div');
-  clear(body, h('div', { class: 'toolbar' }, h('label', { class: 'search' }, icon('search'), searchI)), h('div', { class: 'toolbar' }, chips, sortSel), out);
+  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI)), h('div', { class: 'toolbar chips' }, chips), out);
 
   // Nothing to search or filter yet: show only the empty state.
   if (!list.length) [...body.children].forEach((c) => c !== out && c.remove());
@@ -31,12 +29,9 @@ export async function render(page) {
   function draw() {
     const rows = list.filter((c) => (state.filter !== 'owing' || paise(c.outstanding) > 0) && (state.filter !== 'active' || c.active_orders > 0)
       && textMatch(state.q, c.name, c.phone, c.code, c.email, c.order_codes, c.project_names));
-    rows.sort({
-      name: (a, b) => a.name.localeCompare(b.name),
-      recent: (a, b) => String(b.last_activity).localeCompare(String(a.last_activity)),
-      due: (a, b) => paise(b.outstanding) - paise(a.outstanding),
-      received: (a, b) => paise(b.received) - paise(a.received),
-    }[state.sort]);
+    rows.sort(state.filter === 'owing' ? (a, b) => paise(b.outstanding) - paise(a.outstanding)
+      : state.filter === 'active' ? (a, b) => String(b.last_activity).localeCompare(String(a.last_activity))
+      : (a, b) => a.name.localeCompare(b.name));
     if (!list.length) return clear(out, empty('No clients yet', 'Add clients here, or straight from a transaction, order or project.', null, 'clients'));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('No matching clients', 'Search works on names, phone numbers, order IDs and project names.', null, 'search')));
     clear(out,

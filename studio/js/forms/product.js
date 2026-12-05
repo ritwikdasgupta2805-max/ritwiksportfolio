@@ -74,21 +74,20 @@ export async function openProductForm(detail = null) {
     const form = h('form', { id: 'product-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
       h('datalist', { id: 'clay-list' }, CLAYS.map((c) => h('option', { value: c }))),
       h('datalist', { id: 'colour-list' }, COLOURS.map((c) => h('option', { value: c }))),
-      h('div', { class: 'fields' }, fName, field('Type', typeWrap), field('Number of pieces', piecesI),
-        field('Size', size, { full: true }), field('Date made', madeI)),
       h('div', { class: 'field' }, h('span', null, 'Photos'), photos.el),
-      h('div', { class: 'fgroup' }, h('h3', null, 'Glaze and colour'),
-        h('div', { class: 'fields' }, field('Glaze', glazeI, { optional: true }), field('Colour', colourI, { optional: true }), field('Finish', finishI, { optional: true, full: true }))),
-      h('details', { class: 'more', open: !!hasClay || undefined }, h('summary', null, 'Clay', icon('down')),
-        h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, field('Clay type', clayI, { optional: true }),
-          h('div', { class: 'field' }, h('span', null, 'Clay used', h('em', null, ' optional')), h('div', { style: { display: 'flex', gap: '8px' } }, clayAmtI, h('div', { style: { width: '110px', flex: 'none' } }, clayUnit)))))),
-      h('details', { class: 'more', open: !!hasMeasure || undefined }, h('summary', null, 'Measurements', icon('down')),
+      h('div', { class: 'fields' }, fName, field('Type', typeWrap), field('Colour', colourI, { optional: true }), field('Size', size, { full: true })),
+      h('details', { class: 'more', open: !!(hasClay || hasMeasure || p.glaze || p.finish || p.notes || (p.pieces ?? 1) !== 1) || undefined },
+        h('summary', null, 'More details', icon('down')),
         h('div', { class: 'fgroup' }, h('div', { class: 'fields' },
+          field('Number of pieces', piecesI), field('Date made', madeI),
+          field('Glaze', glazeI, { optional: true }), field('Finish', finishI, { optional: true }),
+          field('Clay type', clayI, { optional: true }),
+          h('div', { class: 'field' }, h('span', null, 'Clay used', h('em', null, ' optional')), h('div', { style: { display: 'flex', gap: '8px' } }, clayAmtI, h('div', { style: { width: '110px', flex: 'none' } }, clayUnit))),
           field('Size before firing', beforeI, { optional: true }), field('Size after firing', afterI, { optional: true }),
-          numField(wI, 'Width', 'cm'), numField(hI, 'Height', 'cm'), numField(lI, 'Length', 'cm'), numField(vI, 'Volume', 'ml')))),
-      field('Notes', notesI, { optional: true }));
+          numField(wI, 'Width', 'cm'), numField(hI, 'Height', 'cm'), numField(lI, 'Length', 'cm'), numField(vI, 'Volume', 'ml'),
+          field('Notes', notesI, { optional: true, full: true })))));
 
-    const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'product-form' }, detail ? 'Save changes' : 'Add to inventory');
+    const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'product-form' }, detail ? 'Save changes' : 'Add piece');
     async function submit() {
       fName.setError(nameI.value.trim() ? '' : 'Give the piece a name.');
       let bad = false;
@@ -114,21 +113,13 @@ export async function openProductForm(detail = null) {
           const cover = await photos.flush({ product_id: saved.id });
           if (cover && cover !== saved.primary_media_id) saved = await api.save('products', { id: saved.id, primary_media_id: cover });
         }
-        toast(detail ? 'Piece saved' : `${saved.name} added to inventory`);
+        toast(detail ? 'Piece saved' : `${saved.name} added`);
         await s.close();
         store.changed();
         if (!detail) location.hash = '#/inventory/' + saved.id;
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
-    const s = sheet({ title: detail ? 'Edit piece' : 'New inventory piece', body: form,
+    const s = sheet({ title: detail ? 'Edit piece' : 'New piece', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
-    if (detail) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Remove from inventory', onclick: async () => {
-      if (!(await confirmSheet('Remove this piece?', 'It will be hidden from Inventory and Gallery. Orders that include it keep their details.', { confirm: 'Remove' }))) return;
-      try {
-        await api.remove('products', p.id); await s.close(); store.changed();
-        toast('Piece removed', { undo: async () => { await api.restore('products', p.id); store.changed(); } });
-        location.hash = '#/inventory';
-      } catch (e) { toastError(e); }
-    } }, icon('trash')));
   });
 }

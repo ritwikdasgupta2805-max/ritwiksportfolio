@@ -1,8 +1,10 @@
 import { api } from '../api.js';
+import { store } from '../store.js';
+import { moreButton, confirmSheet, toast, toastError } from '../ui.js';
 import { h, clear, skeleton, fmtDate, simg, statusTag, ORDER_STATUS, plural } from '../ui.js';
 import { icon } from '../icons.js';
 import { lightbox } from '../images.js';
-import { swatchFor, dims } from './inventory.js';
+import { swatchFor, dims } from './pieces.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 
@@ -29,10 +31,17 @@ export async function render(page, [id]) {
   const size = p.size_class ? p.size_class[0].toUpperCase() + p.size_class.slice(1) : null;
 
   page.append(
-    h('a', { class: 'back', href: '#/inventory' }, icon('left'), 'Inventory'),
+    h('a', { class: 'back', href: '#/pieces' }, icon('left'), 'Pieces'),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, [p.code, p.product_type, plural(p.pieces, 'piece')].filter(Boolean).join(', '))),
       h('div', { class: 'actions' },
+        moreButton(p.name, [
+          { label: 'Remove from Pieces', icon: 'archive', danger: true, onClick: async () => {
+            if (!(await confirmSheet('Remove this piece?', 'It will be hidden from Pieces. Orders that include it keep their details.', { confirm: 'Remove' }))) return;
+            try { await api.remove('products', p.id); store.changed(); toast('Piece removed', { undo: async () => { await api.restore('products', p.id); store.changed(); } }); location.hash = '#/pieces'; }
+            catch (e) { toastError(e); }
+          } },
+        ]),
         h('button', { class: 'btn', onclick: () => forms('product').then((m) => m.openProductForm(d)) }, icon('edit'), 'Edit'),
         h('button', { class: 'btn primary', onclick: () => forms('order').then((m) => m.openOrderForm(null, { items: [{ product_id: p.id, product_name: p.name, name: p.name, product_type: p.product_type, quantity: 1, size: size || '' }] })) }, icon('order'), 'Add to an order'))),
     h('div', { class: 'prod-hero' },

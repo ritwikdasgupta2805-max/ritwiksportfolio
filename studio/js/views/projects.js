@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, fmtDate, relDay, statusTag, PROJECT_STATUS, debounce, select, todayISO } from '../ui.js';
+import { h, clear, skeleton, empty, fmtDate, relDay, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { stageTiles } from './project-bits.js';
@@ -11,7 +11,7 @@ const FILTERS = [['active', 'Active'], ['delayed', 'Delayed'], ['completed', 'Co
 export async function render(page, _p, query) {
   if (query.filter) state.filter = query.filter;
   const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/project.js').then((m) => m.openProjectForm()) }, icon('plus'), 'New project');
-  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Projects'), h('p', { class: 'sub' }, 'Commissions and their eight stages, from brief to delivery.')), h('div', { class: 'actions' }, newBtn)));
+  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Projects'), ), h('div', { class: 'actions' }, newBtn)));
   const body = h('div', null, skeleton(5));
   page.append(body);
   const [list, lk] = await Promise.all([api.rpc('project_list'), store.lookups()]);
@@ -26,15 +26,12 @@ export async function render(page, _p, query) {
   const renderChips = () => clear(chips, FILTERS.map(([k, l]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { state.filter = k; renderChips(); draw(); } }, l, h('span', { class: 'n' }, counts[k]))));
   renderChips();
   const clientIds = [...new Set(list.map((p) => p.client_id).filter(Boolean))];
-  const clientSel = select([['', 'All clients'], ...clientIds.map((id) => [id, list.find((p) => p.client_id === id).client_name]).sort((a, b) => a[1].localeCompare(b[1]))], state.client, { class: 'chip' + (state.client ? ' on' : ''), 'aria-label': 'Filter by client' });
-  clientSel.onchange = () => { state.client = clientSel.value; clientSel.classList.toggle('on', !!state.client); draw(); };
-  const sortSel = select([['deadline', 'Sort: deadline'], ['recent', 'Sort: newest'], ['progress', 'Sort: progress'], ['name', 'Sort: name']], state.sort, { class: 'chip', 'aria-label': 'Sort projects' });
-  sortSel.onchange = () => { state.sort = sortSel.value; draw(); };
+  const filters = filterBar([{ key: 'client', label: 'Client', options: clientIds.map((id) => [id, list.find((p) => p.client_id === id).client_name]).sort((a, b) => a[1].localeCompare(b[1])) }], state, () => draw());
   searchI.addEventListener('input', debounce(() => { state.q = searchI.value; draw(); }, 120));
 
   const out = h('div');
-  clear(body, h('div', { class: 'toolbar' }, h('label', { class: 'search' }, icon('search'), searchI)),
-    h('div', { class: 'toolbar' }, chips, clientSel, sortSel), out);
+  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), clientIds.length > 1 ? filters.button : null),
+    filters.pills, h('div', { class: 'toolbar chips' }, chips), out);
 
   // Nothing to search or filter yet: show only the empty state.
   if (!list.length) [...body.children].forEach((c) => c !== out && c.remove());
@@ -48,12 +45,8 @@ export async function render(page, _p, query) {
       return textMatch(state.q, p.name, p.code, p.client_name, p.description, p.current_stage);
     });
     const far = '9999-12-31';
-    rows.sort({
-      deadline: (a, b) => (a.next_due || a.deadline || far).localeCompare(b.next_due || b.deadline || far),
-      recent: (a, b) => b.created_at.localeCompare(a.created_at),
-      progress: (a, b) => b.progress - a.progress,
-      name: (a, b) => a.name.localeCompare(b.name),
-    }[state.sort]);
+    rows.sort(state.filter === 'completed' ? (a, b) => b.updated_at.localeCompare(a.updated_at)
+      : (a, b) => (a.next_due || a.deadline || far).localeCompare(b.next_due || b.deadline || far));
     if (!list.length) return clear(out, empty('No projects yet', 'Add a project to track a commission through brief, sample, firings and delivery.', null, 'projects'));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('No matching projects', 'Try another filter or search.', null, 'search')));
     const today = todayISO();
