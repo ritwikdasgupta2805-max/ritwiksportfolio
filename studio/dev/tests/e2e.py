@@ -9,7 +9,7 @@ def login(pg):
     pg.wait_for_selector('.side nav')
 def sheet(pg): return pg.locator('.sheet.on').last
 def quick(pg, label):
-    pg.goto(BASE+'#/'); pg.wait_for_selector('.new-btn'); pg.click('.new-btn'); pg.wait_for_timeout(450)
+    pg.goto(BASE+'#/'); pg.wait_for_selector('.shortcuts'); pg.click('.shortcut:has-text("More")'); pg.wait_for_timeout(450)
     sheet(pg).locator('.quick button').filter(has=pg.locator(f'b:text-is("{label}")')).click(); pg.wait_for_timeout(700)
 def toast_wait(pg, text):
     pg.locator('.toast', has_text=text).first.wait_for(timeout=8000)

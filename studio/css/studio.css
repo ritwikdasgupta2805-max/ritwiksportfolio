@@ -897,3 +897,15 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
 .daily-quote figcaption { margin-top: 10px; font-size: 14px; font-weight: 500; color: var(--ink-3); }
 .daily-quote figcaption::before { content: '— '; }
 @media (min-width: 960px) { .daily-quote blockquote { font-size: 22px; } }
+
+/* Today shortcuts */
+.shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.shortcut {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px;
+  border-radius: 999px; border: 0; cursor: pointer; font: 600 15px/1 var(--text, inherit); letter-spacing: -0.01em;
+  color: var(--c); background: color-mix(in srgb, var(--c) 11%, white);
+}
+.shortcut svg { width: 18px; height: 18px; }
+.shortcut:hover { background: color-mix(in srgb, var(--c) 17%, white); }
+.shortcut:active { transform: scale(.97); }
+.shortcut:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }

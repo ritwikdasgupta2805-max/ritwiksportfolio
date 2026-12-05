@@ -62,9 +62,21 @@ export const istNow = () => new Date(Date.now() + IST_MS); // read with getUTC�
 export function todayISO(offsetDays = 0) {
   return new Date(Date.now() + IST_MS + offsetDays * 864e5).toISOString().slice(0, 10);
 }
-export function greeting() {
+export function partOfDay() {
   const hr = istNow().getUTCHours();
-  return hr >= 5 && hr < 12 ? 'Good morning' : hr >= 12 && hr < 17 ? 'Good afternoon' : hr >= 17 && hr < 23 ? 'Good evening' : 'Working late';
+  return hr >= 5 && hr < 12 ? 'morning' : hr >= 12 && hr < 17 ? 'afternoon' : hr >= 17 && hr < 23 ? 'evening' : 'night';
+}
+export function greeting() {
+  return { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Hello, night owl' }[partOfDay()];
+}
+// What Today says when nothing is waiting: an invitation, not a dismissal.
+export function freeLine() {
+  return {
+    morning: 'You’re all caught up. What’s on the wheel today?',
+    afternoon: 'You’re all caught up. What are you working on?',
+    evening: 'You’re all caught up. Anything from today to note down?',
+    night: 'You’re all caught up. Jot it down before you sleep.',
+  }[partOfDay()];
 }
 const dOnly = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 export const daysBetween = (a, b) => Math.round((dOnly(b) - dOnly(a)) / 864e5);

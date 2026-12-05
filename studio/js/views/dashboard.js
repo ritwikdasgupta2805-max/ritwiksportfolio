@@ -1,7 +1,7 @@
 // Today: what needs doing, with the action right on the row; then the month in one line.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting } from '../ui.js';
+import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
 import { icon } from '../icons.js';
 import { stageTiles } from './project-bits.js';
@@ -32,9 +32,9 @@ export async function render(page) {
   if (d.upcoming.length) summary.push([h('b', null, plural(d.upcoming.length, 'deadline')), ' in the next two weeks']);
   clear(head,
     h('div', { class: 'today-top' },
-      h('div', null, h('p', { class: 'eyebrow' }, `${weekday}, ${fmtDate(today, { year: false })}`), h('h1', null, greeting())),
-      h('button', { class: 'btn primary new-btn desk-only', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New')),
-    h('p', null, summary.length ? [...sentence(summary), '.'] : 'Nothing needs you right now.'));
+      h('div', null, h('p', { class: 'eyebrow' }, `${weekday}, ${fmtDate(today, { year: false })}`), h('h1', null, greeting()))),
+    h('p', null, summary.length ? [...sentence(summary), '.'] : freeLine()),
+    shortcuts());
 
   const list = h('div', { class: 'panel list upnext' });
   let expanded = false;
@@ -101,7 +101,7 @@ export async function render(page) {
   page.append(head,
     h('div', { class: 'grid2' },
       h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, 'Up next')),
-        tasks.length ? list : h('div', { class: 'panel pad muted' }, 'No overdue stages, deadlines or payments to collect.'),
+        tasks.length ? list : h('div', { class: 'panel pad muted' }, 'Nothing overdue, no deadlines close and no payments waiting.'),
         projects),
       h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, MONTHS_LONG[+today.slice(5, 7) - 1]),
         change != null && h('span', { class: 'muted', style: { fontSize: '14px', fontWeight: 500 } }, `Income ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% on last month`)),
@@ -118,4 +118,15 @@ function sentence(parts) {
   const first = out[0];
   if (first instanceof Node) first.textContent = first.textContent[0].toUpperCase() + first.textContent.slice(1);
   return out;
+}
+
+// The things people usually open the app to do, one tap away.
+function shortcuts() {
+  const go = (file, fn) => () => import(`../forms/${file}.js`).then((m) => m[fn]());
+  const act = (ic, label, glaze, onclick) => h('button', { class: 'shortcut', style: { '--c': `var(--g-${glaze})` }, onclick }, icon(ic), label);
+  return h('div', { class: 'shortcuts' },
+    act('finance', 'Record money', 'jade', go('transaction', 'openTransactionForm')),
+    act('inventory', 'Add a piece', 'iris', go('product', 'openProductForm')),
+    act('projects', 'New project', 'cobalt', go('project', 'openProjectForm')),
+    h('span', { class: 'desk-only' }, act('plus', 'More', 'midnight', () => import('../app.js').then((m) => m.quickAdd()))));
 }
