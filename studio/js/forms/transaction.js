@@ -108,6 +108,15 @@ export async function openTransactionForm(existing = null, preset = {}) {
       if (proof.busy()) { toast('Wait for the attachment to finish uploading.'); return; }
       saveBtn.disabled = true;
       try {
+        // Money received from a name that isn't a client yet: add them as a client (name only),
+        // or link to the client who already has that name.
+        let added = null;
+        const typed = (person.name || '').trim();
+        if (dir === 'in' && !person.client && typed) {
+          const same = lk.clients.find((c) => c.name.trim().toLowerCase() === typed.toLowerCase());
+          if (same) person = { client: same, name: same.name };
+          else { added = await api.save('clients', { name: typed }); person = { client: added, name: added.name }; }
+        }
         const rec = {
           id: t.id, direction: dir, amount: toRupeeString(p), occurred_on: dateI.value || todayISO(), method: method.get(),
           client_id: person.client?.id || null, person_name: person.name || null,
@@ -116,7 +125,7 @@ export async function openTransactionForm(existing = null, preset = {}) {
         };
         saved = await api.save('transactions', rec);
         if (proof.pending()) await proof.flush({ transaction_id: saved.id });
-        toast(`${dir === 'in' ? 'Received' : 'Sent'} ${inr(p)} saved`);
+        toast(`${dir === 'in' ? 'Received' : 'Sent'} ${inr(p)} saved${added ? `; ${added.name} added to Clients` : ''}`);
         await s.close();
         store.changed();
       } catch (e) { toastError(e); saveBtn.disabled = false; }

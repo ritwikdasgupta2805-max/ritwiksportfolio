@@ -28,7 +28,7 @@ with sync_playwright() as p:
         # CSV export
         pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500)
         with pg.expect_download() as dl: sheet(pg).get_by_role('button', name='Download as CSV').click()
-        path = dl.value.path(); txt=open(path, encoding='utf-8-sig').read(); assert txt.count('\n')==5, txt
+        path = dl.value.path(); txt=open(path, encoding='utf-8-sig').read(); assert txt.count('\n')==7, txt
         ok('F2','CSV export of ledger')
         # stage inline editor
         pg.goto(BASE+'#/projects'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.stage')
@@ -78,7 +78,7 @@ with sync_playwright() as p:
         # backup
         pg.wait_for_timeout(500); pg.goto(BASE+'#/settings'); pg.wait_for_selector('text=Download backup')
         with pg.expect_download() as dl: pg.get_by_role('button', name='Download backup').click()
-        import json; data=json.load(open(dl.value.path())); assert len(data['transactions'])==6 and len(data['media'])>=6
+        import json; data=json.load(open(dl.value.path())); assert len(data['transactions'])==8 and len(data['media'])>=6
         ok('X2','backup export with every table')
         # archive client with history; still in finance
         pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Parul Sharma').click(); pg.wait_for_selector('.figures')

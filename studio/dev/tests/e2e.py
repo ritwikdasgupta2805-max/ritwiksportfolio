@@ -135,10 +135,21 @@ with sync_playwright() as p:
         s.locator('.choice-row .chip', has_text='Glaze Firing').click()
         s.locator('summary', has_text='More details').click(); lab(s,'Description').fill('Glaze firing – ¾ kiln')
         s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,'₹2,000'); pg.wait_for_timeout(800)
-        # free-text person (not a client)
+        # a new name on money received becomes a client automatically
         quick(pg,'Transaction'); s=sheet(pg)
         s.locator('.amount-input input').fill('600'); s.locator('.ac input').fill('Walk-in visitor'); s.locator('.choice-row .chip', has_text='Open Studio').click()
-        s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,'₹600'); pg.wait_for_timeout(600)
+        s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,'Walk-in visitor added to Clients'); pg.wait_for_timeout(600)
+        # another new name, then the same name again in different case: one client, both payments
+        for amt, nm in [('400','Meera K'),('50','meera k')]:
+            quick(pg,'Transaction'); s=sheet(pg)
+            s.locator('.amount-input input').fill(amt); s.locator('.ac input').fill(nm)
+            s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,f'₹{amt}'); pg.wait_for_timeout(600)
+        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill('meera'); pg.wait_for_timeout(300)
+        assert pg.locator('table.t tbody tr').count()==1
+        pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.figures')
+        assert '₹450' in pg.locator('.figures').inner_text()
+        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill(''); pg.wait_for_timeout(300)
+        ok('C2','new name on a payment becomes a client once; same name again links to it')
         # 9. expense
         quick(pg,'Transaction'); s=sheet(pg)
         s.get_by_role('tab', name='Money sent').click()
@@ -166,14 +177,14 @@ with sync_playwright() as p:
         # 14. finance
         pg.goto(BASE+'#/finance'); pg.wait_for_selector('.figures'); pg.wait_for_timeout(800)
         figs = pg.locator('.figures').first.inner_text()
-        assert '₹6,100' in figs and '₹850.50' in figs, figs
+        assert '₹6,550' in figs and '₹850.50' in figs, figs
         pg.screenshot(path='/home/claude/shots/finance_overview.png', full_page=True)
         pg.get_by_role('tab', name='Yearly').click(); pg.wait_for_timeout(500)
         pg.get_by_role('tab', name='Ledger').click(); pg.wait_for_timeout(600)
-        assert pg.locator('table.t tbody tr').count()==5
+        assert pg.locator('table.t tbody tr').count()==7
         pg.locator('.filter-btn').click(); pg.wait_for_timeout(500); sheet(pg).locator('.chip', has_text='Money sent').click(); sheet(pg).get_by_role('button', name='Done').click(); pg.wait_for_timeout(600)
         assert pg.locator('table.t tbody tr').count()==1
-        ok(9,'expense in finance totals (₹850.50 spent)'); ok(14,'monthly/yearly views and ledger filters work; received ₹6,100')
+        ok(9,'expense in finance totals (₹850.50 spent)'); ok(14,'monthly/yearly views and ledger filters work; received ₹6,550')
         pg.screenshot(path='/home/claude/shots/finance_ledger.png', full_page=True)
 
         # 16. persistence: reload + second device
@@ -181,7 +192,7 @@ with sync_playwright() as p:
         ctx2=b.new_context(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True, device_scale_factor=2)
         pg2=ctx2.new_page(); pg2.goto(BASE); pg2.fill('input[type=email]','owner@studio.test'); pg2.fill('input[type=password]','studio123'); pg2.click('button[type=submit]')
         pg2.wait_for_selector('.bottom-nav'); pg2.goto(BASE+'#/clients'); pg2.wait_for_timeout(1200)
-        assert pg2.locator('.panel.list.only-mob .row').count()==2
+        assert pg2.locator('.panel.list.only-mob .row').count()==4
         ok(16,'data present after reload and on a second (phone) login')
         print('\n'.join(errs) or 'no browser errors')
         b.close()
