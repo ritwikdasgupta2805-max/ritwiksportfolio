@@ -85,8 +85,9 @@ export async function openProjectForm(detail = null, preset = {}) {
       saveBtn.disabled = true;
       try {
         const rec = { id: p.id, name: nameI.value, client_id: client?.id || null, description: descI.value, start_date: startI.value || null,
-          deadline: deadlineI.value || null, expected_order: expectedI.value, notes: notesI.value,
-          quoted: quotedI.value.trim() ? toRupeeString(paise(quotedI.value)) : null };
+          deadline: deadlineI.value || null, expected_order: expectedI.value, notes: notesI.value };
+        // only send Quoted when it's used, so projects still save before the database update is run
+        if (quotedI.value.trim() || p.quoted != null) rec.quoted = quotedI.value.trim() ? toRupeeString(paise(quotedI.value)) : null;
         if (detail) rec.status = statusSel.value;
         if (deadlineI.value && !stages.some((x) => x.planned_date)) planStages(true);
         const st = stages.map((s) => ({ id: s.id, position: s.position, planned_date: s.planned_date || null }));
