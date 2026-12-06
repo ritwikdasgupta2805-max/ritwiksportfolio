@@ -2,7 +2,7 @@ import re
 from playwright.sync_api import sync_playwright
 BASE = 'http://localhost:8787/studio/'
 def sheet(pg): return pg.locator('.sheet.on').last
-def lab(s, t): return s.locator('label.field').filter(has=s.page.locator('> span', has_text=re.compile('^' + re.escape(t)))).locator('input,textarea,select').first
+def lab(s, t): return s.locator('.field').filter(has=s.page.locator('> span', has_text=re.compile('^' + re.escape(t)))).locator('input,textarea,select').first
 def toast_wait(pg, t): pg.locator('.toast', has_text=t).first.wait_for(timeout=8000)
 def add_todo(pg, title, link=None):
     pg.locator('.fab').click(); pg.wait_for_timeout(500); s = sheet(pg)
@@ -46,6 +46,9 @@ with sync_playwright() as p:
     lab(s, 'To-do').fill('Finish the project brief for Lotus vases'); pg.wait_for_timeout(200)
     sug = s.locator('.todo-sugg .chip', has_text='Completes Project Brief in Lotus vases'); assert sug.count() == 1, s.locator('.todo-sugg').inner_text()
     sug.click(); assert s.locator('.choice-row .chip.on', has_text='Project stage').count() == 1
+    assert s.locator('label .chip').count() == 0, 'chips must not sit inside a <label> (Safari re-sends taps to the first chip)'
+    s.locator('.choice-row .chip', has_text='Send invoice').click(); assert s.locator('.field', has=pg.locator('> span', has_text='Invoice')).count() == 1
+    s.locator('.choice-row .chip', has_text='Project stage').click(); assert s.locator('.field', has=pg.locator('> span', has_text='Stage')).count() == 1
     s.locator('.choice-row .chip', has_text='Tomorrow').click()
     s.get_by_role('button', name='Add to-do').click(); toast_wait(pg, 'Added'); pg.wait_for_timeout(600)
     assert pg.locator('.todo-group h3', has_text='Upcoming').count() == 1
@@ -88,8 +91,12 @@ with sync_playwright() as p:
 
     # edit + delete with undo
     pg.locator('.todo-body', has_text='Order more stoneware clay').click(); pg.wait_for_timeout(500); s = sheet(pg)
+    s.locator('.date-chip input').fill('2026-12-25'); s.locator('.date-chip input').dispatch_event('change'); pg.wait_for_timeout(200)
+    assert '25 Dec' in s.locator('.date-chip').inner_text() and 'on' in s.locator('.date-chip').get_attribute('class')
+    assert s.locator('.choice-row .chip.on').count() == 2, 'only the date chip (and the link chip) are on'
     lab(s, 'Notes').fill('25 kg, from Ashok'); s.get_by_role('button', name='Save changes').click(); toast_wait(pg, 'Saved'); pg.wait_for_timeout(600)
     assert pg.locator('.todo', has_text='Order more stoneware clay').locator('.td-note', has_text='25 kg').count() == 1
+    assert pg.locator('.todo', has_text='Order more stoneware clay').locator('.td-due', has_text='25 Dec').count() == 1
     pg.locator('.todo-body', has_text='Order more stoneware clay').click(); pg.wait_for_timeout(500); s = sheet(pg)
     s.get_by_role('button', name='Delete to-do').click(); pg.wait_for_timeout(500)
     sheet(pg).get_by_role('button', name='Delete').click(); toast_wait(pg, 'To-do deleted'); pg.wait_for_timeout(600)

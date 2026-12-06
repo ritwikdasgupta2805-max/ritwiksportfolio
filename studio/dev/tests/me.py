@@ -2,7 +2,7 @@ import re, json
 from playwright.sync_api import sync_playwright, expect
 BASE='http://localhost:8787/studio/'
 def sheet(pg): return pg.locator('.sheet.on').last
-def lab(s, t): return s.locator('label.field').filter(has=s.page.locator('> span', has_text=re.compile('^'+re.escape(t)))).locator('input,textarea,select').first
+def lab(s, t): return s.locator('.field').filter(has=s.page.locator('> span', has_text=re.compile('^'+re.escape(t)))).locator('input,textarea,select').first
 def toast_wait(pg, t): pg.locator('.toast', has_text=t).first.wait_for(timeout=8000)
 with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':390,'height':844}, device_scale_factor=2, is_mobile=True, has_touch=True, accept_downloads=True)

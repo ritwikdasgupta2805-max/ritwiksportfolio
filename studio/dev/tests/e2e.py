@@ -13,7 +13,7 @@ def quick(pg, label):
     sheet(pg).locator('.quick button').filter(has=pg.locator(f'b:text-is("{label}")')).click(); pg.wait_for_timeout(700)
 def toast_wait(pg, text):
     pg.locator('.toast', has_text=text).first.wait_for(timeout=8000)
-def lab(s, text): return s.locator('label.field', has=s.page.locator(f'span:text-is("{text}")')).locator('input,select,textarea').first
+def lab(s, text): return s.locator('.field', has=s.page.locator(f'span:text-is("{text}")')).locator('input,select,textarea').first
 
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
@@ -43,12 +43,12 @@ with sync_playwright() as p:
         quick(pg,'Project'); s=sheet(pg)
         lab(s,'Project name').fill('Café Rumi tableware')
         ci = s.locator('.ac input'); ci.fill('cafe'); pg.wait_for_timeout(300); s.locator('.ac-item', has_text='Café Rumi').first.click()
-        s.locator('label.field:has(span:text-is("Deadline")) input').fill('2027-01-20')
+        s.locator('.field:has(span:text-is("Deadline")) input').fill('2027-01-20')
         s.locator('summary', has_text='More details').click()
-        s.locator('label.field:has(span:text-is("Start date")) input').fill('2026-11-20')
+        s.locator('.field:has(span:text-is("Start date")) input').fill('2026-11-20')
         s.locator('summary', has_text='Stage deadlines').click()
         s.get_by_role('button', name='Plan for me').click(); pg.wait_for_timeout(200)
-        s.locator('label.field:has(span:text-is("1. Project Brief")) input').fill('2026-11-25')
+        s.locator('.field:has(span:text-is("1. Project Brief")) input').fill('2026-11-25')
         s.get_by_role('button', name='Create project').click()
         pg.wait_for_url(re.compile(r'#/projects/[\w-]+$')); pg.wait_for_selector('.stage-list .stage')
         assert pg.locator('.stage').count()==8

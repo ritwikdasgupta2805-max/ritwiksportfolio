@@ -208,7 +208,11 @@ export function confirmSheet(title, text, { confirm = 'Delete', danger = true } 
 // ------------------------------------------------------------------ form controls
 export function field(label, control, { hint, optional, full, cls = '' } = {}) {
   const errEl = h('div', { class: 'errmsg hidden' });
-  const f = h('label', { class: `field ${full ? 'full' : ''} ${cls}` },
+  // A <label> only around a single text box or menu. Around chips or buttons, a label re-sends taps to the
+  // first button inside it (Safari does this when a tapped chip redraws), so those fields use a <div>.
+  const FORM = ['INPUT', 'SELECT', 'TEXTAREA'];
+  const single = FORM.includes(control?.tagName) || (control?.querySelectorAll && control.querySelectorAll('input,select,textarea').length === 1 && !control.querySelector('button'));
+  const f = h(single ? 'label' : 'div', { class: `field ${full ? 'full' : ''} ${cls}` },
     h('span', null, label, optional ? h('em', null, ' optional') : null), control, hint && h('div', { class: 'hint' }, hint), errEl);
   f.setError = (msg) => { f.classList.toggle('err', !!msg); errEl.textContent = msg || ''; errEl.classList.toggle('hidden', !msg); };
   return f;
@@ -252,7 +256,7 @@ export function chipChoice(options, value, onChange, { allowClear = true } = {})
   const wrap = h('div', { class: 'choice-row' });
   const render = () => clear(wrap, options.map(([v, label]) => h('button', {
     type: 'button', class: 'chip' + (String(cur) === String(v) ? ' on' : ''),
-    onclick: () => { cur = (allowClear && String(cur) === String(v)) ? null : v; render(); onChange?.(cur); },
+    onclick: (e) => { e.stopPropagation(); cur = (allowClear && String(cur) === String(v)) ? null : v; render(); onChange?.(cur); },
   }, label)));
   render();
   wrap.get = () => cur; wrap.set = (v) => { cur = v; render(); };

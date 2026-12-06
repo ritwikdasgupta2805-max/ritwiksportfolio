@@ -34,7 +34,7 @@ with sync_playwright() as p:
         pg.goto(BASE+'#/projects'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.stage')
         pg.locator('.stage').nth(1).get_by_role('button', name=re.compile('Edit Reference')).click(); pg.wait_for_selector('.stage-edit')
         ed = pg.locator('.stage-edit'); ed.get_by_role('tab', name='Completed').click()
-        ed.locator('label.field:has(span:text-is("Completed on")) input').fill('2026-11-28')
+        ed.locator('.field:has(span:text-is("Completed on")) input').fill('2026-11-28')
         ed.locator('textarea').fill('Client approved mood board on WhatsApp')
         with pg.expect_file_chooser() as fc: ed.locator('.add-tile').first.click()
         fc.value.set_files(IMG+'vase1.jpg'); pg.wait_for_timeout(2500)

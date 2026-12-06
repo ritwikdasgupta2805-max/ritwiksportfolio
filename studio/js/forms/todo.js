@@ -3,7 +3,7 @@ import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
-import { h, clear, sheet, field, input, textarea, select, chipChoice, toast, toastError, todayISO, inr, paise, moreButton } from '../ui.js';
+import { h, clear, sheet, field, input, textarea, select, chipChoice, toast, toastError, todayISO, inr, paise, moreButton, fmtDate } from '../ui.js';
 import { addDays, suggestLinks, FIRING_NAMES, setDone } from '../todo.js';
 
 const LINKS = [['', 'Nothing'], ['stage', 'Project stage'], ['invoice_sent', 'Send invoice'], ['invoice_paid', 'Invoice payment'], ['firing', 'Kiln firing']];
@@ -27,17 +27,26 @@ export async function openTodoForm(existing = null, preset = {}) {
   const fTitle = field('To-do', titleI, { full: true });
 
   // ---- when
-  const dateI = input({ type: 'date', value: due || '' });
-  const DUE = [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This weekend'], ['next', 'Next week'], ['pick', 'Pick a date']];
+  // Quick choices are chips. "Pick a date" is the phone's own date picker under a chip, so a tap opens it
+  // directly and nothing redraws while it is open.
+  const DUE = [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This weekend'], ['next', 'Next week']];
   const dueKey = (d) => !d ? null : d === t0 ? 'today' : d === addDays(t0, 1) ? 'tomorrow' : d === nextWeekday(t0, 6) ? 'week' : d === nextWeekday(t0, 1) ? 'next' : 'pick';
+  const dateI = h('input', { type: 'date', value: due || '', 'aria-label': 'Pick a date' });
+  const dateText = h('span');
+  const dateChip = h('label', { class: 'chip date-chip' }, icon('calendar'), dateText, dateI);
+  const showDate = () => {
+    const custom = dueKey(due) === 'pick';
+    dateChip.classList.toggle('on', custom);
+    dateText.textContent = custom ? fmtDate(due, { year: due.slice(0, 4) !== t0.slice(0, 4) }) : 'Pick a date';
+  };
   const dueC = chipChoice(DUE, dueKey(due), (k) => {
-    due = k === 'today' ? t0 : k === 'tomorrow' ? addDays(t0, 1) : k === 'week' ? nextWeekday(t0, 6) : k === 'next' ? nextWeekday(t0, 1) : k === 'pick' ? (dateI.value || addDays(t0, 2)) : null;
+    due = k === 'today' ? t0 : k === 'tomorrow' ? addDays(t0, 1) : k === 'week' ? nextWeekday(t0, 6) : k === 'next' ? nextWeekday(t0, 1) : null;
     dateI.value = due || '';
-    dateWrap.hidden = k !== 'pick';
-    if (k === 'pick') dateI.focus();
+    showDate();
   });
-  dateI.onchange = () => { due = dateI.value || null; dueC.set(dueKey(due)); };
-  const dateWrap = h('div', { class: 'todo-date', hidden: dueKey(due) !== 'pick' }, dateI);
+  dateI.addEventListener('change', () => { due = dateI.value || null; const k = dueKey(due); dueC.set(k === 'pick' ? null : k); showDate(); });
+  dueC.style.display = 'contents';   // its chips and the date chip share one row
+  showDate();
 
   // ---- link
   const targetBox = h('div');
@@ -101,7 +110,7 @@ export async function openTodoForm(existing = null, preset = {}) {
     } catch (err) { toastError(err); save.disabled = false; }
   } },
     fTitle, suggBox,
-    field('When', h('div', null, dueC, dateWrap), { full: true }),
+    field('When', h('div', { class: 'choice-row' }, dueC, dateChip), { full: true }),
     field('Ticking it also', h('div', null, kindC, targetBox), { full: true }),
     field('Notes', notesI, { full: true, optional: true }));
 
