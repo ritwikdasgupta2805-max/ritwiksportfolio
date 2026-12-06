@@ -13,8 +13,9 @@ const NAV = [
   { path: 'finance', label: 'Finance', icon: 'finance', glaze: 'jade' },
   { path: 'pieces', label: 'Pieces', icon: 'inventory', glaze: 'chun' },
   { path: 'clients', label: 'Clients', icon: 'clients', glaze: 'copper' },
+  { path: 'me', label: 'Me', icon: 'me', glaze: 'honey' },
 ];
-const MOBILE_NAV = ['', 'projects', 'finance', 'pieces', 'clients'];
+const MOBILE_NAV = ['', 'projects', 'finance', 'pieces', 'clients', 'me'];
 
 const ROUTES = [
   [/^$/, () => import('./views/dashboard.js')],
@@ -27,6 +28,8 @@ const ROUTES = [
   [/^clients\/([\w-]+)$/, () => import('./views/client.js')],
   [/^orders\/([\w-]+)$/, () => import('./views/order.js')],
   [/^settings$/, () => import('./views/settings.js')],
+  [/^me$/, () => import('./views/me.js')],
+  [/^me\/invoices\/([\w-]+)$/, () => import('./views/invoice.js')],
 ];
 
 function parseHash() {
@@ -73,6 +76,7 @@ const FAB_ACTION = {
   finance: () => import('./forms/transaction.js').then((m) => m.openTransactionForm()),
   pieces: () => import('./forms/product.js').then((m) => m.openProductForm()),
   clients: () => import('./forms/client.js').then((m) => m.openClientForm()),
+  me: () => import('./views/me.js').then((m) => m.fab()),
 };
 function layout() {
   const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, icon(n.icon), h('span', null, n.label));
@@ -102,6 +106,8 @@ export function quickAdd(fab) {
     onClose: () => fab?.classList.remove('open'),
     body: h('div', { class: 'quick' },
       opt('finance', 'Transaction', 'Money received or sent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
+      opt('kiln', 'Firing', 'Record a kiln firing', async () => (await import('./forms/firing.js')).openFiringForm()),
+      opt('invoice', 'Invoice', 'Bill a client, as PDF or JPG', async () => (await import('./forms/invoice.js')).openInvoiceForm()),
       opt('projects', 'Project', 'A commission with stages and deadlines', async () => (await import('./forms/project.js')).openProjectForm()),
       opt('inventory', 'Piece', 'Something the studio made, with photos', async () => (await import('./forms/product.js')).openProductForm()),
       opt('clients', 'Client', 'Name, phone and address', async () => (await import('./forms/client.js')).openClientForm())),

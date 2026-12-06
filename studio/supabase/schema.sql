@@ -553,8 +553,10 @@ create or replace function public.save_record(tbl text, rec jsonb) returns jsonb
 language plpgsql security invoker set search_path = public as $$
 declare
   allowed text[] := array['clients','projects','project_stages','orders','order_items','products',
-                          'media','transactions','product_types','categories'];
+                          'media','transactions','product_types','categories','firings','invoices'];
   protected text[] := array['id','code','created_at','updated_at','archived_at','deleted_at'];
+  -- an invoice's money fields only change through invoice_status()
+  inv_protected text[] := array['total','transaction_id','status','paid_on','paid_method'];
   k text; v jsonb; typ text; clean jsonb := '{}'::jsonb; cols text[] := '{}'; collist text;
   rid text := nullif(rec ->> 'id', ''); result jsonb;
 begin
@@ -564,7 +566,7 @@ begin
     select format_type(a.atttypid, a.atttypmod) into typ
     from pg_attribute a
     where a.attrelid = ('public.' || quote_ident(tbl))::regclass and a.attname = k and a.attnum > 0 and not a.attisdropped;
-    continue when typ is null or k = any(protected);
+    continue when typ is null or k = any(protected) or (tbl = 'invoices' and k = any(inv_protected));
     if jsonb_typeof(v) = 'string' then
       if btrim(v #>> '{}') = '' then v := 'null'::jsonb;
       elsif typ = 'text' then v := to_jsonb(btrim(v #>> '{}'));
@@ -603,6 +605,11 @@ begin
   perform public.assert_member();
   if tbl = 'transactions' then
     update public.transactions set deleted_at = now() where id::text = rid returning to_jsonb(transactions) into result;
+  elsif tbl = 'firings' then
+    update public.firings set deleted_at = now() where id::text = rid returning to_jsonb(firings) into result;
+  elsif tbl = 'invoices' then
+    update public.invoices set deleted_at = now() where id::text = rid returning to_jsonb(invoices) into result;
+    update public.transactions set deleted_at = now() where id = (result ->> 'transaction_id')::uuid and deleted_at is null;
   elsif tbl in ('clients','projects','products','orders') then
     execute format('update public.%I t set archived_at = now() where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
   elsif tbl in ('media','order_items') then
@@ -623,6 +630,13 @@ begin
   perform public.assert_member();
   if tbl = 'transactions' then
     update public.transactions set deleted_at = null where id::text = rid returning to_jsonb(transactions) into result;
+  elsif tbl = 'firings' then
+    update public.firings set deleted_at = null where id::text = rid returning to_jsonb(firings) into result;
+  elsif tbl = 'invoices' then
+    update public.invoices set deleted_at = null where id::text = rid returning to_jsonb(invoices) into result;
+    if result ->> 'status' = 'paid' then
+      update public.transactions set deleted_at = null where id = (result ->> 'transaction_id')::uuid;
+    end if;
   elsif tbl in ('clients','projects','products','orders') then
     execute format('update public.%I t set archived_at = null where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
   else
@@ -951,7 +965,141 @@ begin
     'media', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.media x),
     'transactions', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.transactions x),
     'product_types', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.product_types x),
-    'categories', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.categories x)
+    'categories', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.categories x),
+    'firings', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.firings x),
+    'invoices', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.invoices x)
+  );
+end $$;
+
+
+-- ================================================================ v4: Me tab
+-- Kiln firing log and invoices. Re-runnable like the rest of this file.
+
+create table if not exists public.firings (
+  id          uuid primary key default gen_random_uuid(),
+  fired_on    date not null default public.studio_today(),
+  firing_no   text,
+  firing_type text not null check (firing_type in ('bisque','glaze','on_glaze')),
+  cone        text check (cone in ('4','6')),
+  speed       text check (speed in ('fast','medium','medium_slow','slow')),
+  preheat_min int check (preheat_min is null or preheat_min >= 0),
+  hold_min    int check (hold_min is null or hold_min >= 0),
+  firing_min  int check (firing_min is null or firing_min >= 0),
+  earned      numeric(12,2) check (earned is null or earned >= 0),
+  notes       text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  deleted_at  timestamptz
+);
+create index if not exists firings_date on public.firings (fired_on desc) where deleted_at is null;
+drop trigger if exists firings_touch on public.firings;
+create trigger firings_touch before update on public.firings for each row execute function public.touch_updated_at();
+
+create table if not exists public.invoices (
+  id             uuid primary key default gen_random_uuid(),
+  number         text not null unique check (btrim(number) <> ''),
+  kind           text not null default 'services' check (kind in ('products','services')),
+  client_id      uuid references public.clients(id) on delete set null,
+  bill_name      text not null check (btrim(bill_name) <> ''),
+  bill_lines     text,
+  issued_on      date not null default public.studio_today(),
+  created_on     date not null default public.studio_today(),
+  sent_on        date,
+  status         text not null default 'created' check (status in ('created','sent','paid')),
+  paid_on        date,
+  paid_method    text check (paid_method in ('upi','cash','card','bank')),
+  sections       jsonb not null default '[]',
+  charges        jsonb not null default '[]',
+  note           text,
+  total          numeric(12,2) not null default 0,
+  transaction_id uuid references public.transactions(id) on delete set null,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  deleted_at     timestamptz
+);
+create index if not exists invoices_issued on public.invoices (issued_on desc) where deleted_at is null;
+alter table public.transactions add column if not exists invoice_id uuid references public.invoices(id) on delete set null;
+
+-- line amount = flat amount if given, else qty × rate (to the paisa)
+create or replace function public.invoice_total(sections jsonb, charges jsonb) returns numeric
+language sql immutable as $$
+  select coalesce((select sum(coalesce(nullif(it ->> 'amount', '')::numeric,
+                                        round(coalesce(nullif(it ->> 'qty', '')::numeric, 0) * coalesce(nullif(it ->> 'rate', '')::numeric, 0), 2)))
+                   from jsonb_array_elements(coalesce(sections, '[]')) sec, jsonb_array_elements(coalesce(sec -> 'items', '[]')) it), 0)
+       + coalesce((select sum(coalesce(nullif(c ->> 'amount', '')::numeric, 0)) from jsonb_array_elements(coalesce(charges, '[]')) c), 0)
+$$;
+
+create or replace function public.invoice_prepare() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.number := upper(btrim(new.number));
+  new.total := public.invoice_total(new.sections, new.charges);
+  if tg_op = 'UPDATE' then new.updated_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists invoices_prepare on public.invoices;
+create trigger invoices_prepare before insert or update on public.invoices for each row execute function public.invoice_prepare();
+
+-- A paid invoice keeps its Finance entry in step when the invoice is edited.
+create or replace function public.invoice_sync_payment() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.status = 'paid' and new.transaction_id is not null and new.deleted_at is null then
+    update public.transactions set amount = new.total, client_id = new.client_id, person_name = new.bill_name,
+      occurred_on = coalesce(new.paid_on, occurred_on), method = coalesce(new.paid_method, method),
+      description = 'Invoice ' || new.number
+    where id = new.transaction_id and (amount, client_id, person_name, occurred_on, method, description)
+      is distinct from (new.total, new.client_id, new.bill_name, coalesce(new.paid_on, occurred_on), coalesce(new.paid_method, method), 'Invoice ' || new.number);
+  end if;
+  return null;
+end $$;
+drop trigger if exists invoices_sync on public.invoices;
+create trigger invoices_sync after update on public.invoices for each row execute function public.invoice_sync_payment();
+
+-- Created → Sent → Payment received. Payment received adds the money to Finance;
+-- moving back takes it out again (restorable, like any deleted transaction).
+create or replace function public.invoice_status(iid uuid, new_status text, on_date date default null, pay_method text default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare inv public.invoices; tid uuid; d date := coalesce(on_date, public.studio_today());
+begin
+  perform public.assert_member();
+  select * into inv from public.invoices where id = iid and deleted_at is null for update;
+  if not found then raise exception 'That invoice no longer exists.' using errcode = 'P0002'; end if;
+  if new_status not in ('created','sent','paid') then raise exception 'Unknown status %', new_status; end if;
+
+  if new_status = 'paid' then
+    if inv.transaction_id is not null and exists (select 1 from public.transactions where id = inv.transaction_id) then
+      tid := inv.transaction_id;
+      update public.transactions set deleted_at = null, amount = inv.total, occurred_on = d, method = coalesce(pay_method, 'upi'),
+        client_id = inv.client_id, person_name = inv.bill_name, description = 'Invoice ' || inv.number, invoice_id = inv.id
+      where id = tid;
+    else
+      insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id)
+      values ('in', inv.total, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, inv.id)
+      returning id into tid;
+    end if;
+    update public.invoices set status = 'paid', paid_on = d, paid_method = coalesce(pay_method, 'upi'),
+      sent_on = coalesce(sent_on, d), transaction_id = tid where id = iid;
+  else
+    if inv.transaction_id is not null then
+      update public.transactions set deleted_at = now() where id = inv.transaction_id and deleted_at is null;
+    end if;
+    update public.invoices set status = new_status, paid_on = null, paid_method = null,
+      sent_on = case when new_status = 'sent' then coalesce(on_date, sent_on, d) else sent_on end
+    where id = iid;
+  end if;
+  return (select to_jsonb(i) from public.invoices i where id = iid);
+end $$;
+
+create or replace function public.me_data() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return jsonb_build_object(
+    'firings', (select coalesce(jsonb_agg(to_jsonb(f) order by f.fired_on desc, f.created_at desc), '[]') from public.firings f where f.deleted_at is null),
+    'invoices', (select coalesce(jsonb_agg(to_jsonb(i) || jsonb_build_object('client_name', c.name) order by i.issued_on desc, i.number desc), '[]')
+                 from public.invoices i left join public.clients c on c.id = i.client_id where i.deleted_at is null),
+    'numbers', (select coalesce(jsonb_agg(number), '[]') from public.invoices)
   );
 end $$;
 
@@ -960,7 +1108,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
-                           'products','media','transactions','product_types','categories'] loop
+                           'products','media','transactions','product_types','categories','firings','invoices'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then

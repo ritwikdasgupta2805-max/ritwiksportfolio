@@ -1,0 +1,181 @@
+// Me: the studio's own work – kiln firings and invoices.
+import { api } from '../api.js';
+import { icon } from '../icons.js';
+import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay } from '../ui.js';
+import { FIRING_TYPES, CONES, SPEEDS, label, fmtDur } from '../forms/firing.js';
+import { STATUS, money } from '../invoice/model.js';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const today = todayISO();
+const state = { tab: 'firings', mode: 'month', y: +today.slice(0, 4), m: +today.slice(5, 7), inv: 'all' };
+const TYPE_GLAZE = { bisque: 'honey', glaze: 'cobalt', on_glaze: 'iris' };
+let last = null;   // data from the last render, for the + button
+
+export function fab() {
+  if (state.tab === 'invoices') return import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers: last?.numbers }));
+  return import('../forms/firing.js').then((m) => m.openFiringForm());
+}
+
+export async function render(page, _params, query = {}) {
+  if (query.tab === 'invoices' || query.tab === 'firings') state.tab = query.tab;
+  const tabs = seg([['firings', 'Kiln firings'], ['invoices', 'Invoices']], state.tab, (t) => {
+    state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
+  }, { cls: 'big' });
+  put(page,
+    h('header', { class: 'head' },
+      h('div', { class: 'me-id' }, h('img', { class: 'me-logo', src: 'img/logo.png', alt: 'Parul Sao Ceramics' }), h('h1', null, 'Me')),
+      h('div', { class: 'actions' }, h('a', { class: 'icon-btn', href: '#/settings', 'aria-label': 'Settings' }, icon('settings')))),
+    h('div', { class: 'seg-row' }, tabs));
+  const body = h('div', null, skeleton(5));
+  page.append(body);
+  let data;
+  try { data = last = await api.rpc('me_data'); }
+  catch (e) {
+    if (/me_data|PGRST202|does not exist|schema cache/i.test(e.message || '')) {
+      clear(body, h('div', { class: 'err-box' }, 'Kiln firings and invoices need a one-time database update. Run the latest studio/supabase/schema.sql in the Supabase SQL editor, then reload.'));
+      return;
+    }
+    throw e;
+  }
+
+  function draw() {
+    clear(body, state.tab === 'firings' ? firingsView(data.firings, draw) : invoicesView(data.invoices, data.numbers, draw));
+  }
+  draw();
+}
+
+// ================================================================ firings
+function inPeriod(f, y, m) { return f.fired_on.slice(0, 4) === String(y) && (m == null || +f.fired_on.slice(5, 7) === m); }
+function stats(list) {
+  const by = Object.fromEntries(FIRING_TYPES.map(([k]) => [k, { n: 0, p: 0 }]));
+  let p = 0, missing = 0; const speeds = {};
+  for (const f of list) {
+    const e = f.earned != null ? paise(f.earned) : 0;
+    by[f.firing_type].n++; by[f.firing_type].p += e; p += e;
+    if (f.earned == null) missing++;
+    if (f.speed) speeds[f.speed] = (speeds[f.speed] || 0) + 1;
+  }
+  return { n: list.length, p, by, speeds, missing };
+}
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+function insights(cur, prev, prevName, mode, list, y) {
+  const out = [];
+  if (prev && (prev.n || cur.n)) {
+    const d = cur.n - prev.n, dp = cur.p - prev.p;
+    const a = d === 0 ? `Same number of firings as ${prevName}` : `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} firing${Math.abs(d) === 1 ? '' : 's'} than ${prevName}`;
+    const b = dp === 0 || (!cur.p && !prev.p) ? '' : `, ${inr(Math.abs(dp))} ${dp > 0 ? 'more' : 'less'} earned`;
+    out.push(a + b + '.');
+  }
+  const earning = FIRING_TYPES.filter(([k]) => cur.by[k].p > 0);
+  if (earning.length >= 2) {
+    const [k] = earning.reduce((a, b) => (cur.by[b[0]].p > cur.by[a[0]].p ? b : a));
+    out.push(`${label(FIRING_TYPES, k)} firings brought in ${Math.round((cur.by[k].p / cur.p) * 100)}% of the money.`);
+  }
+  if (cur.p && cur.n - cur.missing > 1) out.push(`${inr(Math.round(cur.p / (cur.n - cur.missing) / 100) * 100)} per firing on average.`);
+  const top = Object.entries(cur.speeds).sort((a, b) => b[1] - a[1])[0];
+  if (top && cur.n >= 3 && top[1] / cur.n >= 0.5) out.push(`Most were ${label(SPEEDS, top[0]).toLowerCase()} firings (${top[1]} of ${cur.n}).`);
+  if (mode === 'year' && list.length) {
+    const per = {}; list.forEach((f) => { const mm = +f.fired_on.slice(5, 7); per[mm] = (per[mm] || 0) + 1; });
+    const [bm, bn] = Object.entries(per).sort((a, b) => b[1] - a[1])[0];
+    out.push(`Busiest month: ${MONTHS[bm - 1]}, with ${plural(bn, 'firing')}.`);
+  }
+  if (cur.missing) out.push(`${plural(cur.missing, 'firing')} ${cur.missing === 1 ? 'has' : 'have'} no cost entered yet.`);
+  return out.slice(0, 3);
+}
+
+function firingsView(all, redraw) {
+  const { mode, y, m } = state;
+  const list = all.filter((f) => inPeriod(f, y, mode === 'month' ? m : null));
+  const cur = stats(list);
+  const py = mode === 'month' ? (m === 1 ? y - 1 : y) : y - 1, pm = mode === 'month' ? (m === 1 ? 12 : m - 1) : null;
+  const prevList = all.filter((f) => inPeriod(f, py, pm));
+  const prevName = mode === 'month' ? MONTHS[pm - 1] : String(py);
+  const prev = prevList.length || mode === 'month' ? stats(prevList) : null;
+
+  const step = (d) => {
+    if (mode === 'year') state.y += d;
+    else { state.m += d; if (state.m < 1) { state.m = 12; state.y--; } if (state.m > 12) { state.m = 1; state.y++; } }
+    redraw();
+  };
+  const atNow = mode === 'year' ? y >= +today.slice(0, 4) : (y > +today.slice(0, 4) || (y === +today.slice(0, 4) && m >= +today.slice(5, 7)));
+  const period = h('div', { class: 'period' },
+    seg([['month', 'Month'], ['year', 'Year']], mode, (v) => { state.mode = v; redraw(); }),
+    h('div', { class: 'stepper-nav' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Earlier', onclick: () => step(-1) }, icon('left')),
+      h('b', null, mode === 'month' ? `${MONTHS[m - 1]} ${y}` : String(y)),
+      h('button', { class: 'icon-btn', 'aria-label': 'Later', disabled: atNow || undefined, onclick: () => step(1) }, icon('right'))));
+
+  const maxN = Math.max(1, ...FIRING_TYPES.map(([k]) => cur.by[k].n));
+  const summary = h('section', { class: 'panel fire-sum' },
+    h('div', { class: 'fire-top' },
+      h('div', null, h('div', { class: 'k' }, 'Firings'), h('div', { class: 'v' }, cur.n)),
+      h('div', null, h('div', { class: 'k' }, 'Earned'), h('div', { class: 'v in' }, inr(cur.p)))),
+    h('div', { class: 'fire-types' }, FIRING_TYPES.map(([k, l]) => h('div', { class: 'ft', style: { '--c': `var(--g-${TYPE_GLAZE[k]})` } },
+      h('span', { class: 'ft-name' }, l),
+      h('span', { class: 'ft-bar' }, h('i', { style: { width: `${(cur.by[k].n / maxN) * 100}%` } })),
+      h('span', { class: 'ft-n' }, cur.by[k].n),
+      h('span', { class: 'ft-p' }, inr(cur.by[k].p))))),
+    cur.n || prev?.n ? h('ul', { class: 'insights' }, insights(cur, prev, prevName, mode, list, y).map((t) => h('li', null, t))) : '');
+
+  const record = h('button', { class: 'btn primary', onclick: () => import('../forms/firing.js').then((mm) => mm.openFiringForm()) }, icon('plus'), 'Record a firing');
+
+  // month by month (year view)
+  const months = mode === 'year' ? h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Month by month')),
+    h('div', { class: 'panel list' }, MONTHS.map((name, i) => {
+      const ml = list.filter((f) => +f.fired_on.slice(5, 7) === i + 1);
+      if (!ml.length) return '';
+      const st = stats(ml);
+      return h('button', { class: 'row', onclick: () => { state.mode = 'month'; state.m = i + 1; redraw(); } },
+        h('div', { class: 'grow' }, h('div', { class: 't' }, name), h('div', { class: 's' },
+          FIRING_TYPES.filter(([k]) => st.by[k].n).map(([k, l]) => `${st.by[k].n} ${l.toLowerCase()}`).join(', '))),
+        h('div', { class: 'end' }, h('b', null, inr(st.p)), h('small', { class: 'muted' }, plural(st.n, 'firing'))));
+    }).filter(Boolean))) : '';
+
+  return h('div', { class: 'me-firings' },
+    period, summary,
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Firing log'), record),
+    list.length ? firingLog(list) : h('p', { class: 'empty-line' }, mode === 'month' ? `No firings recorded in ${MONTHS[m - 1]}.` : `No firings recorded in ${y}.`),
+    months);
+}
+
+// Dates down the left (they stay put while you scroll sideways), details across.
+function firingLog(list) {
+  const rows = [...list].sort((a, b) => b.fired_on.localeCompare(a.fired_on) || String(b.created_at).localeCompare(String(a.created_at)));
+  const total = rows.reduce((a, f) => a + (f.earned != null ? paise(f.earned) : 0), 0);
+  const d = (iso) => { const dt = new Date(iso + 'T00:00:00'); return h('span', null, h('b', null, dt.getDate() + ' ' + MONTHS[dt.getMonth()].slice(0, 3)), h('small', null, dt.toLocaleDateString('en-IN', { weekday: 'short' }))); };
+  const open = (f) => import('../forms/firing.js').then((m) => m.openFiringForm(f));
+  return h('div', { class: 'log-wrap' }, h('table', { class: 'log' },
+    h('thead', null, h('tr', null, ['Date', 'No.', 'Firing', 'Cone', 'Speed', 'Preheat', 'Hold', 'Firing time', 'Cost'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 8 ? 'num' : '' }, t)))),
+    h('tbody', null, rows.map((f) => h('tr', { tabindex: 0, onclick: () => open(f), onkeydown: (e) => { if (e.key === 'Enter') open(f); } },
+      h('th', { class: 'stick', scope: 'row' }, d(f.fired_on)),
+      h('td', null, f.firing_no || '–'),
+      h('td', null, h('span', { class: 'type-pill', style: { '--c': `var(--g-${TYPE_GLAZE[f.firing_type]})` } }, label(FIRING_TYPES, f.firing_type))),
+      h('td', null, f.cone ? label(CONES, f.cone) : '–'),
+      h('td', null, f.speed ? label(SPEEDS, f.speed) : '–'),
+      h('td', null, fmtDur(f.preheat_min) || '–'),
+      h('td', null, fmtDur(f.hold_min) || '–'),
+      h('td', null, fmtDur(f.firing_min) || '–'),
+      h('td', { class: 'num' }, f.earned != null ? inr(paise(f.earned)) : '–')))),
+    h('tfoot', null, h('tr', null, h('th', { class: 'stick' }, plural(rows.length, 'firing')), h('td', { colspan: 7 }), h('td', { class: 'num' }, h('b', null, inr(total)))))));
+}
+
+// ================================================================ invoices
+function invoicesView(all, numbers, redraw) {
+  const unpaid = all.filter((i) => i.status !== 'paid');
+  const due = unpaid.reduce((a, i) => a + paise(i.total), 0);
+  const F = [['all', 'All', all.length], ['unpaid', 'Unpaid', unpaid.length], ['paid', 'Paid', all.length - unpaid.length]];
+  const list = all.filter((i) => state.inv === 'all' || (state.inv === 'paid') === (i.status === 'paid'));
+  const newBtn = h('button', { class: 'btn primary', onclick: () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers })) }, icon('plus'), 'New invoice');
+  return h('div', { class: 'me-invoices' },
+    h('div', { class: 'inv-top' },
+      unpaid.length ? h('p', { class: 'lede' }, h('b', null, inr(due)), ` waiting on ${unpaid.length === 1 ? 'one invoice' : `${unpaid.length} invoices`}.`) : h('p', { class: 'lede muted' }, all.length ? 'Every invoice is paid.' : 'No invoices yet.'),
+      newBtn),
+    all.length ? h('div', { class: 'toolbar chips' }, F.map(([k, l, n]) => h('button', { class: 'chip' + (state.inv === k ? ' on' : ''), onclick: () => { state.inv = k; redraw(); } }, l, h('span', { class: 'n' }, n)))) : '',
+    list.length ? h('div', { class: 'panel list' }, list.map((i) => h('a', { class: 'row', href: `#/me/invoices/${i.id}` },
+      h('div', { class: 'grow' },
+        h('div', { class: 't' }, i.bill_name),
+        h('div', { class: 's' }, `${i.number} · ${fmtDate(i.issued_on)}`)),
+      h('div', { class: 'end' }, h('b', null, '₹' + money(paise(i.total))),
+        h('span', { class: `status-pill st-${i.status}` }, STATUS[i.status]))))) : '');
+}

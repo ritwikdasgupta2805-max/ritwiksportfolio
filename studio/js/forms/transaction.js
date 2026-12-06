@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { store, categoriesFor } from '../store.js';
 import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, METHODS, confirmSheet, inr } from '../ui.js';
 import { clientPicker } from './pickers.js';
+import { resolveClient } from './same-person.js';
 import { imagePicker } from '../images.js';
 import { icon } from '../icons.js';
 
@@ -113,9 +114,10 @@ export async function openTransactionForm(existing = null, preset = {}) {
         let added = null;
         const typed = (person.name || '').trim();
         if (dir === 'in' && !person.client && typed) {
-          const same = lk.clients.find((c) => c.name.trim().toLowerCase() === typed.toLowerCase());
-          if (same) person = { client: same, name: same.name };
-          else { added = await api.save('clients', { name: typed }); person = { client: added, name: added.name }; }
+          const r = await resolveClient(typed);
+          if (!r) { saveBtn.disabled = false; return; }   // closed the same-person question: stay on the form
+          person = { client: r.client, name: r.client.name };
+          if (r.created) added = r.client;
         }
         const rec = {
           id: t.id, direction: dir, amount: toRupeeString(p), occurred_on: dateI.value || todayISO(), method: method.get(),

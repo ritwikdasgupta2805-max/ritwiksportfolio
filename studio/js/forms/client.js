@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
+import { similarName, askSamePerson } from './same-person.js';
 import { icon } from '../icons.js';
 import { h, sheet, field, input, textarea, toast, toastError, fmtPhone } from '../ui.js';
 
@@ -37,6 +38,15 @@ export function openClientForm(existing = null, { name = '' } = {}) {
       const pp = phoneProblem(phoneI.value); fPhone.setError(pp);
       if (!nameI.value.trim() || pp) return;
       save.disabled = true;
+      if (!existing) {
+        // a client with a similar name already exists? ask before making a second one
+        const others = (store.peek()?.clients || []).filter((x) => !x.archived_at && similarName(x.name, nameI.value));
+        if (others.length) {
+          const ans = await askSamePerson(nameI.value.trim(), others);
+          if (!ans) { save.disabled = false; return; }
+          if (ans !== 'new') { result = ans; toast(`Opened ${ans.name}`); await s.close(); location.hash = `#/clients/${ans.id}`; return; }
+        }
+      }
       try {
         result = await api.save('clients', { id: c.id, name: nameI.value, phone: phoneI.value, email: emailI.value, address: addrI.value, notes: notesI.value });
         toast(existing ? 'Client saved' : `${result.name} added`);

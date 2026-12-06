@@ -1,6 +1,7 @@
 // Client picker with autocomplete from the client list; can create a client on the spot.
 import { api } from '../api.js';
 import { store } from '../store.js';
+import { resolveClient } from './same-person.js';
 import { h, input, autocomplete, fmtPhone, toast, toastError } from '../ui.js';
 import { textMatch } from '../search.js';
 import { icon } from '../icons.js';
@@ -22,11 +23,13 @@ export function clientPicker({ clientId = null, name = '', allowFreeText = false
       if (it) { client = it.value; inp.value = client.name; }
       else {
         try {
-          const c = await api.save('clients', { name: text });
-          client = { id: c.id, name: c.name, code: c.code };
-          inp.value = c.name;
-          toast(`${c.name} added as a client`);
-          store.changed();
+          const r = await resolveClient(text);
+          if (r?.client) {
+            const c = r.client;
+            client = { id: c.id, name: c.name, code: c.code };
+            inp.value = c.name;
+            if (r.created) { toast(`${c.name} added as a client`); store.changed(); }
+          }
         } catch (e) { toastError(e); }
       }
       showStatus(); emit();

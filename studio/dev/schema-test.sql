@@ -132,6 +132,32 @@ begin
   perform public.save_order(jsonb_build_object('id', o->>'id', 'status','ready'));
   assert (select in_stock from public.products where id = (d->>'id')::uuid) = 3 and (select status from public.products where id = (d->>'id')::uuid) = 'for_sale', 'undo delivery';
   assert jsonb_array_length(public.product_detail((d->>'id')::uuid)->'sales') = 1, 'sales on piece';
+  -- v4: firings and invoices
+  perform public.save_record('firings', '{"firing_type":"glaze","cone":"6","speed":"slow","firing_min":540,"earned":"2500"}');
+  assert jsonb_array_length(public.me_data()->'firings') = 1, 'firing saved';
+  d := public.save_record('invoices', jsonb_build_object('number','ps-2612-006','bill_name','Bharthi','client_id', c->>'id',
+        'sections', '[{"title":"Firings","items":[{"description":"Bisque firing – full kiln","qty":1,"rate":1850},{"description":"Glaze – ¾ kiln","qty":0.75,"rate":2500},{"description":"Preheat","qty":3,"rate":100}]}]'::jsonb,
+        'charges', '[{"label":"Transport","amount":200}]'::jsonb, 'total', '1', 'status', 'paid'));
+  assert d->>'number' = 'PS-2612-006', 'number uppercased';
+  assert (d->>'total')::numeric = 4225, 'invoice total computed, not taken from input';
+  assert d->>'status' = 'created', 'status only via invoice_status';
+  d := public.invoice_status((d->>'id')::uuid, 'sent', '2026-12-02');
+  assert d->>'sent_on' = '2026-12-02';
+  d := public.invoice_status((d->>'id')::uuid, 'paid', '2026-12-05', 'cash');
+  assert (select amount from public.transactions where id = (d->>'transaction_id')::uuid and deleted_at is null) = 4225, 'payment in finance';
+  -- editing a paid invoice keeps Finance in step
+  perform public.save_record('invoices', jsonb_build_object('id', d->>'id', 'charges', '[]'::jsonb));
+  assert (select amount from public.transactions where id = (d->>'transaction_id')::uuid) = 4025, 'finance follows edits';
+  perform public.invoice_status((d->>'id')::uuid, 'sent');
+  assert (select deleted_at is not null from public.transactions where id = (d->>'transaction_id')::uuid), 'unpaid removes finance entry';
+  perform public.invoice_status((d->>'id')::uuid, 'paid', '2026-12-06', 'upi');
+  assert (select count(*) from public.transactions where invoice_id = (d->>'id')::uuid) = 1, 're-paying reuses the entry';
+  perform public.delete_record('invoices', d->>'id');
+  assert (select deleted_at is not null from public.transactions where invoice_id = (d->>'id')::uuid), 'deleting invoice removes payment';
+  perform public.restore_record('invoices', d->>'id');
+  assert (select deleted_at is null from public.transactions where invoice_id = (d->>'id')::uuid), 'restore brings payment back';
+  begin perform public.save_record('invoices', '{"number":"PS-2612-006","bill_name":"x"}'); raise exception 'FAIL duplicate number';
+  exception when unique_violation then null; end;
   perform public.dashboard();
   perform public.lookups();
   perform public.export_all();
