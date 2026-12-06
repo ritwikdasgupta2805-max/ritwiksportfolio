@@ -1202,3 +1202,7 @@ body.has-sky[data-section=""] .today-todo .see-all { color: var(--on-sky); text-
 /* Sticky footers lift slightly off the content scrolling under them */
 .sheet-foot { position: relative; z-index: 2; box-shadow: 0 -6px 18px -8px rgba(0, 0, 0, .16); }
 .bottom-nav { box-shadow: 0 -6px 18px -10px rgba(0, 0, 0, .14); }
+
+/* On phones the floating + adds; these in-page add buttons are for the desktop, which has no floating button */
+.desk-add { display: none !important; }
+@media (min-width: 960px) { .btn.desk-add { display: inline-flex !important; } .panel.desk-add { display: block !important; } .only-mob-inline { display: none; } }

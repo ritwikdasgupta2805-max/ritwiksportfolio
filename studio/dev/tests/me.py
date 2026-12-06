@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/me_empty.png')
     # record three firings
     for typ, cone, speed, pre, preu, hold, ft, cost in [('Bisque','Cone 04','Medium','2','hrs','15','8','1850'),('Glaze','Cone 06','Slow','90','min','20','9.5','2500'),('Glaze','Cone 06','Medium slow','','min','','8','2300')]:
-        pg.get_by_role('button', name='Record a firing').click(); pg.wait_for_timeout(500); s=sheet(pg)
+        pg.locator('.fab').click(); pg.wait_for_timeout(500); s=sheet(pg)
         lab(s,'Firing no.').fill('F'+cost[:2])
         s.locator('.choice-row .chip', has_text=typ).first.click(); s.locator('.choice-row .chip', has_text=cone).click(); s.locator('.choice-row .chip', has_text=re.compile('^'+speed+'$')).click()
         def setdur(i, minutes):
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     print('firings OK')
     # invoices: new client
     pg.locator('.seg-row .seg button', has_text='Invoices').click(); pg.wait_for_timeout(400)
-    pg.get_by_role('button', name='New invoice').click(); pg.wait_for_timeout(900); s=sheet(pg)
+    pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)
     num=lab(s,'Invoice no.').input_value(); print('auto number', num); assert re.match(r'PS-\d{4}-006', num), num
     lab(s,'Bill to').fill('Bharthi')
     s.locator('.inv-sec .presets .chip', has_text='Bisque, full kiln').click(); pg.wait_for_timeout(200)
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     assert 'Invoice PS-' in pg.locator('main').inner_text(); assert '4,675' in pg.locator('main').inner_text()
     print('finance OK')
     # same-person check: Bharati ~ Bharthi
-    pg.goto(BASE+'#/me?tab=invoices'); pg.wait_for_selector('.inv-top'); pg.get_by_role('button', name='New invoice').click(); pg.wait_for_timeout(900); s=sheet(pg)
+    pg.goto(BASE+'#/me?tab=invoices'); pg.wait_for_selector('.inv-top'); pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)
     lab(s,'Bill to').fill('Bharati'); s.locator('.inv-sec .presets .chip', has_text='Preheat').click()
     s.get_by_role('button', name='Create invoice').click(); pg.wait_for_timeout(800)
     q=sheet(pg); assert q.locator('h2', has_text='Same person?').count()==1

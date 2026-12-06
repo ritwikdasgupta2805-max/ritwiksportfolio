@@ -4,6 +4,11 @@ BASE = 'http://localhost:8787/studio/'
 def sheet(pg): return pg.locator('.sheet.on').last
 def lab(s, t): return s.locator('label.field').filter(has=s.page.locator('> span', has_text=re.compile('^' + re.escape(t)))).locator('input,textarea,select').first
 def toast_wait(pg, t): pg.locator('.toast', has_text=t).first.wait_for(timeout=8000)
+def add_todo(pg, title, link=None):
+    pg.locator('.fab').click(); pg.wait_for_timeout(500); s = sheet(pg)
+    lab(s, 'To-do').fill(title); pg.wait_for_timeout(200)
+    if link: s.locator('.todo-sugg .chip', has_text=link).click()
+    s.get_by_role('button', name='Add to-do').click(); toast_wait(pg, 'Added'); pg.wait_for_timeout(600)
 def q(pg, sql): return pg.evaluate("async (a) => { const {api} = await import('./js/api.js'); return api.rpc(a[0], a[1]); }", sql)
 
 with sync_playwright() as p:
@@ -24,8 +29,9 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_selector('.grid2')
     assert pg.locator('.today-todo').count() == 0, 'no section when nothing to do'
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
-    for t in ['Order more stoneware clay', 'Collect payment from Meera']:
-        pg.locator('.todo-page .todo-add input').fill(t); pg.keyboard.press('Enter'); toast_wait(pg, 'Added'); pg.wait_for_timeout(500)
+    assert pg.locator('.todo-page .todo-add').is_hidden(), 'phones add with the + button'
+    add_todo(pg, 'Order more stoneware clay')
+    add_todo(pg, 'Collect payment from Meera', 'Records payment for PS-2612-006')
     pg.wait_for_selector('.td-lnk:has-text("Records payment for PS-2612-006")')
     pg.goto(BASE + '#/'); pg.wait_for_selector('.today-todo .todo')
     assert pg.locator('.today-todo .todo-add').count() == 0
@@ -75,7 +81,7 @@ with sync_playwright() as p:
     print('invoice payment link OK')
 
     # firing to-do opens the firing log prefilled
-    pg.locator('.todo-page .todo-add input').fill('Load the bisque firing'); pg.keyboard.press('Enter'); toast_wait(pg, 'Logs a bisque firing'); pg.wait_for_timeout(600)
+    add_todo(pg, 'Load the bisque firing', 'Logs a bisque firing')
     pg.locator('.todo', has_text='Load the bisque firing').locator('.todo-check').click(); pg.wait_for_timeout(900)
     s = sheet(pg); pg.screenshot(path='/tmp/todo_fire.png'); assert s.locator('.choice-row .chip.on', has_text='Bisque').count() == 1, (pg.locator('.sheet.on').count(), s.inner_text()[:300])
     s.get_by_role('button', name='Close').click(); pg.wait_for_timeout(500)

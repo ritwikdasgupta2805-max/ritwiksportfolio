@@ -56,8 +56,8 @@ function todoView(list, redraw) {
   const group = (title, items, cls = '') => items.length ? h('section', { class: 'todo-group ' + cls },
     h('h3', null, title, h('span', { class: 'n' }, String(items.length))), h('div', { class: 'todo-list panel' }, items.map((t) => todoRow(t)))) : '';
   return h('div', { class: 'todo-page' },
-    h('div', { class: 'panel todo-add-card' }, quickAddBar({ placeholder: 'Add a to-do and press return' })),
-    open ? '' : h('div', { class: 'empty soft' }, h('p', null, g.done.length ? 'All done. Nothing left on the list.' : 'Nothing on the list yet.'),
+    h('div', { class: 'panel todo-add-card desk-add' }, quickAddBar({ placeholder: 'Add a to-do and press return' })),
+    open ? '' : h('div', { class: 'empty soft' }, h('p', null, g.done.length ? 'All done. Nothing left on the list.' : 'Nothing on the list yet.', h('span', { class: 'only-mob-inline' }, ' Tap + to add one.')),
       h('p', { class: 'muted small' }, 'Link a to-do to a project stage, an invoice or a firing, and ticking it updates that too.')),
     group('Overdue', g.overdue, 'late'),
     group('Today', g.today),
@@ -143,7 +143,7 @@ function firingsView(all, redraw) {
       h('span', { class: 'ft-p' }, inr(cur.by[k].p))))),
     cur.n || prev?.n ? h('ul', { class: 'insights' }, insights(cur, prev, prevName, mode, list, y).map((t) => h('li', null, t))) : '');
 
-  const record = h('button', { class: 'btn primary', onclick: () => import('../forms/firing.js').then((mm) => mm.openFiringForm()) }, icon('plus'), 'Record a firing');
+  const record = h('button', { class: 'btn primary desk-add', onclick: () => import('../forms/firing.js').then((mm) => mm.openFiringForm()) }, icon('plus'), 'Record a firing');
 
   // month by month (year view)
   const months = mode === 'year' ? h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Month by month')),
@@ -191,7 +191,7 @@ function invoicesView(all, numbers, redraw) {
   const due = unpaid.reduce((a, i) => a + paise(i.total), 0);
   const F = [['all', 'All', all.length], ['unpaid', 'Unpaid', unpaid.length], ['paid', 'Paid', all.length - unpaid.length]];
   const list = all.filter((i) => state.inv === 'all' || (state.inv === 'paid') === (i.status === 'paid'));
-  const newBtn = h('button', { class: 'btn primary', onclick: () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers })) }, icon('plus'), 'New invoice');
+  const newBtn = h('button', { class: 'btn primary desk-add', onclick: () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers })) }, icon('plus'), 'New invoice');
   return h('div', { class: 'me-invoices' },
     h('div', { class: 'inv-top' },
       unpaid.length ? h('p', { class: 'lede' }, h('b', null, inr(due)), ` waiting on ${unpaid.length === 1 ? 'one invoice' : `${unpaid.length} invoices`}.`) : h('p', { class: 'lede muted' }, all.length ? 'Every invoice is paid.' : 'No invoices yet.'),
