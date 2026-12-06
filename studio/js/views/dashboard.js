@@ -117,8 +117,7 @@ export async function render(page) {
 
   const q = quoteOfTheDay(today);
   page.append(dailyPiece(today), h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)),
-    h('section', { class: 'daily-tips' }, h('p', { class: 'dp-head' }, 'Five tips for today'),
-      h('ul', { class: 'tips panel' }, tipsOfTheDay(today).map((t) => h('li', null, h('span', { class: 'tip-subject' }, t.subject), h('p', null, t.text))))));
+    tipsCard(tipsOfTheDay(today)));
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".
@@ -157,4 +156,21 @@ function todoCard(list) {
       h('a', { class: 'see-all', href: '#/me?tab=todo' }, open.length > shown.length ? `See all ${open.length}` : 'See all')),
     h('div', { class: 'todo-list panel' },
       shown.map((t) => todoRow(t, { compact: true }))));
+}
+
+// Five tips as cards you swipe through, each tinted by its subject.
+const TIP_GLAZE = { Throwing: 'cobalt', Trimming: 'turquoise', Handbuilding: 'copper', Drying: 'honey', 'Clay body': 'chun', Glazing: 'jade', Firing: 'copper', Surface: 'iris', Studio: 'midnight' };
+function tipsCard(tips) {
+  const track = h('div', { class: 'tip-track', tabindex: 0, 'aria-label': 'Five tips for today' },
+    tips.map((t, i) => h('article', { class: 'tip', style: { '--tip': `var(--g-${TIP_GLAZE[t.subject] || 'cobalt'})` }, 'aria-label': `Tip ${i + 1} of ${tips.length}` },
+      h('div', { class: 'tip-top' }, h('span', { class: 'tip-subject' }, t.subject), h('span', { class: 'tip-n' }, `${i + 1}/${tips.length}`)),
+      h('p', null, t.text))));
+  const dots = h('div', { class: 'tip-dots', 'aria-hidden': 'true' }, tips.map((_, i) => h('span', { class: i ? '' : 'on' })));
+  let raf;
+  track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+    const w = track.firstElementChild.getBoundingClientRect().width + 12;
+    const i = Math.round(track.scrollLeft / w);
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+  }); });
+  return h('section', { class: 'daily-tips' }, h('p', { class: 'dp-head' }, 'Five tips for today'), track, dots);
 }
