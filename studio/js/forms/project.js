@@ -1,4 +1,5 @@
 // Create or edit a project, with a deadline for each of the eight stages.
+import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, sheet, field, input, textarea, select, toast, toastError, todayISO, PROJECT_STATUS, confirmSheet, daysBetween, fmtDate, paise, toRupeeString } from '../ui.js';
@@ -101,5 +102,6 @@ export async function openProjectForm(detail = null, preset = {}) {
     }
     const s = sheet({ title: detail ? 'Edit project' : 'New project', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
+    if (detail) addDelete(s, 'Delete project', (sh) => DELETE.project(p, sh));
   });
 }

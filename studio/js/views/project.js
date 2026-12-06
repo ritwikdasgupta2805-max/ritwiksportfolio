@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { DELETE } from '../delete.js';
 import { store } from '../store.js';
 import { h, clear, skeleton, fmtDate, fmtDateTime, dueText, relDay, statusTag, PROJECT_STATUS, STAGE_STATUS, paise, inr, simg, toast, toastError,
   field, input, textarea, seg, todayISO, isoOfTs, daysBetween, plural, put } from '../ui.js';
@@ -33,7 +34,7 @@ export async function render(page, [id]) {
       h('div', { class: 'actions' }, moreButton(p.name, [
         { label: 'Edit project', icon: 'edit', onClick: () => forms('project').then((m) => m.openProjectForm(d)) },
         { label: 'Add a payment or cost', icon: 'finance', onClick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) },
-        { label: 'Archive project', icon: 'archive', danger: true, onClick: archive },
+        { label: 'Delete project', icon: 'trash', danger: true, onClick: () => DELETE.project(p) },
       ]))),
     h('div', { class: 'proj-hero' },
       h('div', { class: 'status-line' }, line),
@@ -42,15 +43,6 @@ export async function render(page, [id]) {
         ['on_hold', 'cancelled'].includes(p.status) && statusTag(PROJECT_STATUS, p.status),
         h('span', null, 'Deadline ', p.deadline ? h('b', { class: p.deadline < today && p.status !== 'completed' ? 'out' : '' }, fmtDate(p.deadline)) : h('b', { class: 'muted' }, 'not set')),
         p.start_date && h('span', null, 'Started ', h('b', null, fmtDate(p.start_date))))));
-
-  async function archive() {
-    if (!(await confirmSheet('Archive this project?', 'It will be hidden from Projects. Its payments stay in Finance and in the client’s history.', { confirm: 'Archive' }))) return;
-    try {
-      await api.remove('projects', p.id); store.changed();
-      toast('Project archived', { undo: async () => { await api.restore('projects', p.id); store.changed(); } });
-      location.hash = '#/projects';
-    } catch (e) { toastError(e); }
-  }
 
   // ---------------------------------------------------------------- the stage in hand, front and centre
   if (current && p.status !== 'completed') {

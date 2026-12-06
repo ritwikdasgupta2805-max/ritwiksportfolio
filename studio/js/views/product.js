@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { DELETE } from '../delete.js';
 import { store } from '../store.js';
 import { moreButton, confirmSheet, toast, toastError, put } from '../ui.js';
 import { h, clear, skeleton, fmtDate, simg, statusTag, ORDER_STATUS, PIECE_STATUS, plural, paise, inr } from '../ui.js';
@@ -60,11 +61,7 @@ export async function render(page, [id]) {
       h('div', { class: 'actions' },
         moreButton(p.name, [
           { label: 'Change status', icon: 'edit', onClick: () => forms('piece-status').then((m) => m.openStatusSheet(p)) },
-          { label: 'Remove from Pieces', icon: 'archive', danger: true, onClick: async () => {
-            if (!(await confirmSheet('Remove this piece?', 'It will be hidden from Pieces. Its sales stay in Finance.', { confirm: 'Remove' }))) return;
-            try { await api.remove('products', p.id); store.changed(); toast('Piece removed', { undo: async () => { await api.restore('products', p.id); store.changed(); } }); location.hash = '#/pieces'; }
-            catch (e) { toastError(e); }
-          } },
+          { label: 'Delete piece', icon: 'trash', danger: true, onClick: () => DELETE.piece(p) },
         ]),
         h('button', { class: 'btn', onclick: () => forms('product').then((m) => m.openProductForm(d)) }, icon('edit'), 'Edit'),
         canSell && h('button', { class: 'btn primary', onclick: () => forms('piece-status').then((m) => m.openSellSheet(p)) }, 'Sell'))),

@@ -1,5 +1,6 @@
 // Record a kiln firing: date (today, editable), the number you use, then pills.
 // Durations take minutes or hours; costs and durations start empty.
+import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
@@ -75,13 +76,6 @@ export function openFiringForm(existing = null, preset = {}) {
       field('Notes', notesI, { optional: true, full: true }));
 
     const s = sheet({ title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
-    if (existing) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Delete firing', onclick: async () => {
-      if (!(await confirmSheet('Delete this firing?', `The ${label(FIRING_TYPES, f.firing_type).toLowerCase()} firing on ${f.fired_on}${f.earned ? ` (${inr(paise(f.earned))})` : ''} will be removed from the log.`))) return;
-      try {
-        await api.remove('firings', f.id);
-        toast('Firing deleted', { undo: async () => { await api.restore('firings', f.id); store.changed(); } });
-        s.close(); store.changed();
-      } catch (err) { toastError(err); }
-    } }, icon('trash')));
+    if (existing) addDelete(s, 'Delete firing', (sh) => DELETE.firing(f, sh));
   });
 }

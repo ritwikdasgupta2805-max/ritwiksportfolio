@@ -1,4 +1,5 @@
 // Add or edit an inventory piece. Photos saved here are the same records the Gallery shows.
+import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, sheet, field, input, textarea, select, chipChoice, toast, toastError, todayISO, confirmSheet, paise, toRupeeString, PIECE_STATUS } from '../ui.js';
@@ -144,5 +145,6 @@ export async function openProductForm(detail = null) {
     }
     const s = sheet({ title: detail ? 'Edit piece' : 'New piece', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
+    if (detail) addDelete(s, 'Delete piece', (sh) => DELETE.piece(p, sh));
   });
 }

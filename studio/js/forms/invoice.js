@@ -1,5 +1,6 @@
 // Create or edit an invoice. Everything on it is editable: who it's for, the number
 // and date, sections, lines (add, remove, change), extra charges and the note.
+import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
@@ -194,5 +195,6 @@ export async function openInvoiceForm(existing = null, { numbers } = {}) {
       foot: [h('div', { class: 'inv-foot-total' }, h('small', null, 'Total'), totalOut), save],
       onClose: () => resolve(saved),
     });
+    if (existing?.id) addDelete(s, 'Delete invoice', (sh) => DELETE.invoice(existing, sh));
   });
 }

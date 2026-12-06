@@ -1,4 +1,5 @@
 // Add or edit a to-do: title, when, notes, and what ticking it also finishes.
+import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
@@ -106,17 +107,8 @@ export async function openTodoForm(existing = null, preset = {}) {
 
   const s = sheet({ title: t.id ? 'To-do' : 'New to-do', body: form, foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), save] });
   if (t.id) {
-    s.headActions.append(moreButton('To-do', [
-      { label: t.done ? 'Mark not done' : 'Mark done', icon: 'check', onClick: async () => { await s.close(); setDone(t, !t.done); } },
-      { label: 'Delete', icon: 'trash', danger: true, onClick: async () => {
-        await s.close();
-        try {
-          await api.remove('todos', t.id);
-          toast('To-do deleted', { undo: async () => { await api.restore('todos', t.id); store.changed(); } });
-          store.changed();
-        } catch (err) { toastError(err); }
-      } },
-    ]));
+    s.headActions.append(h('button', { type: 'button', class: 'btn sm', onclick: async () => { await s.close(); setDone(t, !t.done); } }, t.done ? 'Not done' : 'Mark done'));
+    addDelete(s, 'Delete to-do', (sh) => DELETE.todo(t, sh));
   }
   return s;
 }

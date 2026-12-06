@@ -85,8 +85,8 @@ with sync_playwright() as p:
     lab(s, 'Notes').fill('25 kg, from Ashok'); s.get_by_role('button', name='Save changes').click(); toast_wait(pg, 'Saved'); pg.wait_for_timeout(600)
     assert pg.locator('.todo', has_text='Order more stoneware clay').locator('.td-note', has_text='25 kg').count() == 1
     pg.locator('.todo-body', has_text='Order more stoneware clay').click(); pg.wait_for_timeout(500); s = sheet(pg)
-    s.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(400)
-    pg.locator('.sheet.on').last.get_by_role('button', name='Delete').click(); toast_wait(pg, 'To-do deleted'); pg.wait_for_timeout(600)
+    s.get_by_role('button', name='Delete to-do').click(); pg.wait_for_timeout(500)
+    sheet(pg).get_by_role('button', name='Delete').click(); toast_wait(pg, 'To-do deleted'); pg.wait_for_timeout(600)
     assert pg.locator('.todo', has_text='Order more stoneware clay').count() == 0
     pg.locator('.toast', has_text='To-do deleted').locator('button', has_text='Undo').click(); pg.wait_for_timeout(1200)
     assert pg.locator('.todo', has_text='Order more stoneware clay').count() == 1

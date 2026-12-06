@@ -1,7 +1,7 @@
 // Me: the studio's own work – kiln firings and invoices.
 import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay } from '../ui.js';
+import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS } from '../ui.js';
 import { FIRING_TYPES, CONES, SPEEDS, label, fmtDur } from '../forms/firing.js';
 import { STATUS, money } from '../invoice/model.js';
 import { todoRow, quickAddBar, groupTodos } from '../todo.js';
@@ -197,10 +197,24 @@ function invoicesView(all, numbers, redraw) {
       unpaid.length ? h('p', { class: 'lede' }, h('b', null, inr(due)), ` waiting on ${unpaid.length === 1 ? 'one invoice' : `${unpaid.length} invoices`}.`) : h('p', { class: 'lede muted' }, all.length ? 'Every invoice is paid.' : 'No invoices yet.'),
       newBtn),
     all.length ? h('div', { class: 'toolbar chips' }, F.map(([k, l, n]) => h('button', { class: 'chip' + (state.inv === k ? ' on' : ''), onclick: () => { state.inv = k; redraw(); } }, l, h('span', { class: 'n' }, n)))) : '',
-    list.length ? h('div', { class: 'panel list' }, list.map((i) => h('a', { class: 'row', href: `#/me/invoices/${i.id}` },
-      h('div', { class: 'grow' },
-        h('div', { class: 't' }, i.bill_name),
-        h('div', { class: 's' }, `${i.number} · ${fmtDate(i.issued_on)}`)),
-      h('div', { class: 'end' }, h('b', null, '₹' + money(paise(i.total))),
-        h('span', { class: `status-pill st-${i.status}` }, STATUS[i.status]))))) : '');
+    list.length ? invoiceLog(list) : '');
+}
+
+// Every invoice in one table: the number stays put while the rest scrolls sideways.
+function invoiceLog(rows) {
+  const short = (iso) => { if (!iso) return '–'; const dt = new Date(iso + 'T00:00:00'); return `${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}${iso.slice(0, 4) !== today.slice(0, 4) ? ' ' + iso.slice(0, 4) : ''}`; };
+  const open = (i) => { location.hash = `#/me/invoices/${i.id}`; };
+  const total = rows.reduce((a, i) => a + paise(i.total), 0);
+  return h('div', { class: 'log-wrap inv-log' }, h('table', { class: 'log' },
+    h('thead', null, h('tr', null, ['Invoice', 'Client', 'Date', 'Amount', 'Status', 'Sent', 'Paid', 'Paid by'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 3 ? 'num' : '' }, t)))),
+    h('tbody', null, rows.map((i) => h('tr', { tabindex: 0, onclick: () => open(i), onkeydown: (e) => { if (e.key === 'Enter') open(i); } },
+      h('th', { class: 'stick', scope: 'row' }, i.number),
+      h('td', null, i.bill_name),
+      h('td', null, short(i.issued_on)),
+      h('td', { class: 'num' }, inr(paise(i.total))),
+      h('td', null, h('span', { class: `status-pill st-${i.status}` }, STATUS[i.status])),
+      h('td', null, short(i.sent_on)),
+      h('td', null, short(i.paid_on)),
+      h('td', null, i.paid_method ? METHODS[i.paid_method] : '–')))),
+    h('tfoot', null, h('tr', null, h('th', { class: 'stick' }, plural(rows.length, 'invoice')), h('td', { colspan: 2 }), h('td', { class: 'num' }, h('b', null, inr(total))), h('td', { colspan: 4 })))));
 }

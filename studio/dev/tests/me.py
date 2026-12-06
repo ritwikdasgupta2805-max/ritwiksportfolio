@@ -83,3 +83,35 @@ with sync_playwright() as p:
     print('same person OK')
     pg.goto(BASE+'#/me?tab=invoices'); pg.wait_for_timeout(1200); pg.screenshot(path='/tmp/me_invoices.png')
     print('errors', errs)
+    # invoice log
+    assert pg.locator('.inv-log table.log tbody tr').count() == 2
+    log = pg.locator('.inv-log').inner_text(); assert 'Cash' in log and 'Paid' in log and '2 invoices' in log, log
+    pg.locator('.inv-log').screenshot(path='/tmp/inv_log.png')
+    # delete everything that can be added, from its edit form
+    def delete_from_form(btn, confirm_title, toast_txt):
+        s = sheet(pg); s.get_by_role('button', name=btn).click(); pg.wait_for_timeout(500)
+        c = sheet(pg); assert c.locator('h2', has_text=confirm_title).count() == 1, c.inner_text()[:200]
+        c.get_by_role('button', name='Delete').click(); toast_wait(pg, toast_txt); pg.wait_for_timeout(900)
+    # invoice: open from the log, Edit, delete
+    pg.locator('.inv-log tbody tr').last.click(); pg.wait_for_selector('.inv-status'); pg.wait_for_timeout(600)
+    pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='Edit invoice').click(); pg.wait_for_timeout(900)
+    delete_from_form('Delete invoice', 'Delete PS-', 'deleted'); pg.wait_for_timeout(800)
+    assert 'tab=invoices' in pg.url, pg.url
+    assert pg.locator('.inv-log tbody tr').count() == 1
+    # firing
+    pg.locator('.seg-row .seg button', has_text='Kiln firings').click(); pg.wait_for_timeout(500)
+    pg.locator('table.log tbody tr').first.click(); pg.wait_for_timeout(500)
+    delete_from_form('Delete firing', 'Delete this firing?', 'Firing deleted'); assert pg.locator('table.log tbody tr').count() == 2
+    # project: create, edit, delete
+    pg.evaluate("async () => { const {api} = await import('./js/api.js'); const p = await api.save('projects', {name: 'Delete me project'}); location.hash = '#/projects/' + p.id; }")
+    pg.wait_for_selector('h1:has-text("Delete me project")'); pg.wait_for_timeout(500)
+    pg.get_by_role('button', name='More actions').first.click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='Edit project').click(); pg.wait_for_timeout(700)
+    delete_from_form('Delete project', 'Delete Delete me project?', 'Project deleted'); pg.wait_for_timeout(600)
+    assert pg.url.endswith('#/projects'), pg.url; assert 'Delete me project' not in pg.locator('main').inner_text()
+    # client: from the page menu
+    pg.goto(BASE + '#/clients'); pg.wait_for_timeout(1000); pg.locator('main a.row', has_text='Bharthi').first.click(); pg.wait_for_timeout(1000)
+    pg.get_by_role('button', name='More actions').first.click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='Delete client').click(); pg.wait_for_timeout(500)
+    sheet(pg).get_by_role('button', name='Delete').click(); toast_wait(pg, 'Bharthi deleted'); pg.wait_for_timeout(900)
+    assert pg.url.endswith('#/clients'); assert 'Bharthi' not in pg.locator('main').inner_text()
+    print('deletes OK')
+    print('errors', errs); assert not errs

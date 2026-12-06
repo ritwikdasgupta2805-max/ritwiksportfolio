@@ -1,4 +1,5 @@
 // Quick transaction entry: amount first, everything else one tap away.
+import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store, categoriesFor } from '../store.js';
 import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, METHODS, confirmSheet, inr } from '../ui.js';
@@ -138,10 +139,7 @@ export async function openTransactionForm(existing = null, preset = {}) {
       foot: [saveBtn],
       onClose: () => resolve(saved),
     });
-    if (existing) s.headActions.append(h('button', { class: 'icon-btn', 'aria-label': 'Delete transaction', onclick: async () => {
-      if (!(await confirmSheet('Delete this transaction?', `${inr(paise(existing.amount))} on ${existing.occurred_on} will be removed from all totals. You can undo this right after.`))) return;
-      try { await deleteTransaction(existing); s.close(); } catch (e) { toastError(e); }
-    } }, icon('trash')));
+    if (existing) addDelete(s, 'Delete transaction', (sh) => DELETE.transaction(existing, sh));
   });
 }
 

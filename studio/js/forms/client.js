@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { DELETE, addDelete } from '../delete.js';
 import { store } from '../store.js';
 import { similarName, askSamePerson } from './same-person.js';
 import { icon } from '../icons.js';
@@ -58,5 +59,6 @@ export function openClientForm(existing = null, { name = '' } = {}) {
         h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, field('Email', emailI, { optional: true, full: true }),
           field('Address', addrI, { optional: true, full: true }), field('Notes', notesI, { optional: true, full: true })))));
     const s = sheet({ title: existing ? 'Edit client' : 'New client', body: form, foot: [save], onClose: () => resolve(result) });
+    if (existing?.id) addDelete(s, 'Delete client', (sh) => DELETE.client(existing, sh));
   });
 }

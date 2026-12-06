@@ -1,4 +1,5 @@
 // One invoice: the page as it will be sent, downloads, and Created → Sent → Payment received.
+import { DELETE } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
@@ -12,14 +13,7 @@ export async function render(page, [id]) {
   const total = paise(inv.total);
 
   const edit = () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(inv, { numbers: data.numbers }));
-  const del = async () => {
-    if (!(await confirmSheet(`Delete ${inv.number}?`, inv.status === 'paid' ? `Its ${inr(total)} payment will also come out of Finance. You can undo this right after.` : 'You can undo this right after.'))) return;
-    try {
-      await api.remove('invoices', inv.id);
-      toast(`${inv.number} deleted`, { undo: async () => { await api.restore('invoices', inv.id); store.changed(); location.hash = `#/me/invoices/${inv.id}`; } });
-      location.hash = '#/me?tab=invoices'; store.changed();
-    } catch (e) { toastError(e); }
-  };
+  const del = () => DELETE.invoice({ ...inv, total: inv.total });
 
   put(page,
     h('a', { class: 'back', href: '#/me?tab=invoices' }, icon('left'), 'Invoices'),

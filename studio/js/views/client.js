@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { DELETE } from '../delete.js';
 import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put } from '../ui.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
@@ -26,7 +27,7 @@ export async function render(page, [id], query) {
           { label: 'Edit details', icon: 'edit', onClick: () => forms('client').then((m) => m.openClientForm(c)) },
           { label: 'New project', icon: 'projects', onClick: () => forms('project').then((m) => m.openProjectForm(null, { client_id: c.id })) },
           c.archived_at ? { label: 'Restore client', icon: 'undo', onClick: async () => { await api.restore('clients', c.id); toast('Client restored'); store.changed(); } }
-            : { label: 'Archive client', icon: 'archive', danger: true, onClick: archive },
+            : { label: 'Delete client', icon: 'trash', danger: true, onClick: () => DELETE.client(c) },
         ]),
         h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id })) }, icon('plus'), 'Add payment'))),
     h('div', { class: 'contact-line', style: { marginBottom: '20px' } },
@@ -77,11 +78,6 @@ export async function render(page, [id], query) {
   }
   draw(false);
 
-  async function archive() {
-    if (!(await confirmSheet(`Archive ${c.name}?`, 'They’ll be hidden from lists and suggestions. Their projects and payments stay in your records.', { confirm: 'Archive' }))) return;
-    try { await api.remove('clients', c.id); store.changed(); toast(`${c.name} archived`, { undo: async () => { await api.restore('clients', c.id); store.changed(); } }); location.hash = '#/clients'; }
-    catch (e) { toastError(e); }
-  }
   void relDay;
 }
 

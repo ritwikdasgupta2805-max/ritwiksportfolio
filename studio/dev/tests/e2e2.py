@@ -82,11 +82,11 @@ with sync_playwright() as p:
         ok('X2','backup export with every table')
         # archive client with history; still in finance
         pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Parul Sharma').click(); pg.wait_for_selector('.figures')
-        pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500); sheet(pg).get_by_role('button', name='Archive client').click(); pg.wait_for_timeout(600); sheet(pg).get_by_role('button', name='Archive', exact=True).click()
+        pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500); sheet(pg).get_by_role('button', name='Delete client').click(); pg.wait_for_timeout(600); sheet(pg).get_by_role('button', name='Delete', exact=True).click()
         pg.wait_for_url(re.compile('#/clients$')); pg.wait_for_timeout(1000)
         assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==0
         pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==1
-        ok('X3','archiving a client keeps their transactions')
+        ok('X3','deleting a client keeps their transactions')
         # direct URL without login
         ctx3=b.new_context(); p3=ctx3.new_page(); p3.goto(BASE+'#/finance'); p3.wait_for_selector('input[type=email]'); assert p3.locator('table').count()==0
         ok('S3','direct URL without login shows the login screen only')
