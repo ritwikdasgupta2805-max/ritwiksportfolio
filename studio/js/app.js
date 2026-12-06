@@ -3,7 +3,7 @@ import { api } from './api.js';
 import { store } from './store.js';
 import { h, clear, field, input, toastError, sheet, closeAllSheets, errorBox } from './ui.js';
 import { icon, brandMark } from './icons.js';
-import { unmountSky } from './sky.js';
+import { unmountBackdrop } from './backdrop.js';
 
 const root = document.getElementById('root');
 
@@ -122,7 +122,7 @@ async function route({ animate = true } = {}) {
   const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : raw;
   currentSection = section;
   document.body.dataset.section = section;
-  if (path !== '') unmountSky();
+  if (path !== '') unmountBackdrop();
   fab?.classList.toggle('hidden', path.includes('/') || section === 'settings');
   [...sideLinks, ...bottomLinks].forEach((a) => {
     const p = a.dataset.path;

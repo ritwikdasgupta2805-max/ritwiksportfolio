@@ -4,7 +4,7 @@ import { store } from '../store.js';
 import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
-import { mountSky } from '../sky.js';
+import { mountBackdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { stageTiles } from './project-bits.js';
 
@@ -14,12 +14,12 @@ const SHOW = 4;
 
 export async function render(page) {
   const head = h('div', { class: 'today' }, h('h1', null, greeting()), h('p', null, ' '));
-  mountSky();
   put(page, head, skeleton(4));
   const d = await api.rpc('dashboard');
   page.lastChild.remove();
 
   const today = todayISO();
+  mountBackdrop(pieceOfTheDay(today));
 
   // ---------------------------------------------------------------- one list of things to do
   const tasks = [

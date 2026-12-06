@@ -1113,3 +1113,15 @@ table.log tfoot th, table.log tfoot td { border-bottom: 0; font-weight: 600; bac
 .head:has(.me-id) { display: flex; align-items: center; justify-content: space-between; }
 .head:has(.me-id) { flex-wrap: nowrap; align-items: center; }
 .head:has(.me-id) .actions { width: auto !important; }
+
+/* ---------------- Today's backdrop: the colour of the day's piece ---------------- */
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, var(--bd-top) 0%, var(--bd-mid) 45%, var(--bd-bottom) 100%);
+  transition: opacity .6s var(--ease), background .8s var(--ease); }
+body.has-sky[data-section=""] .backdrop.on { opacity: 1; }
+/* a slow, soft light moving over the colour, like light across a glazed surface */
+.backdrop::after { content: ''; position: absolute; inset: -20%; background: radial-gradient(40% 30% at 30% 20%, rgba(255,255,255,.18), transparent 70%);
+  animation: glazeLight 26s ease-in-out infinite alternate; }
+@keyframes glazeLight { to { transform: translate(18%, 26%); } }
+@media (prefers-reduced-motion: reduce) { .backdrop::after { animation: none; } }
+body.has-sky[data-section=""] .page > .grid2 .sec-row .link { color: var(--on-sky); text-decoration: underline; text-underline-offset: 3px; }
