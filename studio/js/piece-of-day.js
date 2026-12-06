@@ -172,6 +172,6 @@ const pick = (list, k) => { const n = list.length; return list[(((k * stepFor(n)
 // Three days in four bring a quirky, flamboyant piece; the fourth, a quieter one.
 export function pieceOfTheDay(isoDate) {
   const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
-  // + 27 lines the rotation up (6 Dec 2026, evening: Palissy, refreshed at Parul's request)
-  return day % 4 === 3 ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 27);
+  // + 35 lines the rotation up (6 Dec 2026, late evening: Clarice Cliff, refreshed at Parul's request)
+  return day % 4 === 3 ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 35);
 }
