@@ -113,11 +113,13 @@ export const PIECES = P.map(([id, img, artist, title, year]) => ({
 
 // Same idea as the quote: a step that shares no factor with the list length,
 // so every piece comes round once per cycle and artists don't bunch up.
+const SHIFT = 1;
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const STEP = (() => { let s = 41; while (gcd(s, PIECES.length) !== 1) s++; return s; })();
 
 export function pieceOfTheDay(isoDate) {
-  const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
+  // + SHIFT: moves the whole rotation on by one (refreshed on 6 Dec 2026 at Parul's request)
+  const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5) + SHIFT;
   const n = PIECES.length;
   return PIECES[(((day * STEP) % n) + n) % n];
 }

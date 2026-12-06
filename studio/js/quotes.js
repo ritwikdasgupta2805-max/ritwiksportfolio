@@ -120,6 +120,7 @@ export const QUOTES = [
 
 // Walk the list with a step that shares no factor with its length, so every
 // quote comes round once per cycle and neighbouring days rarely repeat a potter.
+const SHIFT = 1;
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const STEP = (() => {
   let s = 37;
@@ -128,7 +129,8 @@ const STEP = (() => {
 })();
 
 export function quoteOfTheDay(isoDate) {
-  const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
+  // + SHIFT: moves the whole rotation on by one (refreshed on 6 Dec 2026 at Parul's request)
+  const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5) + SHIFT;
   const n = QUOTES.length;
   return QUOTES[(((day * STEP) % n) + n) % n];
 }
