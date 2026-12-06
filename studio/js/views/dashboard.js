@@ -36,7 +36,7 @@ export async function render(page) {
     h('div', { class: 'today-top' },
       h('div', null, h('h1', null, greeting())),
       h('button', { class: 'btn primary new-btn desk-only', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New')),
-    h('p', null, summary.length ? [...sentence(summary), '.'] : freeLine()));
+    '');
 
   const list = h('div', { class: 'panel list upnext' });
   let expanded = false;
@@ -103,9 +103,11 @@ export async function render(page) {
 
   put(page, head,
     h('div', { class: 'grid2' },
-      h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, 'Up next')),
-        tasks.length ? list : h('div', { class: 'panel pad muted' }, 'Nothing overdue, no deadlines close and no payments waiting.'),
-        projects),
+      // Up next only appears when something is waiting
+      tasks.length || projects ? h('div', null,
+        tasks.length ? h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, 'Up next')) : '',
+        tasks.length ? list : '',
+        projects) : '',
       h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, MONTHS_LONG[+today.slice(5, 7) - 1]),
         change != null && h('span', { class: 'muted', style: { fontSize: '14px', fontWeight: 500 } }, `Income ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% on last month`)),
         month, activity)));
