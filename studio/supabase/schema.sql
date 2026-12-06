@@ -1250,6 +1250,23 @@ end $$;
 drop trigger if exists invoices_todos on public.invoices;
 create trigger invoices_todos after update on public.invoices for each row execute function public.todos_follow_invoice();
 
+-- ---------------------------------------------------------------- v6: payments from people who aren't clients yet
+-- Money received from a typed name becomes that client's payment: linked to the client with the
+-- same name, or a new client made with just the name. Runs on every schema run; safe to repeat.
+do $$
+declare r record; cid uuid;
+begin
+  for r in select distinct on (lower(btrim(person_name))) btrim(person_name) as nm
+           from public.transactions
+           where direction = 'in' and client_id is null and deleted_at is null and coalesce(btrim(person_name), '') <> ''
+  loop
+    select id into cid from public.clients where lower(btrim(name)) = lower(r.nm) and archived_at is null order by created_at limit 1;
+    if cid is null then insert into public.clients (name) values (r.nm) returning id into cid; end if;
+    update public.transactions set client_id = cid
+      where direction = 'in' and client_id is null and deleted_at is null and lower(btrim(person_name)) = lower(r.nm);
+  end loop;
+end $$;
+
 -- ---------------------------------------------------------------- security
 do $$
 declare t text;
