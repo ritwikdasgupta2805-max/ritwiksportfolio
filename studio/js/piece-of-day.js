@@ -28,14 +28,9 @@ const P = [
   ['O154725', '2006BA1146', 'Edmund de Waal', 'Teapot', '1996'],
   ['O19568', '2026PT0742', 'Magdalene Odundo', 'Symmetrical ribbed pot', '1983'],
   ['O1325823', '2017KL2666', 'Magdalene Odundo', 'Pot', '1982'],
-  ['O1430834', '2018KT8903', 'Grayson Perry', 'Matching Pair', '2017'],
   ['O1486317', '2019MB1746', 'Akiko Hirai', 'Eclipse Night, moon jar', '2019'],
   ['O1459729', '2018LF6940', 'Claire Curneen', 'Tending the Fires', '2016'],
-  ['O1171502', '2009CP2897', 'Kate Malone', 'Snow Lady Gourd', '2008'],
-  ['O56573', '2006BB9711', 'Kate Malone', 'Millennium Jug of Symbols', '1999'],
   ['O19327', '2009CT1330', 'Elizabeth Fritsch', 'Funeral Urn: Windblown', '1984'],
-  ['O19326', '2006BE7695', 'Elizabeth Fritsch', 'Optical pot', '1980'],
-  ['O19325', '2006AN8416', 'Elizabeth Fritsch', 'Saxophone and Piano Duo', '1978'],
   ['O19324', '2006AN7501', 'Elizabeth Fritsch', 'Vase', '1975'],
   ['O1370001', '2019MK5445', 'Alison Britton', 'Ruse', '2012'],
   ['O1257304', '2015HY0260', 'Alison Britton', 'Outpour', '2012'],
@@ -95,17 +90,13 @@ const P = [
   ['O19839', '2006AN8147', 'Takeshi Yasuda', 'Dish', '1984'],
   ['O85527', '2006BA1204', 'Takeshi Yasuda', 'Goblet', '1998'],
   ['O154705', '2006BA1147', 'Takeshi Yasuda', 'Cream jug', '1996'],
-  ['O1260576', '2013GJ7042', 'Carol McNicoll', 'Home Sweet Home', '2011'],
-  ['O19550', '2006AC9533', 'Carol McNicoll', 'Bowl', '1985'],
-  ['O19551', '2006AN7479', 'Carol McNicoll', 'Teapot', '1988'],
-  ['O79796', '2006AY9402', 'Carol McNicoll', 'Planter', '1998'],
   ['O297153', '2009CD6955', 'Martin Smith', 'Cord & Discord No. 9', '2007'],
   ['O155525', '2006BA1315', 'Martin Smith', 'Fact & Expectation No. 1', '1992'],
   ['O97435', '2006BB6351', 'Martin Smith', 'Presence & Absence No. 2', '1998'],
   ['O130775', '2007BL4468', 'Martin Smith', 'Cord & Discord No. 1', '2006'],
 ];
 
-// The quirky and flamboyant ones: shown three days out of four.
+// Famous potters at their most playful and flamboyant: shown three days out of four.
 const Q = [
   ['O77964', '2006AN1769', 'Robert Wallace Martin', 'Wally Bird jar', '1891'],
   ['O148466', '2007BP0946', 'Robert Wallace Martin', 'Tobacco jar', '1887'],
@@ -113,23 +104,10 @@ const Q = [
   ['O151600', '2008BT2561', 'Robert Wallace Martin', 'Chess piece', '1902'],
   ['O150389', '2008BT0612', 'Robert Wallace Martin', 'Chess piece', '1902'],
   ['O229059', '2009CB0838', 'Grayson Perry', 'My Heroes', '1994'],
-  ['O150251', '2009CT3949', 'Minton', 'Pigeon Pie dish', 'c. 1860'],
-  ['O77994', '2006AN1779', 'Minton', 'Tureen', '1866'],
-  ['O18960', '2006AM7321', 'Pierre-Emile Jeannest for Minton', 'Victoria wine cooler', 'c. 1851'],
-  ['O1313782', '2018KX1665', 'Minton', 'Majolica garden seat', '1871'],
-  ['O151086', '2006BD7416', 'Albert-Ernest Carrier-Belleuse for Minton', 'Majolica figure', '1858'],
-  ['O1509637', '2020MR0813', 'Minton', 'Table centrepiece', '19th century'],
-  ['O1509628', '2019MJ4906', 'Minton', 'Majolica fountain', '19th century'],
-  ['O11488', '2006AW2786', 'Minton, Hollins & Co.', 'Chestnut dish', '1855'],
   ['O132609', '2006AG5189', 'Bernard Palissy', 'Rustic dish', '1600–50'],
   ['O119161', '2006BE8338', 'Bernard Palissy', 'Rustic dish', '1570–90'],
   ['O332754', '2006AT7767', 'Bernard Palissy', 'Dish with creatures', 'c. 1555–65'],
   ['O77705', '2006AM9933', 'Bernard Palissy', 'Ewer', '1580–1600'],
-  ['O34556', '2006AL2148', 'Joseph Landais', 'Palissy-style dish', 'c. 1855'],
-  ['O1289377', '2015HY2166', 'Douglas Tootle', 'Pavarotti jug', '1990'],
-  ['O148866', '2007BP1376', 'Ralph Wood the younger', 'Toby jug', 'c. 1785'],
-  ['O151746', '2009BY9737', 'Harry Simeon', 'Toby jug', '1913'],
-  ['O84809', '2006AH4016', 'Doulton', 'George Robey Toby jug', '20th century'],
   ['O151773', '2009CA1754', 'Clarice Cliff', 'Delicia jar', '1929–30'],
   ['O150045', '2006AL0647', 'Clarice Cliff', 'Lotus jug', 'c. 1929–31'],
   ['O150039', '2006AL0583', 'Clarice Cliff', 'Sunray vase', 'c. 1929'],
@@ -156,18 +134,24 @@ const Q = [
   ['O22869', '2007BP4448', 'Daisy Makeig-Jones', 'Fairyland lustre vase', 'c. 1916–41'],
   ['O1725551', '2022NC5532', 'Daisy Makeig-Jones', 'Fairyland lustre bowl', 'c. 1923'],
   ['O297664', '2010EL5016', 'Kate Malone', 'Monster Lily Leaf', 'c. 1986–87'],
-  ['O120136', '2006AB9019', 'Staffordshire', 'Little Red Riding Hood', 'c. 1850'],
-  ['O136683', '2006AW4445', 'Staffordshire', 'Adah Isaacs Menken', 'c. 1870'],
-  ['O125561', '2006AB9091', 'Staffordshire', 'Spill vase with a Scottish couple', 'c. 1850'],
-  ['O77904', '2006AM8716', 'Burgess & Leigh', 'Teapot', '1896'],
-  ['O77976', '2006AM3502', 'Unknown maker', 'Teapot', '1740–60'],
-  ['O77931', '2006AM3353', 'Chelsea Porcelain', 'Teapot', '1745–49'],
-  ['O77966', '2006AM8911', '‘Greek A’ factory, Delft', 'Flower pyramid', 'c. 1695'],
   ['O341754', '2006BF8533', 'Taxile Doat', 'Les Trois Déesses', '1900'],
-  ['O1459875', '2019LY6614', 'Léon Solon', 'Vase', '1898'],
   ['O153556', '2006BF9486', 'Betty Woodman', 'Pillow Vase', '1982'],
   ['O1241465', '2015HM9497', 'Betty Woodman', 'Arezzo', '1984'],
-  ['O78028', '2006AM3379', 'Della Robbia Pottery', 'Vase', '1894–1906'],
+  ['O1430834', '2018KT8903', 'Grayson Perry', 'Matching Pair', '2017'],
+  ['O1171502', '2009CP2897', 'Kate Malone', 'Snow Lady Gourd', '2008'],
+  ['O56573', '2006BB9711', 'Kate Malone', 'Millennium Jug of Symbols', '1999'],
+  ['O19326', '2006BE7695', 'Elizabeth Fritsch', 'Optical pot', '1980'],
+  ['O19325', '2006AN8416', 'Elizabeth Fritsch', 'Saxophone and Piano Duo', '1978'],
+  ['O1260576', '2013GJ7042', 'Carol McNicoll', 'Home Sweet Home', '2011'],
+  ['O19550', '2006AC9533', 'Carol McNicoll', 'Bowl', '1985'],
+  ['O19551', '2006AN7479', 'Carol McNicoll', 'Teapot', '1988'],
+  ['O79796', '2006AY9402', 'Carol McNicoll', 'Planter', '1998'],
+  ['O1458765', '2018LG3866', 'Peter Voulkos', 'Sculpture', '1957–58'],
+  ['O1458764', '2018LG3869', 'Peter Voulkos', 'Pinatubo', '1994'],
+  ['O153396', '2006BE6035', 'Peter Voulkos', 'Plate', '1977'],
+  ['O141720', '2007BR3970', 'Lucio Fontana', 'Figure group', 'c. 1951'],
+  ['O1194507', '2011EY8333', 'Adrian Saxe', 'Untitled vessel', '1985'],
+  ['O153392', '2006BE6132', 'Beatrice Wood', 'Blue Crater Lustre Footed Bowl', '1978'],
 ];
 
 const row = ([id, img, artist, title, year]) => ({
@@ -188,6 +172,6 @@ const pick = (list, k) => { const n = list.length; return list[(((k * stepFor(n)
 // Three days in four bring a quirky, flamboyant piece; the fourth, a quieter one.
 export function pieceOfTheDay(isoDate) {
   const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
-  // + 21 lines the rotation up so it starts (6 Dec 2026) with the Martin Brothers' Wally Bird
-  return day % 4 === 3 ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 21);
+  // + 11 lines the rotation up so it starts (6 Dec 2026) with the Martin Brothers' Wally Bird
+  return day % 4 === 3 ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 11);
 }
