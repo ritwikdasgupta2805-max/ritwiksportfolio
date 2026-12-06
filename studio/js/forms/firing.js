@@ -7,7 +7,7 @@ import { icon } from '../icons.js';
 import { h, clear, sheet, field, input, textarea, seg, chipChoice, toast, toastError, todayISO, paise, toRupeeString, confirmSheet, inr } from '../ui.js';
 
 export const FIRING_TYPES = [['bisque', 'Bisque'], ['glaze', 'Glaze'], ['on_glaze', 'On-glaze']];
-export const CONES = [['04', 'Cone 04'], ['06', 'Cone 06']];
+export const CONES = [['04', 'Cone 04'], ['06', 'Cone 06'], ['6', 'Cone 6'], ['018', 'Cone 018']];
 export const SPEEDS = [['fast', 'Fast'], ['medium', 'Medium'], ['medium_slow', 'Medium slow'], ['slow', 'Slow']];
 export const label = (list, v) => list.find(([k]) => k === v)?.[1] || '';
 

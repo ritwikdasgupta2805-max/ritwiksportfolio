@@ -1250,10 +1250,10 @@ end $$;
 drop trigger if exists invoices_todos on public.invoices;
 create trigger invoices_todos after update on public.invoices for each row execute function public.todos_follow_invoice();
 
--- ---------------------------------------------------------------- v6: kiln cones are 04 and 06
+-- ---------------------------------------------------------------- v6: kiln cones are 04, 06, 6 and 018
 alter table public.firings drop constraint if exists firings_cone_check;
-update public.firings set cone = '0' || cone where cone in ('4','6');
-alter table public.firings add constraint firings_cone_check check (cone in ('04','06'));
+update public.firings set cone = '04' where cone = '4';   -- cone 4 was never one of the studio's cones
+alter table public.firings add constraint firings_cone_check check (cone in ('04','06','6','018'));
 
 -- ---------------------------------------------------------------- v6: payments from people who aren't clients yet
 -- Money received from a typed name becomes that client's payment: linked to the client with the
