@@ -159,7 +159,8 @@ function todoCard(list) {
 }
 
 // Five tips as cards you swipe through, each tinted by its subject.
-const TIP_GLAZE = { Throwing: 'cobalt', Trimming: 'turquoise', Handbuilding: 'copper', Drying: 'honey', 'Clay body': 'chun', Glazing: 'jade', Firing: 'copper', Surface: 'iris', Studio: 'midnight' };
+const TIP_GLAZE = { Throwing: 'cobalt', Trimming: 'turquoise', Handbuilding: 'copper', Drying: 'honey', 'Clay body': 'chun', Glazing: 'jade', Firing: 'copper', Surface: 'iris', Studio: 'midnight',
+  'Glaze chemistry': 'jade', 'Special firings': 'copper', 'Form and design': 'cobalt', 'Commissions and business': 'midnight', Teaching: 'honey', 'Materials in India': 'chun', 'Repairs and rescue': 'turquoise', 'Learning from masters': 'iris', 'Ideation and experiments': 'honey' };
 function tipsCard(tips) {
   const track = h('div', { class: 'tip-track', tabindex: 0, 'aria-label': 'Five tips for today' },
     tips.map((t, i) => h('article', { class: 'tip', style: { '--tip': `var(--g-${TIP_GLAZE[t.subject] || 'cobalt'})` }, 'aria-label': `Tip ${i + 1} of ${tips.length}` },

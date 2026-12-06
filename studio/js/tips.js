@@ -1,4 +1,4 @@
-// Advanced studio tips: five a day, one from each of five different subjects where possible.
+// Advanced studio tips: five a day — four subjects in rotation, plus one idea to experiment with.
 // Written for a working potter, not a beginner.
 const T = {
   Throwing: [
@@ -108,19 +108,126 @@ const T = {
     'Clean tools at the end of the day. Clay left to dry on ribs and needles changes the edge and drags next time.',
     'Make a small series rather than one-offs. Six versions of the same idea teach more than six different ideas.',
   ],
+  'Glaze chemistry': [
+    'Read a recipe in three parts: glass former (silica), stiffener (alumina, mostly from clay and feldspar) and fluxes. Every change you make shifts one of the three.',
+    'In a unity formula the fluxes are scaled to add up to 1. That lets you compare two glazes fairly, however different their recipes look.',
+    'More silica relative to alumina tends towards gloss; less tends towards matte. Adjusting that ratio is a cleaner route to a matte than adding a mystery material.',
+    'Swap materials by what they supply, not by name. Two feldspars bring different amounts of sodium and potassium, so the glaze can melt and craze differently.',
+    'Whiting, wollastonite and dolomite all bring calcium, but dolomite also brings magnesium, which pushes towards buttery mattes.',
+    'Colourants behave differently with different fluxes. The same 2% copper can be green in one base and turquoise in a high-alkaline one.',
+    'Change one material at a time and keep the rest fixed. If two things change, you can’t tell which one made the difference.',
+    'Opacity usually comes from tin, zircon or titanium. Tin gives the softest white but is costly; zircon is cheaper and whiter but colder.',
+    'A glaze that runs can be stiffened with a little more kaolin. It adds alumina and also helps the glaze hang in the bucket.',
+    'Glaze calculation software (Glazy, Insight-live and others) shows the oxide analysis of any recipe. Use it to understand recipes before you mix them.',
+  ],
+  'Special firings': [
+    'Reduction starves the kiln of oxygen so carbon pulls oxygen from the clay and glaze. Copper reds and true celadons depend on it.',
+    'Electric kilns fire in oxidation. Reduction effects there come from local reducing agents like silicon carbide in the glaze, or from saggars.',
+    'Raku pieces come out of the kiln red hot and go into combustibles. Use an open, grogged body that survives the thermal shock.',
+    'Raku and pit-fired pots are porous and not food safe. Price and label them as decorative pieces.',
+    'Saggar firing in foil or a clay box traps combustibles, copper, salt or seaweed against the pot. It works in an electric kiln if the kiln room is well ventilated.',
+    'In pit firing, the colour comes from what touches the pot. Wrap areas in copper wire, banana peel or sawdust soaked in salt to place the flashes deliberately.',
+    'Soda and salt firing build a glaze from vapour. The side facing the flame gets more, so the placement of each pot decides its surface.',
+    'Wood firing deposits ash that melts into glaze on the shoulders. Long firings give heavier ash; ask to join a community wood firing before building a kiln.',
+    'Naked raku uses a resist slip that cracks and peels off after smoking. The carbon lines left behind follow the crackle of the slip, not a glaze.',
+    'Horsehair and feather marks work on burnished pots taken from the kiln at around 600 °C. Hotter burns the hair away; cooler leaves no mark.',
+  ],
+  'Form and design': [
+    'Decide the use first, then the form. A mug’s handle, rim and weight follow from how it is held, filled and washed.',
+    'Draw the profile of a form at full size before throwing. A silhouette on paper shows awkward proportions before they cost you clay.',
+    'The foot sets the stance of a pot. A tall foot lifts and lightens; a hidden foot makes a form sit heavy and grounded.',
+    'Let the widest point of a form fall at about a third or two thirds of its height. Halfway usually reads as static.',
+    'Pull handles from the pot or attach them pulled, but make their curve echo the body. A handle that ignores the form looks added on.',
+    'A teapot pours well when the tip of the spout is level with or above the rim, so the pot can be filled to the top.',
+    'Rims carry a lot of a pot’s character. Try thickening, rolling, bevelling or splitting the same rim on otherwise identical pots.',
+    'Design lids to sit inside a gallery when the pot will be tipped, and on top when it won’t. A lid that falls off is a design flaw, not bad luck.',
+    'Work in families: a jug, its cups and its tray designed together share a line or detail, and sell better as a set.',
+    'Make the same form at three sizes. The proportions that work small rarely scale up unchanged.',
+  ],
+  'Commissions and business': [
+    'Take a deposit before starting commissioned work. Half up front covers materials and firing if the client changes their mind.',
+    'Put the brief in writing: quantity, size, colour, use, delivery date and price. A short message the client confirms prevents most disputes.',
+    'Allow for losses in quotes. On a set of twelve, make fourteen or fifteen: something will warp, crack or come out a different colour.',
+    'Send a test tile or sample piece for colour approval on large orders. Screens lie about glaze colour.',
+    'Pack each piece so it never touches another: wrap, then a layer of cushioning on all sides, then a sturdy box inside another box.',
+    'Photograph work in soft daylight against a plain background, at the height of the pot’s middle. Shoot the foot and the inside too.',
+    'Price from time, materials, firing cost and a margin. Then check against what similar work sells for, not the other way round.',
+    'Keep a simple record of every sale and payment the day it happens. Month-end memory is not a bookkeeping system.',
+    'Charge separately for shipping and installation so the piece price stays honest and comparable.',
+    'Say no to commissions that don’t fit your work. A rushed order in a clay or glaze you don’t use costs more than it pays.',
+  ],
+  Teaching: [
+    'Show a skill once at full speed, then again slowly with the steps named. Students need to see both the flow and the parts.',
+    'Teach centring with a timer and small balls of clay. Many quick attempts beat one long struggle with a large lump.',
+    'Have students cut their first pots in half. Seeing their own wall thickness teaches more than any explanation.',
+    'Give open-studio users a written firing policy: what clay and glazes are allowed, how work is labelled and when it comes back.',
+    'Ask every student to sign or stamp the base of their work. Unlabelled pots on the shelf are the most common open-studio problem.',
+    'Keep a separate set of studio glazes tested on the studio clay. Unknown glazes brought from outside can run onto your shelves.',
+    'Set one clear goal per class, such as five cylinders of the same height. A goal gives beginners something to measure.',
+    'Charge for firing by shelf space or kiln fraction, not by piece. It is fairer and easier to explain.',
+  ],
+  'Materials in India': [
+    'Test every new batch of clay or a raw material from a new supplier. Natural materials vary from mine to mine and season to season.',
+    'Store clay in sealed drums or thick bags out of the sun. In summer heat, bags dry at the edges within days.',
+    'During the monsoon, work dries slowly and can grow mould. Give pieces more time, use a fan on the room rather than on the pots, and keep air moving.',
+    'Mould on stored wet clay is not a problem for the clay. Many potters believe the bacteria improve plasticity, but wear gloves if you are sensitive.',
+    'Rice husk ash is mostly silica and is easy to find. Sieve it well and test it as a partial substitute for silica in a glaze.',
+    'Wood ash from a known source can make beautiful ash glazes. Wash and sieve it, and wear gloves: wet ash is caustic.',
+    'Local red clays often contain iron and lime that limit how hot they can be fired. Test a bar at your target cone before making a body from them.',
+    'Keep a sample of every bag you buy, labelled with supplier and date. When a glaze suddenly changes, the sample tells you why.',
+    'Check that the voltage at the kiln is steady. Power fluctuations can stretch firing times and wear elements; a stabiliser may be worth it.',
+  ],
+  'Repairs and rescue': [
+    'An underfired glaze can be refired. A dry or rough surface often smooths out in a second firing to the right cone.',
+    'Pinholes and small crawls can be dabbed with glaze and refired. Warm the pot slightly first so the new glaze sticks.',
+    'Grind glaze drips and sharp feet with a diamond pad or rubbing stone, wet, to keep the dust down.',
+    'Cracks in greenware can sometimes be filled with paper-clay slip mixed with a little vinegar. Treat repaired pieces as decorative, not functional.',
+    'A crack that opens in the bisque will usually open again in the glaze firing. Decide early whether a piece is worth the glaze and kiln space.',
+    'Kintsugi traditionally uses urushi lacquer, which can cause strong skin reactions. Epoxy versions are quicker, but a mended piece should not be used for food.',
+    'If glaze has welded a pot to the shelf, tap with a chisel at the shelf, not at the pot. Then grind the foot and re-wash the shelf.',
+    'A warped lid can sometimes be fired again on its pot so they settle together. Support both well and fire to the same cone.',
+  ],
+  'Learning from masters': [
+    'Lucie Rie often glazed raw pots and fired them once, and scratched fine lines through slip with a needle. Try one piece once-fired to see what changes.',
+    'Hans Coper built many forms from several thrown sections joined together. Try assembling one pot from parts thrown separately.',
+    'Shoji Hamada decorated with quick, decisive brush strokes and poured glaze. Practise a single brush stroke a hundred times before using it on a pot.',
+    'Magdalene Odundo builds her vessels by hand, burnishes them and fires them to deep blacks and oranges. Look at how her forms lean and turn.',
+    'Ladi Kwali brought traditional Gwari coiled water jars and incised patterns into stoneware at the Abuja pottery. Look at your own tradition for forms to translate.',
+    'Peter Voulkos tore, gouged and stacked thrown forms. Spend a session making pots and then deliberately disturbing them.',
+    'Betty Woodman painted bright colour across forms that read as flat and three-dimensional at once. Try designing a pot to be seen from the front only.',
+    'Gwyn Hanssen Pigott arranged simple vessels in quiet groups like still lifes. Make three plain forms meant to be shown together.',
+    'Bernard Leach’s A Potter’s Book shaped studio pottery for decades. Read it critically: many of its rules were written to be broken.',
+    'Grayson Perry uses classical vase forms as a surface for stories. Try putting a narrative from your own life on a simple form.',
+  ],
+  'Ideation and experiments': [
+    'Make a triaxial blend of three glazes or materials on 21 tiles. One firing maps a whole field of possibilities.',
+    'Set a constraint for a week: one clay, one glaze, one form. Limits force invention.',
+    'Throw the same form twenty times and change one thing each time: rim, foot, height, texture. Lay them out in a line and see which you return to.',
+    'Keep a sketchbook by the wheel. Draw what you made, not just what you plan; the drawings show patterns you can’t see in the pots.',
+    'Collect textures on walks: bark, fabric, tiles, leaves. Press them into slabs and keep the best as a library of test tiles.',
+    'Reverse your usual order. If you always glaze last, try colour in the clay or slip first and leave the glaze clear.',
+    'Fire one shelf of every load with deliberate experiments: a new layering, a strange material, a different placement.',
+    'Mix a small batch of glaze from a random recipe, then adjust it towards something usable. Mistakes often give the most original surfaces.',
+    'Borrow a technique from another craft: weaving, printmaking, metalwork. Ask how it could be done in clay.',
+    'Make something useless on purpose. Without a function to serve, form and surface can go anywhere.',
+    'Revisit an old failure with what you know now. A glaze you gave up on a year ago may only have needed a slower cool.',
+    'Set a weekly hour for play with no goal and no selling in mind. Most new directions start in that hour.',
+  ],
 };
 
-const SUBJECTS = Object.keys(T);
+const DAILY = 'Ideation and experiments';                    // one of these every day
+const SUBJECTS = Object.keys(T).filter((k) => k !== DAILY);
+const at = (list, k) => list[((k % list.length) + list.length) % list.length];
 
-// Five tips, each from a different subject, changing every day.
-export function tipsOfTheDay(isoDate, n = 5) {
+// Four tips from four different subjects, plus one idea to experiment with. Changes every day.
+export function tipsOfTheDay(isoDate) {
   const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
   const out = [];
-  for (let i = 0; i < n; i++) {
-    const subject = SUBJECTS[(day * n + i) % SUBJECTS.length];
-    const list = T[subject];
-    const k = Math.floor((day * n + i) / SUBJECTS.length) * 7 + i * 3;   // walk each list in a stride so neighbours don't repeat
-    out.push({ subject, text: list[((k % list.length) + list.length) % list.length] });
+  for (let i = 0; i < 4; i++) {
+    const n = day * 4 + i;
+    const subject = SUBJECTS[n % SUBJECTS.length];
+    out.push({ subject, text: at(T[subject], Math.floor(n / SUBJECTS.length) * 7 + i * 3) });   // stride so neighbours don't repeat
   }
+  out.push({ subject: DAILY, text: at(T[DAILY], day * 5) });
   return out;
 }
