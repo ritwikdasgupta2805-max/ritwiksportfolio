@@ -4,21 +4,23 @@ import { icon } from '../icons.js';
 import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay } from '../ui.js';
 import { FIRING_TYPES, CONES, SPEEDS, label, fmtDur } from '../forms/firing.js';
 import { STATUS, money } from '../invoice/model.js';
+import { todoRow, quickAddBar, groupTodos } from '../todo.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const today = todayISO();
-const state = { tab: 'firings', mode: 'month', y: +today.slice(0, 4), m: +today.slice(5, 7), inv: 'all' };
+const state = { tab: 'todo', showDone: false, mode: 'month', y: +today.slice(0, 4), m: +today.slice(5, 7), inv: 'all' };
 const TYPE_GLAZE = { bisque: 'honey', glaze: 'cobalt', on_glaze: 'iris' };
 let last = null;   // data from the last render, for the + button
 
 export function fab() {
+  if (state.tab === 'todo') return import('../forms/todo.js').then((m) => m.openTodoForm());
   if (state.tab === 'invoices') return import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers: last?.numbers }));
   return import('../forms/firing.js').then((m) => m.openFiringForm());
 }
 
 export async function render(page, _params, query = {}) {
-  if (query.tab === 'invoices' || query.tab === 'firings') state.tab = query.tab;
-  const tabs = seg([['firings', 'Kiln firings'], ['invoices', 'Invoices']], state.tab, (t) => {
+  if (['todo', 'invoices', 'firings'].includes(query.tab)) state.tab = query.tab;
+  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
   put(page,
@@ -29,19 +31,42 @@ export async function render(page, _params, query = {}) {
   const body = h('div', null, skeleton(5));
   page.append(body);
   let data;
-  try { data = last = await api.rpc('me_data'); }
+  try {
+    const [md, todos] = await Promise.all([api.rpc('me_data'), api.rpc('todo_list')]);
+    data = last = { ...md, todos };
+  }
   catch (e) {
-    if (/me_data|PGRST202|does not exist|schema cache/i.test(e.message || '')) {
-      clear(body, h('div', { class: 'err-box' }, 'Kiln firings and invoices need a one-time database update. Run the latest studio/supabase/schema.sql in the Supabase SQL editor, then reload.'));
+    if (/me_data|todo_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) {
+      clear(body, h('div', { class: 'err-box' }, 'To-dos, kiln firings and invoices need a one-time database update. Run the latest studio/supabase/schema.sql in the Supabase SQL editor, then reload.'));
       return;
     }
     throw e;
   }
 
   function draw() {
-    clear(body, state.tab === 'firings' ? firingsView(data.firings, draw) : invoicesView(data.invoices, data.numbers, draw));
+    clear(body, state.tab === 'todo' ? todoView(data.todos, draw) : state.tab === 'firings' ? firingsView(data.firings, draw) : invoicesView(data.invoices, data.numbers, draw));
   }
   draw();
+}
+
+// ================================================================ to do
+function todoView(list, redraw) {
+  const g = groupTodos(list);
+  const open = g.overdue.length + g.today.length + g.upcoming.length + g.someday.length;
+  const group = (title, items, cls = '') => items.length ? h('section', { class: 'todo-group ' + cls },
+    h('h3', null, title, h('span', { class: 'n' }, String(items.length))), h('div', { class: 'todo-list panel' }, items.map((t) => todoRow(t)))) : '';
+  return h('div', { class: 'todo-page' },
+    h('div', { class: 'panel todo-add-card' }, quickAddBar({ placeholder: 'Add a to-do and press return' })),
+    open ? '' : h('div', { class: 'empty soft' }, h('p', null, g.done.length ? 'All done. Nothing left on the list.' : 'Nothing on the list yet.'),
+      h('p', { class: 'muted small' }, 'Link a to-do to a project stage, an invoice or a firing, and ticking it updates that too.')),
+    group('Overdue', g.overdue, 'late'),
+    group('Today', g.today),
+    group('Upcoming', g.upcoming),
+    group('Someday', g.someday),
+    g.done.length ? h('section', { class: 'todo-group done-group' },
+      h('button', { type: 'button', class: 'todo-done-toggle', 'aria-expanded': String(state.showDone), onclick: () => { state.showDone = !state.showDone; redraw(); } },
+        icon(state.showDone ? 'down' : 'right'), 'Done in the last 30 days', h('span', { class: 'n' }, String(g.done.length))),
+      state.showDone ? h('div', { class: 'todo-list panel' }, g.done.map((t) => todoRow(t))) : '') : '');
 }
 
 // ================================================================ firings

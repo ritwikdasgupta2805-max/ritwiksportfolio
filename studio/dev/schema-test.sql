@@ -158,6 +158,37 @@ begin
   assert (select deleted_at is null from public.transactions where invoice_id = (d->>'id')::uuid), 'restore brings payment back';
   begin perform public.save_record('invoices', '{"number":"PS-2612-006","bill_name":"x"}'); raise exception 'FAIL duplicate number';
   exception when unique_violation then null; end;
+  -- v5: to-dos that finish things elsewhere
+  declare pj jsonb; stg uuid; nxt uuid; td jsonb; iv jsonb; r jsonb;
+  begin
+    pj := public.save_record('projects', jsonb_build_object('name','Todo test project','client_id', c->>'id'));
+    select id into stg from public.project_stages where project_id = (pj->>'id')::uuid order by position limit 1;
+    select id into nxt from public.project_stages where project_id = (pj->>'id')::uuid order by position offset 1 limit 1;
+    td := public.save_record('todos', jsonb_build_object('title','Finish first stage','link_kind','stage','project_stage_id', stg, 'done_at', now()));
+    assert td->>'done_at' is null, 'done_at only via todo_check';
+    r := public.todo_check((td->>'id')::uuid, true);
+    assert (select status from public.project_stages where id = stg) = 'completed', 'ticking completes the stage';
+    assert (select status from public.project_stages where id = nxt) = 'in_progress', 'next stage starts';
+    assert r->>'changed' like '%marked done%';
+    perform public.todo_check((td->>'id')::uuid, false);
+    assert (select status from public.project_stages where id = stg) <> 'completed', 'unticking reopens the stage';
+    assert (select status from public.project_stages where id = nxt) = 'not_started', 'and un-starts the next';
+    -- the other direction
+    perform public.save_record('project_stages', jsonb_build_object('id', stg, 'status', 'completed'));
+    assert (select done_at is not null from public.todos where id = (td->>'id')::uuid), 'stage done elsewhere ticks the to-do';
+    -- invoices
+    iv := public.save_record('invoices', jsonb_build_object('number','PS-2612-090','bill_name','Todo client','sections','[{"title":"x","items":[{"description":"a","qty":1,"rate":500}]}]'::jsonb));
+    td := public.save_record('todos', jsonb_build_object('title','Send invoice','link_kind','invoice_sent','invoice_id', iv->>'id'));
+    perform public.todo_check((td->>'id')::uuid, true, '2026-12-03');
+    assert (select status from public.invoices where id = (iv->>'id')::uuid) = 'sent', 'ticking sends the invoice';
+    perform public.todo_check((td->>'id')::uuid, false);
+    assert (select status from public.invoices where id = (iv->>'id')::uuid) = 'created' and (select sent_on from public.invoices where id = (iv->>'id')::uuid) is null, 'untick restores';
+    td := public.save_record('todos', jsonb_build_object('title','Collect payment','link_kind','invoice_paid','invoice_id', iv->>'id'));
+    perform public.invoice_status((iv->>'id')::uuid, 'paid', '2026-12-04', 'cash');
+    assert (select done_at is not null from public.todos where id = (td->>'id')::uuid), 'paying elsewhere ticks the payment to-do';
+    assert jsonb_array_length(public.todo_list()) >= 3;
+    perform public.delete_record('todos', td->>'id'); perform public.restore_record('todos', td->>'id');
+  end;
   perform public.dashboard();
   perform public.lookups();
   perform public.export_all();

@@ -1125,3 +1125,51 @@ body.has-sky[data-section=""] .backdrop.on { opacity: 1; }
 @keyframes glazeLight { to { transform: translate(18%, 26%); } }
 @media (prefers-reduced-motion: reduce) { .backdrop::after { animation: none; } }
 body.has-sky[data-section=""] .page > .grid2 .sec-row .link { color: var(--on-sky); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------------- To do ---------------- */
+.todo-list { overflow: hidden; }
+.todo { display: flex; align-items: flex-start; gap: 4px; padding: 4px 8px 4px 6px; position: relative; transition: opacity .3s var(--ease); }
+.todo + .todo, .todo + .todo-add { border-top: .5px solid var(--line); }
+.todo-check { flex: none; width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.todo-check::before { content: ''; grid-area: 1 / 1; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2); transition: background .2s, border-color .2s; }
+.todo-check svg { grid-area: 1 / 1; width: 13px; height: 13px; color: #fff; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s var(--ease); stroke-width: 3; }
+.todo-check:hover::before { border-color: var(--ink-3); }
+.todo-check.on::before { background: var(--celadon); border-color: var(--celadon); }
+.todo-check.on svg { opacity: 1; transform: none; }
+.todo-check:focus-visible { outline: none; }
+.todo-check:focus-visible::before { box-shadow: 0 0 0 3px rgba(0,113,227,.35); }
+.todo-body { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 11px 6px 11px 0; font: inherit; color: var(--ink); cursor: pointer; display: grid; gap: 3px; align-content: start; justify-content: stretch; }
+.todo-title { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.todo-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--ink-3); }
+.todo-meta .td-lnk { display: inline-flex; align-items: center; gap: 4px; }
+.todo-meta .td-lnk svg { width: 13px; height: 13px; }
+.todo-meta .td-due.is-today { color: var(--cobalt); font-weight: 600; }
+.todo-meta .td-due.is-late { color: var(--iron); font-weight: 600; }
+.todo-meta .td-note { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo.done .todo-title { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
+.todo.ticking { opacity: .55; }
+.todo-add { display: flex; align-items: center; gap: 4px; padding: 2px 6px; }
+.todo-add .todo-plus { width: 44px; height: 44px; display: grid; place-items: center; color: var(--cobalt); flex: none; }
+.todo-add .todo-plus svg { width: 20px; height: 20px; }
+.todo-add input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; padding: 12px 0; color: var(--ink); outline: none; }
+.todo-add input::placeholder { color: var(--ink-3); }
+.todo-add .icon-btn { width: 36px; height: 36px; }
+.todo-add-card { margin-bottom: 8px; }
+.todo-group { margin-top: 26px; }
+.todo-group h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 10px; font: 650 20px/1.2 var(--display); letter-spacing: -0.018em; }
+.todo-group h3 .n, .todo-done-toggle .n { font-family: inherit; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+.todo-group.late h3 { color: var(--iron); }
+.todo-done-toggle { display: flex; align-items: center; gap: 6px; border: 0; background: none; font-family: inherit; font-size: 16px; font-weight: 600; color: var(--ink-2); padding: 8px 4px; margin-bottom: 8px; cursor: pointer; }
+.todo-done-toggle svg { width: 16px; height: 16px; }
+.todo-page .empty.soft { padding: 36px 20px 8px; }
+.todo-page .empty.soft p { margin-bottom: 6px; }
+.todo-sugg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 6px; }
+.todo-sugg:empty { display: none; }
+.todo-sugg .chip { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.todo-sugg .chip svg { width: 14px; height: 14px; flex: none; }
+.todo-date { margin-top: 10px; }
+.today-todo { margin: 0 0 8px; }
+.today-todo .sec-row { margin-top: 8px; }
+.today-todo .see-all { font-weight: 600; font-size: 15px; }
+body.has-sky[data-section=""] .today-todo h2.sec { color: var(--on-sky); }
+body.has-sky[data-section=""] .today-todo .see-all { color: var(--on-sky); text-decoration: underline; text-underline-offset: 3px; }

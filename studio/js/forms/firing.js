@@ -33,10 +33,10 @@ function durationInput(minutes) {
   return wrap;
 }
 
-export function openFiringForm(existing = null) {
+export function openFiringForm(existing = null, preset = {}) {
   return new Promise((resolve) => {
     let saved = null;
-    const f = existing || {};
+    const f = existing || preset || {};
     const dateI = input({ type: 'date', value: f.fired_on || todayISO() });
     const noI = input({ value: f.firing_no || '', placeholder: 'e.g. 24', inputmode: 'text' });
     let type = f.firing_type || null, cone = f.cone || null, speed = f.speed || null;

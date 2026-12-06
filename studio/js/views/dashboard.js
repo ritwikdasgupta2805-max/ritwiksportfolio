@@ -7,6 +7,7 @@ import { pieceOfTheDay } from '../piece-of-day.js';
 import { mountBackdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { stageTiles } from './project-bits.js';
+import { todoRow, quickAddBar, groupTodos } from '../todo.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 const SHOW = 4;
@@ -15,7 +16,7 @@ const SHOW = 4;
 export async function render(page) {
   const head = h('div', { class: 'today' }, h('h1', null, greeting()), h('p', null, ' '));
   put(page, head, skeleton(4));
-  const d = await api.rpc('dashboard');
+  const [d, todos] = await Promise.all([api.rpc('dashboard'), api.rpc('todo_list').catch(() => null)]);
   page.lastChild.remove();
 
   const today = todayISO();
@@ -102,6 +103,7 @@ export async function render(page) {
       h('div', { class: 'end tx-amt ' + t.direction }, (t.direction === 'in' ? '+' : '−') + inr(paise(t.amount)))))));
 
   put(page, head,
+    todos ? todoCard(todos) : '',
     h('div', { class: 'grid2' },
       // Up next only appears when something is waiting
       tasks.length || projects ? h('div', null,
@@ -139,4 +141,17 @@ function dailyPiece(today) {
     h('figcaption', null, h('i', { class: 'dp-title' }, p.title), h('i', { class: 'dp-artist' }, p.artist)),
     h('small', null, 'Victoria and Albert Museum, London'));
   return fig;
+}
+
+// To do on Today: what's late and due today first, then the next few; quick add lands on today.
+function todoCard(list) {
+  const g = groupTodos(list);
+  const open = [...g.overdue, ...g.today, ...g.upcoming, ...g.someday];
+  const shown = open.slice(0, 5);
+  return h('section', { class: 'today-todo' },
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'To do'),
+      h('a', { class: 'see-all', href: '#/me?tab=todo' }, open.length > shown.length ? `See all ${open.length}` : 'See all')),
+    h('div', { class: 'todo-list panel' },
+      shown.map((t) => todoRow(t, { compact: true })),
+      quickAddBar({ due: todayISO(), placeholder: shown.length ? 'Add for today' : 'Nothing to do. Add something for today' })));
 }

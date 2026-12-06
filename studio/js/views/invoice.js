@@ -111,7 +111,7 @@ function askDate(title, value, cta) {
   });
 }
 
-function askPayment(inv, total) {
+export function askPayment(inv, total) {
   return new Promise((resolve) => {
     let ans = null, method = inv.paid_method || 'upi';
     const d = input({ type: 'date', value: inv.paid_on || todayISO() });

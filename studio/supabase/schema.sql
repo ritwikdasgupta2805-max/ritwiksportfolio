@@ -553,10 +553,11 @@ create or replace function public.save_record(tbl text, rec jsonb) returns jsonb
 language plpgsql security invoker set search_path = public as $$
 declare
   allowed text[] := array['clients','projects','project_stages','orders','order_items','products',
-                          'media','transactions','product_types','categories','firings','invoices'];
+                          'media','transactions','product_types','categories','firings','invoices','todos'];
   protected text[] := array['id','code','created_at','updated_at','archived_at','deleted_at'];
   -- an invoice's money fields only change through invoice_status()
   inv_protected text[] := array['total','transaction_id','status','paid_on','paid_method'];
+  todo_protected text[] := array['done_at','link_prev'];
   k text; v jsonb; typ text; clean jsonb := '{}'::jsonb; cols text[] := '{}'; collist text;
   rid text := nullif(rec ->> 'id', ''); result jsonb;
 begin
@@ -566,7 +567,7 @@ begin
     select format_type(a.atttypid, a.atttypmod) into typ
     from pg_attribute a
     where a.attrelid = ('public.' || quote_ident(tbl))::regclass and a.attname = k and a.attnum > 0 and not a.attisdropped;
-    continue when typ is null or k = any(protected) or (tbl = 'invoices' and k = any(inv_protected));
+    continue when typ is null or k = any(protected) or (tbl = 'invoices' and k = any(inv_protected)) or (tbl = 'todos' and k = any(todo_protected));
     if jsonb_typeof(v) = 'string' then
       if btrim(v #>> '{}') = '' then v := 'null'::jsonb;
       elsif typ = 'text' then v := to_jsonb(btrim(v #>> '{}'));
@@ -607,6 +608,8 @@ begin
     update public.transactions set deleted_at = now() where id::text = rid returning to_jsonb(transactions) into result;
   elsif tbl = 'firings' then
     update public.firings set deleted_at = now() where id::text = rid returning to_jsonb(firings) into result;
+  elsif tbl = 'todos' then
+    update public.todos set deleted_at = now() where id::text = rid returning to_jsonb(todos) into result;
   elsif tbl = 'invoices' then
     update public.invoices set deleted_at = now() where id::text = rid returning to_jsonb(invoices) into result;
     update public.transactions set deleted_at = now() where id = (result ->> 'transaction_id')::uuid and deleted_at is null;
@@ -632,6 +635,8 @@ begin
     update public.transactions set deleted_at = null where id::text = rid returning to_jsonb(transactions) into result;
   elsif tbl = 'firings' then
     update public.firings set deleted_at = null where id::text = rid returning to_jsonb(firings) into result;
+  elsif tbl = 'todos' then
+    update public.todos set deleted_at = null where id::text = rid returning to_jsonb(todos) into result;
   elsif tbl = 'invoices' then
     update public.invoices set deleted_at = null where id::text = rid returning to_jsonb(invoices) into result;
     if result ->> 'status' = 'paid' then
@@ -652,6 +657,14 @@ begin
   perform public.assert_member();
   return jsonb_build_object(
     'product_types', (select coalesce(jsonb_agg(to_jsonb(x) order by x.position, x.name), '[]') from public.product_types x where not x.archived),
+    -- for linking to-dos: stages still to do in live projects, and invoices not yet paid
+    'open_stages',   (select coalesce(jsonb_agg(jsonb_build_object('id', st.id, 'name', st.name, 'status', st.status, 'project_id', p.id, 'project_name', p.name, 'client_id', p.client_id)
+                        order by (st.status = 'in_progress') desc, p.created_at desc, st.position), '[]')
+                      from public.project_stages st join public.projects p on p.id = st.project_id
+                      where st.status <> 'completed' and p.archived_at is null and p.status in ('active','on_hold')),
+    'open_invoices', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'number', i.number, 'bill_name', i.bill_name, 'status', i.status, 'total', i.total, 'client_id', i.client_id)
+                        order by i.issued_on desc), '[]')
+                      from public.invoices i where i.deleted_at is null and i.status <> 'paid'),
     'categories',    (select coalesce(jsonb_agg(to_jsonb(x) order by x.kind, x.position, x.name), '[]') from public.categories x where not x.archived),
     'clients',       (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'code', c.code, 'name', c.name, 'phone', c.phone) order by lower(c.name)), '[]')
                       from public.clients c where c.archived_at is null),
@@ -967,7 +980,8 @@ begin
     'product_types', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.product_types x),
     'categories', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.categories x),
     'firings', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.firings x),
-    'invoices', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.invoices x)
+    'invoices', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.invoices x),
+    'todos', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.todos x)
   );
 end $$;
 
@@ -1103,12 +1117,145 @@ begin
   );
 end $$;
 
+
+-- ================================================================ v5: to-do list
+-- A to-do can be linked to something it finishes: a project stage, sending an
+-- invoice, an invoice's payment, or a kiln firing. Ticking it makes that change;
+-- making the change elsewhere ticks it.
+
+create table if not exists public.todos (
+  id               uuid primary key default gen_random_uuid(),
+  title            text not null check (btrim(title) <> ''),
+  notes            text,
+  due_on           date,
+  done_at          timestamptz,
+  link_kind        text check (link_kind in ('stage','invoice_sent','invoice_paid','firing')),
+  project_stage_id uuid references public.project_stages(id) on delete set null,
+  invoice_id       uuid references public.invoices(id) on delete set null,
+  firing_type      text check (firing_type in ('bisque','glaze','on_glaze')),
+  client_id        uuid references public.clients(id) on delete set null,
+  link_prev        jsonb,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  deleted_at       timestamptz
+);
+create index if not exists todos_open on public.todos (due_on nulls last, created_at) where deleted_at is null and done_at is null;
+drop trigger if exists todos_touch on public.todos;
+create trigger todos_touch before update on public.todos for each row execute function public.touch_updated_at();
+
+create or replace function public.todo_list() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(q.x order by q.done, q.due_on nulls last, q.created_at), '[]') from (
+    select to_jsonb(t) || jsonb_build_object(
+             'done', t.done_at is not null,
+             'stage_name', st.name, 'stage_status', st.status, 'project_id', st.project_id, 'project_name', pr.name,
+             'invoice_number', i.number, 'invoice_status', i.status, 'invoice_total', i.total, 'invoice_bill_name', i.bill_name,
+             'client_name', c.name) as x,
+           t.done_at is not null as done, t.due_on, t.created_at
+    from public.todos t
+    left join public.project_stages st on st.id = t.project_stage_id
+    left join public.projects pr on pr.id = st.project_id
+    left join public.invoices i on i.id = t.invoice_id
+    left join public.clients c on c.id = t.client_id
+    where t.deleted_at is null and (t.done_at is null or t.done_at > now() - interval '30 days')) q);
+end $$;
+
+-- Tick or untick. Ticking applies the linked change and remembers what it was before,
+-- so unticking (or Undo) puts it back. A payment brings its date and method.
+create or replace function public.todo_check(tid uuid, done boolean, on_date date default null, pay_method text default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare t public.todos; st public.project_stages; inv public.invoices; changed text; prev jsonb;
+begin
+  perform public.assert_member();
+  select * into t from public.todos where id = tid and deleted_at is null for update;
+  if not found then raise exception 'That to-do no longer exists.' using errcode = 'P0002'; end if;
+
+  if done then
+    if t.link_kind = 'stage' and t.project_stage_id is not null then
+      select * into st from public.project_stages where id = t.project_stage_id;
+      if found and st.status <> 'completed' then
+        prev := jsonb_build_object('stage_status', st.status);
+        update public.project_stages set status = 'completed' where id = st.id;
+        -- the next stage starts, as it does on the project page
+        update public.project_stages set status = 'in_progress'
+          where project_id = st.project_id and position = st.position + 1 and status = 'not_started';
+        if found then prev := prev || jsonb_build_object('next_started', true); end if;
+        changed := format('%s marked done in %s', st.name, (select name from public.projects where id = st.project_id))
+          || coalesce('; ' || (select x.name from public.project_stages x where x.project_id = st.project_id and x.position = st.position + 1 and (prev ? 'next_started')) || ' started', '');
+      end if;
+    elsif t.link_kind in ('invoice_sent','invoice_paid') and t.invoice_id is not null then
+      select * into inv from public.invoices where id = t.invoice_id and deleted_at is null;
+      if found then
+        prev := jsonb_build_object('invoice_status', inv.status, 'sent_on', inv.sent_on);
+        if t.link_kind = 'invoice_sent' and inv.status = 'created' then
+          perform public.invoice_status(inv.id, 'sent', on_date);
+          changed := format('%s marked as sent', inv.number);
+        elsif t.link_kind = 'invoice_paid' and inv.status <> 'paid' then
+          perform public.invoice_status(inv.id, 'paid', on_date, pay_method);
+          changed := format('%s paid; added to Finance', inv.number);
+        else prev := null;
+        end if;
+      end if;
+    end if;
+    update public.todos set done_at = now(), link_prev = prev where id = tid;
+  else
+    prev := t.link_prev;
+    if prev ? 'stage_status' then
+      select * into st from public.project_stages where id = t.project_stage_id;
+      if found then
+        if prev ? 'next_started' then
+          update public.project_stages set status = 'not_started'
+            where project_id = st.project_id and position = st.position + 1 and status = 'in_progress';
+        end if;
+        update public.project_stages set status = prev ->> 'stage_status' where id = st.id;
+        changed := format('%s reopened', st.name);
+      end if;
+    elsif prev ? 'invoice_status' then
+      select * into inv from public.invoices where id = t.invoice_id;
+      if found then
+        perform public.invoice_status(inv.id, prev ->> 'invoice_status');
+        update public.invoices set sent_on = (prev ->> 'sent_on')::date where id = inv.id;
+        changed := format('%s back to %s', inv.number, case prev ->> 'invoice_status' when 'created' then 'created' else 'sent' end);
+      end if;
+    end if;
+    update public.todos set done_at = null, link_prev = null where id = tid;
+  end if;
+  return jsonb_build_object('changed', changed);
+end $$;
+
+-- The other direction: finishing the stage or sending/paying the invoice anywhere ticks the to-do.
+create or replace function public.todos_follow_stage() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.status = 'completed' and old.status is distinct from 'completed' then
+    update public.todos set done_at = now() where project_stage_id = new.id and link_kind = 'stage' and done_at is null and deleted_at is null;
+  end if;
+  return null;
+end $$;
+drop trigger if exists stages_todos on public.project_stages;
+create trigger stages_todos after update on public.project_stages for each row execute function public.todos_follow_stage();
+
+create or replace function public.todos_follow_invoice() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.status is distinct from old.status and new.status in ('sent','paid') then
+    update public.todos set done_at = now()
+    where invoice_id = new.id and done_at is null and deleted_at is null
+      and (link_kind = 'invoice_sent' or (link_kind = 'invoice_paid' and new.status = 'paid'));
+  end if;
+  return null;
+end $$;
+drop trigger if exists invoices_todos on public.invoices;
+create trigger invoices_todos after update on public.invoices for each row execute function public.todos_follow_invoice();
+
 -- ---------------------------------------------------------------- security
 do $$
 declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
-                           'products','media','transactions','product_types','categories','firings','invoices'] loop
+                           'products','media','transactions','product_types','categories','firings','invoices','todos'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then

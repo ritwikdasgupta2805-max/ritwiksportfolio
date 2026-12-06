@@ -1,0 +1,98 @@
+import re
+from playwright.sync_api import sync_playwright
+BASE = 'http://localhost:8787/studio/'
+def sheet(pg): return pg.locator('.sheet.on').last
+def lab(s, t): return s.locator('label.field').filter(has=s.page.locator('> span', has_text=re.compile('^' + re.escape(t)))).locator('input,textarea,select').first
+def toast_wait(pg, t): pg.locator('.toast', has_text=t).first.wait_for(timeout=8000)
+def q(pg, sql): return pg.evaluate("async (a) => { const {api} = await import('./js/api.js'); return api.rpc(a[0], a[1]); }", sql)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**', 'https://images.unsplash.com/**']: pg.route(u, lambda r: r.abort())
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
+    pg.wait_for_selector('.today-todo')
+    # seed a client, project (8 default stages) and an invoice through the app's own API
+    seed = pg.evaluate("""async () => {
+      const {api} = await import('./js/api.js');
+      const c = await api.save('clients', {name: 'Meera Shah'});
+      const pj = await api.save('projects', {name: 'Lotus vases', client_id: c.id});
+      const inv = await api.save('invoices', {number: 'PS-2612-006', bill_name: 'Meera Shah', client_id: c.id, issued_on: '2026-12-05',
+        sections: [{title: 'Products', items: [{description: 'Lotus vase', qty: 2, rate: 3000}]}]});
+      return {c: c.id, pj: pj.id, inv: inv.id};
+    }""")
+    pg.reload(); pg.wait_for_selector('.today-todo')
+    assert 'Nothing to do' in pg.locator('.today-todo .todo-add input').get_attribute('placeholder')
+    pg.screenshot(path='/tmp/todo_today_empty.png')
+
+    # quick add on Today, due today, plain
+    pg.locator('.today-todo .todo-add input').fill('Order more stoneware clay'); pg.keyboard.press('Enter'); toast_wait(pg, 'Added')
+    pg.wait_for_selector('.today-todo .todo-title:has-text("Order more stoneware clay")')
+
+    # quick add that names an invoice + payment word: links itself
+    pg.locator('.today-todo .todo-add input').fill('Collect payment from Meera'); pg.keyboard.press('Enter'); toast_wait(pg, 'Records payment for PS-2612-006')
+    pg.wait_for_selector('.today-todo .td-lnk:has-text("Records payment for PS-2612-006")')
+
+    # full form from the Me tab: link a stage through a suggestion
+    pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
+    assert pg.locator('.seg-row .seg button.on').inner_text() == 'To do'
+    pg.locator('.fab').click(); pg.wait_for_timeout(500); s = sheet(pg)
+    lab(s, 'To-do').fill('Finish the project brief for Lotus vases'); pg.wait_for_timeout(200)
+    sug = s.locator('.todo-sugg .chip', has_text='Completes Project Brief in Lotus vases'); assert sug.count() == 1, s.locator('.todo-sugg').inner_text()
+    sug.click(); assert s.locator('.choice-row .chip.on', has_text='Project stage').count() == 1
+    s.locator('.choice-row .chip', has_text='Tomorrow').click()
+    s.get_by_role('button', name='Add to-do').click(); toast_wait(pg, 'Added'); pg.wait_for_timeout(600)
+    assert pg.locator('.todo-group h3', has_text='Upcoming').count() == 1
+    pg.screenshot(path='/tmp/todo_me.png', full_page=True)
+
+    # tick the stage to-do → project stage completes and the next starts
+    row = pg.locator('.todo', has_text='Finish the project brief')
+    row.locator('.todo-check').click(); toast_wait(pg, 'Project Brief marked done in Lotus vases; Reference Images started'); pg.wait_for_timeout(700)
+    pd = q(pg, ['project_detail', {'pid': seed['pj']}])
+    st = {x['name']: x['status'] for x in pd['stages']}
+    assert st['Project Brief'] == 'completed' and st['Reference Images'] == 'in_progress', st
+    # undo from the toast reverts both
+    pg.locator('.toast button', has_text='Undo').first.click(); pg.wait_for_timeout(1200)
+    st = {x['name']: x['status'] for x in q(pg, ['project_detail', {'pid': seed['pj']}])['stages']}
+    assert st['Project Brief'] != 'completed' and st['Reference Images'] == 'not_started', st
+    assert pg.locator('.todo:not(.done)', has_text='Finish the project brief').count() == 1
+    print('stage link OK')
+
+    # finishing the stage in Projects ticks the to-do
+    pg.evaluate("async (pj) => { const {api} = await import('./js/api.js'); const d = await api.rpc('project_detail', {pid: pj}); await api.save('project_stages', {id: d.stages[0].id, status: 'completed'}); }", seed['pj'])
+    pg.reload(); pg.wait_for_selector('.todo-page')
+    pg.locator('.todo-done-toggle').click(); pg.wait_for_selector('.todo.done:has-text("Finish the project brief")')
+    print('reverse sync OK')
+
+    # tick the payment to-do → asks date + method → invoice paid + money in Finance
+    pg.locator('.todo', has_text='Collect payment from Meera').locator('.todo-check').click(); pg.wait_for_timeout(600)
+    s = sheet(pg); s.locator('.chip', has_text='UPI').first.click()
+    s.locator('.sheet-foot .btn.primary').click(); toast_wait(pg, 'PS-2612-006 paid; added to Finance'); pg.wait_for_timeout(800)
+    md = q(pg, ['me_data', {}]); inv = [i for i in md['invoices'] if i['id'] == seed['inv']][0]
+    assert inv['status'] == 'paid', inv['status']
+    fin = q(pg, ['dashboard', {}])
+    assert any('Meera' in (t.get('person_name') or t.get('client_name') or '') for t in fin['recent_transactions']), fin['recent_transactions']
+    print('invoice payment link OK')
+
+    # firing to-do opens the firing log prefilled
+    pg.locator('.todo-page .todo-add input').fill('Load the bisque firing'); pg.keyboard.press('Enter'); toast_wait(pg, 'Logs a bisque firing'); pg.wait_for_timeout(600)
+    pg.locator('.todo', has_text='Load the bisque firing').locator('.todo-check').click(); pg.wait_for_timeout(900)
+    s = sheet(pg); pg.screenshot(path='/tmp/todo_fire.png'); assert s.locator('.choice-row .chip.on', has_text='Bisque').count() == 1, (pg.locator('.sheet.on').count(), s.inner_text()[:300])
+    s.get_by_role('button', name='Close').click(); pg.wait_for_timeout(500)
+
+    # edit + delete with undo
+    pg.locator('.todo-body', has_text='Order more stoneware clay').click(); pg.wait_for_timeout(500); s = sheet(pg)
+    lab(s, 'Notes').fill('25 kg, from Ashok'); s.get_by_role('button', name='Save changes').click(); toast_wait(pg, 'Saved'); pg.wait_for_timeout(600)
+    assert pg.locator('.todo', has_text='Order more stoneware clay').locator('.td-note', has_text='25 kg').count() == 1
+    pg.locator('.todo-body', has_text='Order more stoneware clay').click(); pg.wait_for_timeout(500); s = sheet(pg)
+    s.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(400)
+    pg.locator('.sheet.on').last.get_by_role('button', name='Delete').click(); toast_wait(pg, 'To-do deleted'); pg.wait_for_timeout(600)
+    assert pg.locator('.todo', has_text='Order more stoneware clay').count() == 0
+    pg.locator('.toast', has_text='To-do deleted').locator('button', has_text='Undo').click(); pg.wait_for_timeout(1200)
+    assert pg.locator('.todo', has_text='Order more stoneware clay').count() == 1
+    print('edit/delete OK')
+
+    pg.goto(BASE + '#/'); pg.wait_for_selector('.today-todo .todo'); pg.wait_for_timeout(800)
+    pg.screenshot(path='/tmp/todo_today.png')
+    assert not errs, errs
+    print('ALL TODO TESTS PASSED')

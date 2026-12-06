@@ -10,7 +10,7 @@ with sync_playwright() as p:
     pg.route('https://api.open-meteo.com/**', lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]','owner@studio.test'); pg.fill('input[type=password]','studio123'); pg.click('button[type=submit]')
     pg.wait_for_selector('.bottom-nav'); assert pg.locator('.bottom-nav a').count()==6
-    pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.fire-sum')
+    pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page'); pg.locator('.seg-row .seg button', has_text='Kiln firings').click(); pg.wait_for_selector('.fire-sum')
     pg.screenshot(path='/tmp/me_empty.png')
     # record three firings
     for typ, cone, speed, pre, preu, hold, ft, cost in [('Bisque','Cone 4','Medium','2','hrs','15','8','1850'),('Glaze','Cone 6','Slow','90','min','20','9.5','2500'),('Glaze','Cone 6','Medium slow','','min','','8','2300')]:

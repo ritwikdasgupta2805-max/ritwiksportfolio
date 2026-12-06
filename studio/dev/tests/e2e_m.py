@@ -5,7 +5,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('http://localhost:8787/studio/'); pg.fill('input[type=email]','owner@studio.test'); pg.fill('input[type=password]','studio123'); pg.click('button[type=submit]')
     pg.wait_for_selector('.fab'); pg.tap('.fab'); pg.wait_for_timeout(500)
-    pg.locator('.quick button').first.tap(); pg.wait_for_selector('.sheet.on .add-tile', timeout=8000); pg.wait_for_timeout(300)
+    pg.locator('.quick button', has_text='Transaction').tap(); pg.wait_for_selector('.sheet.on .add-tile', timeout=8000); pg.wait_for_timeout(300)
     s=pg.locator('.sheet.on').last
     assert s.locator('.add-tile', has_text='Camera').count()==1
     s.locator('.amount-input input').fill('1200'); s.locator('.ac input').fill('Café'); pg.wait_for_timeout(300); s.locator('.ac-item').first.tap()
@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.get_by_role('tab', name='Ledger').tap(); pg.wait_for_timeout(800)
     assert pg.locator('.tx-card', has_text='Café Rumi').count()>=3
     w = pg.evaluate('document.documentElement.scrollWidth')
-    for r in ['', 'projects', 'finance', 'inventory', 'gallery', 'clients']:
+    for r in ['', 'projects', 'finance', 'inventory', 'gallery', 'clients', 'me']:
         pg.goto('http://localhost:8787/studio/#/'+r); pg.wait_for_timeout(900)
         sw = pg.evaluate('document.documentElement.scrollWidth'); assert sw<=390, (r, sw)
     pg.goto('http://localhost:8787/studio/#/projects'); pg.wait_for_timeout(900); pg.tap('.fab'); pg.wait_for_timeout(800)
