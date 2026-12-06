@@ -1169,7 +1169,6 @@ body.has-sky[data-section=""] .page > .grid2 .sec-row .link { color: var(--on-sk
 .todo-sugg .chip svg { width: 14px; height: 14px; flex: none; }
 .todo-date { margin-top: 10px; }
 .today-todo { margin: 0 0 8px; }
-.today-todo .sec-row { margin-top: 8px; }
 .today-todo .see-all { font-weight: 600; font-size: 15px; }
 body.has-sky[data-section=""] .today-todo h2.sec { color: var(--on-sky); }
 body.has-sky[data-section=""] .today-todo .see-all { color: var(--on-sky); text-decoration: underline; text-underline-offset: 3px; }

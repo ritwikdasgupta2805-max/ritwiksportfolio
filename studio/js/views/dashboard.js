@@ -7,7 +7,7 @@ import { pieceOfTheDay } from '../piece-of-day.js';
 import { mountBackdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { stageTiles } from './project-bits.js';
-import { todoRow, quickAddBar, groupTodos } from '../todo.js';
+import { todoRow, groupTodos } from '../todo.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 const SHOW = 4;
@@ -103,7 +103,6 @@ export async function render(page) {
       h('div', { class: 'end tx-amt ' + t.direction }, (t.direction === 'in' ? '+' : '−') + inr(paise(t.amount)))))));
 
   put(page, head,
-    todos ? todoCard(todos) : '',
     h('div', { class: 'grid2' },
       // Up next only appears when something is waiting
       tasks.length || projects ? h('div', null,
@@ -112,7 +111,8 @@ export async function render(page) {
         projects) : '',
       h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, MONTHS_LONG[+today.slice(5, 7) - 1]),
         change != null && h('span', { class: 'muted', style: { fontSize: '14px', fontWeight: 500 } }, `Income ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% on last month`)),
-        month, activity)));
+        month, activity)),
+    todos ? todoCard(todos) : '');
 
   const q = quoteOfTheDay(today);
   page.append(dailyPiece(today), h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)));
@@ -147,11 +147,11 @@ function dailyPiece(today) {
 function todoCard(list) {
   const g = groupTodos(list);
   const open = [...g.overdue, ...g.today, ...g.upcoming, ...g.someday];
+  if (!open.length) return '';
   const shown = open.slice(0, 5);
   return h('section', { class: 'today-todo' },
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'To do'),
       h('a', { class: 'see-all', href: '#/me?tab=todo' }, open.length > shown.length ? `See all ${open.length}` : 'See all')),
     h('div', { class: 'todo-list panel' },
-      shown.map((t) => todoRow(t, { compact: true })),
-      quickAddBar({ due: todayISO(), placeholder: shown.length ? 'Add for today' : 'Nothing to do. Add something for today' })));
+      shown.map((t) => todoRow(t, { compact: true }))));
 }

@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**', 'https://images.unsplash.com/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
-    pg.wait_for_selector('.today-todo')
+    pg.wait_for_selector('.grid2')
     # seed a client, project (8 default stages) and an invoice through the app's own API
     seed = pg.evaluate("""async () => {
       const {api} = await import('./js/api.js');
@@ -21,17 +21,17 @@ with sync_playwright() as p:
         sections: [{title: 'Products', items: [{description: 'Lotus vase', qty: 2, rate: 3000}]}]});
       return {c: c.id, pj: pj.id, inv: inv.id};
     }""")
-    pg.reload(); pg.wait_for_selector('.today-todo')
-    assert 'Nothing to do' in pg.locator('.today-todo .todo-add input').get_attribute('placeholder')
-    pg.screenshot(path='/tmp/todo_today_empty.png')
-
-    # quick add on Today, due today, plain
-    pg.locator('.today-todo .todo-add input').fill('Order more stoneware clay'); pg.keyboard.press('Enter'); toast_wait(pg, 'Added')
-    pg.wait_for_selector('.today-todo .todo-title:has-text("Order more stoneware clay")')
-
-    # quick add that names an invoice + payment word: links itself
-    pg.locator('.today-todo .todo-add input').fill('Collect payment from Meera'); pg.keyboard.press('Enter'); toast_wait(pg, 'Records payment for PS-2612-006')
-    pg.wait_for_selector('.today-todo .td-lnk:has-text("Records payment for PS-2612-006")')
+    pg.reload(); pg.wait_for_selector('.grid2')
+    assert pg.locator('.today-todo').count() == 0, 'no section when nothing to do'
+    pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
+    for t in ['Order more stoneware clay', 'Collect payment from Meera']:
+        pg.locator('.todo-page .todo-add input').fill(t); pg.keyboard.press('Enter'); toast_wait(pg, 'Added'); pg.wait_for_timeout(500)
+    pg.wait_for_selector('.td-lnk:has-text("Records payment for PS-2612-006")')
+    pg.goto(BASE + '#/'); pg.wait_for_selector('.today-todo .todo')
+    assert pg.locator('.today-todo .todo-add').count() == 0
+    # the + menu has To-do
+    pg.locator('.fab').click(); pg.wait_for_timeout(400); assert pg.locator('.quick button', has_text='To-do').count() == 1
+    pg.locator('.sheet.on').last.get_by_role('button', name='Close').click(); pg.wait_for_timeout(400)
 
     # full form from the Me tab: link a stage through a suggestion
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
