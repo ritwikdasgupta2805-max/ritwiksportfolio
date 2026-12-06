@@ -28,7 +28,7 @@ export async function openInvoiceForm(existing = null, { numbers } = {}) {
     const showLinked = () => clear(linked, inv.client_id
       ? h('span', { class: 'linked' }, icon('link'), 'Linked to their client profile')
       : (nameI.value.trim() ? h('span', { class: 'hint' }, 'New name: they’ll be added to Clients when you save.') : ''));
-    autocomplete(nameI, {
+    const nameWrap = autocomplete(nameI, {
       source: (q) => (lk.clients || []).filter((c) => !c.archived_at && textMatch(q, c.name, c.phone, c.code))
         .map((c) => ({ label: c.name, sub: fmtPhone(c.phone) || c.code, value: c })),
       onPick: (it) => {
@@ -49,7 +49,7 @@ export async function openInvoiceForm(existing = null, { numbers } = {}) {
       inv.issued_on = dateI.value || todayISO();
       if (autoNumber) { inv.number = nextNumber(numbers, inv.issued_on); numI.value = inv.number; }
     });
-    const fName = field('Bill to', nameI, { full: true }); fName.append(linked);
+    const fName = field('Bill to', nameWrap, { full: true }); fName.append(linked);
     const fNum = field('Invoice no.', numI, { hint: 'Filled in for you. Change it if you need to.' });
 
     // ---- kind ----

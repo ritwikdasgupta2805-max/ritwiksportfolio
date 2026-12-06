@@ -81,6 +81,7 @@ with sync_playwright() as p:
     print('finance OK')
     # same-person check: Bharati ~ Bharthi
     pg.goto(BASE+'#/me?tab=invoices'); pg.wait_for_selector('.inv-top'); pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)
+    lab(s,'Bill to').fill('Bha'); pg.wait_for_timeout(300); assert s.locator('.ac-item', has_text='Bharthi').is_visible(), 'bill to suggests clients'
     lab(s,'Bill to').fill('Bharati'); s.locator('.inv-sec .presets .chip', has_text='Preheat').click()
     s.get_by_role('button', name='Create invoice').click(); pg.wait_for_timeout(800)
     q=sheet(pg); assert q.locator('h2', has_text='Same person?').count()==1
