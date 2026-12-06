@@ -13,16 +13,24 @@ with sync_playwright() as p:
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page'); pg.locator('.seg-row .seg button', has_text='Kiln firings').click(); pg.wait_for_selector('.fire-sum')
     pg.screenshot(path='/tmp/me_empty.png')
     # record three firings
-    for typ, cone, speed, pre, preu, hold, ft, cost in [('Bisque','Cone 4','Medium','2','hrs','15','8','1850'),('Glaze','Cone 6','Slow','90','min','20','9.5','2500'),('Glaze','Cone 6','Medium slow','','min','','8','2300')]:
+    for typ, cone, speed, pre, preu, hold, ft, cost in [('Bisque','Cone 04','Medium','2','hrs','15','8','1850'),('Glaze','Cone 06','Slow','90','min','20','9.5','2500'),('Glaze','Cone 06','Medium slow','','min','','8','2300')]:
         pg.get_by_role('button', name='Record a firing').click(); pg.wait_for_timeout(500); s=sheet(pg)
         lab(s,'Firing no.').fill('F'+cost[:2])
         s.locator('.choice-row .chip', has_text=typ).first.click(); s.locator('.choice-row .chip', has_text=cone).click(); s.locator('.choice-row .chip', has_text=re.compile('^'+speed+'$')).click()
-        durs=s.locator('.dur')
-        if pre: durs.nth(0).locator('input').fill(pre); durs.nth(0).get_by_role('tab', name=preu).click()
-        if hold: durs.nth(1).locator('input').fill(hold)
-        durs.nth(2).locator('input').fill(ft); durs.nth(2).get_by_role('tab', name='hrs').click()
+        def setdur(i, minutes):
+            s.locator('.dur-btn').nth(i).click(); pg.wait_for_timeout(500); w=sheet(pg)
+            for j, v in enumerate([minutes // 60, minutes % 60]):
+                lst=w.locator('.wheel-list').nth(j)
+                lst.evaluate('(e, v) => { const it=[...e.querySelectorAll(".wheel-item")].findIndex(x => +x.dataset.v === v); e.scrollTop = it * 44; }', v)
+            pg.wait_for_timeout(300); w.get_by_role('button', name='Done').click(); pg.wait_for_timeout(450)
+        if pre: setdur(0, int(float(pre)*60) if preu=='hrs' else int(pre))
+        if hold: setdur(1, int(hold))
+        setdur(2, int(float(ft)*60))
         lab(s,'Cost (₹)').fill(cost)
         s.get_by_role('button', name='Save firing').click(); toast_wait(pg,'Firing saved'); pg.wait_for_timeout(900)
+    import subprocess
+    got=subprocess.run(['psql','-h','/tmp','-p','54322','-U','postgres','-d','studio_test','-Atc',"select string_agg(concat_ws('/',preheat_min,hold_min,firing_min), ' ' order by created_at) from firings"],capture_output=True,text=True).stdout.strip()
+    assert got=='120/15/480 90/20/570 480', got
     txt=pg.locator('.fire-sum').inner_text()
     assert '3' in txt and '₹6,650' in txt, txt
     assert pg.locator('table.log tbody tr').count()==3

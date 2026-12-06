@@ -133,7 +133,7 @@ begin
   assert (select in_stock from public.products where id = (d->>'id')::uuid) = 3 and (select status from public.products where id = (d->>'id')::uuid) = 'for_sale', 'undo delivery';
   assert jsonb_array_length(public.product_detail((d->>'id')::uuid)->'sales') = 1, 'sales on piece';
   -- v4: firings and invoices
-  perform public.save_record('firings', '{"firing_type":"glaze","cone":"6","speed":"slow","firing_min":540,"earned":"2500"}');
+  perform public.save_record('firings', '{"firing_type":"glaze","cone":"06","speed":"slow","firing_min":540,"earned":"2500"}');
   assert jsonb_array_length(public.me_data()->'firings') = 1, 'firing saved';
   d := public.save_record('invoices', jsonb_build_object('number','ps-2612-006','bill_name','Bharthi','client_id', c->>'id',
         'sections', '[{"title":"Firings","items":[{"description":"Bisque firing – full kiln","qty":1,"rate":1850},{"description":"Glaze – ¾ kiln","qty":0.75,"rate":2500},{"description":"Preheat","qty":3,"rate":100}]}]'::jsonb,

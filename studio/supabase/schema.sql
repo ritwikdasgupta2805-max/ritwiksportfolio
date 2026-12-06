@@ -994,7 +994,7 @@ create table if not exists public.firings (
   fired_on    date not null default public.studio_today(),
   firing_no   text,
   firing_type text not null check (firing_type in ('bisque','glaze','on_glaze')),
-  cone        text check (cone in ('4','6')),
+  cone        text,
   speed       text check (speed in ('fast','medium','medium_slow','slow')),
   preheat_min int check (preheat_min is null or preheat_min >= 0),
   hold_min    int check (hold_min is null or hold_min >= 0),
@@ -1249,6 +1249,11 @@ begin
 end $$;
 drop trigger if exists invoices_todos on public.invoices;
 create trigger invoices_todos after update on public.invoices for each row execute function public.todos_follow_invoice();
+
+-- ---------------------------------------------------------------- v6: kiln cones are 04 and 06
+alter table public.firings drop constraint if exists firings_cone_check;
+update public.firings set cone = '0' || cone where cone in ('4','6');
+alter table public.firings add constraint firings_cone_check check (cone in ('04','06'));
 
 -- ---------------------------------------------------------------- v6: payments from people who aren't clients yet
 -- Money received from a typed name becomes that client's payment: linked to the client with the

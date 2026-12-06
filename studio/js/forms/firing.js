@@ -1,13 +1,13 @@
 // Record a kiln firing: date (today, editable), the number you use, then pills.
-// Durations take minutes or hours; costs and durations start empty.
+// Durations are set on hour and minute wheels; costs and durations start empty.
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
-import { h, sheet, field, input, textarea, seg, chipChoice, toast, toastError, todayISO, paise, toRupeeString, confirmSheet, inr } from '../ui.js';
+import { h, clear, sheet, field, input, textarea, seg, chipChoice, toast, toastError, todayISO, paise, toRupeeString, confirmSheet, inr } from '../ui.js';
 
 export const FIRING_TYPES = [['bisque', 'Bisque'], ['glaze', 'Glaze'], ['on_glaze', 'On-glaze']];
-export const CONES = [['4', 'Cone 4'], ['6', 'Cone 6']];
+export const CONES = [['04', 'Cone 04'], ['06', 'Cone 06']];
 export const SPEEDS = [['fast', 'Fast'], ['medium', 'Medium'], ['medium_slow', 'Medium slow'], ['slow', 'Slow']];
 export const label = (list, v) => list.find(([k]) => k === v)?.[1] || '';
 
@@ -18,20 +18,53 @@ export function fmtDur(min) {
   return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
 }
 
-// A number with a min / hrs switch. get() returns minutes (or null when empty).
-function durationInput(minutes) {
-  const startInHours = minutes != null && minutes >= 60 && minutes % 30 === 0;
-  let unit = startInHours ? 'h' : 'min';
-  const inp = input({ inputmode: 'decimal', placeholder: '–', value: minutes == null ? '' : String(startInHours ? minutes / 60 : minutes) });
-  const unitSeg = seg([['min', 'min'], ['h', 'hrs']], unit, (v) => { unit = v; }, { cls: 'unit-seg' });
-  const wrap = h('div', { class: 'dur' }, inp, unitSeg);
-  wrap.get = () => {
-    const n = parseFloat(String(inp.value).replace(',', '.'));
-    if (!Number.isFinite(n) || n < 0) return null;
-    return Math.round(unit === 'h' ? n * 60 : n);
+// A time you tap to set: shows "8 h 30 min", opens hour and minute wheels.
+function durationInput(minutes, title) {
+  let val = minutes ?? null;
+  const btn = h('button', { type: 'button', class: 'dur-btn' });
+  const show = () => {
+    btn.classList.toggle('empty', val == null);
+    clear(btn, val == null ? 'Set' : fmtDur(val), icon('clock'));
+    btn.setAttribute('aria-label', `${title}: ${val == null ? 'not set' : fmtDur(val)}. Change`);
   };
-  wrap.input = inp;
-  return wrap;
+  btn.onclick = async () => { const v = await pickDuration(title, val); if (v !== undefined) { val = v; show(); } };
+  show();
+  btn.get = () => val;
+  return btn;
+}
+
+function wheel(values, cur, fmt) {
+  const ROW = 44;
+  const list = h('div', { class: 'wheel-list', tabindex: 0, role: 'listbox' },
+    h('div', { class: 'wheel-pad' }), values.map((v) => h('div', { class: 'wheel-item', role: 'option', dataset: { v } }, fmt(v))), h('div', { class: 'wheel-pad' }));
+  let idx = Math.max(0, values.indexOf(cur));
+  const mark = () => list.querySelectorAll('.wheel-item').forEach((el, i) => { el.classList.toggle('on', i === idx); el.setAttribute('aria-selected', i === idx); });
+  let t;
+  list.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { idx = Math.min(values.length - 1, Math.max(0, Math.round(list.scrollTop / ROW))); mark(); }, 60); });
+  list.addEventListener('click', (e) => { const it = e.target.closest('.wheel-item'); if (it) list.scrollTo({ top: [...list.querySelectorAll('.wheel-item')].indexOf(it) * ROW, behavior: 'smooth' }); });
+  list.addEventListener('keydown', (e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); list.scrollTo({ top: Math.min(values.length - 1, Math.max(0, idx + d)) * ROW, behavior: 'smooth' }); } });
+  requestAnimationFrame(() => requestAnimationFrame(() => { list.scrollTop = idx * ROW; mark(); }));
+  return { el: list, get: () => values[idx] };
+}
+
+// Resolves to minutes, null (cleared) or undefined (closed without changing).
+function pickDuration(title, minutes) {
+  return new Promise((resolve) => {
+    let out;
+    const m0 = minutes ?? 0;
+    const mins = Array.from({ length: 12 }, (_, i) => i * 5);
+    if (!mins.includes(m0 % 60)) mins.push(m0 % 60), mins.sort((a, b) => a - b);
+    const H = wheel(Array.from({ length: 37 }, (_, i) => i), Math.floor(m0 / 60), (v) => String(v));
+    const M = wheel(mins, m0 % 60, (v) => String(v).padStart(2, '0'));
+    const body = h('div', { class: 'dur-pick' },
+      h('div', { class: 'wheels' }, h('div', { class: 'wheel-band', 'aria-hidden': 'true' }),
+        h('div', { class: 'wheel' }, H.el, h('span', { class: 'wheel-unit' }, 'hours')),
+        h('div', { class: 'wheel' }, M.el, h('span', { class: 'wheel-unit' }, 'min'))));
+    const s = sheet({ title, body,
+      foot: [h('button', { type: 'button', class: 'btn primary', onclick: () => { out = H.get() * 60 + M.get(); s.close(); } }, 'Done')],
+      onClose: () => resolve(out) });
+    if (minutes != null) s.headActions.append(h('button', { type: 'button', class: 'btn sm', onclick: () => { out = null; s.close(); } }, 'Clear'));
+  });
 }
 
 export function openFiringForm(existing = null, preset = {}) {
@@ -44,9 +77,9 @@ export function openFiringForm(existing = null, preset = {}) {
     const typeC = chipChoice(FIRING_TYPES, type, (v) => { type = v; fType.setError(''); }, { allowClear: false });
     const coneC = chipChoice(CONES, cone, (v) => { cone = v; });
     const speedC = chipChoice(SPEEDS, speed, (v) => { speed = v; });
-    const preheat = durationInput(f.preheat_min);
-    const hold = durationInput(f.hold_min);
-    const time = durationInput(f.firing_min);
+    const preheat = durationInput(f.preheat_min, 'Preheat');
+    const hold = durationInput(f.hold_min, 'Hold');
+    const time = durationInput(f.firing_min, 'Firing time');
     const costI = input({ inputmode: 'decimal', placeholder: '–', value: f.earned != null ? toRupeeString(paise(f.earned)).replace(/\.00$/, '') : '' });
     const notesI = textarea({ value: f.notes || '', rows: 2 });
     const fType = field('Firing', typeC, { full: true });
