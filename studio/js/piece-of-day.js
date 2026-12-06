@@ -1,5 +1,5 @@
-// A ceramic piece for each day, from the V&A's collection of modern and
-// contemporary ceramics in London. Photographs are served by the V&A's own
+// A ceramic piece for each day, from the V&A's ceramics collection in London,
+// leaning towards the quirky and flamboyant. Photographs are served by the V&A's own
 // image service, as its collections API allows for display; each piece links
 // back to its page on the V&A site.
 // Rows: [V&A object number, image id, artist, piece, year]
@@ -105,21 +105,89 @@ const P = [
   ['O130775', '2007BL4468', 'Martin Smith', 'Cord & Discord No. 1', '2006'],
 ];
 
-export const PIECES = P.map(([id, img, artist, title, year]) => ({
+// The quirky and flamboyant ones: shown three days out of four.
+const Q = [
+  ['O77964', '2006AN1769', 'Robert Wallace Martin', 'Wally Bird jar', '1891'],
+  ['O148466', '2007BP0946', 'Robert Wallace Martin', 'Tobacco jar', '1887'],
+  ['O33745', '2009CC7069', 'Martin Brothers', 'Figure', '1903'],
+  ['O151600', '2008BT2561', 'Robert Wallace Martin', 'Chess piece', '1902'],
+  ['O150389', '2008BT0612', 'Robert Wallace Martin', 'Chess piece', '1902'],
+  ['O229059', '2009CB0838', 'Grayson Perry', 'My Heroes', '1994'],
+  ['O150251', '2009CT3949', 'Minton', 'Pigeon Pie dish', 'c. 1860'],
+  ['O77994', '2006AN1779', 'Minton', 'Tureen', '1866'],
+  ['O18960', '2006AM7321', 'Pierre-Emile Jeannest for Minton', 'Victoria wine cooler', 'c. 1851'],
+  ['O1313782', '2018KX1665', 'Minton', 'Majolica garden seat', '1871'],
+  ['O151086', '2006BD7416', 'Albert-Ernest Carrier-Belleuse for Minton', 'Majolica figure', '1858'],
+  ['O1509637', '2020MR0813', 'Minton', 'Table centrepiece', '19th century'],
+  ['O1509628', '2019MJ4906', 'Minton', 'Majolica fountain', '19th century'],
+  ['O11488', '2006AW2786', 'Minton, Hollins & Co.', 'Chestnut dish', '1855'],
+  ['O132609', '2006AG5189', 'Bernard Palissy', 'Rustic dish', '1600–50'],
+  ['O119161', '2006BE8338', 'Bernard Palissy', 'Rustic dish', '1570–90'],
+  ['O332754', '2006AT7767', 'Bernard Palissy', 'Dish with creatures', 'c. 1555–65'],
+  ['O77705', '2006AM9933', 'Bernard Palissy', 'Ewer', '1580–1600'],
+  ['O34556', '2006AL2148', 'Joseph Landais', 'Palissy-style dish', 'c. 1855'],
+  ['O1289377', '2015HY2166', 'Douglas Tootle', 'Pavarotti jug', '1990'],
+  ['O148866', '2007BP1376', 'Ralph Wood the younger', 'Toby jug', 'c. 1785'],
+  ['O151746', '2009BY9737', 'Harry Simeon', 'Toby jug', '1913'],
+  ['O84809', '2006AH4016', 'Doulton', 'George Robey Toby jug', '20th century'],
+  ['O151773', '2009CA1754', 'Clarice Cliff', 'Delicia jar', '1929–30'],
+  ['O150045', '2006AL0647', 'Clarice Cliff', 'Lotus jug', 'c. 1929–31'],
+  ['O150039', '2006AL0583', 'Clarice Cliff', 'Sunray vase', 'c. 1929'],
+  ['O150051', '2009CD6964', 'Clarice Cliff', 'Bizarre plate', '1928'],
+  ['O150040', '2009CD6944', 'Clarice Cliff', 'Inspiration Caprice plate', '1929–31'],
+  ['O150036', '2009CD6804', 'Clarice Cliff', 'Conical sugar caster', 'c. 1936'],
+  ['O151776', '2009CA0251', 'Clarice Cliff', 'Biarritz plate', 'c. 1930'],
+  ['O77926', '2024NX3557', 'William De Morgan', 'Lustre vase and cover', '1888–98'],
+  ['O8052', '2006AP5593', 'William De Morgan', 'Lustre dish', '1880–85'],
+  ['O77990', '2006AN5608', 'William De Morgan', 'Punch bowl', 'c. 1900'],
+  ['O150348', '2006AE9455', 'William De Morgan', 'Vase', 'c. 1895'],
+  ['O150349', '2008BT2739', 'William De Morgan', 'Bottle', 'c. 1895'],
+  ['O153572', '2010EC2357', 'William De Morgan', 'Dish', 'c. 1885'],
+  ['O83515', '2006BC5321', 'Philip Eglin', 'Microwave Oven Safe Madonna', '2001'],
+  ['O145554', '2008BT4230', 'Philip Eglin', 'Venus et Amour', '1990'],
+  ['O12493', '2006BB1609', 'Philip Eglin', 'Bucket', '1995'],
+  ['O122328', '2006AX7024', 'Pablo Picasso', 'Cavalier sur sa Monture', 'c. 1951'],
+  ['O126320', '2007BM7317', 'Pablo Picasso', 'An Artist at his Easel', '1954'],
+  ['O126324', '2020MT0878', 'Pablo Picasso', 'Dish', 'c. 1957'],
+  ['O1227018', '2011EY1968', 'Ettore Sottsass', 'Totem', 'c. 1965'],
+  ['O1175423', '2010EM3894', 'Ettore Sottsass', 'Mumansk', '1982'],
+  ['O9172', '2007BP4794', 'Ettore Sottsass', 'Euphrates', '1983'],
+  ['O22877', '2007BP4450', 'Daisy Makeig-Jones', 'Ghostly Wood jar', 'c. 1916–32'],
+  ['O22869', '2007BP4448', 'Daisy Makeig-Jones', 'Fairyland lustre vase', 'c. 1916–41'],
+  ['O1725551', '2022NC5532', 'Daisy Makeig-Jones', 'Fairyland lustre bowl', 'c. 1923'],
+  ['O297664', '2010EL5016', 'Kate Malone', 'Monster Lily Leaf', 'c. 1986–87'],
+  ['O120136', '2006AB9019', 'Staffordshire', 'Little Red Riding Hood', 'c. 1850'],
+  ['O136683', '2006AW4445', 'Staffordshire', 'Adah Isaacs Menken', 'c. 1870'],
+  ['O125561', '2006AB9091', 'Staffordshire', 'Spill vase with a Scottish couple', 'c. 1850'],
+  ['O77904', '2006AM8716', 'Burgess & Leigh', 'Teapot', '1896'],
+  ['O77976', '2006AM3502', 'Unknown maker', 'Teapot', '1740–60'],
+  ['O77931', '2006AM3353', 'Chelsea Porcelain', 'Teapot', '1745–49'],
+  ['O77966', '2006AM8911', '‘Greek A’ factory, Delft', 'Flower pyramid', 'c. 1695'],
+  ['O341754', '2006BF8533', 'Taxile Doat', 'Les Trois Déesses', '1900'],
+  ['O1459875', '2019LY6614', 'Léon Solon', 'Vase', '1898'],
+  ['O153556', '2006BF9486', 'Betty Woodman', 'Pillow Vase', '1982'],
+  ['O1241465', '2015HM9497', 'Betty Woodman', 'Arezzo', '1984'],
+  ['O78028', '2006AM3379', 'Della Robbia Pottery', 'Vase', '1894–1906'],
+];
+
+const row = ([id, img, artist, title, year]) => ({
   id, artist, title, year,
   image: `https://framemark.vam.ac.uk/collections/${img}/full/!900,900/0/default.jpg`,
   url: `https://collections.vam.ac.uk/item/${id}/`,
-}));
+});
+export const QUIRKY = Q.map(row);
+export const CALM = P.map(row);
+export const PIECES = [...QUIRKY, ...CALM];
 
-// Same idea as the quote: a step that shares no factor with the list length,
-// so every piece comes round once per cycle and artists don't bunch up.
-const SHIFT = 1;
+// A step that shares no factor with the list length, so every piece comes round
+// once per cycle and makers don't bunch up.
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-const STEP = (() => { let s = 41; while (gcd(s, PIECES.length) !== 1) s++; return s; })();
+const stepFor = (n) => { let s = 41; while (gcd(s, n) !== 1) s++; return s; };
+const pick = (list, k) => { const n = list.length; return list[(((k * stepFor(n)) % n) + n) % n]; };
 
+// Three days in four bring a quirky, flamboyant piece; the fourth, a quieter one.
 export function pieceOfTheDay(isoDate) {
-  // + SHIFT: moves the whole rotation on by one (refreshed on 6 Dec 2026 at Parul's request)
-  const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5) + SHIFT;
-  const n = PIECES.length;
-  return PIECES[(((day * STEP) % n) + n) % n];
+  const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
+  // + 21 lines the rotation up so it starts (6 Dec 2026) with the Martin Brothers' Wally Bird
+  return day % 4 === 3 ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 21);
 }
