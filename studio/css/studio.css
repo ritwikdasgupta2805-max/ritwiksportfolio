@@ -1206,3 +1206,9 @@ body.has-sky[data-section=""] .today-todo .see-all { color: var(--on-sky); text-
 /* On phones the floating + adds; these in-page add buttons are for the desktop, which has no floating button */
 .desk-add { display: none !important; }
 @media (min-width: 960px) { .btn.desk-add { display: inline-flex !important; } .panel.desk-add { display: block !important; } .only-mob-inline { display: none; } }
+
+/* Sheets fit the visible screen on iPhone (Safari's toolbars included): the title stays in view and only the body scrolls */
+@media (max-width: 959px) {
+  .sheet { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+}
+.sheet-body { min-height: 0; }
