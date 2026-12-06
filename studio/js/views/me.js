@@ -23,7 +23,7 @@ export async function render(page, _params, query = {}) {
   }, { cls: 'big' });
   put(page,
     h('header', { class: 'head' },
-      h('div', { class: 'me-id' }, h('img', { class: 'me-logo', src: 'img/logo.png', alt: 'Parul Sao Ceramics' }), h('h1', null, 'Me')),
+      h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul')),
       h('div', { class: 'actions' }, h('a', { class: 'icon-btn', href: '#/settings', 'aria-label': 'Settings' }, icon('settings')))),
     h('div', { class: 'seg-row' }, tabs));
   const body = h('div', null, skeleton(5));
