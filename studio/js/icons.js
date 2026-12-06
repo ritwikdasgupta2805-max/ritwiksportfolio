@@ -46,6 +46,7 @@ const P = {
 export function icon(name, cls = '') {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('width', '20'); s.setAttribute('height', '20');   // never huge, even before the stylesheet arrives
   s.setAttribute('fill', 'none');
   s.setAttribute('stroke', 'currentColor');
   s.setAttribute('stroke-width', '1.8');
