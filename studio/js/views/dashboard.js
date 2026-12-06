@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
+import { tipsOfTheDay } from '../tips.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
 import { mountBackdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
@@ -115,7 +116,9 @@ export async function render(page) {
     todos ? todoCard(todos) : '');
 
   const q = quoteOfTheDay(today);
-  page.append(dailyPiece(today), h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)));
+  page.append(dailyPiece(today), h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)),
+    h('section', { class: 'daily-tips' }, h('p', { class: 'dp-head' }, 'Five tips for today'),
+      h('ul', { class: 'tips panel' }, tipsOfTheDay(today).map((t) => h('li', null, h('span', { class: 'tip-subject' }, t.subject), h('p', null, t.text))))));
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".
