@@ -98,8 +98,10 @@ function layout() {
 }
 
 export function quickAdd(fab) {
+  // each icon wears the colour of the tab where that thing lives
+  const TAB_GLAZE = { check: 'honey', kiln: 'honey', invoice: 'honey', finance: 'jade', projects: 'turquoise', inventory: 'chun', clients: 'copper' };
   const opt = (ic, title, sub, fn) => h('button', { onclick: () => { s.close(); setTimeout(fn, 60); } },
-    h('span', { class: 'qi' }, icon(ic)), h('span', null, h('b', null, title), h('small', null, sub)));
+    h('span', { class: 'qi', style: TAB_GLAZE[ic] ? { '--qi': `var(--g-${TAB_GLAZE[ic]})` } : null }, icon(ic)), h('span', null, h('b', null, title), h('small', null, sub)));
   fab?.classList.add('open');
   const s = sheet({
     title: 'Add new',

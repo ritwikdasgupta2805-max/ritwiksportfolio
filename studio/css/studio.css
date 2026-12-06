@@ -1178,3 +1178,6 @@ body.has-sky[data-section=""] .today-todo .see-all { color: var(--on-sky); text-
 .btn-delete { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 10px 2px; color: var(--iron); font-weight: 600; font-size: 16px; cursor: pointer; }
 .btn-delete svg { width: 18px; height: 18px; }
 .btn-delete:disabled { opacity: .5; }
+
+/* quick add: icon in its tab's colour */
+.quick .qi[style] { background: color-mix(in srgb, var(--qi) 13%, white); color: var(--qi); }
