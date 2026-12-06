@@ -36,7 +36,7 @@ export async function render(page, _p, query) {
   }
 
   if (!list.length) {
-    clear(body, h('div', { class: 'panel' }, empty('No pieces yet', 'Add each piece you make, with its photos. Everything you add stays in the Gallery; pieces marked For sale also appear in Inventory.', null, 'inventory')));
+    clear(body, h('div', { class: 'panel' }, empty('No pieces yet', 'Add each piece you make, with its photos. Everything you add stays in the Gallery; pieces that aren’t sold also appear in Inventory.', null, 'inventory')));
     return;
   }
   const photosOf = new Map();
@@ -149,20 +149,24 @@ export async function render(page, _p, query) {
   }
   // ---------------------------------------------------------------- inventory: what's in the studio to sell
   function drawInventory() {
-    const stock = list.filter((p) => p.status === 'for_sale' && p.in_stock > 0).sort((a, b) => a.name.localeCompare(b.name));
+    // everything still in the studio: all but sold pieces
+    const qty = (p) => p.in_stock > 0 ? p.in_stock : p.status === 'for_sale' ? 0 : (p.pieces || 1);
+    const stock = list.filter((p) => p.status !== 'sold' && qty(p) > 0).map((p) => ({ ...p, in_stock: qty(p) }))
+      .sort((a, b) => (a.status !== 'for_sale') - (b.status !== 'for_sale') || a.name.localeCompare(b.name));
     const count = stock.reduce((a, p) => a + p.in_stock, 0);
-    const value = stock.reduce((a, p) => a + p.in_stock * (paise(p.price) || 0), 0);
-    const unpriced = stock.filter((p) => !p.price).length;
+    const forSale = stock.filter((p) => p.status === 'for_sale');
+    const value = forSale.reduce((a, p) => a + p.in_stock * (paise(p.price) || 0), 0);
+    const unpriced = forSale.filter((p) => !p.price).length;
     if (!stock.length) {
-      clear(inventoryBody, h('div', { class: 'panel' }, empty('Nothing for sale right now', 'Pieces marked For sale, with some in the studio, show up here. Change a piece’s status from the Gallery.', null, 'inventory')));
+      clear(inventoryBody, h('div', { class: 'panel' }, empty('Nothing in the studio right now', 'Every piece that isn’t sold shows up here. Change a piece’s status from the Gallery.', null, 'inventory')));
       return;
     }
-    const qI = h('input', { type: 'search', placeholder: 'Search what’s for sale', value: inv.q, 'aria-label': 'Search inventory' });
+    const qI = h('input', { type: 'search', placeholder: 'Search the studio', value: inv.q, 'aria-label': 'Search inventory' });
     const out = h('div');
     const draw = () => {
       const rows = inv.q.trim() ? searchProducts(stock.map(indexProduct), inv.q) : stock;
       if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('Nothing matches', 'Try fewer words.', null, 'search')));
-      const sell = (p) => h('button', { class: 'btn sm primary', onclick: (e) => { e.preventDefault(); e.stopPropagation(); import('../forms/piece-status.js').then((m) => m.openSellSheet(p)); } }, 'Sell');
+      const sell = (p) => p.status !== 'for_sale' ? statusPill(p) : h('button', { class: 'btn sm primary', onclick: (e) => { e.preventDefault(); e.stopPropagation(); import('../forms/piece-status.js').then((m) => m.openSellSheet(p)); } }, 'Sell');
       clear(out,
         h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
           h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Piece'), h('th', null, 'Type'), h('th', { class: 'r' }, 'In the studio'), h('th', { class: 'r' }, 'Price each'), h('th', { class: 'r' }, 'Value'), h('th', null, ''))),
@@ -177,13 +181,13 @@ export async function render(page, _p, query) {
         h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row', href: `#/inventory/${p.id}` },
           simg(p.image_thumb, { cls: 'thumb lg', alt: p.name }),
           h('div', { class: 'grow' }, h('div', { class: 't' }, p.name),
-            h('div', { class: 's' }, `${p.in_stock} in the studio${p.price ? `, ${inr(paise(p.price))} each` : ''}`)),
+            h('div', { class: 's' }, `${p.in_stock} in the studio${p.status === 'for_sale' && p.price ? `, ${inr(paise(p.price))} each` : ''}`)),
           sell(p)))));
     };
     qI.addEventListener('input', debounce(() => { inv.q = qI.value; draw(); }, 120));
     clear(inventoryBody,
       h('div', { class: 'stock-line' }, h('b', null, `${count} piece${count === 1 ? '' : 's'}`), ' in the studio across ', h('b', null, `${stock.length} design${stock.length === 1 ? '' : 's'}`),
-        value ? [', worth ', h('b', null, inr(value))] : '', unpriced ? h('span', { class: 'muted' }, ` (${unpriced} without a price)`) : '', '.'),
+        value ? [', for sale worth ', h('b', null, inr(value))] : '', unpriced ? h('span', { class: 'muted' }, ` (${unpriced} without a price)`) : '', '.'),
       stock.length > 6 ? h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), qI)) : null,
       out);
     draw();
