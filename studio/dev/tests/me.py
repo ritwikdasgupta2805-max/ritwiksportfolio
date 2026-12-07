@@ -26,7 +26,7 @@ with sync_playwright() as p:
         if pre: setdur(0, int(float(pre)*60) if preu=='hrs' else int(pre))
         if hold: setdur(1, int(hold))
         setdur(2, int(float(ft)*60))
-        lab(s,'Cost (₹)').fill(cost)
+        lab(s,'Earned (₹)').fill(cost)
         s.get_by_role('button', name='Save firing').click(); toast_wait(pg,'Firing saved'); pg.wait_for_timeout(900)
     import subprocess
     got=subprocess.run(['psql','-h','/tmp','-p','54322','-U','postgres','-d','studio_test','-Atc',"select string_agg(concat_ws('/',preheat_min,hold_min,firing_min), ' ' order by created_at) from firings"],capture_output=True,text=True).stdout.strip()

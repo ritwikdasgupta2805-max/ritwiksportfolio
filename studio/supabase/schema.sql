@@ -558,7 +558,8 @@ declare
   -- an invoice's money fields only change through invoice_status()
   inv_protected text[] := array['total','transaction_id','status','paid_on','paid_method'];
   todo_protected text[] := array['done_at','link_prev'];
-  tx_protected text[] := array['reverses_id'];
+  tx_protected text[] := array['reverses_id','firing_id'];
+  firing_protected text[] := array['transaction_id'];
   k text; v jsonb; typ text; clean jsonb := '{}'::jsonb; cols text[] := '{}'; collist text;
   rid text := nullif(rec ->> 'id', ''); result jsonb;
 begin
@@ -568,7 +569,7 @@ begin
     select format_type(a.atttypid, a.atttypmod) into typ
     from pg_attribute a
     where a.attrelid = ('public.' || quote_ident(tbl))::regclass and a.attname = k and a.attnum > 0 and not a.attisdropped;
-    continue when typ is null or k = any(protected) or (tbl = 'invoices' and k = any(inv_protected)) or (tbl = 'todos' and k = any(todo_protected)) or (tbl = 'transactions' and k = any(tx_protected));
+    continue when typ is null or k = any(protected) or (tbl = 'invoices' and k = any(inv_protected)) or (tbl = 'todos' and k = any(todo_protected)) or (tbl = 'transactions' and k = any(tx_protected)) or (tbl = 'firings' and k = any(firing_protected));
     if jsonb_typeof(v) = 'string' then
       if btrim(v #>> '{}') = '' then v := 'null'::jsonb;
       elsif typ = 'text' then v := to_jsonb(btrim(v #>> '{}'));
@@ -1273,7 +1274,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 7)
+insert into public.schema_info (id, version) values (1, 8)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;
@@ -1424,6 +1425,55 @@ end $$;
 do $$ declare r record; begin
   for r in select id from public.invoices loop perform public.invoice_refresh(r.id); end loop;
 end $$;
+
+-- ---- firings that earned money show up in Finance (v8)
+-- A firing with an amount earned gets its own money-received entry, kept in step with the firing.
+-- Taking the amount off, or unticking "Add to Finance", reverses that entry (it stays visible).
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'firings' and column_name = 'to_finance') then
+    alter table public.firings add column to_finance boolean not null default true;
+    update public.firings set to_finance = false;   -- firings logged before this: their money may already be in Finance by hand
+  end if;
+end $$;
+alter table public.firings add column if not exists client_id uuid references public.clients(id) on delete set null;
+alter table public.firings add column if not exists person_name text;
+alter table public.firings add column if not exists pay_method text;
+alter table public.firings add column if not exists transaction_id uuid references public.transactions(id) on delete set null;
+alter table public.transactions add column if not exists firing_id uuid references public.firings(id) on delete set null;
+
+create or replace function public.firing_finance() returns trigger
+language plpgsql set search_path = public as $$
+declare t public.transactions; cat bigint; what text;
+begin
+  if pg_trigger_depth() > 1 then return null; end if;       -- our own update of transaction_id below
+  what := case new.firing_type when 'bisque' then 'Bisque firing' when 'glaze' then 'Glaze firing' else 'On-glaze firing' end;
+  if new.transaction_id is not null then
+    select * into t from public.transactions where id = new.transaction_id and deleted_at is null
+      and not exists (select 1 from public.transactions x where x.reverses_id = transactions.id and x.deleted_at is null);
+  end if;
+
+  if new.deleted_at is null and new.to_finance and coalesce(new.earned, 0) > 0 then
+    if t.id is null then
+      select id into cat from public.categories where kind = 'income' and lower(name) = lower(case new.firing_type when 'bisque' then 'Bisque Firing' else 'Glaze Firing' end);
+      insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, category_id, description, firing_id)
+      values ('in', new.earned, new.fired_on, coalesce(new.pay_method, 'upi'), new.client_id, new.person_name, cat,
+              what || coalesce(' no. ' || nullif(btrim(new.firing_no), ''), ''), new.id)
+      returning * into t;
+      update public.firings set transaction_id = t.id where id = new.id;
+    elsif (t.amount, t.occurred_on, t.method, t.client_id, t.person_name) is distinct from
+          (new.earned, new.fired_on, coalesce(new.pay_method, t.method), new.client_id, new.person_name) then
+      update public.transactions set amount = new.earned, occurred_on = new.fired_on, method = coalesce(new.pay_method, method),
+        client_id = new.client_id, person_name = new.person_name
+      where id = t.id;
+    end if;
+  elsif t.id is not null and (not new.to_finance or coalesce(new.earned, 0) = 0) then
+    perform public.reverse_transaction(t.id, 'Firing amount removed');
+    update public.firings set transaction_id = null where id = new.id;
+  end if;
+  return null;
+end $$;
+drop trigger if exists firings_finance on public.firings;
+create trigger firings_finance after insert or update on public.firings for each row execute function public.firing_finance();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
 -- (Supabase's service key, kept as a GitHub secret) can call this; the app and visitors cannot.

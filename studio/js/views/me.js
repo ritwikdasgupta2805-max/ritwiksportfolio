@@ -171,7 +171,7 @@ function firingLog(list) {
   const d = (iso) => { const dt = new Date(iso + 'T00:00:00'); return h('span', null, h('b', null, dt.getDate() + ' ' + MONTHS[dt.getMonth()].slice(0, 3)), h('small', null, dt.toLocaleDateString('en-IN', { weekday: 'short' }))); };
   const open = (f) => import('../forms/firing.js').then((m) => m.openFiringForm(f));
   return h('div', { class: 'log-wrap' }, h('table', { class: 'log' },
-    h('thead', null, h('tr', null, ['Date', 'No.', 'Firing', 'Cone', 'Speed', 'Preheat', 'Hold', 'Firing time', 'Cost'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 8 ? 'num' : '' }, t)))),
+    h('thead', null, h('tr', null, ['Date', 'No.', 'Firing', 'Cone', 'Speed', 'Preheat', 'Hold', 'Firing time', 'Earned'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 8 ? 'num' : '' }, t)))),
     h('tbody', null, rows.map((f) => h('tr', { tabindex: 0, onclick: () => open(f), onkeydown: (e) => { if (e.key === 'Enter') open(f); } },
       h('th', { class: 'stick', scope: 'row' }, d(f.fired_on)),
       h('td', null, f.firing_no || '–'),

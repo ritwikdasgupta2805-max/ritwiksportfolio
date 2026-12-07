@@ -1269,3 +1269,10 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .ref { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 500; color: var(--ink-3); letter-spacing: .02em; font-variant-numeric: tabular-nums; font-feature-settings: normal; text-transform: none; }
 .sheet-head .sheet-title { min-width: 0; flex: 1; }
 .sheet-head .sheet-title .ref { margin: 2px 0 0; }
+
+/* Firing form: who paid and whether it goes to Finance */
+.firing-money { display: grid; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--celadon-wash); }
+.firing-money[hidden] { display: none; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; cursor: pointer; }
+.check-row input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--celadon); flex: none; }
+.check-row small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
