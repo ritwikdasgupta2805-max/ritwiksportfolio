@@ -71,7 +71,7 @@ with sync_playwright() as p:
     # ---- 4b. firing earnings stay in the firing log and never reach Finance
     pg.goto(BASE + '#/me?tab=firings'); pg.wait_for_timeout(1200); pg.locator('.fab').click(); pg.wait_for_timeout(900); s = sheet(pg)
     s.locator('.choice-row .chip', has_text='Glaze').first.click()
-    lab(s, 'Earned').fill('2300'); pg.wait_for_timeout(200)
+    lab(s, 'Cost of firing').fill('2300'); pg.wait_for_timeout(200)
     assert s.locator('.firing-money').count() == 0, 'no Finance option on firings'
     s.get_by_role('button', name='Save firing').click(); toast_wait(pg, 'Firing saved'); pg.wait_for_timeout(800)
     assert sql("select count(*) from transactions where firing_id is not null and deleted_at is null") == '0'

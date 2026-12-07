@@ -89,13 +89,13 @@ function insights(cur, prev, prevName, mode, list, y) {
   if (prev && (prev.n || cur.n)) {
     const d = cur.n - prev.n, dp = cur.p - prev.p;
     const a = d === 0 ? `Same number of firings as ${prevName}` : `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} firing${Math.abs(d) === 1 ? '' : 's'} than ${prevName}`;
-    const b = dp === 0 || (!cur.p && !prev.p) ? '' : `, ${inr(Math.abs(dp))} ${dp > 0 ? 'more' : 'less'} earned`;
+    const b = dp === 0 || (!cur.p && !prev.p) ? '' : `, ${inr(Math.abs(dp))} ${dp > 0 ? 'more' : 'less'} in cost of firing`;
     out.push(a + b + '.');
   }
   const earning = FIRING_TYPES.filter(([k]) => cur.by[k].p > 0);
   if (earning.length >= 2) {
     const [k] = earning.reduce((a, b) => (cur.by[b[0]].p > cur.by[a[0]].p ? b : a));
-    out.push(`${label(FIRING_TYPES, k)} firings brought in ${Math.round((cur.by[k].p / cur.p) * 100)}% of the money.`);
+    out.push(`${label(FIRING_TYPES, k)} firings made up ${Math.round((cur.by[k].p / cur.p) * 100)}% of the cost of firing.`);
   }
   if (cur.p && cur.n - cur.missing > 1) out.push(`${inr(Math.round(cur.p / (cur.n - cur.missing) / 100) * 100)} per firing on average.`);
   const top = Object.entries(cur.speeds).sort((a, b) => b[1] - a[1])[0];
@@ -136,7 +136,7 @@ function firingsView(all, redraw) {
   const summary = h('section', { class: 'panel fire-sum' },
     h('div', { class: 'fire-top' },
       h('div', null, h('div', { class: 'k' }, 'Firings'), h('div', { class: 'v' }, cur.n)),
-      h('div', null, h('div', { class: 'k' }, 'Earned'), h('div', { class: 'v in' }, inr(cur.p)))),
+      h('div', null, h('div', { class: 'k' }, 'Cost of firing'), h('div', { class: 'v in' }, inr(cur.p)))),
     h('div', { class: 'fire-types' }, FIRING_TYPES.map(([k, l]) => h('div', { class: 'ft', style: { '--c': `var(--g-${TYPE_GLAZE[k]})` } },
       h('span', { class: 'ft-name' }, l),
       h('span', { class: 'ft-bar' }, h('i', { style: { width: `${(cur.by[k].n / maxN) * 100}%` } })),
@@ -172,7 +172,7 @@ function firingLog(list) {
   const d = (iso) => { const dt = new Date(iso + 'T00:00:00'); return h('span', null, h('b', null, dt.getDate() + ' ' + MONTHS[dt.getMonth()].slice(0, 3)), h('small', null, dt.toLocaleDateString('en-IN', { weekday: 'short' }))); };
   const open = (f) => import('../forms/firing.js').then((m) => m.openFiringForm(f));
   return h('div', { class: 'log-wrap' }, h('table', { class: 'log' },
-    h('thead', null, h('tr', null, ['Date', 'No.', 'Firing', 'Cone', 'Speed', 'Preheat', 'Hold', 'Firing time', 'Earned'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 8 ? 'num' : '' }, t)))),
+    h('thead', null, h('tr', null, ['Date', 'No.', 'Firing', 'Cone', 'Speed', 'Preheat', 'Hold', 'Firing time', 'Cost of firing'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 8 ? 'num' : '' }, t)))),
     h('tbody', null, rows.map((f) => h('tr', { tabindex: 0, onclick: () => open(f), onkeydown: (e) => { if (e.key === 'Enter') open(f); } },
       h('th', { class: 'stick', scope: 'row' }, d(f.fired_on)),
       h('td', null, f.firing_no || '–'),

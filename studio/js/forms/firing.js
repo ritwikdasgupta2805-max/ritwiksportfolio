@@ -107,7 +107,7 @@ export function openFiringForm(existing = null, preset = {}) {
       field('Cone', coneC, { full: true, optional: true }),
       field('Speed', speedC, { full: true, optional: true }),
       h('div', { class: 'grid2' }, field('Preheat', preheat, { optional: true }), field('Hold', hold, { optional: true })),
-      h('div', { class: 'grid2' }, field('Firing time', time, { optional: true }), field('Earned (₹)', costI, { optional: true })),
+      h('div', { class: 'grid2' }, field('Firing time', time, { optional: true }), field('Cost of firing (₹)', costI, { optional: true })),
       field('Notes', notesI, { optional: true, full: true }));
 
     const s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'firing', title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
