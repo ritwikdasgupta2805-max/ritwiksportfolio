@@ -155,54 +155,109 @@ export function imagePicker({ existing = [], kind = 'product', links = null, pri
 
 // ------------------------------------------------------------------ lightbox
 // photos: [{path, thumb_path, title, attrs:[...], link:{href,label}}]
+// Photo viewer. Photos sit on a native scroll track, so swiping follows the finger with real momentum;
+// the backdrop is the photo itself, blurred, so every picture brings its own colour.
 export function lightbox(photos, start = 0) {
-  let i = start;
-  const img = h('img', { alt: '', draggable: 'false' });
+  if (!photos?.length) return;
+  let i = Math.min(Math.max(start, 0), photos.length - 1);
+  const many = photos.length > 1;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const srcs = photos.map(() => ({ thumb: null, full: null }));
+
+  const bgs = [h('div', { class: 'lb-bg' }), h('div', { class: 'lb-bg' })];
+  let bgOn = 0;
+  const slides = photos.map((p) => {
+    const img = h('img', { alt: p.title || '', draggable: 'false', decoding: 'async' });
+    return { el: h('div', { class: 'lb-slide' }, h('div', { class: 'lb-frame' }, img)), img };
+  });
+  const track = h('div', { class: 'lb-track', tabindex: 0 }, slides.map((s) => s.el));
   const info = h('div', { class: 'lb-info' });
-  const dots = h('div', { class: 'lb-dots', 'aria-hidden': 'true' });
-  const prev = h('button', { class: 'nav prev', 'aria-label': 'Previous', onclick: () => go(-1) }, icon('left'));
-  const next = h('button', { class: 'nav next', 'aria-label': 'Next', onclick: () => go(1) }, icon('right'));
-  const stage = h('div', { class: 'lb-stage' }, img, photos.length > 1 && prev, photos.length > 1 && next);
-  const box = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Photo' },
+  const strip = many ? h('div', { class: 'lb-strip' }, photos.map((p, k) => {
+    const t = h('button', { class: 'lb-th', 'aria-label': `Photo ${k + 1} of ${photos.length}`, onclick: () => scrollTo(k) });
+    signedSrc(p.thumb_path || p.path).then((u) => { if (u) t.style.backgroundImage = `url("${u}")`; });
+    return t;
+  })) : null;
+  const prev = many && h('button', { class: 'lb-nav prev', 'aria-label': 'Previous', onclick: () => scrollTo(i - 1) }, icon('left'));
+  const next = many && h('button', { class: 'lb-nav next', 'aria-label': 'Next', onclick: () => scrollTo(i + 1) }, icon('right'));
+  const box = h('div', { class: 'lightbox' + (many ? ' many' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Photos' },
+    bgs[0], bgs[1], h('div', { class: 'lb-shade' }),
     h('button', { class: 'lb-close', 'aria-label': 'Close', onclick: close }, icon('x')),
-    stage, h('div', { class: 'lb-foot' }, info, photos.length > 1 && dots));
-  async function show() {
+    track, prev, next,
+    h('div', { class: 'lb-foot' }, info, strip));
+
+  async function load(k) {
+    if (k < 0 || k >= photos.length) return;
+    const p = photos[k], s = srcs[k], img = slides[k].img;
+    if (!s.thumb && p.thumb_path) { s.thumb = await signedSrc(p.thumb_path); if (s.thumb && !img.src) img.src = s.thumb; }
+    if (!s.full) {
+      s.full = await signedSrc(p.path);
+      if (s.full) { const pre = new Image(); pre.src = s.full; (pre.decode ? pre.decode() : Promise.resolve()).catch(() => {}).finally(() => { img.src = s.full; img.classList.add('ok'); if (k === i) setBg(k); }); }
+    }
+  }
+  function setBg(k) {
+    const u = srcs[k].thumb || srcs[k].full;
+    if (!u) return;
+    const nextBg = bgs[1 - bgOn];
+    nextBg.style.backgroundImage = `url("${u}")`;
+    nextBg.classList.add('on'); bgs[bgOn].classList.remove('on'); bgOn = 1 - bgOn;
+  }
+  function settle(k) {
+    if (k === i && info.childElementCount) return;
+    i = k;
     const p = photos[i];
-    img.classList.add('dim');
-    const thumb = p.thumb_path ? await signedSrc(p.thumb_path) : null;
-    if (thumb) img.src = thumb;
-    const full = await signedSrc(p.path);
-    if (full) { const pre = new Image(); pre.src = full; pre.decode?.().catch(() => {}).finally(() => { if (photos[i] === p) img.src = full; }); }
-    img.classList.remove('dim');
-    clear(dots, photos.length > 1 && photos.length <= 12 ? photos.map((_, k) => h('i', { class: k === i ? 'on' : '' })) : h('span', null, `${i + 1} / ${photos.length}`));
     clear(info, p.title && h('div', { class: 'lb-title' }, p.title),
       p.attrs?.length && h('div', { class: 'attrs' }, p.attrs.filter(Boolean).map((a) => h('span', null, a))),
       p.link && h('a', { href: p.link.href, onclick: close }, p.link.label));
+    strip?.querySelectorAll('.lb-th').forEach((t, n) => t.classList.toggle('on', n === i));
+    const th = strip?.children[i];   // centre the active thumb inside the strip only (scrollIntoView would move the photos too)
+    if (th) strip.scrollTo({ left: th.offsetLeft - (strip.clientWidth - th.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+    if (prev) { prev.disabled = i === 0; next.disabled = i === photos.length - 1; }
+    load(i).then(() => setBg(i)); load(i + 1); load(i - 1);
+    setBg(i);
   }
-  function go(d) { i = (i + d + photos.length) % photos.length; show(); }
-  function key(e) { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === 'Escape') close(); }
-  function close() { box.classList.remove('on'); document.removeEventListener('keydown', key); setTimeout(() => box.remove(), 220); document.body.style.overflow = ''; }
-  // swipe left/right for the next photo, down to close; tap the photo to hide or show the controls
-  let sx = null, sy = null, moved = false;
-  stage.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, { passive: true });
-  stage.addEventListener('touchmove', (e) => {
-    if (sx == null) return; const dy = e.touches[0].clientY - sy, dx = e.touches[0].clientX - sx;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
-    if (dy > 0 && Math.abs(dy) > Math.abs(dx)) { img.style.transform = `translateY(${dy}px) scale(${Math.max(.85, 1 - dy / 1200)})`; box.style.setProperty('--lb-a', String(Math.max(.4, 1 - dy / 500))); }
+  function scrollTo(k) {
+    if (k < 0 || k >= photos.length) return;
+    track.scrollTo({ left: k * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  let raf;
+  track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => settle(Math.round(track.scrollLeft / track.clientWidth))); }, { passive: true });
+
+  // Drag down to close: the photo follows the finger and the background fades.
+  let sx = 0, sy = 0, dragging = false, decided = false, moved = false;
+  track.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; dragging = false; decided = false; moved = false; }, { passive: true });
+  track.addEventListener('touchmove', (e) => {
+    const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+    if (!decided && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) { decided = true; dragging = dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.2; if (dragging) box.classList.add('dragging'); }
+    if (!dragging) return;
+    const f = slides[i].el.firstChild;
+    f.style.transform = `translate3d(${dx * .3}px, ${dy}px, 0) scale(${Math.max(.82, 1 - dy / 1400)})`;
+    box.style.setProperty('--lb-a', String(Math.max(0, 1 - dy / 420)));
   }, { passive: true });
-  stage.addEventListener('touchend', (e) => {
-    if (sx == null) return;
-    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    img.style.transform = ''; box.style.removeProperty('--lb-a');
-    if (dy > 110 && dy > Math.abs(dx)) close();
-    else if (Math.abs(dx) > 50 && photos.length > 1) go(dx < 0 ? 1 : -1);
-    sx = null;
+  track.addEventListener('touchend', (e) => {
+    if (!dragging) return;
+    const dy = e.changedTouches[0].clientY - sy;
+    const f = slides[i].el.firstChild;
+    box.classList.remove('dragging');
+    if (dy > 110) { close(); return; }
+    f.style.transform = ''; box.style.removeProperty('--lb-a');
   });
-  img.addEventListener('click', () => { if (!moved) box.classList.toggle('bare'); });
+  // A tap (not a swipe) hides or shows everything but the photo.
+  track.addEventListener('click', () => { if (!moved) box.classList.toggle('bare'); moved = false; });
+
+  function key(e) { if (e.key === 'ArrowLeft') scrollTo(i - 1); else if (e.key === 'ArrowRight') scrollTo(i + 1); else if (e.key === 'Escape') close(); }
+  function close() {
+    document.removeEventListener('keydown', key);
+    box.classList.add('closing'); box.classList.remove('on');
+    setTimeout(() => box.remove(), reduce ? 0 : 260);
+    document.body.style.overflow = '';
+  }
   document.addEventListener('keydown', key);
   document.body.append(box);
   document.body.style.overflow = 'hidden';
+  track.scrollLeft = i * track.clientWidth;
+  info.textContent = '';
+  settle(i);
   requestAnimationFrame(() => box.classList.add('on'));
-  show();
 }
 export { toast };

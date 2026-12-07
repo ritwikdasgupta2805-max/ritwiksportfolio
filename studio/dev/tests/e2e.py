@@ -116,7 +116,7 @@ with sync_playwright() as p:
         assert pg.locator('.exhibit').count()==4
         assert pg.locator('.exhibit', has_text='Black Small Planter').locator('.ex-more figure').count()==1
         pg.locator('.exhibit', has_text='Black Small Planter').locator('.ex-main').click(); pg.wait_for_selector('.lightbox'); pg.wait_for_timeout(500)
-        assert pg.locator('.lightbox .lb-dots i').count()==2 and pg.locator('.lightbox .lb-dots i.on').count()==1; pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+        assert pg.locator('.lightbox .lb-th').count()==2 and pg.locator('.lightbox .lb-th.on').count()==1; pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
         ok(6,'every photo shows in the exhibition (4 pieces, both photos of the planter, browsable in the viewer)')
         pg.locator('.search input').fill('black small planter'); pg.wait_for_timeout(400)
         assert pg.locator('.exhibit').count()==1
