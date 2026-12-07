@@ -26,7 +26,7 @@ export async function render(page, [id]) {
   put(page,
     h('a', { class: 'back', href: `#/clients/${o.client_id}` }, icon('left'), o.client_name),
     h('header', { class: 'head' },
-      h('div', null, h('h1', null, o.name), h('p', { class: 'sub' }, `${o.code}, for `, h('a', { href: `#/clients/${o.client_id}` }, o.client_name),
+      h('div', null, h('h1', null, o.name), h('p', { class: 'sub' }, 'For ', h('a', { href: `#/clients/${o.client_id}` }, o.client_name),
         o.project_id ? [', part of ', h('a', { href: `#/projects/${o.project_id}` }, o.project_name)] : '')),
       h('div', { class: 'actions' },
         moreButton(o.name, [

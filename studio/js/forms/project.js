@@ -94,7 +94,7 @@ export async function openProjectForm(detail = null, preset = {}) {
         const st = stages.map((s) => ({ id: s.id, position: s.position, planned_date: s.planned_date || null }));
         saved = await api.rpc('save_project', { p: rec, stages: st });
         if (refs.pending()) await refs.flush({ project_id: saved.project.id });
-        toast(detail ? 'Project saved' : `Project ${saved.project.code} created`);
+        toast(detail ? 'Project saved' : 'Project created');
         s.clearDraft(); await s.close();
         store.changed();
         if (!detail) location.hash = '#/projects/' + saved.project.id;

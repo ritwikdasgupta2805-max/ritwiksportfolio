@@ -61,8 +61,8 @@ export async function openTransactionForm(existing = null, preset = {}) {
       const cid = person.client?.id;
       const projects = lk.projects.filter((p) => !cid || p.client_id === cid || p.id === projectId);
       const orders = lk.orders.filter((o) => (!cid || o.client_id === cid || o.id === orderId) && (o.status !== 'cancelled' || o.id === orderId));
-      const pSel = select([['', 'No project'], ...projects.map((p) => [p.id, `${p.name} (${p.code})`])], projectId || '');
-      const oSel = select([['', 'No order'], ...orders.map((o) => [o.id, `${o.code} ${o.name}${dir === 'in' && o.outstanding > 0 ? ` – ${inr(paise(o.outstanding))} due` : ''}`])], orderId || '');
+      const pSel = select([['', 'No project'], ...projects.map((p) => [p.id, p.name])], projectId || '');
+      const oSel = select([['', 'No order'], ...orders.map((o) => [o.id, `${o.name}${dir === 'in' && o.outstanding > 0 ? ` – ${inr(paise(o.outstanding))} due` : ''}`])], orderId || '');
       pSel.onchange = () => { projectId = pSel.value || null; };
       oSel.onchange = () => {
         orderId = oSel.value || null;
@@ -135,10 +135,12 @@ export async function openTransactionForm(existing = null, preset = {}) {
     }
 
     const s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'transaction',   // drafts only for a blank new form
-      title: existing ? `Edit ${existing.code}` : 'New transaction', body: form,
+      // the person, not the reference number, is the title; TX-… sits small underneath
+      title: existing ? (existing.person_name || existing.client_name ? `${existing.direction === 'out' ? 'Paid to' : 'Payment from'} ${existing.person_name || existing.client_name}` : existing.direction === 'out' ? 'Money sent' : 'Money received') : 'New transaction', body: form,
       foot: [saveBtn],
       onClose: () => resolve(saved),
     });
+    if (existing) { const t = s.el.querySelector('.sheet-head h2'); const w = h('div', { class: 'sheet-title' }); t.replaceWith(w); w.append(t, h('p', { class: 'ref' }, existing.code)); }
     if (existing) addDelete(s, 'Delete transaction', (sh) => DELETE.transaction(existing, sh));
   });
 }

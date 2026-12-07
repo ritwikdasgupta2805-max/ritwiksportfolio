@@ -29,7 +29,7 @@ export async function openOrderForm(existing = null, preset = {}) {
     const projBox = h('div', { class: 'full' });
     function renderProject() {
       const list = lk.projects.filter((p) => !client || p.client_id === client.id || p.id === projectId);
-      const sel = select([['', 'Not part of a project'], ...list.map((p) => [p.id, `${p.name} (${p.code})`])], projectId || '');
+      const sel = select([['', 'Not part of a project'], ...list.map((p) => [p.id, p.name])], projectId || '');
       sel.onchange = () => { projectId = sel.value || null; };
       clear(projBox, field('Project', sel, { optional: true }));
     }
@@ -146,13 +146,13 @@ export async function openOrderForm(existing = null, preset = {}) {
           size: i.size || null, dimensions: i.dimensions || null, unit_price: i.unit_price ? toRupeeString(paise(i.unit_price)) : null, specs: i.specs || null, instructions: i.instructions || null, notes: i.notes || null }));
         saved = await api.rpc('save_order', { o: rec, items: payload });
         if (refs.pending()) await refs.flush({ order_id: saved.id });
-        toast(existing ? 'Order saved' : `Order ${saved.code} created`);
+        toast(existing ? 'Order saved' : 'Order created');
         await s.close();
         store.changed();
         if (!existing && preset.navigate !== false) location.hash = '#/orders/' + saved.id;
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
-    const s = sheet({ title: existing ? `Edit ${existing.code}` : 'New order', body: form,
+    const s = sheet({ title: existing ? `Edit ${existing.name || 'order'}` : 'New order', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
   });
 }

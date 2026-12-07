@@ -21,7 +21,7 @@ export async function render(page, [id], query) {
     h('a', { class: 'back', href: '#/clients' }, icon('left'), 'Clients'),
     h('header', { class: 'head', style: { alignItems: 'center' } },
       h('div', { style: { display: 'flex', gap: '16px', alignItems: 'center' } }, h('span', { class: 'avatar lg', style: { '--ac': glazeFor(c.name) } }, initials(c.name)),
-        h('div', null, h('h1', null, c.name), h('p', { class: 'sub', style: { marginTop: '2px' } }, `${c.code}, client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : ''))),
+        h('div', null, h('h1', null, c.name), h('p', { class: 'sub', style: { marginTop: '2px' } }, `Client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : '', h('span', { class: 'ref' }, c.code)))),
       h('div', { class: 'actions' },
         moreButton(c.name, [
           { label: 'Edit details', icon: 'edit', onClick: () => forms('client').then((m) => m.openClientForm(c)) },

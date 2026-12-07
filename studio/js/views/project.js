@@ -30,7 +30,7 @@ export async function render(page, [id]) {
   put(page,
     h('a', { class: 'back', href: '#/projects' }, icon('left'), 'Projects'),
     h('header', { class: 'head' },
-      h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, p.code, p.client_id ? [', for ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '')),
+      h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, p.client_id ? ['For ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '', h('span', { class: 'ref' }, p.code))),
       h('div', { class: 'actions' }, moreButton(p.name, [
         { label: 'Edit project', icon: 'edit', onClick: () => forms('project').then((m) => m.openProjectForm(d)) },
         { label: 'Add a payment or cost', icon: 'finance', onClick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) },

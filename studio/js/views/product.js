@@ -57,7 +57,7 @@ export async function render(page, [id]) {
   put(page,
     h('a', { class: 'back', href: '#/pieces' }, icon('left'), 'Pieces'),
     h('header', { class: 'head' },
-      h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, [p.code, p.product_type, plural(p.pieces, 'piece')].filter(Boolean).join(', '))),
+      h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, [p.product_type, plural(p.pieces, 'piece')].filter(Boolean).join(', '), h('span', { class: 'ref' }, p.code))),
       h('div', { class: 'actions' },
         moreButton(p.name, [
           { label: 'Change status', icon: 'edit', onClick: () => forms('piece-status').then((m) => m.openStatusSheet(p)) },
