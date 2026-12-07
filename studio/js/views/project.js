@@ -58,6 +58,28 @@ export async function render(page, [id]) {
         h('div', { class: 'pj-bar' }, h('span', { style: { width: `${quoted ? Math.min(100, Math.round((paid / quoted) * 100)) : 0}%` } })))
       : paid > 0 && h('div', { class: 'pj-paid' }, h('div', { class: 'pj-paid-txt' }, h('span', null, h('b', null, inr(paid)), ' received')))));
 
+  // ---------------------------------------------------------------- the brief stays in view
+  // Project description and notes, plus the brief stage's own note and photos once that stage is behind her.
+  const briefStage = stages.find((s) => /brief/i.test(s.name));
+  const showStage = briefStage && briefStage !== current && (briefStage.notes || briefStage.media.length);
+  const briefText = [p.description, briefStage && showStage && briefStage.notes].filter((x) => x && x.trim());
+  const briefCard = (briefText.length || p.expected_order || p.notes || showStage) && (() => {
+    const body = h('div', { class: 'bf-text' },
+      briefText.map((t) => h('p', null, t.trim())),
+      p.expected_order && h('p', null, h('span', { class: 'bf-k' }, 'Expected order '), p.expected_order.trim()),
+      p.notes && h('p', null, h('span', { class: 'bf-k' }, 'Notes '), p.notes.trim()));
+    const more = h('button', { class: 'link-btn bf-more hidden', onclick: () => { card.classList.add('open'); more.remove(); } }, 'Show all');
+    const photos = showStage ? briefStage.media : [];
+    const card = h('section', { class: 'bf-card' },
+      h('div', { class: 'bf-head' }, h('span', null, 'Brief'),
+        h('button', { class: 'link-btn', onclick: () => (showStage ? notesSheet(briefStage) : forms('project').then((m) => m.openProjectForm(d))) }, 'Edit')),
+      body, more,
+      photos.length > 0 && h('div', { class: 'bf-photos' }, photos.map((m, i) =>
+        h('button', { class: 'nc-ph', onclick: () => lightbox(photos.map((x) => ({ ...x, title: briefStage.name })), i) }, simg(m.thumb_path || m.path, { alt: '' })))));
+    requestAnimationFrame(() => { if (body.scrollHeight > body.clientHeight + 4) { more.classList.remove('hidden'); card.classList.add('clipped'); } });
+    return card;
+  })();
+
   // ---------------------------------------------------------------- timeline
   const tl = h('ol', { class: 'tl' });
   const before = stages.slice(0, Math.max(currentIdx, 0)).filter((s) => !OPEN(s));
@@ -249,12 +271,6 @@ export async function render(page, [id]) {
         h('div', { class: 'ph' }, simg(m.thumb_path || m.path))))) : null,
       h('details', { class: 'more', open: !d.references.length || undefined }, h('summary', null, d.references.length ? 'Add or remove images' : 'Add images', icon('down')), h('div', { style: { marginTop: '12px' } }, refPicker.el))));
 
-  const about = (p.description || p.expected_order || p.notes) && h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Brief')),
-    h('div', { class: 'panel pad', style: { display: 'grid', gap: '12px', whiteSpace: 'pre-wrap' } },
-      p.description && h('div', null, p.description),
-      p.expected_order && h('div', null, h('div', { class: 'muted', style: { fontSize: '13.5px', fontWeight: 600 } }, 'Expected order'), p.expected_order),
-      p.notes && h('div', null, h('div', { class: 'muted', style: { fontSize: '13.5px', fontWeight: 600 } }, 'Notes'), p.notes)));
-
-  page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, tl, about), h('div', null, money, refs)));
+  page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', tl), h('div', null, money, refs)));
   void clear;
 }
