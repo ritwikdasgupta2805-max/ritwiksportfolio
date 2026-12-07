@@ -44,26 +44,24 @@ export function ideasPrompt(p, references = [], stages = []) {
   return lines.join('\n');
 }
 
-// After firing: from photos of the sample (greenware or bisque), six realistic finished looks in one 2×3 grid.
+// After firing: the photographed samples (greenware or bisque), fired, each panel in a different glaze.
+// Works whether the photos are several samples or one sample from several sides.
 export function firedPrompt(p, stage, count) {
   const lines = [];
-  lines.push(`I'm a studio potter. ${count === 1 ? 'The attached photo shows' : `The ${count} attached photos show`} a sample I've made for a commission, before glaze firing.`);
+  lines.push(`I'm a studio potter. ${count === 1 ? 'The attached photo shows a sample' : `The ${count} attached photos show samples`} I've made for a commission, before glaze firing.`);
   lines.push('');
   lines.push(`Project: ${p.name}`);
   if (p.description) lines.push(`Brief: ${p.description.trim()}`);
-  if (stage.notes && stage.notes.trim()) lines.push(`About the sample: ${stage.notes.trim()}`);
+  if (stage.notes && stage.notes.trim()) lines.push(`About the samples: ${stage.notes.trim()}`);
   lines.push('');
-  lines.push('Make ONE image: a 2×3 grid of six equal panels, each with a small number 1–6 in the corner. Every panel shows THIS exact piece — same form, size, proportions, handle and any carving or texture — as it would really look after bisque and a cone 6 glaze firing, each with a different finish that suits the brief:');
-  lines.push('1. The finish closest to what the brief asks for');
-  lines.push('2. A satin matte glaze');
-  lines.push('3. A glossy glaze that breaks over edges and texture');
-  lines.push('4. A celadon or other translucent glaze that pools in recesses');
-  lines.push('5. Raw clay outside with a glazed inside');
-  lines.push('6. A two-glaze dip or layered combination');
+  lines.push('Make ONE image: a 2×3 grid of six equal panels, each with a small number 1–6 in the corner. Each panel shows one of the samples from my photos as it would really look after bisque and a cone 6 glaze firing, and every panel uses a different glaze. Keep each sample exactly as made: same form, size, proportions, handles and any carving or texture.');
+  if (count > 1) lines.push('Use every sample from the photos at least once. If there are fewer samples than panels, show them again in other glazes; if there are more, pick the six that look most different.');
+  else lines.push('Show the same sample in all six panels, each in a different glaze.');
+  lines.push('Choose six glazes that suit the brief and look clearly different from each other: for example matte, glossy, a translucent glaze that pools in texture, raw clay outside with a glazed inside, a dark iron glaze, and a two-glaze dip.');
   lines.push('');
-  lines.push('Make it realistic: the piece shrinks a little and the clay body darkens when fired; glazes pool, break and vary the way real glazes do, with no perfect plastic shine. Photograph every panel like a real studio product shot: soft natural light, same plain background and angle. No text in the image apart from the numbers.');
+  lines.push('Make it realistic: the clay shrinks a little and darkens when fired; glazes pool, break over edges and vary the way real glazes do, with no perfect plastic shine. Photograph every panel like a real studio product shot: soft natural light, same plain background and angle. No text in the image apart from the numbers.');
   lines.push('');
-  lines.push('Below the image, write one line per panel: the glaze type and how to apply it (dip, pour, brush, wax resist).');
+  lines.push(`Below the image, write one line per panel: ${count > 1 ? 'which photo the sample is from, ' : ''}the glaze and how to apply it (dip, pour, brush, wax resist).`);
   return lines.join('\n');
 }
 
@@ -71,7 +69,7 @@ export function openFired(p, stage) {
   const photos = stage.media.filter((m) => m.mime !== 'application/pdf').slice(0, MAX_PHOTOS);
   gptSheet({
     title: 'See it fired, in ChatGPT',
-    steps: ['Tap the button below and choose ', 'You get one picture with six finished looks. Ask for any number in detail, e.g. \u201cshow 2 large\u201d.'],
+    steps: ['Tap the button below and choose ', 'You get one picture with six fired looks. Ask for any number in detail, e.g. \u201cshow 2 large\u201d.'],
     photos, prompt: firedPrompt(p, stage, photos.length),
     empty: 'Add photos of the sample first.',
     more: stage.media.length > MAX_PHOTOS,

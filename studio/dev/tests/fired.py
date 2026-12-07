@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/fired_card.png')
     pg.locator('.fired-btn').click(); pg.wait_for_selector('.sheet.on .ideas'); s = pg.locator('.sheet.on').last
     prompt = s.locator('textarea').input_value()
-    for t in ['2 attached photos', 'THIS exact piece', 'cone 6', 'Thrown cup, fluted walls', 'Pale celadon', '2×3 grid']: assert t in prompt, t
+    for t in ['2 attached photos show samples', 'every panel uses a different glaze', 'Use every sample', 'cone 6', 'Thrown cup, fluted walls', 'Pale celadon', '2×3 grid']: assert t in prompt, t
     pg.wait_for_function("() => !document.querySelector('.sheet.on .ideas .btn.primary') || !document.querySelector('.sheet.on .btn.primary').disabled", timeout=10000)
     s.get_by_role('button', name='Copy prompt and share photos').click(); pg.wait_for_timeout(800)
     sh = pg.evaluate('window.__shared'); assert sh and len(sh['files']) == 2 and sh['text'] == pg.evaluate('window.__copied'), sh
