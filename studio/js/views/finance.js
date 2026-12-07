@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned, sheet } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { incomeExpenseChart, trendChart, rankBars, fit, C } from '../charts.js';
@@ -97,15 +97,19 @@ export async function render(page, _p, query) {
     const byMethod = group(inRange, (t) => METHODS[t.method]);
     const rangeName = rangeSel.options[rangeSel.selectedIndex].textContent.replace(/ \(.*\)/, '').toLowerCase();
 
+    // Each big figure opens its breakdown for the same period.
+    const figure = (kind, label, value, note) => h('button', { type: 'button', class: 'figure-btn', 'aria-label': `${label}: see the breakdown`,
+      onclick: () => breakdown(kind, { incomeTx, expTx, totIn, totOut, rangeName, from, to }) },
+      h('div', { class: 'k' }, label, icon('right')), value, h('div', { class: 'd' }, note));
     const chartPanel = (title, cap, chart, wide) => h('div', { class: 'panel chart-panel' + (wide ? ' wide' : '') }, h('h3', null, title), cap && h('p', { class: 'cap' }, cap), chart);
     const noData = (txt) => h('div', { class: 'muted', style: { padding: '18px 0' } }, txt);
 
     put(wrap,
       h('div', { class: 'toolbar' }, viewSeg, rangeSel),
       h('div', { class: 'figures' },
-        h('div', null, h('div', { class: 'k' }, 'Total received'), h('div', { class: 'v in' }, inr(totIn)), h('div', { class: 'd' }, cap1(rangeName))),
-        h('div', null, h('div', { class: 'k' }, 'Total spent'), h('div', { class: 'v out' }, inr(totOut)), h('div', { class: 'd' }, cap1(rangeName))),
-        h('div', null, h('div', { class: 'k' }, 'Net cash flow'), h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), h('div', { class: 'd' }, 'Received minus spent'))),
+        figure('in', 'Total received', h('div', { class: 'v in' }, inr(totIn)), cap1(rangeName)),
+        figure('out', 'Total spent', h('div', { class: 'v out' }, inr(totOut)), cap1(rangeName)),
+        figure('net', 'Net cash flow', h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), 'Received minus spent')),
       h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Highlights')),
       h('div', { class: 'panel insights' }, insights(txs).map((t) => h('div', { class: 'insight' }, icon('spark'), h('span', null, t)))),
       h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
@@ -220,6 +224,53 @@ export async function render(page, _p, query) {
       filters.pills, out);
     redraw();
   }
+  // ---------------------------------------------------------------- breakdown sheet
+  function breakdown(kind, { incomeTx, expTx, totIn, totOut, rangeName, from, to }) {
+    const lastDay = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+    const toLedger = (f) => { s.close(); Object.assign(state, { tab: 'ledger', q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: `${from}-01`, to: lastDay(to) }, f); draw(false); };
+    const groupBy = (list, keyFn, idFn) => {
+      const m = new Map();
+      for (const t of list) { const k = keyFn(t); const r = m.get(k) || { label: k, id: idFn?.(t), value: 0, count: 0 }; r.value += t.p; r.count++; m.set(k, r); }
+      return [...m.values()].filter((r) => r.value !== 0).sort((a, b) => b.value - a.value);
+    };
+    const section = (title, rows, total, dir, filterKey, cls) => !rows.length ? '' : h('section', { class: 'bd-sec' },
+      h('h3', null, title),
+      h('div', { class: 'bd-list' }, rows.map((r) => {
+        const pct = total > 0 ? Math.max(0, Math.round((r.value / total) * 100)) : 0;
+        return h('button', { type: 'button', class: 'bd-row', onclick: () => toLedger({ dir, ...(filterKey ? { [filterKey]: filterKey === 'cat' ? (r.id == null ? '' : String(r.id)) : r.filter ?? r.label } : {}) }) },
+          h('span', { class: 'bd-l' }, r.label, h('small', null, `${plural(r.count, 'payment')} · ${pct}%`)),
+          h('span', { class: 'bd-v ' + cls }, inr(r.value)),
+          h('span', { class: 'bd-bar' }, h('i', { style: { width: `${pct}%` } })));
+      })));
+    const who = (t) => t.client_name || t.person_name || 'No name';
+    const people = (list) => groupBy(list, who).map((r) => ({ ...r, filter: r.label === 'No name' ? '' : r.label }));
+    let title, body;
+    if (kind === 'in') {
+      title = 'Money received';
+      body = [h('p', { class: 'bd-total in' }, inr(totIn), h('span', null, `received, ${rangeName}`)),
+        section('By service', groupBy(incomeTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totIn, 'in', 'cat', 'in'),
+        section('From', people(incomeTx).slice(0, 8), totIn, 'in', 'person', 'in'),
+        section('How it was paid', groupBy(incomeTx, (t) => METHODS[t.method] || 'Other', (t) => t.method).map((r) => ({ ...r, filter: r.id })), totIn, 'in', 'method', 'in')];
+    } else if (kind === 'out') {
+      title = 'Money spent';
+      body = [h('p', { class: 'bd-total out' }, inr(totOut), h('span', null, `spent, ${rangeName}`)),
+        section('By category', groupBy(expTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totOut, 'out', 'cat', 'out'),
+        section('Paid to', people(expTx).slice(0, 8), totOut, 'out', 'person', 'out'),
+        section('How it was paid', groupBy(expTx, (t) => METHODS[t.method] || 'Other', (t) => t.method).map((r) => ({ ...r, filter: r.id })), totOut, 'out', 'method', 'out')];
+    } else {
+      title = 'Net cash flow';
+      const net = totIn - totOut;
+      body = [h('div', { class: 'bd-net' },
+          h('div', null, h('span', null, 'Received'), h('b', { class: 'in' }, inr(totIn))),
+          h('div', null, h('span', null, 'Spent'), h('b', { class: 'out' }, '−' + inr(totOut))),
+          h('div', { class: 'eq' }, h('span', null, net >= 0 ? 'Left over' : 'Spent more than received'), h('b', null, inr(net, { sign: true })))),
+        section('Received, by service', groupBy(incomeTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totIn, 'in', 'cat', 'in'),
+        section('Spent, by category', groupBy(expTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totOut, 'out', 'cat', 'out')];
+    }
+    body.push(h('p', { class: 'muted small-note bd-foot' }, 'Tap any line to see those transactions in the Ledger.'));
+    const s = sheet({ title, body: h('div', { class: 'bd' }, body) });
+  }
+
   function filtered(source) {
     return source.filter((t) => (!state.dir || t.direction === state.dir) && (!state.method || t.method === state.method)
       && (!state.cat || String(t.category_id) === state.cat) && (!state.person || (t.person_name || t.client_name) === state.person)
