@@ -394,9 +394,9 @@ export function viewPicker(text, title, groups) {
   return h('button', { type: 'button', class: 'view-pick', onclick: () => {
     const s = sheet({ title, body: h('div', { class: 'vp-body' }, groups.map((g) => h('div', { class: 'vp-group' },
       g.label && h('div', { class: 'vp-label' }, g.label),
-      h('div', { class: 'actions-list' }, g.options.map(([v, l]) => h('button', { class: String(v) === String(g.value) ? 'on' : '',
+      h('div', { class: g.compact ? 'vp-chips' : 'actions-list' }, g.options.map(([v, l]) => h('button', { class: (g.compact ? 'chip' : '') + (String(v) === String(g.value) ? ' on' : ''),
         onclick: async () => { await s.close(); if (String(v) !== String(g.value)) g.onPick(v); } },
-        h('span', null, l), String(v) === String(g.value) ? iconEl('check') : '')))))) });
+        h('span', null, l), !g.compact && String(v) === String(g.value) ? iconEl('check') : '')))))) });
   } }, h('span', null, text), iconEl('down'));
 }
 

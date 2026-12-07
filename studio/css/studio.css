@@ -1563,3 +1563,5 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .vp-group .actions-list button.on { font-weight: 600; }
 .vp-group .actions-list button svg { color: var(--cobalt); width: 18px; height: 18px; }
 .vp-group .actions-list button { color: var(--ink); width: 100%; }
+.vp-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; padding: 2px; }
+.vp-chips .chip { font-size: 14.5px; }

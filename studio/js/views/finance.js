@@ -25,6 +25,7 @@ function rangeBounds(range, txs) {
   if (range === 'last12') { const d = new Date(now + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 11); return [d.toISOString().slice(0, 7), now]; }
   if (range === 'fy') return [`${fy}-04`, now];
   if (range === 'fyprev') return [`${fy - 1}-04`, `${fy}-03`];
+  if (range.startsWith('m:')) return [range.slice(2), range.slice(2)];   // one month
   const first = txs.reduce((a, t) => (t.occurred_on < a ? t.occurred_on : a), todayISO()).slice(0, 7);
   return [first, now];
 }
@@ -73,12 +74,18 @@ export async function render(page, _p, query) {
     const fy = fyOf(todayISO());
     const RANGES = [['last12', 'Last 12 months'], ['fy', `This financial year (${fyLabel(fy)})`], ['fyprev', `Last financial year (${fyLabel(fy - 1)})`], ['all', 'All time']];
     const VIEWS = [['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']];
-    const rangeLabel = RANGES.find(([k]) => k === state.range)[1];
+    // one month at a time: every month from the first transaction to now, newest first
+    const first = txs.reduce((a, t) => (t.occurred_on < a ? t.occurred_on : a), todayISO()).slice(0, 7);
+    const monthName = (ym) => `${MONTHS_LONG[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+    const MONTH_OPTS = monthKeys(first, todayISO().slice(0, 7)).reverse().map((ym) => [`m:${ym}`, monthName(ym)]);
+    const oneMonth = state.range.startsWith('m:');
+    const rangeLabel = oneMonth ? monthName(state.range.slice(2)) : RANGES.find(([k]) => k === state.range)[1];
     // one quiet line instead of a second row of tabs
-    const picker = viewPicker(`${rangeLabel.replace(/ \(.*\)/, '')} · by ${VIEWS.find(([k]) => k === state.view)[1].toLowerCase()}`, 'Show', [
+    const picker = viewPicker(oneMonth ? rangeLabel : `${rangeLabel.replace(/ \(.*\)/, '')} · by ${VIEWS.find(([k]) => k === state.view)[1].toLowerCase()}`, 'Show', [
       { label: 'Period', options: RANGES, value: state.range, onPick: (v) => { state.range = v; draw(false); } },
-      { label: 'Group by', options: VIEWS, value: state.view, onPick: (v) => { state.view = v; draw(false); } },
-    ]);
+      { label: 'One month', options: MONTH_OPTS, value: state.range, compact: true, onPick: (v) => { state.range = v; draw(false); } },
+      !oneMonth && { label: 'Group by', options: VIEWS, value: state.view, onPick: (v) => { state.view = v; draw(false); } },
+    ].filter(Boolean));
 
     const [from, to] = rangeBounds(state.range, txs);
     const inRange = txs.filter((t) => t.occurred_on.slice(0, 7) >= from && t.occurred_on.slice(0, 7) <= to);
@@ -100,7 +107,7 @@ export async function render(page, _p, query) {
     const byService = group(incomeTx, (t) => t.category_name || 'Not categorised');
     const byExpense = group(expTx, (t) => t.category_name || 'Not categorised');
     const byMethod = group(inRange, (t) => METHODS[t.method]);
-    const rangeName = rangeLabel.replace(/ \(.*\)/, '').toLowerCase();
+    const rangeName = oneMonth ? `in ${rangeLabel}` : rangeLabel.replace(/ \(.*\)/, '').toLowerCase();
 
     // Each big figure opens its breakdown for the same period.
     const figure = (kind, label, value, note) => h('button', { type: 'button', class: 'figure-btn', 'aria-label': `${label}: see the breakdown`,
@@ -117,15 +124,15 @@ export async function render(page, _p, query) {
         figure('net', 'Net cash flow', h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), 'Received minus spent')),
       h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Highlights')),
       h('div', { class: 'panel insights' }, insights(txs).map((t) => h('div', { class: 'insight' }, icon('spark'), h('span', null, t)))),
-      h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
-      chartPanel('Income and expenses', 'Columns are money received and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
+      !oneMonth && h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
+      !oneMonth && chartPanel('Income and expenses', 'Columns are money received and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
       h('div', { class: 'charts', style: { marginTop: '18px' } },
         chartPanel('Income by service', `Where money came from, ${rangeName}.`, byService.length ? fit((w) => rankBars(byService, { color: C.income }, w)) : noData('No income in this period.')),
         chartPanel('Expenses by category', `Where money went, ${rangeName}.`, byExpense.length ? fit((w) => rankBars(byExpense, { color: C.expense }, w)) : noData('No expenses in this period.'))),
-      h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, 'Trends, payment methods and the full table', icon('down')),
+      h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, oneMonth ? 'Payment methods and the table' : 'Trends, payment methods and the full table', icon('down')),
         h('div', { class: 'charts', style: { marginTop: '16px' } },
-          chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Received' }, w))),
-          chartPanel('Spending trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => exp[k]), color: C.expense, name: 'Spent' }, w))),
+          !oneMonth && chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Received' }, w))),
+          !oneMonth && chartPanel('Spending trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => exp[k]), color: C.expense, name: 'Spent' }, w))),
           chartPanel('Payment methods', 'All transactions in this period, by how they were paid.', byMethod.length ? fit((w) => rankBars(byMethod, {}, w)) : noData('No transactions in this period.'), true)),
         h('div', { class: 'panel table-wrap', style: { marginTop: '18px' } }, h('table', { class: 't' },
           h('thead', null, h('tr', null, h('th', null, 'Period'), h('th', { class: 'r' }, 'Received'), h('th', { class: 'r' }, 'Spent'), h('th', { class: 'r' }, 'Net'))),

@@ -128,9 +128,19 @@ function start() {
   function drawRibbon(p) {
     // keep points a few px apart and the ribbon a fixed length, so it never smears into a streak
     const t = p.trail;
+    // a dropped frame (phone busy) would leave one long jump: start the ribbon afresh instead of drawing a line
+    if (t.length && Math.hypot(t[0][0] - p.x, t[0][1] - p.y) > p.L) t.length = 0;
     if (!t.length || Math.hypot(t[0][0] - p.x, t[0][1] - p.y) > 3) t.unshift([p.x, p.y]); else { t[0][0] = p.x; t[0][1] = p.y; }
     let len = 0;
-    for (let j = 1; j < t.length; j++) { len += Math.hypot(t[j][0] - t[j - 1][0], t[j][1] - t[j - 1][1]); if (len > p.L) { t.length = j + 1; break; } }
+    for (let j = 1; j < t.length; j++) {
+      const seg = Math.hypot(t[j][0] - t[j - 1][0], t[j][1] - t[j - 1][1]);
+      if (len + seg > p.L) {                       // cut the last piece exactly at the ribbon's length
+        const k = (p.L - len) / (seg || 1);
+        t[j] = [t[j - 1][0] + (t[j][0] - t[j - 1][0]) * k, t[j - 1][1] + (t[j][1] - t[j - 1][1]) * k];
+        t.length = j + 1; break;
+      }
+      len += seg;
+    }
     if (t.length < 3) return;
     for (let j = 0; j < t.length - 1; j++) {
       // a lazy curl along the length, so a falling ribbon never hangs like a stick
