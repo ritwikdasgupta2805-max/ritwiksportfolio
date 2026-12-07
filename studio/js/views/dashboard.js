@@ -94,7 +94,7 @@ export async function render(page) {
 
   const activity = d.recent_transactions.length > 0 && h('section', null,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent'), h('a', { class: 'link', href: '#/finance?tab=ledger' }, 'See all')),
-    h('div', { class: 'panel list' }, d.recent_transactions.slice(0, 4).map((t) => h('div', { class: 'row', onclick: async () => {
+    h('div', { class: 'panel list' }, d.recent_transactions.slice(0, 1).map((t) => h('div', { class: 'row', onclick: async () => {
       const full = await api.rpc('transaction_get', { tid: t.id });
       if (full) forms('transaction').then((f) => f.openTransactionForm(full));
     } },

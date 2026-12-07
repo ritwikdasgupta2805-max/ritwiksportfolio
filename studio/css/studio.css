@@ -1309,3 +1309,8 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .bd-net b { font-variant-numeric: tabular-nums; } .bd-net b.in { color: var(--celadon); } .bd-net b.out { color: var(--iron); }
 .bd-net .eq b { font-size: 20px; }
 .bd-foot { margin-top: 18px; text-align: center; }
+
+/* Today: the first section sits close under the greeting, whichever section it is */
+.today { margin-bottom: 14px; }
+.today + .grid2 > div > section:first-child > .sec-row:first-child,
+.today + .grid2 > div > .sec-row:first-child { margin-top: 8px; }
