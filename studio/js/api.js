@@ -103,7 +103,7 @@ async function accessToken() {
 function moneyIn(fn, args, r) {
   const rec = args?.rec || {};
   if (fn === 'save_record' && args.tbl === 'transactions' && !rec.id && r?.direction === 'in' && +r.amount > 0) return +r.amount;
-  if (fn === 'save_record' && args.tbl === 'firings' && !rec.id && +r?.earned > 0 && r?.to_finance !== false) return +r.earned;
+  if (fn === 'save_record' && args.tbl === 'firings' && !rec.id && +r?.earned > 0) return +r.earned;   // earned, though it stays out of Finance
   if (fn === 'invoice_payment') return +args.amount || -1;
   if (fn === 'invoice_status' && args.new_status === 'paid') return -1;
   if (fn === 'sell_piece') return (+args.qty || 1) * (+args.unit_price || 0) || -1;

@@ -69,7 +69,7 @@ function notMemberScreen() {
 }
 
 // The database version this app needs. Bump with every schema.sql change the app depends on.
-const NEEDS_SCHEMA = 9;
+const NEEDS_SCHEMA = 10;
 const SCHEMA_URL = 'https://github.com/ritwikdasgupta2805-max/ritwiksportfolio/blob/main/studio/supabase/schema.sql';
 function updateScreen(have) {
   const step = (n, ...t) => h('li', null, h('b', null, `${n}. `), ...t);

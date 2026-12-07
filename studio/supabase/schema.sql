@@ -1347,7 +1347,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 9)
+insert into public.schema_info (id, version) values (1, 10)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;
@@ -1546,7 +1546,16 @@ begin
   return null;
 end $$;
 drop trigger if exists firings_finance on public.firings;
-create trigger firings_finance after insert or update on public.firings for each row execute function public.firing_finance();
+
+-- ---- v10: firing earnings stay in Kiln firings only; nothing goes to Finance.
+-- The money-received entries made from firings (and any reversals of them) are removed from Finance.
+alter table public.firings alter column to_finance set default false;
+do $$ begin
+  update public.transactions set deleted_at = now()
+   where deleted_at is null
+     and (firing_id is not null or reverses_id in (select x.id from public.transactions x where x.firing_id is not null));
+  update public.firings set transaction_id = null, to_finance = false where transaction_id is not null or to_finance;
+end $$;
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
 -- (Supabase's service key, kept as a GitHub secret) can call this; the app and visitors cannot.

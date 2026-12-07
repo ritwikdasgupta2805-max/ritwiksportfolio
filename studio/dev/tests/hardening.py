@@ -68,27 +68,23 @@ with sync_playwright() as p:
     s.get_by_role('button', name='Close').click(); pg.wait_for_timeout(500)
     print('drafts OK')
 
-    # ---- 4b. a firing that earned money lands in Finance, from the person who paid
+    # ---- 4b. firing earnings stay in the firing log and never reach Finance
     pg.goto(BASE + '#/me?tab=firings'); pg.wait_for_timeout(1200); pg.locator('.fab').click(); pg.wait_for_timeout(900); s = sheet(pg)
     s.locator('.choice-row .chip', has_text='Glaze').first.click()
-    assert s.locator('.firing-money').is_hidden(), 'money details only once an amount is typed'
     lab(s, 'Earned').fill('2300'); pg.wait_for_timeout(200)
-    assert s.locator('.firing-money').is_visible() and s.locator('.firing-money input[type=checkbox]').is_checked()
-    s.locator('.firing-money .ac input').fill('Kiln Friend'); s.locator('.firing-money .chip', has_text='Cash').first.click()
-    s.get_by_role('button', name='Save firing').click(); pg.wait_for_timeout(800)
-    if pg.locator('.sheet.on', has_text='Same person').count(): sheet(pg).get_by_role('button', name=re.compile('new', re.I)).first.click()
-    toast_wait(pg, '₹2,300 is in Finance'); pg.wait_for_timeout(800)
-    row = sql("select t.amount||'|'||t.method||'|'||c.name||'|'||t.description from transactions t join clients c on c.id = t.client_id where t.firing_id is not null")
-    assert row == '2300.00|cash|Kiln Friend|Glaze firing', row
-    print('firing to finance OK')
+    assert s.locator('.firing-money').count() == 0, 'no Finance option on firings'
+    s.get_by_role('button', name='Save firing').click(); toast_wait(pg, 'Firing saved'); pg.wait_for_timeout(800)
+    assert sql("select count(*) from transactions where firing_id is not null and deleted_at is null") == '0'
+    assert sql("select earned::int from firings order by created_at desc limit 1") == '2300'
+    print('firing stays out of Finance OK')
 
     # ---- 5. an older database shows the update screen, and the app still opens with Continue anyway
-    sql("update schema_info set version = 8")
+    sql("update schema_info set version = 9")
     pg.reload(); pg.wait_for_timeout(1500)
     assert pg.locator('h1', has_text='One database update needed').count() == 1
     pg.screenshot(path='/tmp/update_screen.png')
     pg.get_by_role('button', name='Continue anyway').click(); pg.wait_for_selector('.fab')
-    sql("update schema_info set version = 9")
+    sql("update schema_info set version = 10")
     pg.reload(); pg.wait_for_selector('.fab'); assert pg.locator('h1', has_text='update needed').count() == 0
     print('version check OK')
 

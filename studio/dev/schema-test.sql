@@ -286,34 +286,15 @@ end $$;
 reset role;
 select 'SECURITY TESTS PASSED' as result;
 
--- ================================================================ v8: firings that earned money appear in Finance
+-- ================================================================ v10: firing earnings stay out of Finance
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', false);
-do $$ declare f jsonb; fid uuid; tid uuid; c jsonb; begin
-  c := public.save_record('clients', '{"name":"Kiln customer"}');
-  f := public.save_record('firings', jsonb_build_object('firing_type','glaze','fired_on','2026-12-07','firing_no','31','earned',2300,'client_id', c->>'id','person_name','Kiln customer','pay_method','cash'));
-  fid := (f->>'id')::uuid;
-  tid := (select transaction_id from public.firings where id = fid);
-  assert tid is not null, 'firing created a Finance entry';
-  assert (select amount from public.transactions where id = tid) = 2300 and (select method from public.transactions where id = tid) = 'cash';
-  assert (select firing_id from public.transactions where id = tid) = fid;
-  assert (select c2.name from public.transactions t join public.categories c2 on c2.id = t.category_id where t.id = tid) = 'Glaze Firing';
-  assert (select description from public.transactions where id = tid) = 'Glaze firing no. 31';
-  perform public.save_record('firings', jsonb_build_object('id', fid, 'earned', 2500));
-  assert (select amount from public.transactions where id = tid) = 2500, 'amount follows the firing';
-  assert (select count(*) from public.transactions where firing_id = fid) = 1, 'no duplicate entry';
-  perform public.save_record('firings', jsonb_build_object('id', fid, 'earned', null));
-  assert (select count(*) from public.transactions where reverses_id = tid) = 1, 'removing the amount reverses it';
-  assert (select transaction_id from public.firings where id = fid) is null;
-  perform public.save_record('firings', jsonb_build_object('id', fid, 'earned', 900));
-  assert (select count(*) from public.transactions where firing_id = fid and reverses_id is null and amount > 0) = 2, 'a fresh entry for the new amount';
-  -- not ticked: nothing goes to Finance
-  f := public.save_record('firings', jsonb_build_object('firing_type','bisque','earned',500,'to_finance',false));
-  assert (select transaction_id from public.firings where id = (f->>'id')::uuid) is null;
-  -- transaction_id can't be set by hand
-  f := public.save_record('firings', jsonb_build_object('firing_type','bisque','transaction_id', tid));
-  assert (select transaction_id from public.firings where id = (f->>'id')::uuid) is null, 'transaction_id protected';
-  assert public.schema_version() >= 8;
+do $$ declare f jsonb; begin
+  f := public.save_record('firings', jsonb_build_object('firing_type','glaze','fired_on','2026-12-07','firing_no','31','earned',2300));
+  assert (select transaction_id from public.firings where id = (f->>'id')::uuid) is null, 'no Finance entry';
+  f := public.save_record('firings', jsonb_build_object('firing_type','bisque','earned',500,'to_finance',true));
+  assert (select count(*) from public.transactions where firing_id is not null) = 0, 'not even when asked';
+  assert (select earned from public.firings where id = (f->>'id')::uuid) = 500, 'the amount stays on the firing';
 end $$;
 reset role;
 select 'FIRING FINANCE TESTS PASSED' as result;
@@ -359,7 +340,7 @@ do $$ declare pr jsonb; pid uuid; s1 uuid; s2 uuid; s3 uuid; nid uuid; v public.
   assert (select stage_id from public.media where path = 'x/visit.jpg') = s3;
   assert (select notes from public.project_stages where id = s3) like '%Client visit: Loved the celadon%';
   assert (select string_agg(position::text, ',' order by position) from public.project_stages where project_id = pid) = '1,2,3,4,5,6,7,8';
-  assert public.schema_version() = 9;
+  assert public.schema_version() = 10;
 end $$;
 reset role;
 select 'STAGE TESTS PASSED' as result;
