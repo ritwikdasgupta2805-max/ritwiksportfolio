@@ -42,6 +42,15 @@ const P = {
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   archive: '<rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/>',
   kiln: '<path d="M5 21V8a7 7 0 0 1 14 0v13z"/><path d="M5 14h14M9 17.5h6"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.6 3-5.6 3.5-9.3 2.4 1.4 3.6 3.6 3.6 5.7 1-.6 1.7-1.7 1.9-3 2 1.6 4 4.1 4 6.6 0 3.6-2.6 6.2-6.5 6.2z"/><path d="M12 21c-1.6 0-2.7-1.1-2.7-2.6 0-1.6 1.4-2.4 2.7-4 1.3 1.6 2.7 2.4 2.7 4 0 1.5-1.1 2.6-2.7 2.6z"/>',
+  brush: '<path d="M14.5 4.5 19.5 9.5 12 17l-5-5z"/><path d="M7 12c-2.5 0-3.5 2-3.5 3.5 0 1.3-.5 2.5-1 3.5 2.5.3 6.5-.2 7.5-2 .8-1.4.5-2.8-.5-3.8"/><path d="m16.5 3 4.5 4.5"/>',
+  bowl: '<path d="M3 11h18c0 4.7-4 8.5-9 8.5S3 15.7 3 11z"/><path d="M9 19.2 8.5 21h7l-.5-1.8"/><path d="M8 7.5c0-1.2 1-1.5 1-2.7M12 7.5c0-1.2 1-1.5 1-2.7"/>',
+  clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 17.5h3.5"/>',
+  truck: '<path d="M3 6.5h11v10H3zM14 10h4l3 3.2v3.3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+  dot: '<circle cx="12" cy="12" r="3"/>',
+  skip: '<path d="M5 6v12l8.5-6z"/><path d="M18 6v12"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  stageAdd: '<path d="M12 4v16"/><circle cx="12" cy="12" r="3.5"/><path d="M17.5 7.5h4M19.5 5.5v4"/>',
 };
 export function icon(name, cls = '') {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

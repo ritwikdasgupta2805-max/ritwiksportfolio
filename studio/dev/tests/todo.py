@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**', 'https://images.unsplash.com/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
-    pg.wait_for_selector('.grid2')
+    pg.wait_for_selector('.dash-tiles')
     # seed a client, project (8 default stages) and an invoice through the app's own API
     seed = pg.evaluate("""async () => {
       const {api} = await import('./js/api.js');
@@ -26,7 +26,7 @@ with sync_playwright() as p:
         sections: [{title: 'Products', items: [{description: 'Lotus vase', qty: 2, rate: 3000}]}]});
       return {c: c.id, pj: pj.id, inv: inv.id};
     }""")
-    pg.reload(); pg.wait_for_selector('.grid2')
+    pg.reload(); pg.wait_for_selector('.dash-tiles')
     assert pg.locator('.today-todo').count() == 0, 'no section when nothing to do'
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
     assert pg.locator('.todo-page .todo-add').is_hidden(), 'phones add with the + button'

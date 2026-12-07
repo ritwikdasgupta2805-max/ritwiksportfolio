@@ -150,6 +150,10 @@ create table if not exists public.project_stages (
   updated_at    timestamptz not null default now(),
   unique (project_id, position)
 );
+-- v9: a stage can be skipped (kept, greyed out) when a project doesn't need it.
+alter table public.project_stages drop constraint if exists project_stages_status_check;
+alter table public.project_stages add constraint project_stages_status_check
+  check (status in ('not_started','in_progress','completed','on_hold','skipped'));
 
 create or replace function public.create_project_stages() returns trigger
 language plpgsql set search_path = public as $$
@@ -500,7 +504,10 @@ select p.*,
        st.overdue_stages, st.late_stages,
        (p.status in ('active','on_hold') and (st.overdue_stages > 0 or (p.deadline is not null and p.deadline < public.studio_today()))) as is_delayed,
        coalesce(pay.received, 0)::numeric(12,2) as received,
-       (case when p.quoted is not null and p.status <> 'cancelled' then greatest(p.quoted - coalesce(pay.received, 0), 0) else 0 end)::numeric(12,2) as due
+       (case when p.quoted is not null and p.status <> 'cancelled' then greatest(p.quoted - coalesce(pay.received, 0), 0) else 0 end)::numeric(12,2) as due,
+       cur.id as current_stage_id, cur.planned_date as current_stage_due, cur.position as current_stage_position,
+       coalesce((select max((s3.completed_at at time zone 'Asia/Kolkata')::date) from public.project_stages s3
+                 where s3.project_id = p.id and s3.position < cur.position and s3.status = 'completed'), p.start_date) as current_stage_started
 from public.projects p
 left join public.clients c on c.id = p.client_id
 left join lateral (
@@ -508,15 +515,19 @@ left join lateral (
   where t.project_id = p.id and t.direction = 'in' and t.deleted_at is null
 ) pay on true
 left join lateral (
-  select count(*) as total_stages,
+  select count(*) filter (where s.status <> 'skipped') as total_stages,
          count(*) filter (where s.status = 'completed') as done_stages,
-         (select s2.name from public.project_stages s2 where s2.project_id = p.id and s2.status <> 'completed' order by s2.position limit 1) as current_stage,
-         (select s2.status from public.project_stages s2 where s2.project_id = p.id and s2.status <> 'completed' order by s2.position limit 1) as current_stage_status,
-         min(s.planned_date) filter (where s.status <> 'completed' and s.planned_date >= public.studio_today()) as next_due,
-         count(*) filter (where s.status <> 'completed' and s.planned_date < public.studio_today()) as overdue_stages,
+         (select s2.name from public.project_stages s2 where s2.project_id = p.id and s2.status not in ('completed','skipped') order by s2.position limit 1) as current_stage,
+         (select s2.status from public.project_stages s2 where s2.project_id = p.id and s2.status not in ('completed','skipped') order by s2.position limit 1) as current_stage_status,
+         min(s.planned_date) filter (where s.status not in ('completed','skipped') and s.planned_date >= public.studio_today()) as next_due,
+         count(*) filter (where s.status not in ('completed','skipped') and s.planned_date < public.studio_today()) as overdue_stages,
          count(*) filter (where s.status = 'completed' and s.planned_date is not null and (s.completed_at at time zone 'Asia/Kolkata')::date > s.planned_date) as late_stages
   from public.project_stages s where s.project_id = p.id
-) st on true;
+) st on true
+left join lateral (
+  select s2.id, s2.planned_date, s2.position from public.project_stages s2
+  where s2.project_id = p.id and s2.status not in ('completed','skipped') order by s2.position limit 1
+) cur on true;
 
 create or replace view public.v_transactions with (security_invoker = true) as
 select t.*,
@@ -660,7 +671,7 @@ begin
     'open_stages',   (select coalesce(jsonb_agg(jsonb_build_object('id', st.id, 'name', st.name, 'status', st.status, 'project_id', p.id, 'project_name', p.name, 'client_id', p.client_id)
                         order by (st.status = 'in_progress') desc, p.created_at desc, st.position), '[]')
                       from public.project_stages st join public.projects p on p.id = st.project_id
-                      where st.status <> 'completed' and p.archived_at is null and p.status in ('active','on_hold')),
+                      where st.status not in ('completed','skipped') and p.archived_at is null and p.status in ('active','on_hold')),
     'open_invoices', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'number', i.number, 'bill_name', i.bill_name, 'status', i.status, 'total', i.total, 'client_id', i.client_id)
                         order by i.issued_on desc), '[]')
                       from public.invoices i where i.deleted_at is null and i.status <> 'paid'),
@@ -864,20 +875,21 @@ begin
         order by outstanding desc limit 5) x),
     'active_projects', (select coalesce(jsonb_agg(x), '[]') from (
         select p.id, p.code, p.name, p.client_name, p.progress, p.current_stage, p.deadline, p.next_due, p.is_delayed, p.overdue_stages,
+               p.current_stage_due, p.current_stage_started, p.updated_at,
                (select m.thumb_path from public.media m where m.project_id = p.id order by m.position, m.created_at limit 1) as cover
         from public.v_projects p where p.archived_at is null and p.status in ('active','on_hold')
-        order by p.is_delayed desc, coalesce(p.next_due, p.deadline) nulls last limit 6) x),
+        order by (p.current_stage_due < today) desc nulls last, p.current_stage_due nulls last, p.updated_at desc limit 6) x),
     'active_project_count', (select count(*) from public.projects where archived_at is null and status in ('active','on_hold')),
     'upcoming', (select coalesce(jsonb_agg(x order by x.planned_date), '[]') from (
         select s.id, s.name, s.planned_date, s.status, p.id as project_id, p.name as project_name, p.code as project_code
         from public.project_stages s join public.projects p on p.id = s.project_id
-        where p.archived_at is null and p.status in ('active','on_hold') and s.status <> 'completed'
+        where p.archived_at is null and p.status in ('active','on_hold') and s.status not in ('completed','skipped')
           and s.planned_date between today and today + 14
         order by s.planned_date limit 8) x),
     'overdue', (select coalesce(jsonb_agg(x order by x.planned_date), '[]') from (
         select s.id, s.name, s.planned_date, s.status, p.id as project_id, p.name as project_name, p.code as project_code
         from public.project_stages s join public.projects p on p.id = s.project_id
-        where p.archived_at is null and p.status in ('active','on_hold') and s.status <> 'completed' and s.planned_date < today
+        where p.archived_at is null and p.status in ('active','on_hold') and s.status not in ('completed','skipped') and s.planned_date < today
         order by s.planned_date limit 8) x),
     'recent_transactions', (select coalesce(jsonb_agg(x), '[]') from (
         select t.id, t.code, t.direction, t.amount, t.occurred_on, t.method, t.person_name, t.client_name, t.category_name, t.description, t.project_name, t.order_code
@@ -938,6 +950,63 @@ begin
     end loop;
   end if;
   return public.project_detail(pid);
+end $$;
+
+-- v9: stages are not set in stone. Add one after another, move it up or down, or remove it.
+-- Positions stay 1..n with no gaps (shifted through a high range to respect the unique index).
+create or replace function public.stage_add(after_id uuid, stage_name text, planned date default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare a public.project_stages; nid uuid;
+begin
+  perform public.assert_member();
+  if btrim(coalesce(stage_name, '')) = '' then raise exception 'Give the stage a name.' using errcode = '22023'; end if;
+  select * into a from public.project_stages where id = after_id for update;
+  if not found then raise exception 'That stage no longer exists.' using errcode = 'P0002'; end if;
+  perform 1 from public.project_stages where project_id = a.project_id for update;
+  update public.project_stages set position = position + 10000 where project_id = a.project_id and position > a.position;
+  update public.project_stages set position = position - 9999 where project_id = a.project_id and position > 10000;
+  insert into public.project_stages (project_id, position, name, planned_date)
+  values (a.project_id, a.position + 1, btrim(stage_name), planned) returning id into nid;
+  return jsonb_build_object('id', nid, 'project_id', a.project_id);
+end $$;
+
+create or replace function public.stage_move(sid uuid, step int) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare a public.project_stages; b public.project_stages;
+begin
+  perform public.assert_member();
+  select * into a from public.project_stages where id = sid for update;
+  if not found then raise exception 'That stage no longer exists.' using errcode = 'P0002'; end if;
+  select * into b from public.project_stages where project_id = a.project_id and position = a.position + sign(step)::int for update;
+  if not found then return jsonb_build_object('moved', false); end if;
+  update public.project_stages set position = -1 where id = a.id;
+  update public.project_stages set position = a.position where id = b.id;
+  update public.project_stages set position = b.position where id = a.id;
+  return jsonb_build_object('moved', true);
+end $$;
+
+-- Removing a stage keeps its photos and notes: they move to the stage before it (or after, for the first).
+create or replace function public.stage_remove(sid uuid) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare a public.project_stages; keep uuid; n int;
+begin
+  perform public.assert_member();
+  select * into a from public.project_stages where id = sid for update;
+  if not found then raise exception 'That stage no longer exists.' using errcode = 'P0002'; end if;
+  select count(*) into n from public.project_stages where project_id = a.project_id;
+  if n <= 1 then raise exception 'A project needs at least one stage.' using errcode = '22023'; end if;
+  select id into keep from public.project_stages where project_id = a.project_id and position < a.position order by position desc limit 1;
+  if keep is null then
+    select id into keep from public.project_stages where project_id = a.project_id and position > a.position order by position limit 1;
+  end if;
+  update public.media set stage_id = keep where stage_id = a.id;
+  if nullif(btrim(coalesce(a.notes, '')), '') is not null then
+    update public.project_stages set notes = concat_ws(E'\n\n', nullif(btrim(coalesce(notes, '')), ''), a.name || ': ' || a.notes) where id = keep;
+  end if;
+  delete from public.project_stages where id = a.id;
+  update public.project_stages set position = position + 10000 where project_id = a.project_id and position > a.position;
+  update public.project_stages set position = position - 10001 where project_id = a.project_id and position > 10000;
+  return jsonb_build_object('removed', true, 'moved_to', keep);
 end $$;
 
 -- Records a sale from Inventory in one step: the payment in Finance and the stock change.
@@ -1159,7 +1228,7 @@ end $$;
 -- so unticking (or Undo) puts it back. A payment brings its date and method.
 create or replace function public.todo_check(tid uuid, done boolean, on_date date default null, pay_method text default null) returns jsonb
 language plpgsql security invoker set search_path = public as $$
-declare t public.todos; st public.project_stages; inv public.invoices; changed text; prev jsonb;
+declare t public.todos; st public.project_stages; inv public.invoices; changed text; prev jsonb; nid uuid;
 begin
   perform public.assert_member();
   select * into t from public.todos where id = tid and deleted_at is null for update;
@@ -1173,10 +1242,12 @@ begin
         update public.project_stages set status = 'completed' where id = st.id;
         -- the next stage starts, as it does on the project page
         update public.project_stages set status = 'in_progress'
-          where project_id = st.project_id and position = st.position + 1 and status = 'not_started';
-        if found then prev := prev || jsonb_build_object('next_started', true); end if;
+          where id = (select x.id from public.project_stages x where x.project_id = st.project_id and x.position > st.position
+                        and x.status not in ('completed','skipped') order by x.position limit 1) and status = 'not_started'
+          returning id into nid;
+        if nid is not null then prev := prev || jsonb_build_object('next_id', nid); end if;
         changed := format('%s marked done in %s', st.name, (select name from public.projects where id = st.project_id))
-          || coalesce('; ' || (select x.name from public.project_stages x where x.project_id = st.project_id and x.position = st.position + 1 and (prev ? 'next_started')) || ' started', '');
+          || coalesce('; ' || (select x.name from public.project_stages x where x.id = nid) || ' started', '');
       end if;
     elsif t.link_kind in ('invoice_sent','invoice_paid') and t.invoice_id is not null then
       select * into inv from public.invoices where id = t.invoice_id and deleted_at is null;
@@ -1198,7 +1269,9 @@ begin
     if prev ? 'stage_status' then
       select * into st from public.project_stages where id = t.project_stage_id;
       if found then
-        if prev ? 'next_started' then
+        if prev ? 'next_id' then
+          update public.project_stages set status = 'not_started' where id = (prev ->> 'next_id')::uuid and status = 'in_progress';
+        elsif prev ? 'next_started' then
           update public.project_stages set status = 'not_started'
             where project_id = st.project_id and position = st.position + 1 and status = 'in_progress';
         end if;
@@ -1274,7 +1347,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 8)
+insert into public.schema_info (id, version) values (1, 9)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;

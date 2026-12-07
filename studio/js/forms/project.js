@@ -1,4 +1,4 @@
-// Create or edit a project, with a deadline for each of the eight stages.
+// Create or edit a project, with a deadline for each stage.
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
@@ -8,8 +8,9 @@ import { imagePicker } from '../images.js';
 import { icon } from '../icons.js';
 
 export const STAGES = ['Project Brief', 'Reference Images', 'Sample', 'Order Details', 'Bisque Firing', 'Glazing', 'Glaze Firing', 'Order Delivered'];
-// Typical share of a project's time each stage takes (used for "Plan for me").
-const WEIGHTS = [1, 1, 3, 1, 3, 2, 2, 1];
+// Typical share of a project's time each stage takes (used for "Plan for me"); new stages count as 1.
+const WEIGHTS = { 'project brief': 1, 'reference images': 1, sample: 3, 'order details': 1, 'bisque firing': 3, glazing: 2, 'glaze firing': 2, 'order delivered': 1 };
+const weight = (s) => WEIGHTS[s.name.toLowerCase()] || 1;
 
 function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
@@ -36,10 +37,10 @@ export async function openProjectForm(detail = null, preset = {}) {
 
     const stageBox = h('div', { class: 'fields' });
     function renderStages() {
-      clear(stageBox, stages.map((s) => {
+      clear(stageBox, stages.filter((s) => s.status !== 'skipped').map((s, i) => {
         const d = input({ type: 'date', value: s.planned_date || '' });
         d.onchange = () => { s.planned_date = d.value || null; };
-        return field(`${s.position}. ${s.name}`, d, { cls: s.status === 'completed' ? 'muted' : '' });
+        return field(`${i + 1}. ${s.name}`, d, { cls: s.status === 'completed' ? 'muted' : '' });
       }));
     }
     renderStages();
@@ -49,10 +50,11 @@ export async function openProjectForm(detail = null, preset = {}) {
       const end = deadlineI.value;
       if (!end) { if (!quiet) { toast('Set the deadline first.', { error: true }); deadlineI.focus(); } return false; }
       const span = daysBetween(start, end);
-      if (span < 8) { if (!quiet) toast('The deadline is too close to plan eight stages.', { error: true }); return false; }
-      const total = WEIGHTS.reduce((a, b) => a + b, 0);
+      const live = stages.filter((s) => s.status !== 'skipped');
+      if (span < live.length) { if (!quiet) toast(`The deadline is too close to plan ${live.length} stages.`, { error: true }); return false; }
+      const total = live.reduce((a, s) => a + weight(s), 0);
       let acc = 0;
-      stages.forEach((s, i) => { acc += WEIGHTS[i]; if (s.status !== 'completed') s.planned_date = addDays(start, Math.round((span * acc) / total)); });
+      live.forEach((s) => { acc += weight(s); if (s.status !== 'completed') s.planned_date = addDays(start, Math.round((span * acc) / total)); });
       renderStages();
       if (!quiet) toast(`Stages spread from ${fmtDate(start)} to ${fmtDate(end)}`);
       return true;

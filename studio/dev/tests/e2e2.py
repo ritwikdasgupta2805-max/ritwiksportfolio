@@ -30,19 +30,34 @@ with sync_playwright() as p:
         with pg.expect_download() as dl: sheet(pg).get_by_role('button', name='Download as CSV').click()
         path = dl.value.path(); txt=open(path, encoding='utf-8-sig').read(); assert txt.count('\n')==7, txt
         ok('F2','CSV export of ledger')
-        # stage inline editor
-        pg.goto(BASE+'#/projects'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.stage')
-        pg.locator('.stage').nth(1).get_by_role('button', name=re.compile('Edit Reference')).click(); pg.wait_for_selector('.stage-edit')
-        ed = pg.locator('.stage-edit'); ed.get_by_role('tab', name='Completed').click()
-        ed.locator('.field:has(span:text-is("Completed on")) input').fill('2026-11-28')
-        ed.locator('textarea').fill('Client approved mood board on WhatsApp')
-        with pg.expect_file_chooser() as fc: ed.locator('.add-tile').first.click()
+        # stage notes and photos, from the stage's menu
+        pg.goto(BASE+'#/projects'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.tl-now')
+        nxt = pg.locator('.tl > li', has_text='Order Details')
+        nxt.get_by_role('button', name='Options for Order Details').click(); pg.wait_for_timeout(400)
+        pg.locator('.sheet.on button', has_text='Notes and photos').click(); pg.wait_for_timeout(600); s=sheet(pg)
+        s.locator('textarea').fill('Client approved mood board on WhatsApp')
+        with pg.expect_file_chooser() as fc: s.locator('.add-tile').first.click()
         fc.value.set_files(IMG+'vase1.jpg'); pg.wait_for_timeout(2500)
-        ed.get_by_role('button', name='Save stage').click(); toast_wait(pg,'Reference Images saved'); pg.wait_for_timeout(1000)
-        meta = pg.locator('.stage').nth(1).inner_text()
-        assert '28 Nov' in meta and 'early' in meta.lower() and 'mood board' in meta, meta
-        assert pg.locator('.stage').nth(1).locator('.imgs img').count()==1
-        ok('P1','stage editor: manual completion date, notes, photo; shows "1 day early"')
+        s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,'Saved'); pg.wait_for_timeout(1000)
+        meta = pg.locator('.tl > li', has_text='Order Details').inner_text()
+        assert 'Note' in meta and '1 photo' in meta, meta
+        # add a stage after it, move it up, skip it, remove it
+        pg.locator('.tl > li', has_text='Order Details').get_by_role('button', name='Options for Order Details').click(); pg.wait_for_timeout(400)
+        pg.locator('.sheet.on button', has_text='Add a stage after').click(); pg.wait_for_timeout(500); s=sheet(pg)
+        lab(s,'Name').fill('Client visit'); s.get_by_role('button', name='Add stage').click(); toast_wait(pg,'Client visit added after Order Details'); pg.wait_for_timeout(900)
+        names = [n.strip() for n in pg.locator('.tl > li:not(.hidden) .tl-name, .tl-now .nc-name').all_inner_texts()]
+        assert names.index('Client visit') == names.index('Order Details') + 1, names
+        pg.locator('.tl > li', has_text='Client visit').get_by_role('button', name='Options for Client visit').click(); pg.wait_for_timeout(400)
+        pg.locator('.sheet.on button', has_text='Move up').click(); pg.wait_for_timeout(1200)
+        names = [n.strip() for n in pg.locator('.tl > li:not(.hidden) .tl-name, .tl-now .nc-name').all_inner_texts()]
+        assert names.index('Client visit') + 1 == names.index('Order Details'), names
+        pg.locator('.tl > li', has_text='Client visit').get_by_role('button', name='Options for Client visit').click(); pg.wait_for_timeout(400)
+        pg.locator('.sheet.on button', has_text='Skip').click(); toast_wait(pg,'Client visit skipped'); pg.wait_for_timeout(900)
+        assert pg.locator('.tl > li.is-skipped', has_text='Client visit').count()==1
+        pg.locator('.tl > li', has_text='Client visit').get_by_role('button', name='Options for Client visit').click(); pg.wait_for_timeout(400)
+        pg.locator('.sheet.on button', has_text='Remove').click(); toast_wait(pg,'Client visit removed'); pg.wait_for_timeout(900)
+        assert pg.locator('.tl > li', has_text='Client visit').count()==0
+        ok('P1','stage notes and photo; add, move, skip and remove a stage')
         # product edit: change cover
         pg.goto(BASE+'#/pieces?view=list'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Black Small Planter').click(); pg.wait_for_selector('.prod-strip img')
         pg.get_by_role('button', name='Edit', exact=True).click(); pg.wait_for_timeout(700); s=sheet(pg)

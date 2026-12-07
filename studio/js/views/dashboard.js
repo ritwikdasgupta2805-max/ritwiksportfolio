@@ -1,17 +1,16 @@
 // Today: what needs doing, with the action right on the row; then the month in one line.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put, txSigned } from '../ui.js';
+import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put, txSigned, METHODS } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
 import { tipsOfTheDay } from '../tips.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
 import { mountBackdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
-import { stageTiles } from './project-bits.js';
+import { stageIcon, dueSentence, startedText } from './project-bits.js';
 import { todoRow, groupTodos } from '../todo.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
-const SHOW = 4;
 
 
 export async function render(page) {
@@ -30,23 +29,12 @@ export async function render(page) {
     ...d.upcoming.map((s) => ({ kind: 'stage', s, late: false, sort: '2' + s.planned_date })),
   ].sort((a, b) => a.sort.localeCompare(b.sort));
 
-  const summary = [];
-  if (d.overdue.length) summary.push([h('b', null, `${plural(d.overdue.length, 'stage')} overdue`)]);
-  if (d.outstanding_count) summary.push([h('b', null, inr(paise(d.outstanding))), ' to collect']);
-  if (d.upcoming.length) summary.push([h('b', null, plural(d.upcoming.length, 'deadline')), ' in the next two weeks']);
   clear(head,
     h('div', { class: 'today-top' },
       h('div', null, h('h1', null, greeting())),
       h('button', { class: 'btn primary new-btn desk-only', onclick: () => import('../app.js').then((m) => m.quickAdd()) }, icon('plus'), 'New')),
     '');
 
-  const list = h('div', { class: 'panel list upnext' });
-  let expanded = false;
-  function drawTasks() {
-    const shown = expanded ? tasks : tasks.slice(0, SHOW);
-    clear(list, shown.map(taskRow), tasks.length > SHOW && h('button', { class: 'row more-row', onclick: () => { expanded = !expanded; drawTasks(); } },
-      expanded ? 'Show less' : `Show ${tasks.length - SHOW} more`));
-  }
   function taskRow(t) {
     if (t.kind === 'stage') {
       const s = t.s;
@@ -73,46 +61,64 @@ export async function render(page) {
       h('button', { class: 'btn sm', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, o.kind === 'project'
         ? { direction: 'in', project_id: o.id, client_id: o.client_id, amount: o.outstanding } : { direction: 'in', order_id: o.id })) }, 'Record'));
   }
-  drawTasks();
 
-  // ---------------------------------------------------------------- the month, in one line
+  // Every tile reads the same way: label and count on top, one bold thing, one coloured line at the bottom.
+  // Amber is time, green is money, red only when something is late.
+  function tile({ label, count, countHref, countClick, href, onClick, bold, sub, foot, tone = '', big = false, emptyTile = false }) {
+    const main = h(href ? 'a' : 'button', { class: 'dt-main', ...(href ? { href } : { type: 'button', onclick: onClick }) },
+      h('span', { class: 'dt-b' + (big ? ' big' : '') }, bold),
+      sub && h('span', { class: 'dt-sub' }, sub),
+      foot && h('span', { class: `dt-foot ${tone ? 'tone-' + tone : ''}` }, foot));
+    const n = count && (countHref ? h('a', { class: 'dt-n', href: countHref }, count) : countClick ? h('button', { class: 'dt-n', type: 'button', onclick: countClick }, count) : h('span', { class: 'dt-n' }, count));
+    return h('div', { class: 'dt' + (emptyTile ? ' is-empty' : '') }, h('div', { class: 'dt-top' }, h('span', { class: 'dt-k' }, label), n), main);
+  }
+
+  // Up next: the first thing waiting; the count opens the whole list.
+  const first = tasks[0];
+  const showAll = () => {
+    const box = h('div', { class: 'panel list upnext' }, tasks.map(taskRow));
+    import('../ui.js').then(({ sheet }) => sheet({ title: 'Up next', body: box }));
+  };
+  let upTile;
+  if (!first) upTile = tile({ label: 'Up next', bold: 'Nothing waiting', sub: 'All caught up', href: '#/projects', emptyTile: true });
+  else if (first.kind === 'stage') {
+    const s = first.s;
+    const dl = dueSentence(s.planned_date, today);
+    upTile = tile({ label: 'Up next', count: plural(tasks.length, 'thing'), countClick: showAll, href: `#/projects/${s.project_id}`,
+      bold: s.name, sub: [icon(stageIcon(s.name)), ' ', s.project_name], foot: dl ? `${dl.lead} ${dl.when}` : '', tone: dl?.tone || '' });
+  } else {
+    const o = first.o;
+    upTile = tile({ label: 'Up next', count: plural(tasks.length, 'thing'), countClick: showAll, href: o.kind === 'project' ? `#/projects/${o.id}` : `#/orders/${o.id}`,
+      bold: `Collect from ${o.client_name || 'client'}`, sub: o.name, foot: `${inr(paise(o.outstanding))} to collect`, tone: 'money' });
+  }
+
+  // Projects: the one that needs her most.
+  const pj = d.active_projects[0];
+  const projTile = pj
+    ? tile({ label: 'Projects', count: `${d.active_project_count} active`, countHref: '#/projects', href: `#/projects/${pj.id}`,
+        bold: pj.name, sub: pj.current_stage ? [icon(stageIcon(pj.current_stage)), ' ', pj.current_stage] : 'All stages done',
+        ...(() => { const dl = dueSentence(pj.current_stage_due, today); return dl ? { foot: `${dl.lead} ${dl.when}`, tone: dl.tone } : { foot: startedText(pj.current_stage_started, today), tone: 'calm' }; })() })
+    : tile({ label: 'Projects', bold: 'No active projects', sub: '+ New project', onClick: () => import('../forms/project.js').then((m) => m.openProjectForm()), emptyTile: true });
+
+  // This month: money in, and what's left after costs.
   const m = d.month;
-  const inc = paise(m.income), exp = paise(m.expense), pinc = paise(m.prev_income);
-  const change = pinc > 0 ? Math.round(((inc - pinc) / pinc) * 100) : null;
-  const month = h('a', { class: 'panel month-line', href: '#/finance' },
-    h('div', null, h('div', { class: 'k' }, 'Received'), h('div', { class: 'v in' }, inr(inc))),
-    h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out' }, inr(exp))),
-    h('div', null, h('div', { class: 'k' }, 'Net'), h('div', { class: 'v' }, inr(inc - exp, { sign: true }))),
-    icon('right', 'chev'));
+  const inc = paise(m.income), exp = paise(m.expense), left = inc - exp;
+  const monthTile = tile({ label: MONTHS_LONG[+today.slice(5, 7) - 1], count: 'so far', href: '#/finance', bold: inr(inc), big: true, sub: 'received',
+    foot: exp === 0 && inc === 0 ? 'Nothing yet this month' : left >= 0 ? `${inr(left)} left after costs` : `${inr(-left)} more spent than received`,
+    tone: inc === 0 && exp === 0 ? 'calm' : left >= 0 ? 'money' : 'late' });
 
-  // ---------------------------------------------------------------- projects and activity
-  const projects = d.active_projects.length > 0 && h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Projects'), d.active_project_count > 3 && h('a', { class: 'link', href: '#/projects' }, 'See all')),
-    h('div', { class: 'panel list' }, d.active_projects.slice(0, 3).map((p) => h('a', { class: 'row', href: `#/projects/${p.id}` },
-      h('div', { class: 'grow' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, p.current_stage ? `${p.current_stage}${p.client_name ? `, ${p.client_name}` : ''}` : 'All stages done')),
-      stageTiles(p.progress, true)))));
-
-  const activity = d.recent_transactions.length > 0 && h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent'), h('a', { class: 'link', href: '#/finance?tab=ledger' }, 'See all')),
-    h('div', { class: 'panel list' }, d.recent_transactions.slice(0, 1).map((t) => h('div', { class: 'row', onclick: async () => {
-      const full = await api.rpc('transaction_get', { tid: t.id });
-      if (full) forms('transaction').then((f) => f.openTransactionForm(full));
-    } },
-      h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
-      h('div', { class: 'grow' }, h('div', { class: 't' }, t.person_name || t.client_name || t.description || (t.direction === 'in' ? 'Money received' : 'Money sent')),
-        h('div', { class: 's' }, [t.category_name, relDay(t.occurred_on)].filter(Boolean).join(', '))),
-      h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, paise(t.amount)))))));
+  // Recent: the last thing recorded.
+  const t = d.recent_transactions[0];
+  const recentTile = t
+    ? tile({ label: 'Recent', count: relDay(t.occurred_on), countHref: '#/finance?tab=ledger',
+        onClick: async () => { const full = await api.rpc('transaction_get', { tid: t.id }); if (full) forms('transaction').then((f) => f.openTransactionForm(full)); },
+        bold: t.direction === 'in' ? `Payment from ${t.person_name || t.client_name || 'client'}` : `Paid to ${t.person_name || t.client_name || t.category_name || 'someone'}`,
+        sub: [t.category_name, METHODS[t.method]].filter(Boolean).join(' · ') || t.description || '',
+        foot: txSigned(t.direction, paise(t.amount)), tone: t.direction === 'in' ? 'money' : 'calm' })
+    : tile({ label: 'Recent', bold: 'Nothing recorded yet', sub: 'Payments and costs show here', href: '#/finance', emptyTile: true });
 
   put(page, head,
-    h('div', { class: 'grid2' },
-      // Up next only appears when something is waiting
-      tasks.length || projects ? h('div', null,
-        tasks.length ? h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, 'Up next')) : '',
-        tasks.length ? list : '',
-        projects) : '',
-      h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, MONTHS_LONG[+today.slice(5, 7) - 1]),
-        change != null && h('span', { class: 'muted', style: { fontSize: '14px', fontWeight: 500 } }, `Income ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% on last month`)),
-        month, activity)),
+    h('div', { class: 'dash-tiles' }, upTile, projTile, monthTile, recentTile),
     todos ? todoCard(todos) : '');
 
   const q = quoteOfTheDay(today);

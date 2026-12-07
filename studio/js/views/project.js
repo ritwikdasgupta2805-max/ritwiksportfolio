@@ -1,156 +1,248 @@
+// One project: a short status line, then the stages as a vertical timeline.
+// The stage in hand is open as a card (due line, note, photos, one button); every other stage is one line.
 import { api } from '../api.js';
 import { DELETE } from '../delete.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, fmtDate, fmtDateTime, dueText, relDay, statusTag, PROJECT_STATUS, STAGE_STATUS, paise, inr, simg, toast, toastError,
-  field, input, textarea, seg, todayISO, isoOfTs, daysBetween, plural, put } from '../ui.js';
+import { h, clear, skeleton, fmtDate, statusTag, PROJECT_STATUS, paise, inr, simg, toast, toastError,
+  field, input, textarea, sheet, todayISO, isoOfTs, put, actionSheet, confirmSheet, plural } from '../ui.js';
 import { icon } from '../icons.js';
-import { moreButton, confirmSheet } from '../ui.js';
-import { stageTiles, stageGlaze } from './project-bits.js';
+import { moreButton } from '../ui.js';
+import { stageIcon, dueLine, startedText } from './project-bits.js';
 import { imagePicker, lightbox } from '../images.js';
-import { orderBlock, txRows } from './shared.js';
+import { txRows } from './shared.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
-let openStage = null;
+const OPEN = (s) => !['completed', 'skipped'].includes(s.status);
+let showDone = false;
+let lastProject = null;
 
 export async function render(page, [id]) {
+  if (lastProject !== id) { showDone = false; lastProject = id; }
   page.append(skeleton(6));
   const d = await api.rpc('project_detail', { pid: id });
   const p = d.project;
   page.replaceChildren();
   const today = todayISO();
+  const stages = d.stages;
 
-  const done = d.stages.filter((s) => s.status === 'completed').length;
-  const current = d.stages.find((s) => s.status !== 'completed');
-  const overdue = d.stages.filter((s) => s.status !== 'completed' && s.planned_date && s.planned_date < today);
-  let line;
-  if (p.status === 'completed' || !current) line = [h('b', null, `All ${d.stages.length} stages are complete.`)];
-  else if (overdue.length) line = [h('b', null, `${overdue[0].name} is ${plural(daysBetween(overdue[0].planned_date, today), 'day')} overdue.`), ` It was due ${fmtDate(overdue[0].planned_date)}; ${done} of 8 stages are done.`];
-  else line = [h('b', null, `Now at ${current.name}.`), ` ${current.planned_date ? dueText(current.planned_date) + '; ' : ''}${done} of 8 stages are done.`];
+  const currentIdx = stages.findIndex(OPEN);
+  const current = currentIdx >= 0 && p.status !== 'completed' ? stages[currentIdx] : null;
+  const counted = stages.filter((s) => s.status !== 'skipped');
+  const done = counted.filter((s) => s.status === 'completed').length;
 
+  // When the stage in hand started: when the stage before it was finished, else the project start.
+  const started = current && (stages.slice(0, currentIdx).filter((s) => s.status === 'completed').map((s) => isoOfTs(s.completed_at)).filter(Boolean).sort().pop() || p.start_date);
+
+  // ---------------------------------------------------------------- head
+  const t = d.totals;
+  const quoted = t.quoted != null ? paise(t.quoted) : null;
+  const paid = paise(t.received);
   put(page,
     h('a', { class: 'back', href: '#/projects' }, icon('left'), 'Projects'),
     h('header', { class: 'head' },
-      h('div', null, h('h1', null, p.name), h('p', { class: 'sub' }, p.client_id ? ['For ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '', h('span', { class: 'ref' }, p.code))),
+      h('div', null, h('h1', null, p.name),
+        h('p', { class: 'sub' }, p.client_id ? ['For ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '', h('span', { class: 'ref' }, p.code))),
       h('div', { class: 'actions' }, moreButton(p.name, [
         { label: 'Edit project', icon: 'edit', onClick: () => forms('project').then((m) => m.openProjectForm(d)) },
-        { label: 'Add a payment or cost', icon: 'finance', onClick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) },
+        { label: 'Add a payment or cost', icon: 'finance', onClick: () => addMoney() },
         { label: 'Delete project', icon: 'trash', danger: true, onClick: () => DELETE.project(p) },
       ]))),
-    h('div', { class: 'proj-hero' },
-      h('div', { class: 'status-line' }, line),
-      stageTiles(d.stages, false, true, true),
-      h('div', { class: 'facts' },
-        ['on_hold', 'cancelled'].includes(p.status) && statusTag(PROJECT_STATUS, p.status),
-        h('span', null, 'Deadline ', p.deadline ? h('b', { class: p.deadline < today && p.status !== 'completed' ? 'out' : '' }, fmtDate(p.deadline)) : h('b', { class: 'muted' }, 'not set')),
-        p.start_date && h('span', null, 'Started ', h('b', null, fmtDate(p.start_date))))));
+    h('div', { class: 'pj-status' },
+      h('p', null, ['on_hold', 'cancelled'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : '',
+        current ? [`${done} of ${plural(counted.length, 'stage')} done`, p.deadline ? ` · project due ${fmtDate(p.deadline)}` : '']
+          : `All ${plural(counted.length, 'stage')} done`),
+      quoted != null ? h('div', { class: 'pj-paid' },
+        h('div', { class: 'pj-paid-txt' }, h('span', null, h('b', null, inr(paid)), ` of ${inr(quoted)} paid`),
+          paise(t.outstanding) > 0 && h('span', null, `${inr(paise(t.outstanding))} due`)),
+        h('div', { class: 'pj-bar' }, h('span', { style: { width: `${quoted ? Math.min(100, Math.round((paid / quoted) * 100)) : 0}%` } })))
+      : paid > 0 && h('div', { class: 'pj-paid' }, h('div', { class: 'pj-paid-txt' }, h('span', null, h('b', null, inr(paid)), ' received')))));
 
-  // ---------------------------------------------------------------- the stage in hand, front and centre
-  if (current && p.status !== 'completed') {
-    const due = current.planned_date ? (current.planned_date < today ? dueText(current.planned_date) : `Due ${relDay(current.planned_date).toLowerCase() === 'today' ? 'today' : fmtDate(current.planned_date)}`) : 'No deadline set';
-    const doneBtn = h('button', { class: 'btn primary', onclick: () => toggle(current, doneBtn) }, icon('check'), 'Mark done');
-    page.append(h('div', { class: 'now-card', style: { '--tc': stageGlaze(current.position) } },
-      h('div', { class: 'now-top' },
-        h('div', null, h('div', { class: 'eyebrow' }, `Stage ${current.position} of 8`), h('div', { class: 'now-name' }, current.name),
-          h('div', { class: current.planned_date && current.planned_date < today ? 'out now-due' : 'now-due' }, due)),
-        h('div', { class: 'now-actions' }, doneBtn,
-          h('button', { class: 'btn', onclick: () => { openStage = current.id; renderStages(); stageList.querySelector('.stage-edit')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 'Add notes or photos'))),
-      current.notes && h('div', { class: 'notes' }, current.notes)));
+  // ---------------------------------------------------------------- timeline
+  const tl = h('ol', { class: 'tl' });
+  const before = stages.slice(0, Math.max(currentIdx, 0)).filter((s) => !OPEN(s));
+  const finishedAll = !current;
+  const pastList = finishedAll ? stages : before;
+  if (pastList.length && !finishedAll) {
+    tl.append(h('li', { class: 'tl-row tl-past' },
+      h('span', { class: 'tl-node done' }, icon('check')),
+      h('button', { class: 'tl-fold', 'aria-expanded': String(showDone), onclick: (e) => {
+        showDone = !showDone;
+        tl.querySelectorAll('.tl-old').forEach((r) => r.classList.toggle('hidden', !showDone));
+        e.currentTarget.setAttribute('aria-expanded', String(showDone));
+        e.currentTarget.querySelector('svg').replaceWith(icon(showDone ? 'up' : 'down'));
+      } },
+        `${plural(before.filter((s) => s.status === 'completed').length, 'stage')} done`,
+        before.some((s) => s.status === 'skipped') ? `, ${before.filter((s) => s.status === 'skipped').length} skipped` : '',
+        icon(showDone ? 'up' : 'down'))));
+  }
+  pastList.forEach((s) => { const r = stageLine(s); if (!finishedAll) r.classList.add('tl-old', ...(showDone ? [] : ['hidden'])); tl.append(r); });
+  if (current) tl.append(nowCard(current));
+  if (current) stages.slice(currentIdx + 1).forEach((s) => tl.append(stageLine(s)));
+  if (finishedAll) tl.append(h('li', { class: 'tl-row' }, h('span', { class: 'tl-node done' }, icon('check')),
+    h('div', { class: 'tl-body' }, h('div', { class: 'tl-name' }, 'All done'), p.status !== 'completed' && h('div', { class: 'tl-meta' }, 'Every stage is finished.'))));
+
+  function stageLine(s) {
+    const isDone = s.status === 'completed';
+    const skipped = s.status === 'skipped';
+    const late = OPEN(s) && s.planned_date && s.planned_date < today;
+    const meta = isDone ? `Done ${fmtDate(isoOfTs(s.completed_at))}` : skipped ? 'Skipped' : s.planned_date ? `Due ${fmtDate(s.planned_date)}` : '';
+    return h('li', { class: `tl-row ${isDone ? 'is-done' : ''} ${skipped ? 'is-skipped' : ''}` },
+      h('span', { class: `tl-node ${isDone ? 'done' : ''}` }, icon(isDone ? 'check' : stageIcon(s.name))),
+      h('button', { class: 'tl-body', onclick: () => (s.notes || s.media.length ? notesSheet(s) : stageMenu(s)) },
+        h('div', { class: 'tl-name' }, s.name),
+        meta && h('div', { class: 'tl-meta' + (late ? ' tone-late' : '') }, late ? `${meta}, late` : meta),
+        (s.notes || s.media.length > 0) && h('div', { class: 'tl-meta' }, [s.notes && 'Note', s.media.length && plural(s.media.length, 'photo')].filter(Boolean).join(' · '))),
+      h('button', { class: 'icon-btn tl-more', 'aria-label': `Options for ${s.name}`, onclick: () => stageMenu(s) }, icon('more')));
   }
 
-  // ---------------------------------------------------------------- stages
-  const stageList = h('div', { class: 'stage-list' });
-  const renderStages = () => clear(stageList, d.stages.map((s) => stageRow(s)));
-  function stageRow(s) {
-    const isOver = s.status !== 'completed' && s.planned_date && s.planned_date < today;
-    const doneOn = isoOfTs(s.completed_at);
-    let cmp = null;
-    if (s.status === 'completed' && s.planned_date && doneOn) {
-      const diff = daysBetween(s.planned_date, doneOn);
-      cmp = diff > 0 ? h('span', { class: 'late-by' }, `${plural(diff, 'day')} late`) : diff < 0 ? h('span', { class: 'early' }, `${plural(-diff, 'day')} early`) : h('span', { class: 'early' }, 'On time');
-    }
-    const dot = h('button', { class: 'dot', 'aria-label': s.status === 'completed' ? `Reopen ${s.name}` : `Mark ${s.name} complete`,
-      onclick: () => toggle(s, dot) }, s.status === 'completed' ? icon('check') : String(s.position));
-    const row = h('div', { class: `stage ${s.status} ${isOver ? 'overdue' : ''}`, style: { '--tc': stageGlaze(s.position) } },
-      dot,
-      h('div', null,
-        h('div', { class: 'name' }, s.name),
-        h('div', { class: 'meta' },
-          s.planned_date ? h('span', { class: isOver ? 'late-by' : '' }, s.status === 'completed' ? `Planned ${fmtDate(s.planned_date)}` : isOver ? dueText(s.planned_date) : `Due ${fmtDate(s.planned_date)}`) : h('span', null, 'No deadline'),
-          s.completed_at && h('span', null, `Completed ${fmtDateTime(s.completed_at)}`),
-          cmp,
-          ['in_progress', 'on_hold'].includes(s.status) && h('span', null, STAGE_STATUS[s.status])),
-        s.notes && h('div', { class: 'notes' }, s.notes),
-        s.media.length > 0 && h('div', { class: 'imgs' }, s.media.map((m, i) => simg(m.thumb_path || m.path, { alt: '', onclick: () => lightbox(s.media.map((x) => ({ ...x, title: s.name })), i) })))),
-      h('button', { class: 'icon-btn', 'aria-label': `Edit ${s.name}`, onclick: () => { openStage = openStage === s.id ? null : s.id; renderStages(); } }, icon(openStage === s.id ? 'x' : 'edit')),
-      openStage === s.id && stageEditor(s));
-    return row;
+  function nowCard(s) {
+    const imgs = s.media.slice(0, 4);
+    const dueEl = s.planned_date ? h('button', { class: 'nc-due', onclick: () => deadlineSheet(s) }, dueLine(s.planned_date, today)) : null;
+    const startLine = h('div', { class: 'nc-start' }, startedText(started, today),
+      !s.planned_date && [' · ', h('button', { class: 'link-btn', onclick: () => deadlineSheet(s) }, 'Add a deadline')]);
+    const doneBtn = h('button', { class: 'btn primary nc-done', onclick: () => complete(s, doneBtn) }, icon('check'), `${s.name} done`);
+    return h('li', { class: 'tl-row tl-now' },
+      h('span', { class: 'tl-node now' }, icon(stageIcon(s.name))),
+      h('div', { class: 'now-box' },
+        h('div', { class: 'nc-top' },
+          h('div', null, h('div', { class: 'nc-label' }, s.status === 'on_hold' ? 'On hold' : 'Now'), h('div', { class: 'nc-name' }, s.name)),
+          h('button', { class: 'icon-btn', 'aria-label': `Options for ${s.name}`, onclick: () => stageMenu(s) }, icon('more'))),
+        dueEl, startLine,
+        h('button', { class: 'nc-note' + (s.notes ? '' : ' empty'), onclick: () => notesSheet(s) }, s.notes || 'Add a note'),
+        h('div', { class: 'nc-photos' },
+          imgs.map((m, i) => h('button', { class: 'nc-ph', onclick: () => lightbox(s.media.map((x) => ({ ...x, title: s.name })), i) }, simg(m.thumb_path || m.path, { alt: '' }))),
+          s.media.length > 4 && h('button', { class: 'nc-ph more', onclick: () => notesSheet(s) }, `+${s.media.length - 4}`),
+          h('button', { class: 'nc-ph add', 'aria-label': 'Add photos', onclick: () => notesSheet(s) }, icon('camera'))),
+        doneBtn));
   }
-  async function toggle(s, dot) {
-    const next = s.status === 'completed' ? 'in_progress' : 'completed';
-    dot.disabled = true;
+
+  // ---------------------------------------------------------------- actions
+  async function complete(s, btn) {
+    btn.disabled = true;
     try {
-      const r = await api.save('project_stages', { id: s.id, status: next });
-      Object.assign(s, r);
-      if (next === 'completed') {
-        toast(`${s.name} completed`, { undo: async () => { await api.save('project_stages', { id: s.id, status: 'in_progress' }); store.changed(); } });
-        // Start the next stage automatically.
-        const nxt = d.stages.find((x) => x.position === s.position + 1 && x.status === 'not_started');
-        if (nxt) await api.save('project_stages', { id: nxt.id, status: 'in_progress' });
-        if (s.position === 8 && p.status !== 'completed') await api.save('projects', { id: p.id, status: 'completed' });
-      } else toast(`${s.name} reopened`);
-      store.changed();
-    } catch (e) { toastError(e); dot.disabled = false; }
-  }
-  function stageEditor(s) {
-    let status = s.status;
-    const st = seg(Object.entries(STAGE_STATUS), status, (v) => { status = v; doneWrap.classList.toggle('hidden', v !== 'completed'); });
-    const planned = input({ type: 'date', value: s.planned_date || '' });
-    const doneDate = input({ type: 'date', value: isoOfTs(s.completed_at) || today, max: today });
-    const doneWrap = h('div', { class: status === 'completed' ? '' : 'hidden' }, field('Completed on', doneDate, { hint: 'Filled in automatically when you mark the stage complete.' }));
-    const notes = textarea({ value: s.notes || '', rows: 3 });
-    const photos = imagePicker({ existing: s.media, kind: 'stage', links: { stage_id: s.id, project_id: p.id }, label: 'Add photos' });
-    const saveBtn = h('button', { class: 'btn primary sm', onclick: async () => {
-      saveBtn.disabled = true;
-      try {
-        const rec = { id: s.id, status, planned_date: planned.value || null, notes: notes.value };
-        if (status === 'completed') {
-          const was = isoOfTs(s.completed_at);
-          if (s.status === 'completed' && doneDate.value && doneDate.value !== was) rec.completed_at = `${doneDate.value}T12:00:00+05:30`;
-          if (s.status !== 'completed' && doneDate.value && doneDate.value !== today) rec.completed_at = `${doneDate.value}T12:00:00+05:30`;
-        }
-        await api.save('project_stages', rec);
-        openStage = null;
-        toast(`${s.name} saved`);
+      const prevStatus = s.status;
+      await api.save('project_stages', { id: s.id, status: 'completed' });
+      const next = stages.slice(stages.indexOf(s) + 1).find((x) => x.status === 'not_started');
+      if (next) await api.save('project_stages', { id: next.id, status: 'in_progress' });
+      const last = !stages.some((x) => x !== s && OPEN(x));
+      if (last && p.status !== 'completed') await api.save('projects', { id: p.id, status: 'completed' });
+      toast(last ? `${s.name} done. Project finished.` : `${s.name} done${next ? `. Next: ${next.name}` : ''}`, { undo: async () => {
+        await api.save('project_stages', { id: s.id, status: prevStatus === 'not_started' ? 'in_progress' : prevStatus });
+        if (next) await api.save('project_stages', { id: next.id, status: 'not_started' });
+        if (last && p.status !== 'completed') await api.save('projects', { id: p.id, status: p.status });
         store.changed();
-      } catch (e) { toastError(e); saveBtn.disabled = false; }
-    } }, 'Save stage');
-    return h('div', { class: 'stage-edit form' },
-      h('div', { style: { overflowX: 'auto' } }, st),
-      h('div', { class: 'fields' }, field('Deadline', planned), doneWrap),
-      field('Notes', notes),
-      h('div', { class: 'field' }, h('span', null, 'Photos and attachments'), photos.el),
-      h('div', { style: { display: 'flex', gap: '8px', justifyContent: 'flex-end' } },
-        h('button', { class: 'btn ghost sm', onclick: () => { openStage = null; renderStages(); } }, 'Cancel'), saveBtn));
+      } });
+      store.changed();
+    } catch (e) { toastError(e); btn.disabled = false; }
   }
-  renderStages();
 
-  // ---------------------------------------------------------------- right column
-  const t = d.totals;
+  function stageMenu(s) {
+    const i = stages.indexOf(s);
+    actionSheet(s.name, [
+      { label: 'Add a stage after', icon: 'plus', onClick: () => addSheet(s) },
+      { label: 'Rename', icon: 'edit', onClick: () => renameSheet(s) },
+      // the open card already has its deadline, note and photos
+      s !== current && { label: s.planned_date ? 'Change deadline' : 'Set a deadline', icon: 'calendar', onClick: () => deadlineSheet(s) },
+      s !== current && { label: 'Notes and photos', icon: 'camera', onClick: () => notesSheet(s) },
+      i > 0 && { label: 'Move up', icon: 'up', onClick: () => move(s, -1) },
+      i < stages.length - 1 && { label: 'Move down', icon: 'down', onClick: () => move(s, 1) },
+      s.status === 'completed' ? { label: 'Not done yet', icon: 'undo', onClick: () => setStatus(s, 'in_progress', `${s.name} reopened`) }
+        : s.status === 'skipped' ? { label: 'Don’t skip', icon: 'undo', onClick: () => setStatus(s, 'not_started', `${s.name} is back`) }
+        : { label: 'Skip', icon: 'skip', onClick: () => setStatus(s, 'skipped', `${s.name} skipped`, s.status) },
+      stages.length > 1 && { label: 'Remove', icon: 'trash', danger: true, onClick: () => remove(s) },
+    ]);
+  }
+  async function setStatus(s, status, msg, undoTo) {
+    try {
+      await api.save('project_stages', { id: s.id, status });
+      if (status !== 'completed' && p.status === 'completed') await api.save('projects', { id: p.id, status: 'active' });
+      toast(msg, undoTo ? { undo: async () => { await api.save('project_stages', { id: s.id, status: undoTo }); store.changed(); } } : {});
+      store.changed();
+    } catch (e) { toastError(e); }
+  }
+  async function move(s, step) {
+    try { await api.rpc('stage_move', { sid: s.id, step }); store.changed(); } catch (e) { toastError(e); }
+  }
+  async function remove(s) {
+    const hasStuff = s.notes || s.media.length;
+    if (hasStuff && !(await confirmSheet(`Remove ${s.name}?`, `Its notes and photos move to the stage ${stages.indexOf(s) ? 'before' : 'after'} it.`, { confirm: 'Remove' }))) return;
+    try {
+      await api.rpc('stage_remove', { sid: s.id });
+      const prev = stages[stages.indexOf(s) - 1];
+      toast(`${s.name} removed`, !hasStuff && prev ? { undo: async () => {
+        const r = await api.rpc('stage_add', { after_id: prev.id, stage_name: s.name, planned: s.planned_date });
+        if (s.status !== 'not_started') await api.save('project_stages', { id: r.id, status: s.status });
+        store.changed();
+      } } : {});
+      store.changed();
+    } catch (e) { toastError(e); }
+  }
+
+  function addSheet(after) {
+    const name = input({ placeholder: 'e.g. Client visit to approve sample', autocapitalize: 'sentences', autofocus: true });
+    const date = input({ type: 'date' });
+    const btn = h('button', { class: 'btn primary', type: 'submit', form: 'stage-add' }, 'Add stage');
+    const s = sheet({ title: 'New stage',
+      body: h('form', { id: 'stage-add', class: 'form', onsubmit: async (e) => {
+        e.preventDefault();
+        if (!name.value.trim()) return name.focus();
+        btn.disabled = true;
+        try {
+          await api.rpc('stage_add', { after_id: after.id, stage_name: name.value.trim(), planned: date.value || null });
+          await s.close(); toast(`${name.value.trim()} added after ${after.name}`); store.changed();
+        } catch (err) { toastError(err); btn.disabled = false; }
+      } }, h('div', { class: 'fields' }, field('Name', name, { full: true }), field('Deadline', date, { optional: true, full: true })),
+        h('p', { class: 'hint' }, `Goes after ${after.name}.`)),
+      foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), btn] });
+  }
+  function renameSheet(st) {
+    const name = input({ value: st.name, autocapitalize: 'sentences', autofocus: true });
+    const btn = h('button', { class: 'btn primary', type: 'submit', form: 'stage-rename' }, 'Save');
+    const s = sheet({ title: 'Rename stage',
+      body: h('form', { id: 'stage-rename', class: 'form', onsubmit: async (e) => {
+        e.preventDefault();
+        if (!name.value.trim()) return name.focus();
+        btn.disabled = true;
+        try { await api.save('project_stages', { id: st.id, name: name.value.trim() }); await s.close(); store.changed(); }
+        catch (err) { toastError(err); btn.disabled = false; }
+      } }, field('Name', name, { full: true })),
+      foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), btn] });
+  }
+  function deadlineSheet(st) {
+    const date = input({ type: 'date', value: st.planned_date || '' });
+    const save = async (v) => {
+      try { await api.save('project_stages', { id: st.id, planned_date: v }); await s.close(); store.changed(); } catch (err) { toastError(err); }
+    };
+    const s = sheet({ title: `Deadline for ${st.name}`,
+      body: h('form', { class: 'form', onsubmit: (e) => { e.preventDefault(); save(date.value || null); } }, field('Due on', date, { full: true })),
+      foot: [st.planned_date ? h('button', { class: 'btn ghost', onclick: () => save(null) }, 'No deadline') : h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'),
+        h('button', { class: 'btn primary', onclick: () => save(date.value || null) }, 'Save')] });
+  }
+  function notesSheet(st) {
+    const notes = textarea({ value: st.notes || '', rows: 4, placeholder: 'What happened, what the client said, what to remember', autocapitalize: 'sentences' });
+    const photos = imagePicker({ existing: st.media, kind: 'stage', links: { stage_id: st.id, project_id: p.id }, label: 'Add photos' });
+    const btn = h('button', { class: 'btn primary' }, 'Save');
+    const s = sheet({ title: st.name,
+      body: h('div', { class: 'form' }, field('Note', notes, { full: true }), h('div', { class: 'field' }, h('span', null, 'Photos'), photos.el)),
+      foot: [h('button', { class: 'btn ghost', onclick: () => { s.close(); store.changed(); } }, 'Close'), btn],
+      onClose: () => store.changed() });
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try { if ((notes.value || '') !== (st.notes || '')) await api.save('project_stages', { id: st.id, notes: notes.value }); await s.close(); toast('Saved'); store.changed(); }
+      catch (e) { toastError(e); btn.disabled = false; }
+    };
+  }
+  function addMoney() { forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })); }
+
+  // ---------------------------------------------------------------- money, references, brief
   const money = h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Transactions'),
-      h('button', { class: 'btn sm', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })) }, icon('plus'), 'Add')),
-    t.quoted != null
-      ? h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '12px' } },
-          h('div', null, h('div', { class: 'k' }, 'Quoted'), h('div', { class: 'v', style: { fontSize: '22px' } }, inr(paise(t.quoted)))),
-          h('div', null, h('div', { class: 'k' }, 'Paid'), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(paise(t.received)))),
-          h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v ' + (paise(t.outstanding) > 0 ? 'out' : ''), style: { fontSize: '22px' } }, inr(paise(t.outstanding)))))
-      : h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(2, 1fr)', marginBottom: '12px' } },
-          h('div', null, h('div', { class: 'k' }, 'Received'), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(paise(t.received)))),
-          h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(paise(t.sent))))),
-    d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideProject: true })) : h('div', { class: 'panel pad muted' }, 'No payments or costs linked to this project yet.'));
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Payments and costs'),
+      h('button', { class: 'btn sm', onclick: addMoney }, icon('plus'), 'Add')),
+    d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideProject: true }))
+      : h('div', { class: 'panel pad muted' }, 'Nothing recorded on this project yet.'));
 
   const refPicker = imagePicker({ existing: d.references, kind: 'reference', links: { project_id: p.id }, label: 'Add references' });
-  const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'References and inspiration')),
+  const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'References')),
     h('div', { class: 'panel pad' }, d.references.length ? h('div', { class: 'gallery', style: { columns: '3 100px', marginBottom: '12px' } },
       d.references.map((m, i) => h('div', { class: 'g-item', style: { marginBottom: '8px' }, onclick: () => lightbox(d.references.map((x) => ({ ...x, title: p.name })), i) },
         h('div', { class: 'ph' }, simg(m.thumb_path || m.path))))) : null,
@@ -162,9 +254,6 @@ export async function render(page, [id]) {
       p.expected_order && h('div', null, h('div', { class: 'muted', style: { fontSize: '13.5px', fontWeight: 600 } }, 'Expected order'), p.expected_order),
       p.notes && h('div', null, h('div', { class: 'muted', style: { fontSize: '13.5px', fontWeight: 600 } }, 'Notes'), p.notes)));
 
-  page.append(h('div', { class: 'grid2' },
-    h('div', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Stages')),
-      h('div', { class: 'panel', style: { padding: '4px 18px' } }, stageList), about),
-    h('div', null, money, refs)));
-  void relDay;
+  page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, tl, about), h('div', null, money, refs)));
+  void clear;
 }

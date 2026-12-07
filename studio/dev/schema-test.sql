@@ -313,7 +313,53 @@ do $$ declare f jsonb; fid uuid; tid uuid; c jsonb; begin
   -- transaction_id can't be set by hand
   f := public.save_record('firings', jsonb_build_object('firing_type','bisque','transaction_id', tid));
   assert (select transaction_id from public.firings where id = (f->>'id')::uuid) is null, 'transaction_id protected';
-  assert public.schema_version() = 8;
+  assert public.schema_version() >= 8;
 end $$;
 reset role;
 select 'FIRING FINANCE TESTS PASSED' as result;
+
+-- ================================================================ v9: flexible stages
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', false);
+do $$ declare pr jsonb; pid uuid; s1 uuid; s2 uuid; s3 uuid; nid uuid; v public.v_projects; tid uuid; begin
+  pr := public.save_record('projects', '{"name":"Flexible","start_date":"2026-12-01"}');
+  pid := (pr->>'id')::uuid;
+  assert (select count(*) from public.project_stages where project_id = pid) = 8;
+  s1 := (select id from public.project_stages where project_id = pid and position = 1);
+  s2 := (select id from public.project_stages where project_id = pid and position = 2);
+  s3 := (select id from public.project_stages where project_id = pid and position = 3);
+  -- add after stage 3
+  nid := (public.stage_add(s3, 'Client visit', '2026-12-20')->>'id')::uuid;
+  assert (select position from public.project_stages where id = nid) = 4;
+  assert (select string_agg(position::text, ',' order by position) from public.project_stages where project_id = pid) = '1,2,3,4,5,6,7,8,9';
+  assert (select name from public.project_stages where project_id = pid and position = 5) = 'Order Details';
+  -- move it up, then down
+  perform public.stage_move(nid, -1);
+  assert (select position from public.project_stages where id = nid) = 3 and (select position from public.project_stages where id = s3) = 4;
+  perform public.stage_move(nid, 1);
+  assert (select position from public.project_stages where id = nid) = 4;
+  assert (public.stage_move(s1, -1)->>'moved')::boolean = false, 'first stage cannot go up';
+  -- skip stage 2; current stage is still stage 1, done 1 -> current passes over the skipped one
+  perform public.save_record('project_stages', jsonb_build_object('id', s2, 'status', 'skipped'));
+  perform public.save_record('project_stages', jsonb_build_object('id', s1, 'status', 'completed'));
+  select * into v from public.v_projects where id = pid;
+  assert v.current_stage = 'Sample', v.current_stage;
+  assert v.total_stages = 8 and v.done_stages = 1;
+  assert v.current_stage_started = (now() at time zone 'Asia/Kolkata')::date;
+  -- a to-do on stage 3 starts the next waiting stage (the new one) when ticked
+  tid := (public.save_record('todos', jsonb_build_object('title','Finish sample','link_kind','stage','project_stage_id', s3))->>'id')::uuid;
+  perform public.todo_check(tid, true);
+  assert (select status from public.project_stages where id = nid) = 'in_progress';
+  perform public.todo_check(tid, false);
+  assert (select status from public.project_stages where id = nid) = 'not_started';
+  -- remove the new stage: its notes and photos go to the stage before it
+  perform public.save_record('project_stages', jsonb_build_object('id', nid, 'notes', 'Loved the celadon'));
+  insert into public.media (kind, path, stage_id, project_id) values ('stage', 'x/visit.jpg', nid, pid);
+  perform public.stage_remove(nid);
+  assert (select stage_id from public.media where path = 'x/visit.jpg') = s3;
+  assert (select notes from public.project_stages where id = s3) like '%Client visit: Loved the celadon%';
+  assert (select string_agg(position::text, ',' order by position) from public.project_stages where project_id = pid) = '1,2,3,4,5,6,7,8';
+  assert public.schema_version() = 9;
+end $$;
+reset role;
+select 'STAGE TESTS PASSED' as result;

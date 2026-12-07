@@ -1,9 +1,9 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, fmtDate, relDay, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar } from '../ui.js';
+import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
-import { stageTiles } from './project-bits.js';
+import { stageIcon, dueLine, startedText } from './project-bits.js';
 
 const state = { q: '', filter: 'active', client: '', sort: 'deadline' };
 const FILTERS = [['active', 'Active'], ['delayed', 'Delayed'], ['completed', 'Completed'], ['all', 'All']];
@@ -44,30 +44,34 @@ export async function render(page, _p, query) {
       if (state.client && p.client_id !== state.client) return false;
       return textMatch(state.q, p.name, p.code, p.client_name, p.description, p.current_stage);
     });
+    // Late first, then the soonest deadline, then the one touched most recently.
     const far = '9999-12-31';
-    rows.sort(state.filter === 'completed' ? (a, b) => b.updated_at.localeCompare(a.updated_at)
-      : (a, b) => (a.next_due || a.deadline || far).localeCompare(b.next_due || b.deadline || far));
-    if (!list.length) return clear(out, empty('No projects yet', 'Add a project to track a commission through brief, sample, firings and delivery.', null, 'projects'));
-    if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('No matching projects', 'Try another filter or search.', null, 'search')));
     const today = todayISO();
-    const deadlineCell = (p) => p.deadline ? h('span', { class: p.deadline < today && !['completed', 'cancelled'].includes(p.status) ? 'out' : '' }, fmtDate(p.deadline)) : h('span', { class: 'muted' }, 'None');
-    const stageCell = (p) => p.status === 'completed' ? 'All stages done' : p.current_stage || 'All stages done';
+    const urgency = (p) => (p.current_stage_due && p.current_stage_due < today ? '0' : '1') + (p.current_stage_due || far);
+    rows.sort(state.filter === 'completed' ? (a, b) => b.updated_at.localeCompare(a.updated_at)
+      : (a, b) => urgency(a).localeCompare(urgency(b)) || b.updated_at.localeCompare(a.updated_at));
+    if (!list.length) return clear(out, empty('No projects yet', 'Add a project to track a commission from brief to delivery.', null, 'projects'));
+    if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('No matching projects', 'Try another filter or search.', null, 'search')));
+    const finished = (p) => p.status === 'completed' || !p.current_stage;
+    const stageCell = (p) => finished(p) ? h('span', { class: 'pr-stage' }, icon('check'), 'All stages done')
+      : h('span', { class: 'pr-stage' }, icon(stageIcon(p.current_stage)), p.current_stage);
+    const whenCell = (p) => finished(p) ? '' : p.current_stage_due ? dueLine(p.current_stage_due, today) : h('span', { class: 'muted' }, startedText(p.current_stage_started, today));
     clear(out,
       h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
-        h('thead', null, h('tr', null, ['Project', 'Client', 'Current stage', 'Progress', 'Deadline', 'Status'].map((c) => h('th', null, c)))),
+        h('thead', null, h('tr', null, ['Project', 'Client', 'Now', 'When', 'Status'].map((c) => h('th', null, c)))),
         h('tbody', null, rows.map((p) => h('tr', { onclick: () => (location.hash = `#/projects/${p.id}`) },
-          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 650 } }, p.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, p.code)),
+          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), h('div', { class: 'ref' }, p.code)),
           h('td', null, p.client_name || h('span', { class: 'muted' }, 'No client')),
-          h('td', null, stageCell(p), p.is_delayed && p.overdue_stages ? h('div', { class: 'out', style: { fontSize: '13px', fontWeight: 600 } }, `${p.overdue_stages} overdue`) : p.next_due ? h('div', { class: 'muted', style: { fontSize: '13px' } }, `Next due ${relDay(p.next_due).toLowerCase()}`) : null),
-          h('td', null, h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, stageTiles(p.progress, true), h('span', { class: 'num muted' }, `${p.progress}%`))),
-          h('td', null, deadlineCell(p)),
-          h('td', null, p.is_delayed ? h('span', { class: 'tag red' }, 'Delayed') : statusTag(PROJECT_STATUS, p.status))))))),
-      h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row', href: `#/projects/${p.id}`, style: { alignItems: 'flex-start' } },
-        h('div', { class: 'grow' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [p.client_name, stageCell(p)].filter(Boolean).join(', ')),
-          h('div', { style: { marginTop: '10px', display: 'flex', gap: '10px', alignItems: 'center' } }, stageTiles(p.progress, true), h('span', { class: 'num muted', style: { fontSize: '13px' } }, `${p.progress}%`))),
-        h('div', { class: 'end', style: { display: 'grid', gap: '6px', justifyItems: 'end' } },
-          p.is_delayed ? h('span', { class: 'tag red' }, 'Delayed') : statusTag(PROJECT_STATUS, p.status),
-          p.deadline && h('span', { class: 's' }, fmtDate(p.deadline)))))));
+          h('td', null, stageCell(p)),
+          h('td', null, whenCell(p)),
+          h('td', null, ['on_hold', 'cancelled', 'completed'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : h('span', { class: 'muted' }, `${p.done_stages} of ${p.total_stages} done`))))))),
+      h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row pr-row', href: `#/projects/${p.id}` },
+        h('div', { class: 'grow' },
+          h('div', { class: 't' }, p.name),
+          h('div', { class: 's' }, stageCell(p), p.client_name ? h('span', { class: 'pr-client' }, `\u00a0·\u00a0${p.client_name}`) : ''),
+          !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))),
+        ['on_hold', 'cancelled'].includes(p.status) && h('div', { class: 'end' }, statusTag(PROJECT_STATUS, p.status)),
+        icon('right', 'chev')))));
   }
   draw();
   void lk;

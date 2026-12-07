@@ -50,38 +50,43 @@ with sync_playwright() as p:
         s.get_by_role('button', name='Plan for me').click(); pg.wait_for_timeout(200)
         s.locator('.field:has(span:text-is("1. Project Brief")) input').fill('2026-11-25')
         s.get_by_role('button', name='Create project').click()
-        pg.wait_for_url(re.compile(r'#/projects/[\w-]+$')); pg.wait_for_selector('.stage-list .stage')
-        assert pg.locator('.stage').count()==8
+        pg.wait_for_url(re.compile(r'#/projects/[\w-]+$')); pg.wait_for_selector('.tl .tl-now')
+        assert pg.locator('.tl > li').count()==8, pg.locator('.tl > li').count()
+        assert 'Project Brief' in pg.locator('.tl-now .nc-name').inner_text()
         assert 'Café Rumi' in pg.locator('.head .sub').inner_text()
-        ok(2,'project created and linked to client'); ok(3,'stage deadlines saved: '+pg.locator('.stage').nth(4).locator('.meta').inner_text())
+        ok(2,'project created and linked to client'); ok(3,'stage deadlines saved: '+pg.locator('.tl > li').nth(4).locator('.tl-meta').first.inner_text())
         project_url = pg.url
 
         # 4. complete stage 1
-        pg.locator('.stage').first.locator('.dot').click(); toast_wait(pg,'Project Brief completed'); pg.wait_for_timeout(900)
-        meta = pg.locator('.stage').first.locator('.meta').inner_text()
-        assert 'Completed' in meta and ('late' in meta or 'early' in meta or 'On time' in meta), meta
+        pg.get_by_role('button', name='Project Brief done').click(); toast_wait(pg,'Project Brief done. Next: Reference Images'); pg.wait_for_timeout(900)
+        assert 'Reference Images' in pg.locator('.tl-now .nc-name').inner_text()
+        pg.locator('.tl-fold', has_text='1 stage done').click()
+        meta = pg.locator('.tl-old').first.locator('.tl-meta').inner_text()
+        assert meta.startswith('Done '), meta
         ok(4,'stage completed with timestamp and comparison: '+meta.replace('\n',' | '))
 
         # 5/10/11. two payments recorded against the project
         for amt, meth in [('2000','UPI'),('1500','Cash')]:
-            pg.locator('.sec-row', has_text='Transactions').get_by_role('button', name='Add').click(); pg.wait_for_timeout(700); s=sheet(pg)
+            pg.locator('.sec-row', has_text='Payments and costs').get_by_role('button', name='Add').click(); pg.wait_for_timeout(700); s=sheet(pg)
             s.locator('.amount-input input').fill(amt); s.locator('.choice-row button', has_text=meth).first.click()
             if amt=='2000':
                 with pg.expect_file_chooser() as fc: s.locator('.add-tile', has_text='Attach').click()
                 fc.value.set_files(IMG+'proof.jpg')
             s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg, f'₹{int(amt):,}'); pg.wait_for_timeout(900)
-        figs = pg.locator('.figures').last.inner_text()
-        assert '₹3,500' in figs, figs
+        figs = pg.locator('.pj-status').inner_text()
+        assert '₹3,500 received' in figs, figs
         ok(10,'two payments recorded against the project (₹2,000 UPI with proof, ₹1,500 cash)'); ok(11,'project shows ₹3,500 received')
         # quoted price → still due
         pg.locator('button[aria-label="More actions"]').first.click(); pg.wait_for_timeout(400)
         pg.locator('.sheet.on button', has_text='Edit project').first.click(); pg.wait_for_timeout(700); s=sheet(pg)
         lab(s,'Quoted (₹)').fill('5400'); s.get_by_role('button', name='Save project').click(); pg.wait_for_timeout(1500)
-        figs = pg.locator('.figures').last.inner_text()
-        assert '₹5,400' in figs and '₹3,500' in figs and '₹1,900' in figs, figs
-        pg.goto(BASE+'#/'); pg.wait_for_selector('.upnext')
-        assert '₹1,900 from Café Rumi' in pg.locator('.upnext').inner_text()
-        pg.goto(project_url); pg.wait_for_selector('.figures')
+        figs = pg.locator('.pj-status').inner_text()
+        assert '₹3,500 of ₹5,400 paid' in figs and '₹1,900 due' in figs, figs
+        pg.goto(BASE+'#/'); pg.wait_for_selector('.dash-tiles')
+        pg.locator('.dt', has_text='Up next').locator('.dt-n').click(); pg.wait_for_selector('.sheet.on .upnext')
+        assert '₹1,900 from Café Rumi' in pg.locator('.sheet.on .upnext').inner_text()
+        pg.locator('.sheet.on').last.get_by_role('button', name='Close').click(); pg.wait_for_timeout(400)
+        pg.goto(project_url); pg.wait_for_selector('.pj-status')
         ok('Q1','quoted ₹5,400 − paid ₹3,500 = ₹1,900 still due, also in Up next')
 
         # 6. product with images → gallery
