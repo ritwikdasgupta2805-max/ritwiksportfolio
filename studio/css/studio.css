@@ -1386,3 +1386,24 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .dp-when { font-size: 13px; color: var(--ink-3); margin-top: 3px; }
 .dp-when .due-line { color: var(--ink-3); }
 .dp-row .chev { color: var(--line-2); flex: none; }
+
+/* ---------------------------------------------------------------- photo viewer: solid black, the photo is everything */
+.lightbox { --lb-a: 1; background: rgba(0, 0, 0, var(--lb-a)); grid-template-rows: 1fr auto; opacity: 0; transition: opacity .2s; }
+.lightbox.on { opacity: 1; }
+.lb-close { position: absolute; z-index: 2; top: calc(10px + env(safe-area-inset-top, 0px)); right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: opacity .2s; }
+.lb-close svg { width: 18px; height: 18px; }
+.lb-stage { grid-row: 1; padding: 0; }
+.lb-stage img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: opacity .2s, transform .25s var(--ease); }
+.lb-stage img.dim { opacity: .35; }
+.lb-stage .nav { width: 40px; height: 40px; background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: opacity .2s; }
+.lb-stage .nav svg { width: 20px; height: 20px; }
+@media (pointer: coarse) { .lb-stage .nav { display: none; } }
+.lb-foot { display: grid; justify-items: center; gap: 10px; padding: 12px 20px calc(16px + var(--safe-b)); text-align: center; transition: opacity .2s; }
+.lb-info { padding: 0; gap: 4px; justify-items: center; }
+.lb-title { font-size: 15px; font-weight: 600; color: #fff; }
+.lb-info .attrs { justify-content: center; font-size: 13px; color: rgba(255, 255, 255, .6); }
+.lb-info a { color: #9EC3FF; font-weight: 600; font-size: 14px; }
+.lb-dots { gap: 7px; color: rgba(255, 255, 255, .6); font-size: 13px; }
+.lb-dots i { width: 6px; height: 6px; background: rgba(255, 255, 255, .35); transition: background .2s; }
+.lightbox.bare .lb-close, .lightbox.bare .lb-foot, .lightbox.bare .nav { opacity: 0; pointer-events: none; }

@@ -157,34 +157,48 @@ export function imagePicker({ existing = [], kind = 'product', links = null, pri
 // photos: [{path, thumb_path, title, attrs:[...], link:{href,label}}]
 export function lightbox(photos, start = 0) {
   let i = start;
-  const img = h('img', { alt: '' });
+  const img = h('img', { alt: '', draggable: 'false' });
   const info = h('div', { class: 'lb-info' });
-  const counter = h('span', { class: 'muted', style: { color: 'rgba(255,255,255,.7)', fontWeight: 600 } });
+  const dots = h('div', { class: 'lb-dots', 'aria-hidden': 'true' });
   const prev = h('button', { class: 'nav prev', 'aria-label': 'Previous', onclick: () => go(-1) }, icon('left'));
   const next = h('button', { class: 'nav next', 'aria-label': 'Next', onclick: () => go(1) }, icon('right'));
-  const box = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true' },
-    h('div', { class: 'lb-top' }, counter, h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: close }, icon('x'))),
-    h('div', { class: 'lb-stage' }, img, photos.length > 1 && prev, photos.length > 1 && next),
-    info);
+  const stage = h('div', { class: 'lb-stage' }, img, photos.length > 1 && prev, photos.length > 1 && next);
+  const box = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Photo' },
+    h('button', { class: 'lb-close', 'aria-label': 'Close', onclick: close }, icon('x')),
+    stage, h('div', { class: 'lb-foot' }, info, photos.length > 1 && dots));
   async function show() {
     const p = photos[i];
-    img.style.opacity = .25;
+    img.classList.add('dim');
     const thumb = p.thumb_path ? await signedSrc(p.thumb_path) : null;
     if (thumb) img.src = thumb;
     const full = await signedSrc(p.path);
     if (full) { const pre = new Image(); pre.src = full; pre.decode?.().catch(() => {}).finally(() => { if (photos[i] === p) img.src = full; }); }
-    img.style.opacity = 1;
-    counter.textContent = photos.length > 1 ? `${i + 1} of ${photos.length}` : '';
-    clear(info, p.title && h('h3', null, p.title),
+    img.classList.remove('dim');
+    clear(dots, photos.length > 1 && photos.length <= 12 ? photos.map((_, k) => h('i', { class: k === i ? 'on' : '' })) : h('span', null, `${i + 1} / ${photos.length}`));
+    clear(info, p.title && h('div', { class: 'lb-title' }, p.title),
       p.attrs?.length && h('div', { class: 'attrs' }, p.attrs.filter(Boolean).map((a) => h('span', null, a))),
       p.link && h('a', { href: p.link.href, onclick: close }, p.link.label));
   }
   function go(d) { i = (i + d + photos.length) % photos.length; show(); }
   function key(e) { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === 'Escape') close(); }
-  function close() { box.classList.remove('on'); document.removeEventListener('keydown', key); setTimeout(() => box.remove(), 260); document.body.style.overflow = ''; }
-  let sx = null;
-  box.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
-  box.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50 && photos.length > 1) go(dx < 0 ? 1 : -1); sx = null; });
+  function close() { box.classList.remove('on'); document.removeEventListener('keydown', key); setTimeout(() => box.remove(), 220); document.body.style.overflow = ''; }
+  // swipe left/right for the next photo, down to close; tap the photo to hide or show the controls
+  let sx = null, sy = null, moved = false;
+  stage.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, { passive: true });
+  stage.addEventListener('touchmove', (e) => {
+    if (sx == null) return; const dy = e.touches[0].clientY - sy, dx = e.touches[0].clientX - sx;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+    if (dy > 0 && Math.abs(dy) > Math.abs(dx)) { img.style.transform = `translateY(${dy}px) scale(${Math.max(.85, 1 - dy / 1200)})`; box.style.setProperty('--lb-a', String(Math.max(.4, 1 - dy / 500))); }
+  }, { passive: true });
+  stage.addEventListener('touchend', (e) => {
+    if (sx == null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    img.style.transform = ''; box.style.removeProperty('--lb-a');
+    if (dy > 110 && dy > Math.abs(dx)) close();
+    else if (Math.abs(dx) > 50 && photos.length > 1) go(dx < 0 ? 1 : -1);
+    sx = null;
+  });
+  img.addEventListener('click', () => { if (!moved) box.classList.toggle('bare'); });
   document.addEventListener('keydown', key);
   document.body.append(box);
   document.body.style.overflow = 'hidden';
