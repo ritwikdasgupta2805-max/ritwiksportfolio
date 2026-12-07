@@ -1,7 +1,7 @@
 // Me: the studio's own work – kiln firings and invoices.
 import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS } from '../ui.js';
+import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS, viewPicker } from '../ui.js';
 import { FIRING_TYPES, CONES, SPEEDS, label, fmtDur } from '../forms/firing.js';
 import { STATUS, money } from '../invoice/model.js';
 import { todoRow, quickAddBar, groupTodos } from '../todo.js';
@@ -124,11 +124,12 @@ function firingsView(all, redraw) {
     redraw();
   };
   const atNow = mode === 'year' ? y >= +today.slice(0, 4) : (y > +today.slice(0, 4) || (y === +today.slice(0, 4) && m >= +today.slice(5, 7)));
+  // arrows step through time; tapping the month or year switches between a month and the whole year
   const period = h('div', { class: 'period' },
-    seg([['month', 'Month'], ['year', 'Year']], mode, (v) => { state.mode = v; redraw(); }),
     h('div', { class: 'stepper-nav' },
       h('button', { class: 'icon-btn', 'aria-label': 'Earlier', onclick: () => step(-1) }, icon('left')),
-      h('b', null, mode === 'month' ? `${MONTHS[m - 1]} ${y}` : String(y)),
+      viewPicker(mode === 'month' ? `${MONTHS[m - 1]} ${y}` : String(y), 'Show', [
+        { options: [['month', 'One month'], ['year', 'Whole year']], value: mode, onPick: (v) => { state.mode = v; redraw(); } }]),
       h('button', { class: 'icon-btn', 'aria-label': 'Later', disabled: atNow || undefined, onclick: () => step(1) }, icon('right'))));
 
   const maxN = Math.max(1, ...FIRING_TYPES.map(([k]) => cur.by[k].n));

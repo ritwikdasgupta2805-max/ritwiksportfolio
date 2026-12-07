@@ -387,6 +387,19 @@ export function actionSheet(title, actions) {
 }
 const iconEl = (n) => icon(n);
 
+// A quiet "what am I looking at" line (e.g. "Last 12 months · by month ⌄") that opens one sheet
+// of choices — used instead of a second row of tabs under the page's tabs.
+// groups: [{ label, options: [[value, label]], value, onPick(value) }]
+export function viewPicker(text, title, groups) {
+  return h('button', { type: 'button', class: 'view-pick', onclick: () => {
+    const s = sheet({ title, body: h('div', { class: 'vp-body' }, groups.map((g) => h('div', { class: 'vp-group' },
+      g.label && h('div', { class: 'vp-label' }, g.label),
+      h('div', { class: 'actions-list' }, g.options.map(([v, l]) => h('button', { class: String(v) === String(g.value) ? 'on' : '',
+        onclick: async () => { await s.close(); if (String(v) !== String(g.value)) g.onPick(v); } },
+        h('span', null, l), String(v) === String(g.value) ? iconEl('check') : '')))))) });
+  } }, h('span', null, text), iconEl('down'));
+}
+
 // ------------------------------------------------------------------ filters: one button, a sheet, removable pills
 // defs: [{ key, label, options: [[value, label]] }]; state: object holding the chosen values.
 export function filterBar(defs, state, onChange) {

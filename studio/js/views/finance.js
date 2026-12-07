@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned, sheet } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned, sheet, viewPicker } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { incomeExpenseChart, trendChart, rankBars, fit, C } from '../charts.js';
@@ -70,10 +70,15 @@ export async function render(page, _p, query) {
       wrap.append(h('div', { class: 'panel' }, empty('No transactions yet', 'Record money received and sent; summaries, charts and insights build up from them.', null, 'finance')));
       return;
     }
-    const viewSeg = seg([['month', 'Monthly'], ['quarter', 'Quarterly'], ['year', 'Yearly']], state.view, (v) => { state.view = v; draw(false); });
     const fy = fyOf(todayISO());
-    const rangeSel = select([['last12', 'Last 12 months'], ['fy', `This financial year (${fyLabel(fy)})`], ['fyprev', `Last financial year (${fyLabel(fy - 1)})`], ['all', 'All time']], state.range, { class: 'chip', 'aria-label': 'Period' });
-    rangeSel.onchange = () => { state.range = rangeSel.value; draw(false); };
+    const RANGES = [['last12', 'Last 12 months'], ['fy', `This financial year (${fyLabel(fy)})`], ['fyprev', `Last financial year (${fyLabel(fy - 1)})`], ['all', 'All time']];
+    const VIEWS = [['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']];
+    const rangeLabel = RANGES.find(([k]) => k === state.range)[1];
+    // one quiet line instead of a second row of tabs
+    const picker = viewPicker(`${rangeLabel.replace(/ \(.*\)/, '')} · by ${VIEWS.find(([k]) => k === state.view)[1].toLowerCase()}`, 'Show', [
+      { label: 'Period', options: RANGES, value: state.range, onPick: (v) => { state.range = v; draw(false); } },
+      { label: 'Group by', options: VIEWS, value: state.view, onPick: (v) => { state.view = v; draw(false); } },
+    ]);
 
     const [from, to] = rangeBounds(state.range, txs);
     const inRange = txs.filter((t) => t.occurred_on.slice(0, 7) >= from && t.occurred_on.slice(0, 7) <= to);
@@ -95,7 +100,7 @@ export async function render(page, _p, query) {
     const byService = group(incomeTx, (t) => t.category_name || 'Not categorised');
     const byExpense = group(expTx, (t) => t.category_name || 'Not categorised');
     const byMethod = group(inRange, (t) => METHODS[t.method]);
-    const rangeName = rangeSel.options[rangeSel.selectedIndex].textContent.replace(/ \(.*\)/, '').toLowerCase();
+    const rangeName = rangeLabel.replace(/ \(.*\)/, '').toLowerCase();
 
     // Each big figure opens its breakdown for the same period.
     const figure = (kind, label, value, note) => h('button', { type: 'button', class: 'figure-btn', 'aria-label': `${label}: see the breakdown`,
@@ -105,7 +110,7 @@ export async function render(page, _p, query) {
     const noData = (txt) => h('div', { class: 'muted', style: { padding: '18px 0' } }, txt);
 
     put(wrap,
-      h('div', { class: 'toolbar' }, viewSeg, rangeSel),
+      h('div', { class: 'toolbar' }, picker),
       h('div', { class: 'figures' },
         figure('in', 'Total received', h('div', { class: 'v in' }, inr(totIn)), cap1(rangeName)),
         figure('out', 'Total spent', h('div', { class: 'v out' }, inr(totOut)), cap1(rangeName)),
