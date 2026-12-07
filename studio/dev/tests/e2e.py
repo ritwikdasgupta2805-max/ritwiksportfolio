@@ -58,7 +58,7 @@ with sync_playwright() as p:
         project_url = pg.url
 
         # 4. complete stage 1
-        pg.get_by_role('button', name='Project Brief done').click(); toast_wait(pg,'Project Brief done. Next: Reference Images'); pg.wait_for_timeout(900)
+        pg.get_by_role('button', name='Project Brief done').click(); toast_wait(pg,'Project Brief done · 1 of 8. Next: Reference Images'); pg.wait_for_timeout(900)
         assert 'Reference Images' in pg.locator('.tl-now .nc-name').inner_text()
         pg.locator('.tl-fold', has_text='1 stage done').click()
         meta = pg.locator('.tl-old').first.locator('.tl-meta').inner_text()

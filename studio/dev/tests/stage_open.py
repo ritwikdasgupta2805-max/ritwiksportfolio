@@ -28,5 +28,10 @@ with sync_playwright() as p:
     pg.locator('li .tl-body', has_text='Sample').click(); pg.wait_for_timeout(300)
     assert pg.locator('li.tl-open').count() == 1 and 'Sample' in pg.locator('li.tl-open').inner_text()
     pg.locator('li.tl-open .oc-close').click(); pg.wait_for_timeout(300); assert pg.locator('li.tl-open').count() == 0
+    # take a finished step back
+    pg.locator('.tl-fold').click() if pg.locator('li.tl-old.hidden').count() else None
+    pg.locator('li .tl-body', has_text='Project Brief').click(); pg.wait_for_timeout(300)
+    pg.locator('li.tl-open').get_by_role('button', name='Not done yet').click(); pg.wait_for_timeout(1500)
+    assert 'Project Brief' in pg.locator('.tl-now .nc-name').inner_text(), 'reopened stage is the current one again'
     print('errors', errs); assert not errs
     print('STAGE OPEN TESTS PASSED')

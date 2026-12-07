@@ -16,6 +16,7 @@ const OPEN = (s) => !['completed', 'skipped'].includes(s.status);
 let showDone = false;
 let lastProject = null;
 let openStage = null;
+let celebrate = null;   // set for one render after a stage is finished: { next, finished }
 
 export async function render(page, [id]) {
   if (lastProject !== id) { showDone = false; openStage = null; lastProject = id; }
@@ -82,12 +83,13 @@ export async function render(page, [id]) {
   })();
 
   // ---------------------------------------------------------------- timeline
-  const tl = h('ol', { class: 'tl' });
+  const arrive = celebrate; celebrate = null;
+  const tl = h('ol', { class: 'tl' + (arrive?.finished ? ' all-done' : '') });
   const before = stages.slice(0, Math.max(currentIdx, 0)).filter((s) => !OPEN(s));
   const finishedAll = !current;
   const pastList = finishedAll ? stages : before;
   if (pastList.length && !finishedAll) {
-    tl.append(h('li', { class: 'tl-row tl-past' },
+    tl.append(h('li', { class: 'tl-row tl-past' + (arrive ? ' bump' : '') },
       h('span', { class: 'tl-node done' }, icon('check')),
       h('button', { class: 'tl-fold', 'aria-expanded': String(showDone), onclick: (e) => {
         showDone = !showDone;
@@ -99,7 +101,7 @@ export async function render(page, [id]) {
         before.some((s) => s.status === 'skipped') ? `, ${before.filter((s) => s.status === 'skipped').length} skipped` : '',
         icon(showDone ? 'up' : 'down'))));
   }
-  pastList.forEach((s) => { const r = stageLine(s); if (!finishedAll) r.classList.add('tl-old', ...(showDone ? [] : ['hidden'])); tl.append(r); });
+  pastList.forEach((s, k) => { const r = stageLine(s); r.style.setProperty('--i', k); if (!finishedAll) r.classList.add('tl-old', ...(showDone ? [] : ['hidden'])); tl.append(r); });
   if (current) tl.append(nowCard(current));
   if (current) stages.slice(currentIdx + 1).forEach((s) => tl.append(stageLine(s)));
   if (finishedAll) tl.append(h('li', { class: 'tl-row' }, h('span', { class: 'tl-node done' }, icon('check')),
@@ -159,6 +161,9 @@ export async function render(page, [id]) {
           s.media.length > 4 && h('button', { class: 'nc-ph more', onclick: () => notesSheet(s) }, `+${s.media.length - 4}`),
           h('button', { class: 'nc-ph add', 'aria-label': 'Add photos', onclick: () => notesSheet(s) }, icon('camera'))),
         firedBtn(s),
+        // a finished step can always be taken back
+        isDone && h('button', { class: 'btn sm oc-undo', onclick: () => { openStage = null; setStatus(s, 'in_progress', `${s.name} is not done yet`, 'completed'); } }, icon('undo'), 'Not done yet'),
+        skipped && h('button', { class: 'btn sm oc-undo', onclick: () => { openStage = null; setStatus(s, 'not_started', `${s.name} is back`, 'skipped'); } }, icon('undo'), 'Don\u2019t skip'),
         h('button', { class: 'oc-close', onclick: () => toggleOpen(s) }, icon('up'), 'Close')));
   }
   // Sample stage with photos: ask ChatGPT how it could look once fired.
@@ -184,7 +189,7 @@ export async function render(page, [id]) {
     const startLine = h('div', { class: 'nc-start' }, startedText(started, today),
       !s.planned_date && [' · ', h('button', { class: 'link-btn', onclick: () => deadlineSheet(s) }, 'Add a deadline')]);
     const doneBtn = h('button', { class: 'btn primary nc-done', onclick: () => complete(s, doneBtn) }, icon('check'), `${s.name} done`);
-    return h('li', { class: 'tl-row tl-now' },
+    return h('li', { class: 'tl-row tl-now' + (arrive && arrive.next === s.id ? ' arriving' : '') },
       h('span', { class: 'tl-node now' }, icon(stageIcon(s.name))),
       h('div', { class: 'now-box' },
         h('div', { class: 'nc-top' },
@@ -201,23 +206,46 @@ export async function render(page, [id]) {
   }
 
   // ---------------------------------------------------------------- actions
+  // Finishing a stage should feel good: the button fills like poured glaze, a tick draws itself,
+  // the card folds away and the next stage rises in. No confetti.
   async function complete(s, btn) {
     btn.disabled = true;
+    const li = btn.closest('li');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prevStatus = s.status;
+    const next = stages.slice(stages.indexOf(s) + 1).find((x) => x.status === 'not_started');
+    const last = !stages.some((x) => x !== s && OPEN(x));
+    btn.replaceChildren(h('span', { class: 'pour' }), h('span', { class: 'done-lbl' }, tick(), 'Done'));
+    btn.classList.add('pouring');
+    navigator.vibrate?.(14);
+    const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
     try {
-      const prevStatus = s.status;
-      await api.save('project_stages', { id: s.id, status: 'completed' });
-      const next = stages.slice(stages.indexOf(s) + 1).find((x) => x.status === 'not_started');
-      if (next) await api.save('project_stages', { id: next.id, status: 'in_progress' });
-      const last = !stages.some((x) => x !== s && OPEN(x));
-      if (last && p.status !== 'completed') await api.save('projects', { id: p.id, status: 'completed' });
-      toast(last ? `${s.name} done. Project finished.` : `${s.name} done${next ? `. Next: ${next.name}` : ''}`, { undo: async () => {
+      const save = (async () => {
+        await api.save('project_stages', { id: s.id, status: 'completed' });
+        if (next) await api.save('project_stages', { id: next.id, status: 'in_progress' });
+        if (last && p.status !== 'completed') await api.save('projects', { id: p.id, status: 'completed' });
+      })();
+      await wait(520);
+      li.querySelector('.tl-node')?.replaceWith(h('span', { class: 'tl-node done settle' }, tick()));
+      await wait(380);
+      li.classList.add('folding');
+      await Promise.all([save, wait(360)]);
+      const doneCount = counted.filter((x) => x.status === 'completed').length + 1;
+      celebrate = { next: next?.id, finished: last };
+      toast(last ? `${s.name} done. Every stage is finished.` : `${s.name} done · ${doneCount} of ${counted.length}${next ? `. Next: ${next.name}` : ''}`, { undo: async () => {
         await api.save('project_stages', { id: s.id, status: prevStatus === 'not_started' ? 'in_progress' : prevStatus });
         if (next) await api.save('project_stages', { id: next.id, status: 'not_started' });
         if (last && p.status !== 'completed') await api.save('projects', { id: p.id, status: p.status });
         store.changed();
       } });
       store.changed();
-    } catch (e) { toastError(e); btn.disabled = false; }
+    } catch (e) {
+      toastError(e); li.classList.remove('folding'); btn.classList.remove('pouring'); btn.disabled = false;
+      btn.replaceChildren(icon('check'), `${s.name} done`);
+    }
+  }
+  function tick() {
+    const svg = icon('check', 'tick'); return svg;
   }
 
   function stageMenu(s) {
