@@ -353,6 +353,11 @@ create index if not exists media_stage_idx          on public.media(stage_id);
 create index if not exists media_order_idx          on public.media(order_id);
 create index if not exists media_tx_idx             on public.media(transaction_id);
 
+-- ---------------------------------------------------------------- v11: a piece can belong to a project
+-- (commission samples and finished pieces added to the Gallery from a project's photos)
+alter table public.products add column if not exists project_id uuid references public.projects(id) on delete set null;
+create index if not exists products_project_idx on public.products (project_id);
+
 -- ---------------------------------------------------------------- version 2: gallery vs inventory
 -- Every piece stays in the Gallery for good. Its status says where it stands, and
 -- in_stock counts how many are still in the studio to sell (the Inventory).
@@ -769,9 +774,14 @@ begin
   return jsonb_build_object(
     'project', to_jsonb(p),
     'stages', (select coalesce(jsonb_agg(to_jsonb(s) || jsonb_build_object(
-                  'media', (select coalesce(jsonb_agg(to_jsonb(m) order by m.position, m.created_at), '[]') from public.media m where m.stage_id = s.id))
+                  'media', (select coalesce(jsonb_agg(to_jsonb(m) || jsonb_build_object('in_gallery',
+                              exists (select 1 from public.media x join public.products xp on xp.id = x.product_id
+                                      where x.path = m.path and xp.archived_at is null)) order by m.position, m.created_at), '[]')
+                            from public.media m where m.stage_id = s.id))
                 order by s.position), '[]') from public.project_stages s where s.project_id = pid),
     'references', (select coalesce(jsonb_agg(to_jsonb(m) order by m.position, m.created_at), '[]') from public.media m where m.project_id = pid and m.stage_id is null),
+    'pieces', (select coalesce(jsonb_agg(jsonb_build_object('id', vp.id, 'name', vp.name, 'status', vp.status, 'image_path', vp.image_path, 'image_thumb', vp.image_thumb)
+                 order by vp.created_at), '[]') from public.v_products vp where vp.project_id = pid and vp.archived_at is null),
     'orders', (select coalesce(jsonb_agg(public.order_json(o) order by o.placed_on, o.created_at), '[]') from public.v_orders o where o.project_id = pid and o.archived_at is null),
     'transactions', (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on desc, t.created_at desc), '[]') from public.v_transactions t where t.project_id = pid and t.deleted_at is null),
     'totals', jsonb_build_object(
@@ -810,7 +820,7 @@ begin
   select * into p from public.v_products where id = pid;
   if p.id is null then raise exception 'Product not found.' using errcode = 'P0002'; end if;
   return jsonb_build_object(
-    'product', to_jsonb(p),
+    'product', to_jsonb(p) || jsonb_build_object('project_name', (select name from public.projects where id = p.project_id)),
     'media', (select coalesce(jsonb_agg(to_jsonb(m) order by (m.id = p.primary_media_id) desc, m.position, m.created_at), '[]') from public.media m where m.product_id = pid),
     'uses', (select coalesce(jsonb_agg(jsonb_build_object('item_id', i.id, 'quantity', i.quantity, 'size', i.size,
                'order_id', o.id, 'order_code', o.code, 'order_name', o.name, 'status', o.status, 'placed_on', o.placed_on,
@@ -1008,6 +1018,42 @@ begin
   update public.project_stages set position = position - 10001 where project_id = a.project_id and position > 10000;
   return jsonb_build_object('removed', true, 'moved_to', keep);
 end $$;
+
+-- v11: turn a project's photos into Gallery pieces with status Commission, linked to the project.
+-- one_each: one piece per photo; otherwise one piece with all the photos. The photos are shared, not copied:
+-- the new media rows point at the same files.
+create or replace function public.pieces_from_photos(pid uuid, media_ids uuid[], one_each boolean default true, label text default 'sample')
+returns jsonb language plpgsql security invoker set search_path = public as $$
+declare pj public.projects; m public.media; prod uuid; first_media uuid; n int; made int := 0; ids uuid[] := '{}';
+begin
+  perform public.assert_member();
+  select * into pj from public.projects where id = pid;
+  if not found then raise exception 'Project not found.' using errcode = 'P0002'; end if;
+  if coalesce(array_length(media_ids, 1), 0) = 0 then raise exception 'Choose at least one photo.' using errcode = '22023'; end if;
+  select count(*) into n from public.products where project_id = pid;
+  for m in select x.* from public.media x left join public.project_stages st on st.id = x.stage_id
+           where x.id = any(media_ids) and x.project_id = pid order by st.position nulls last, x.position, x.created_at loop
+    if prod is null or one_each then
+      n := n + 1;
+      insert into public.products (name, status, in_stock, pieces, project_id, made_on)
+      values (format('%s – %s %s', pj.name, coalesce(nullif(btrim(label), ''), 'piece'), n), 'commission', 0, 1, pid, public.studio_today())
+      returning id into prod;
+      ids := ids || prod; made := made + 1; first_media := null;
+    end if;
+    insert into public.media (kind, path, thumb_path, width, height, mime, product_id, position)
+    values ('product', m.path, m.thumb_path, m.width, m.height, m.mime, prod, (select count(*) from public.media where product_id = prod))
+    returning id into first_media;
+    update public.products set primary_media_id = coalesce(primary_media_id, first_media) where id = prod;
+  end loop;
+  return jsonb_build_object('count', made, 'ids', to_jsonb(ids));
+end $$;
+
+-- Photos can be shared (a stage photo that is also a Gallery piece). Before deleting files, ask which are still used.
+create or replace function public.paths_in_use(paths text[]) returns text[]
+language sql stable security invoker set search_path = public as $$
+  select coalesce(array_agg(distinct p), '{}') from unnest(paths) p
+  where exists (select 1 from public.media m where m.path = p or m.thumb_path = p);
+$$;
 
 -- Records a sale from Inventory in one step: the payment in Finance and the stock change.
 create or replace function public.sell_piece(pid uuid, qty int, unit_price numeric, method text default 'upi',
@@ -1347,7 +1393,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 10)
+insert into public.schema_info (id, version) values (1, 11)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;

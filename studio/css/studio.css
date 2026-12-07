@@ -1565,3 +1565,20 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .vp-group .actions-list button { color: var(--ink); width: 100%; }
 .vp-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; padding: 2px; }
 .vp-chips .chip { font-size: 14.5px; }
+
+/* ---------------------------------------------------------------- Add to Gallery */
+.nc-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.nc-acts:empty { display: none; }
+.nc-acts .ideas-btn { margin-top: 2px; }
+.tg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tg-tile { all: unset; position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--line); cursor: pointer;
+  box-shadow: inset 0 0 0 0 var(--cobalt); transition: box-shadow .15s; }
+.tg-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .15s, transform .15s; }
+.tg-tile:not(.on) img { opacity: .55; transform: scale(.96); }
+.tg-tile.on { box-shadow: inset 0 0 0 3px var(--cobalt); }
+.tg-tick { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.85); border: 1.5px solid rgba(0,0,0,.2); color: transparent; }
+.tg-tile.on .tg-tick { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.tg-tick svg { width: 14px; height: 14px; }
+.tg-in { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.9); color: var(--ink-2); }
+.pg-link { display: grid; place-items: center; color: var(--ink-3); cursor: pointer; }

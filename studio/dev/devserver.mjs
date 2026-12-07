@@ -132,7 +132,9 @@ const server = http.createServer(async (req, res) => {
       const keys = Object.keys(args);
       if (keys.some((k) => !/^[a-z_]+$/.test(k))) return send(res, 400, { message: 'bad argument name' });
       const call = `public.${rpc[1]}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')})`;
-      const vals = keys.map((k) => (args[k] !== null && typeof args[k] === 'object') ? JSON.stringify(args[k]) : args[k]);
+      // arrays of plain values go in as Postgres arrays (as PostgREST does for array parameters); objects as JSON
+      const vals = keys.map((k) => Array.isArray(args[k]) && args[k].every((x) => x === null || typeof x !== 'object') ? args[k]
+        : (args[k] !== null && typeof args[k] === 'object') ? JSON.stringify(args[k]) : args[k]);
       const out = await asCaller(req, (c) => c.query(`select to_json(${call}) as r`, vals));
       return send(res, 200, out.rows[0].r);
     }

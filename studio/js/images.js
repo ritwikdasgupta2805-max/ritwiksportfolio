@@ -64,7 +64,11 @@ export async function uploadMedia(file, kind, links = {}, position = 0) {
 }
 export async function deleteMedia(m) {
   await api.remove('media', m.id);
-  api.deleteFiles([m.path, m.thumb_path]).catch(() => {});
+  // a photo can be shared (a sample photo that is also a Gallery piece): only delete files nothing else uses
+  const paths = [m.path, m.thumb_path].filter(Boolean);
+  api.rpc('paths_in_use', { paths }).catch(() => paths)
+    .then((used) => paths.filter((x) => !(used || []).includes(x)))
+    .then((free) => free.length && api.deleteFiles(free)).catch(() => {});
 }
 
 // File chooser (+ camera on phones). Returns a hidden <input> and opens it.

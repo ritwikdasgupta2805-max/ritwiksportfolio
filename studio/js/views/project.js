@@ -160,13 +160,19 @@ export async function render(page, [id]) {
           imgs.map((m, i) => h('button', { class: 'nc-ph', onclick: () => lightbox(s.media.map((x) => ({ ...x, title: s.name })), i) }, simg(m.thumb_path || m.path, { alt: '' }))),
           s.media.length > 4 && h('button', { class: 'nc-ph more', onclick: () => notesSheet(s) }, `+${s.media.length - 4}`),
           h('button', { class: 'nc-ph add', 'aria-label': 'Add photos', onclick: () => notesSheet(s) }, icon('camera'))),
-        firedBtn(s),
+        h('div', { class: 'nc-acts' }, galleryBtn(s), firedBtn(s)),
         // a finished step can always be taken back
         isDone && h('button', { class: 'btn sm oc-undo', onclick: () => { openStage = null; setStatus(s, 'in_progress', `${s.name} is not done yet`, 'completed'); } }, icon('undo'), 'Not done yet'),
         skipped && h('button', { class: 'btn sm oc-undo', onclick: () => { openStage = null; setStatus(s, 'not_started', `${s.name} is back`, 'skipped'); } }, icon('undo'), 'Don\u2019t skip'),
         h('button', { class: 'oc-close', onclick: () => toggleOpen(s) }, icon('up'), 'Close')));
   }
   // Sample stage with photos: ask ChatGPT how it could look once fired.
+  function galleryBtn(st) {
+    if (!st.media.length) return null;
+    const left = st.media.filter((m) => !m.in_gallery).length;
+    return h('button', { class: 'btn sm ideas-btn gal-btn', onclick: () => import('../to-gallery.js').then((m) => m.openToGallery(p, st.media, { label: /sample/i.test(st.name) ? 'sample' : 'piece' })) },
+      icon('gallery'), left ? 'Add to Gallery' : 'In Gallery');
+  }
   function firedBtn(st) {
     return /sample/i.test(st.name) && st.media.length > 0
     && h('button', { class: 'btn sm ideas-btn fired-btn', onclick: () => import('../ideas.js').then((m) => m.openFired(p, st)) }, icon('sparkle'), 'See it fired, in ChatGPT');
@@ -201,7 +207,7 @@ export async function render(page, [id]) {
           imgs.map((m, i) => h('button', { class: 'nc-ph', onclick: () => lightbox(s.media.map((x) => ({ ...x, title: s.name })), i) }, simg(m.thumb_path || m.path, { alt: '' }))),
           s.media.length > 4 && h('button', { class: 'nc-ph more', onclick: () => notesSheet(s) }, `+${s.media.length - 4}`),
           h('button', { class: 'nc-ph add', 'aria-label': 'Add photos', onclick: () => notesSheet(s) }, icon('camera'))),
-        firedBtn(s),
+        h('div', { class: 'nc-acts' }, galleryBtn(s), firedBtn(s)),
         doneBtn));
   }
 
@@ -232,7 +238,13 @@ export async function render(page, [id]) {
       await Promise.all([save, wait(360)]);
       const doneCount = counted.filter((x) => x.status === 'completed').length + 1;
       celebrate = { next: next?.id, finished: last };
-      if (/deliver/i.test(s.name)) import('../confetti.js').then((m) => m.celebrate('Delivered', p.name));
+      if (/deliver/i.test(s.name)) {
+        import('../confetti.js').then((m) => m.celebrate('Delivered', p.name));
+        // the finished work shouldn't be forgotten: offer the project's photos (latest stages first) for the Gallery
+        const photos = [...stages].reverse().flatMap((x) => x.media);
+        if (photos.some((m) => !m.in_gallery)) setTimeout(() => import('../to-gallery.js').then((m) => m.openToGallery(p, photos,
+          { label: 'piece', title: 'Add the finished pieces to the Gallery?', intro: 'Tick the photos of the finished work.' })), 2600);
+      }
       toast(last ? `${s.name} done. Every stage is finished.` : `${s.name} done · ${doneCount} of ${counted.length}${next ? `. Next: ${next.name}` : ''}`, { undo: async () => {
         await api.save('project_stages', { id: s.id, status: prevStatus === 'not_started' ? 'in_progress' : prevStatus });
         if (next) await api.save('project_stages', { id: next.id, status: 'not_started' });
@@ -354,10 +366,14 @@ export async function render(page, [id]) {
     d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideProject: true }))
       : h('div', { class: 'panel pad muted' }, 'Nothing recorded on this project yet.'));
 
+  const made = d.pieces?.length ? h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'In the Gallery')),
+    h('div', { class: 'panel pad' }, h('div', { class: 'pgrid' }, d.pieces.map((x) => h('a', { class: 'pg-tile pg-link', href: `#/inventory/${x.id}`, title: x.name },
+      x.image_thumb || x.image_path ? simg(x.image_thumb || x.image_path, { alt: x.name }) : icon('inventory'))))))
+    : null;
   const refGrid = photoGrid({ media: d.references, kind: 'reference', links: { project_id: p.id }, title: p.name, onChange: () => store.changed() });
   const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'References')),
     h('div', { class: 'panel pad' }, refGrid.el));
 
-  page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', tl), h('div', null, money, refs)));
+  page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', tl), h('div', null, money, made || '', refs)));
   void clear;
 }

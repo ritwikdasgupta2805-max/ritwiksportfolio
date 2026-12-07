@@ -340,7 +340,35 @@ do $$ declare pr jsonb; pid uuid; s1 uuid; s2 uuid; s3 uuid; nid uuid; v public.
   assert (select stage_id from public.media where path = 'x/visit.jpg') = s3;
   assert (select notes from public.project_stages where id = s3) like '%Client visit: Loved the celadon%';
   assert (select string_agg(position::text, ',' order by position) from public.project_stages where project_id = pid) = '1,2,3,4,5,6,7,8';
-  assert public.schema_version() = 10;
+  assert public.schema_version() >= 10;
 end $$;
 reset role;
 select 'STAGE TESTS PASSED' as result;
+
+-- ================================================================ v11: pieces from a project's photos
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', false);
+do $$ declare pid uuid; sid uuid; m1 uuid; m2 uuid; m3 uuid; r jsonb; d jsonb; begin
+  pid := (public.save_record('projects', '{"name":"Permanent objects"}')->>'id')::uuid;
+  sid := (select id from public.project_stages where project_id = pid and position = 3);
+  insert into public.media (kind, path, thumb_path, stage_id, project_id) values ('stage', 'p/a.jpg', 'p/a_t.jpg', sid, pid) returning id into m1;
+  insert into public.media (kind, path, stage_id, project_id) values ('stage', 'p/b.jpg', sid, pid) returning id into m2;
+  insert into public.media (kind, path, stage_id, project_id) values ('stage', 'p/c.jpg', sid, pid) returning id into m3;
+  r := public.pieces_from_photos(pid, array[m1, m2], true, 'sample');
+  assert (r->>'count')::int = 2;
+  assert (select string_agg(name, ' | ' order by name) from public.products where project_id = pid) = 'Permanent objects – sample 1 | Permanent objects – sample 2';
+  assert (select count(*) from public.products where project_id = pid and status = 'commission' and primary_media_id is not null) = 2;
+  r := public.pieces_from_photos(pid, array[m3, m1], false, 'piece');
+  assert (r->>'count')::int = 1 and (select count(*) from public.media where product_id = (r->'ids'->>0)::uuid) = 2;
+  assert (select name from public.products where id = (r->'ids'->>0)::uuid) = 'Permanent objects – piece 3';
+  d := public.project_detail(pid);
+  assert jsonb_array_length(d->'pieces') = 3;
+  assert (select bool_and((x->>'in_gallery')::boolean) from jsonb_array_elements(d->'stages'->2->'media') x), 'stage photos marked as in the Gallery';
+  -- a shared photo is still in use after one of its rows goes
+  delete from public.media where id = m1;
+  assert public.paths_in_use(array['p/a.jpg', 'p/zzz.jpg']) = array['p/a.jpg'];
+  assert (public.product_detail((r->'ids'->>0)::uuid)->'product'->>'project_name') = 'Permanent objects';
+  assert public.schema_version() = 11;
+end $$;
+reset role;
+select 'PIECES FROM PHOTOS TESTS PASSED' as result;

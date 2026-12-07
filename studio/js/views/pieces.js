@@ -151,7 +151,8 @@ export async function render(page, _p, query) {
   function drawInventory() {
     // everything still in the studio: all but sold pieces
     const qty = (p) => p.in_stock > 0 ? p.in_stock : p.status === 'for_sale' ? 0 : (p.pieces || 1);
-    const stock = list.filter((p) => p.status !== 'sold' && qty(p) > 0).map((p) => ({ ...p, in_stock: qty(p) }))
+    // commission pieces made for a project (samples, finished work) live in the Gallery only
+    const stock = list.filter((p) => p.status !== 'sold' && !(p.project_id && p.status === 'commission') && qty(p) > 0).map((p) => ({ ...p, in_stock: qty(p) }))
       .sort((a, b) => (a.status !== 'for_sale') - (b.status !== 'for_sale') || a.name.localeCompare(b.name));
     const count = stock.reduce((a, p) => a + p.in_stock, 0);
     const forSale = stock.filter((p) => p.status === 'for_sale');
