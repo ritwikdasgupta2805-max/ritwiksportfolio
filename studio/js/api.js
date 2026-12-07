@@ -110,9 +110,16 @@ function moneyIn(fn, args, r) {
   if (fn === 'todo_check' && args.done && /paid/i.test(r?.changed || '')) return -1;
   return 0;
 }
+// Deliveries get the same moment: an order marked delivered, or a delivery stage finished from a to-do.
+function delivered(fn, args, r) {
+  if (fn === 'save_order' && args.o?.status === 'delivered') return r?.order?.name || r?.name || 'Order';
+  if (fn === 'todo_check' && args.done) { const m = /^([^;]*deliver[^;]*) marked done in ([^;]+)/i.exec(r?.changed || ''); if (m) return m[2]; }
+  return null;
+}
 function noticeMoney(fn, args, r) {
-  let amt = 0;
-  try { amt = moneyIn(fn, args, r); } catch { return; }
+  let amt = 0, what = null;
+  try { amt = moneyIn(fn, args, r); what = delivered(fn, args, r); } catch { return; }
+  if (what) { import('./confetti.js').then((m) => m.celebrate('Delivered', what)).catch(() => {}); return; }
   if (!amt) return;
   const text = amt > 0 ? '+ ₹' + amt.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '';
   import('./confetti.js').then((m) => m.celebrate(text)).catch(() => {});

@@ -27,9 +27,10 @@ function shade(c, light) {
 
 let running = null;
 
-export function celebrate(amountText = '') {
+// celebrate('+ ₹2,400') for money; celebrate('Delivered', 'Lotus vases') for a delivery.
+export function celebrate(big = '', caption = 'received') {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (amountText) showAmount(amountText, reduce);
+  if (big) showMoment(big, caption, reduce);
   if (reduce) return;
   if (running) running.add(); else running = start();
 }
@@ -148,13 +149,15 @@ function start() {
   return { add: fire };
 }
 
-function showAmount(text, reduce) {
+function showMoment(text, caption, reduce) {
   document.querySelectorAll('.money-moment').forEach((n) => n.remove());
   const el = document.createElement('div');
   el.className = 'money-moment' + (reduce ? ' still' : '');
   el.setAttribute('role', 'status');
-  el.innerHTML = '<span class="mm-glow"></span><span class="mm-amt"></span><span class="mm-cap">received</span>';
+  el.innerHTML = '<span class="mm-glow"></span><span class="mm-amt"></span><span class="mm-cap"></span>';
   el.querySelector('.mm-amt').textContent = text;
+  el.querySelector('.mm-cap').textContent = caption || '';
+  if (!/\d/.test(text)) el.classList.add('word');
   document.body.append(el);
   setTimeout(() => el.remove(), 2800);
 }

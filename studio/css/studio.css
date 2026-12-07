@@ -1529,3 +1529,5 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .money-moment.still { animation: mm-still 2.4s linear forwards; }
 .money-moment.still .mm-amt { animation: none; background-position: 40% 0; }
 @keyframes mm-still { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.money-moment.word .mm-amt { font-size: 38px; letter-spacing: -0.025em; }
+.money-moment.word .mm-cap { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

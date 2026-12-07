@@ -232,6 +232,7 @@ export async function render(page, [id]) {
       await Promise.all([save, wait(360)]);
       const doneCount = counted.filter((x) => x.status === 'completed').length + 1;
       celebrate = { next: next?.id, finished: last };
+      if (/deliver/i.test(s.name)) import('../confetti.js').then((m) => m.celebrate('Delivered', p.name));
       toast(last ? `${s.name} done. Every stage is finished.` : `${s.name} done · ${doneCount} of ${counted.length}${next ? `. Next: ${next.name}` : ''}`, { undo: async () => {
         await api.save('project_stages', { id: s.id, status: prevStatus === 'not_started' ? 'in_progress' : prevStatus });
         if (next) await api.save('project_stages', { id: next.id, status: 'not_started' });
