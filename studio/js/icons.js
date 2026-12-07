@@ -48,6 +48,7 @@ const P = {
   clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 17.5h3.5"/>',
   truck: '<path d="M3 6.5h11v10H3zM14 10h4l3 3.2v3.3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
   dot: '<circle cx="12" cy="12" r="3"/>',
+  sparkle: '<path d="M10 3.5c.6 3.7 2.3 5.4 6 6-3.7.6-5.4 2.3-6 6-.6-3.7-2.3-5.4-6-6 3.7-.6 5.4-2.3 6-6z"/><path d="M18 14c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z"/>',
   skip: '<path d="M5 6v12l8.5-6z"/><path d="M18 6v12"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   stageAdd: '<path d="M12 4v16"/><circle cx="12" cy="12" r="3.5"/><path d="M17.5 7.5h4M19.5 5.5v4"/>',

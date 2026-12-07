@@ -31,7 +31,7 @@ with sync_playwright() as p:
     for t in ['Celadon dinner set', 'Six place settings', '6 plates, 6 bowls, 6 cups', '2×3 grid', 'cone 6', "3 reference images"]: assert t in prompt, t
     btn = s.get_by_role('button', name='Copy prompt and share photos')
     btn.wait_for(); pg.wait_for_function("() => !document.querySelector('.sheet.on .ideas') || !document.querySelector('.sheet.on .btn.primary').disabled", timeout=10000)
-    pg.screenshot(path='/tmp/ideas_sheet.png')
+    pass
     s.locator('textarea').fill(prompt + '\nKeep it under ₹800 a piece.')
     btn.click(); pg.wait_for_timeout(800)
     shared = pg.evaluate('window.__shared'); copied = pg.evaluate('window.__copied')

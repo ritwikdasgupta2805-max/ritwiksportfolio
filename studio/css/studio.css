@@ -1415,3 +1415,4 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .ideas-refs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .ideas-refs img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; background: var(--line); }
 .ideas textarea { font-size: 14px; line-height: 1.45; }
+.ideas-btn { margin-top: 12px; border-radius: 999px; }

@@ -41,11 +41,11 @@ export async function render(page, [id]) {
     h('a', { class: 'back', href: '#/projects' }, icon('left'), 'Projects'),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, p.name),
-        h('p', { class: 'sub' }, p.client_id ? ['For ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '', h('span', { class: 'ref' }, p.code))),
+        h('p', { class: 'sub' }, p.client_id ? ['For ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '', h('span', { class: 'ref' }, p.code)),
+        h('button', { class: 'btn sm ideas-btn', onclick: () => import('../ideas.js').then((m) => m.openIdeas(p, d.references, stages)) }, icon('sparkle'), 'Ideas in ChatGPT')),
       h('div', { class: 'actions' }, moreButton(p.name, [
         { label: 'Edit project', icon: 'edit', onClick: () => forms('project').then((m) => m.openProjectForm(d)) },
         { label: 'Add a payment or cost', icon: 'finance', onClick: () => addMoney() },
-        { label: 'Ideas in ChatGPT', icon: 'spark', onClick: () => import('../ideas.js').then((m) => m.openIdeas(p, d.references, stages)) },
         { label: 'Delete project', icon: 'trash', danger: true, onClick: () => DELETE.project(p) },
       ]))),
     h('div', { class: 'pj-status' },
@@ -243,9 +243,7 @@ export async function render(page, [id]) {
       : h('div', { class: 'panel pad muted' }, 'Nothing recorded on this project yet.'));
 
   const refPicker = imagePicker({ existing: d.references, kind: 'reference', links: { project_id: p.id }, label: 'Add references' });
-  const ideas = () => import('../ideas.js').then((m) => m.openIdeas(p, d.references, stages));
-  const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'References'),
-      h('button', { class: 'btn sm', onclick: ideas }, icon('spark'), 'Ideas in ChatGPT')),
+  const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'References')),
     h('div', { class: 'panel pad' }, d.references.length ? h('div', { class: 'gallery', style: { columns: '3 100px', marginBottom: '12px' } },
       d.references.map((m, i) => h('div', { class: 'g-item', style: { marginBottom: '8px' }, onclick: () => lightbox(d.references.map((x) => ({ ...x, title: p.name })), i) },
         h('div', { class: 'ph' }, simg(m.thumb_path || m.path))))) : null,
