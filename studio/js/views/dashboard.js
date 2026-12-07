@@ -122,8 +122,8 @@ export async function render(page) {
     todos ? todoCard(todos) : '');
 
   const q = quoteOfTheDay(today);
-  page.append(dailyPiece(today), h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)),
-    tipsCard(tipsOfTheDay(today)));
+  page.append(dailyPiece(today), tipsCard(tipsOfTheDay(today)),
+    h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)));   // the quote closes the page
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".
