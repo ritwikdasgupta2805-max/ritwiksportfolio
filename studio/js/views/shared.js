@@ -7,7 +7,7 @@ const forms = (m) => import(`../forms/${m}.js`);
 // Repeat a past order: same pieces, sizes and rates, new date, nothing paid yet.
 export function repeatOrder(o) {
   const items = (o.items || []).map(({ id, order_id, created_at, position, ...rest }) => rest);
-  forms('order').then((m) => m.openOrderForm(null, { client_id: o.client_id, items, kind: o.kind, navigate: false }));
+  forms('order').then((m) => m.openOrderForm(null, { client_id: o.client_id, client_name: o.client_name, items, kind: o.kind, navigate: false }));
 }
 
 export function orderBlock(o, { showClient = true, repeat = false } = {}) {

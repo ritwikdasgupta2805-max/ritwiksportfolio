@@ -4,7 +4,7 @@ import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, ini
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
-const newOrder = (c) => import('../forms/order.js').then((m) => m.openOrderForm(null, { client_id: c.id, navigate: false }));
+const newOrder = (c) => import('../forms/order.js').then((m) => m.openOrderForm(null, { client_id: c.id, client_name: c.name, navigate: false }));
 import { stageTiles } from './project-bits.js';
 
 const forms = (m) => import(`../forms/${m}.js`);

@@ -11,16 +11,20 @@ with sync_playwright() as p:
     cid = pg.evaluate("async () => { const {api} = await import('./js/api.js'); return (await api.save('clients', {name: 'Café Rumi'})).id; }")
     pg.goto(BASE + '#/clients/' + cid); pg.wait_for_selector('.tabs-bar')
     assert 'Orders 0' in pg.locator('.tabs-bar').inner_text()
-    pg.get_by_role('button', name='New order').first.click(); pg.wait_for_selector('.sheet.on .item-card'); s = sheet(pg)
-    s.locator('.item-card input[aria-label="Piece"]').fill('Beer glass')
-    s.locator('.item-card input[placeholder="Size"]').fill('Large')
-    s.locator('.item-card .qty input').fill('12')
-    s.locator('.item-card').get_by_label('Rate per piece (₹)').fill('450')
+    pg.get_by_role('button', name='New order').first.click(); pg.wait_for_selector('.sheet.on .piece'); s = sheet(pg)
+    assert s.locator('input:visible').count() == 1, 'only the piece is asked at first'
+    assert s.locator('.order-part').is_hidden()
+    pg.screenshot(path='/tmp/lean1.png')
+    s.locator('input[aria-label="Piece"]').fill('Beer glass')
+    assert s.locator('.order-part').is_visible(), 'the rest appears once there is a piece'
+    s.locator('.rv-link', has_text='Quantity').click(); s.locator('.qty input').fill('12')
+    s.locator('.rv-link', has_text='Size').click(); s.get_by_label('Size').fill('Large')
+    s.locator('.rv-link', has_text='Rate').first.click(); s.get_by_label('Rate per piece (₹)').fill('450')
+    s.locator('.rv-link', has_text='Photos').click()
     with pg.expect_file_chooser() as fc: s.locator('.add-tile').first.click()
     fc.value.set_files(IMG + 'mug1.jpg'); pg.wait_for_timeout(2000)
     s.locator('.paid-box .seg button', has_text='Paid in full').click(); pg.wait_for_timeout(200)
     s.locator('.paid-box .chip', has_text='Cash').click()
-    pg.screenshot(path='/tmp/co_form.png', full_page=False)
     s.get_by_role('button', name='Create order').click(); pg.wait_for_timeout(600)
     assert 'Choose Sample or Commission.' in s.inner_text(), 'kind is asked'
     s.locator('.seg button', has_text='Commission').first.click()
@@ -32,8 +36,8 @@ with sync_playwright() as p:
     assert pg.evaluate("async () => { const {api} = await import('./js/api.js'); const d = await api.rpc('finance_data', {}).catch(() => null); return 1 }") == 1
     # repeat it as a sample, part paid
     pg.wait_for_timeout(5000)
-    pg.get_by_role('button', name='Repeat this order').first.click(); pg.wait_for_selector('.sheet.on .item-card'); s = sheet(pg)
-    assert s.locator('.item-card input[aria-label="Piece"]').input_value() == 'Beer glass' and s.locator('.item-card .qty input').input_value() == '12'
+    pg.get_by_role('button', name='Repeat this order').first.click(); pg.wait_for_selector('.sheet.on .piece'); s = sheet(pg)
+    assert s.locator('input[aria-label="Piece"]').input_value() == 'Beer glass' and s.locator('.qty input').input_value() == '12', 'repeat shows filled fields open'
     s.locator('.seg button', has_text='Sample').first.click()
     s.locator('.paid-box .seg button', has_text='Part paid').click(); s.get_by_label('Amount paid (₹)').fill('1000')
     s.get_by_role('button', name='Create order').click(); pg.wait_for_timeout(2500)
@@ -43,11 +47,12 @@ with sync_playwright() as p:
     assert sorted(float(a) for a, m, o in tx) == [1000.0, 5400.0] and all(o for a, m, o in tx), tx
     # quantity is optional: a piece with a rate and no quantity
     pg.wait_for_timeout(5000)
-    pg.get_by_role('button', name='New order').first.click(); pg.wait_for_selector('.sheet.on .item-card'); s = sheet(pg)
-    assert s.locator('.item-card .qty input').input_value() == '', 'quantity starts blank'
+    pg.get_by_role('button', name='New order').first.click(); pg.wait_for_selector('.sheet.on .piece'); s = sheet(pg)
+    s.locator('input[aria-label="Piece"]').fill('Coaster set')
+    assert s.locator('.qty').count() == 0, 'quantity is optional and hidden until asked for'
     s.locator('.seg button', has_text='Sample').first.click()
-    s.locator('.item-card input[aria-label="Piece"]').fill('Coaster set')
-    s.locator('.item-card').get_by_label('Rate per piece (₹)').fill('800')
+    s.locator('.rv-link', has_text='Rate').first.click(); s.get_by_label('Rate per piece (₹)').fill('800')
+    pg.screenshot(path='/tmp/lean2.png')
     s.get_by_role('button', name='Create order').click(); pg.wait_for_timeout(2500)
     q = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const d = await api.rpc('client_detail', {cid: '%s'}); const o = d.orders.find(o => o.name === 'Coaster set'); return [o.items[0].quantity, o.total_value]; }" % cid)
     assert q[0] is None and float(q[1]) == 800, q
