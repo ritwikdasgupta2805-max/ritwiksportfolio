@@ -1531,3 +1531,22 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 @keyframes mm-still { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 .money-moment.word .mm-amt { font-size: 38px; letter-spacing: -0.025em; }
 .money-moment.word .mm-cap { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- one photo grid, edited in place */
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+@media (min-width: 960px) { .pgrid { grid-template-columns: repeat(4, 1fr); } }
+.pg-tile { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--line); cursor: zoom-in; }
+.pg-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pgrid-wrap.editing .pg-tile { cursor: default; animation: pg-wiggle .3s var(--ease); }
+.pg-tile.busy img { opacity: .5; }
+.pg-tile .busy { position: absolute; inset: 0; display: grid; place-items: center; }
+.pg-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0;
+  background: rgba(20, 20, 22, .62); color: #fff; display: grid; place-items: center; cursor: pointer;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: pg-x-in .2s var(--ease); }
+.pg-x svg { width: 15px; height: 15px; }
+.pgrid-bar { display: flex; justify-content: space-between; align-items: center; }
+.pgrid-bar .link-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+.pgrid-bar .link-btn svg { width: 17px; height: 17px; }
+.pgrid-bar .link-btn.done { font-weight: 600; }
+@keyframes pg-x-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes pg-wiggle { 0% { transform: scale(.98); } 100% { transform: none; } }

@@ -10,8 +10,8 @@ with sync_playwright() as p:
       const pj = await api.save('projects', {name: 'Permanent objects'});
       let k=0; for (const b of imgs) { const bin = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await uploadMedia(new File([bin], 'r'+k+'.jpg', {type:'image/jpeg'}), 'reference', {project_id: pj.id}, k++); }
       return pj.id; }""", imgs)
-    pg.goto('http://localhost:8787/studio/#/projects/'+pid); pg.wait_for_selector('.g-item'); pg.wait_for_timeout(500)
-    pg.locator('.g-item').nth(1).click(); pg.wait_for_timeout(1500)
+    pg.goto('http://localhost:8787/studio/#/projects/'+pid); pg.wait_for_selector('.pg-tile img'); pg.wait_for_timeout(500)
+    pg.locator('.pg-tile').nth(1).click(); pg.wait_for_timeout(1500)
     assert pg.locator('.lb-th.on').count()==1 and pg.locator('.lb-th').nth(1).get_attribute('class').endswith('on')
     pass
     pg.evaluate("document.querySelector('.lb-track').scrollTo({left: 2*390})"); pg.wait_for_timeout(1200)

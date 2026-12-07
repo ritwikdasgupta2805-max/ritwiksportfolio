@@ -8,7 +8,7 @@ import { h, clear, skeleton, fmtDate, statusTag, PROJECT_STATUS, paise, inr, sim
 import { icon } from '../icons.js';
 import { moreButton } from '../ui.js';
 import { stageIcon, dueLine, startedText } from './project-bits.js';
-import { imagePicker, lightbox } from '../images.js';
+import { imagePicker, lightbox, photoGrid } from '../images.js';
 import { txRows } from './shared.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
@@ -354,12 +354,9 @@ export async function render(page, [id]) {
     d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideProject: true }))
       : h('div', { class: 'panel pad muted' }, 'Nothing recorded on this project yet.'));
 
-  const refPicker = imagePicker({ existing: d.references, kind: 'reference', links: { project_id: p.id }, label: 'Add references' });
+  const refGrid = photoGrid({ media: d.references, kind: 'reference', links: { project_id: p.id }, title: p.name, onChange: () => store.changed() });
   const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'References')),
-    h('div', { class: 'panel pad' }, d.references.length ? h('div', { class: 'gallery', style: { columns: '3 100px', marginBottom: '12px' } },
-      d.references.map((m, i) => h('div', { class: 'g-item', style: { marginBottom: '8px' }, onclick: () => lightbox(d.references.map((x) => ({ ...x, title: p.name })), i) },
-        h('div', { class: 'ph' }, simg(m.thumb_path || m.path))))) : null,
-      h('details', { class: 'more', open: !d.references.length || undefined }, h('summary', null, d.references.length ? 'Add or remove images' : 'Add images', icon('down')), h('div', { style: { marginTop: '12px' } }, refPicker.el))));
+    h('div', { class: 'panel pad' }, refGrid.el));
 
   page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', tl), h('div', null, money, refs)));
   void clear;

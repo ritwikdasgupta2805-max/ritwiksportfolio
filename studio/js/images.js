@@ -78,6 +78,51 @@ export function chooseFiles({ camera = false, multiple = true, accept = 'image/*
   });
 }
 
+// One grid of photos that is also where you add and remove them.
+// Tap a photo to view it; "Add or remove images" puts a ✕ on each photo and an "Add images" link below.
+export function photoGrid({ media = [], kind, links, title = '', onChange }) {
+  let items = media.map((m) => ({ media: m }));
+  let editing = false, changed = false;
+  const grid = h('div', { class: 'pgrid' });
+  const bar = h('div', { class: 'pgrid-bar' });
+  const el = h('div', { class: 'pgrid-wrap' }, grid, bar);
+  function render() {
+    el.classList.toggle('editing', editing);
+    const shown = items.filter((x) => x.media || x.busy);
+    clear(grid, shown.map((it) => {
+      const tile = h('div', { class: 'pg-tile' + (it.busy ? ' busy' : '') },
+        it.preview ? h('img', { src: it.preview, alt: '' }) : simg(it.media.thumb_path || it.media.path, { alt: '' }));
+      if (it.busy) tile.append(h('div', { class: 'busy' }, h('div', { class: 'spinner' })));
+      else if (editing) tile.append(h('button', { type: 'button', class: 'pg-x', 'aria-label': 'Remove image', onclick: () => remove(it) }, icon('x')));
+      else tile.onclick = () => { const ok = items.filter((x) => x.media); lightbox(ok.map((x) => ({ ...x.media, title })), ok.indexOf(it)); };
+      return tile;
+    }));
+    grid.classList.toggle('hidden', !shown.length);
+    clear(bar, editing
+      ? [h('button', { type: 'button', class: 'link-btn', onclick: add }, icon('plus'), 'Add images'),
+         h('button', { type: 'button', class: 'link-btn done', onclick: () => { editing = false; render(); if (changed) { changed = false; onChange?.(); } } }, 'Done')]
+      : h('button', { type: 'button', class: 'link-btn', onclick: () => (shown.length ? (editing = true, render()) : add()) }, icon(shown.length ? 'edit' : 'plus'), shown.length ? 'Add or remove images' : 'Add images'));
+  }
+  async function add() {
+    const files = await chooseFiles({});
+    if (!files.length) return;
+    editing = true;
+    for (const file of files) {
+      const it = { busy: true, preview: URL.createObjectURL(file) };
+      items.push(it); render();
+      try { it.media = await uploadMedia(file, kind, links, items.length - 1); changed = true; }
+      catch (e) { toastError(e); items = items.filter((x) => x !== it); }
+      it.busy = false; render();
+    }
+  }
+  async function remove(it) {
+    items = items.filter((x) => x !== it); render();
+    try { await deleteMedia(it.media); changed = true; } catch (e) { toastError(e); items.push(it); render(); }
+  }
+  render();
+  return { el };
+}
+
 // Image picker used in forms.
 //  - existing: media rows already saved
 //  - links: where new uploads attach (if known now). If not known (new record), files are
