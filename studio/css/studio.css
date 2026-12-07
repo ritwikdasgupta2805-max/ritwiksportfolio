@@ -1507,3 +1507,25 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
   .tl-now.arriving .now-box, .tl-now.arriving .tl-node, .tl-past.bump .tl-fold, .tl-past.bump .tl-node, .tl.all-done .tl-node.done { animation-duration: .01s; animation-delay: 0s; }
 }
 .oc-undo { justify-self: start; border-radius: 999px; }
+
+/* ---------------------------------------------------------------- money in: the celebration */
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 96; pointer-events: none; }
+.money-moment { position: fixed; z-index: 95; left: 50%; top: 32%; transform: translate(-50%, -50%); pointer-events: none;
+  display: grid; justify-items: center; gap: 4px; padding: 18px 30px 16px; border-radius: 24px;
+  background: rgba(255, 252, 246, .8); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 0 0 .5px rgba(200, 162, 83, .45), 0 18px 50px -12px rgba(126, 92, 30, .35), inset 0 1px 0 rgba(255, 255, 255, .9);
+  animation: mm-life 2.8s cubic-bezier(.2, .8, .2, 1) forwards; }
+.mm-glow { position: absolute; z-index: -1; width: 380px; height: 260px; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(240, 214, 150, .45), rgba(240, 214, 150, .12) 60%, transparent); filter: blur(8px); }
+.mm-amt { font: 700 44px/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  background: linear-gradient(100deg, #7A5718 0%, #A9832F 30%, #D9B65E 46%, #A9832F 60%, #6E4E14 100%); background-size: 240% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: mm-sheen 1.8s .2s ease-in-out forwards;
+  filter: drop-shadow(0 6px 18px rgba(126, 92, 30, .25)); }
+.mm-cap { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #8E6B25; }
+.money-moment .mm-amt:empty + .mm-cap { display: none; }
+@keyframes mm-life { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.92); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -56%); } 100% { opacity: 0; transform: translate(-50%, -64%); } }
+@keyframes mm-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.money-moment.still { animation: mm-still 2.4s linear forwards; }
+.money-moment.still .mm-amt { animation: none; background-position: 40% 0; }
+@keyframes mm-still { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }

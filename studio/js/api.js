@@ -98,6 +98,26 @@ async function accessToken() {
 }
 
 // ------------------------------------------------------------------ public API
+// Money coming in, however it was recorded, gets a moment of celebration.
+// Only new money: edits, undos and restores don't count.
+function moneyIn(fn, args, r) {
+  const rec = args?.rec || {};
+  if (fn === 'save_record' && args.tbl === 'transactions' && !rec.id && r?.direction === 'in' && +r.amount > 0) return +r.amount;
+  if (fn === 'save_record' && args.tbl === 'firings' && !rec.id && +r?.earned > 0 && r?.to_finance !== false) return +r.earned;
+  if (fn === 'invoice_payment') return +args.amount || -1;
+  if (fn === 'invoice_status' && args.new_status === 'paid') return -1;
+  if (fn === 'sell_piece') return (+args.qty || 1) * (+args.unit_price || 0) || -1;
+  if (fn === 'todo_check' && args.done && /paid/i.test(r?.changed || '')) return -1;
+  return 0;
+}
+function noticeMoney(fn, args, r) {
+  let amt = 0;
+  try { amt = moneyIn(fn, args, r); } catch { return; }
+  if (!amt) return;
+  const text = amt > 0 ? '+ ₹' + amt.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '';
+  import('./confetti.js').then((m) => m.celebrate(text)).catch(() => {});
+}
+
 export const api = {
   configured: () => Boolean(CONFIG.url && CONFIG.key),
   get session() { return session; },
@@ -119,7 +139,7 @@ export const api = {
     writeSession(null);
   },
 
-  rpc: (fn, args = {}) => request(`/rest/v1/rpc/${fn}`, { body: args }),
+  rpc: async (fn, args = {}) => { const r = await request(`/rest/v1/rpc/${fn}`, { body: args }); noticeMoney(fn, args, r); return r; },
   save: (tbl, rec) => api.rpc('save_record', { tbl, rec }),
   remove: (tbl, id) => api.rpc('delete_record', { tbl, rid: String(id) }),
   restore: (tbl, id) => api.rpc('restore_record', { tbl, rid: String(id) }),
