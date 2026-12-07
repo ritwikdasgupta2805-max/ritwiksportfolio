@@ -1,7 +1,7 @@
 // Create or edit an order: client, products with quantities and sizes, value, references.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, sheet, field, input, textarea, select, toast, toastError, paise, toRupeeString, todayISO, inr, autocomplete, ORDER_STATUS, confirmSheet } from '../ui.js';
+import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, inr, autocomplete, ORDER_STATUS, confirmSheet, METHODS } from '../ui.js';
 import { clientPicker } from './pickers.js';
 import { imagePicker } from '../images.js';
 import { indexProduct, searchProducts } from '../search.js';
@@ -12,7 +12,7 @@ const SIZE_PRESETS = ['Small', 'Medium', 'Large'];
 export async function openOrderForm(existing = null, preset = {}) {
   let lk;
   try { lk = await store.lookups(); } catch (e) { return toastError(e); }
-  const o = existing ? { ...existing } : { placed_on: todayISO(), status: 'placed', client_id: preset.client_id || null, project_id: preset.project_id || null, items: preset.items || [] };
+  const o = existing ? { ...existing } : { placed_on: todayISO(), status: 'placed', client_id: preset.client_id || null, project_id: preset.project_id || null, items: preset.items || [], kind: preset.kind || null };
   if (o.project_id && !o.client_id) o.client_id = lk.projects.find((p) => p.id === o.project_id)?.client_id || null;
   const indexed = lk.products.map(indexProduct);
   const types = lk.product_types.map((t) => t.name);
@@ -34,6 +34,26 @@ export async function openOrderForm(existing = null, preset = {}) {
       clear(projBox, field('Project', sel, { optional: true }));
     }
     renderProject();
+    // sample or commission: asked every time a new order is entered
+    let kind = o.kind || null;
+    const kindSeg = seg([['sample', 'Sample'], ['commission', 'Commission']], kind || '', (v) => { kind = v; fKind.setError(''); });
+    const fKind = field('This order is a', kindSeg, { full: true });
+
+    // paid already? then the money goes into Finance as a payment from this client
+    let paidMode = 'no', payMethod = 'upi';
+    const paidAmtI = h('input', { inputmode: 'decimal', placeholder: '0' });
+    const paidOnI = input({ type: 'date', value: todayISO() });
+    const paidDetails = h('div', { class: 'fields' });
+    const fPaidAmt = field('Amount paid (₹)', paidAmtI);
+    function renderPaid() {
+      clear(paidDetails, paidMode === 'no' ? '' : [
+        paidMode === 'part' && fPaidAmt,
+        field('How they paid', chipChoice(Object.entries(METHODS), payMethod, (v) => { payMethod = v || 'upi'; }, { allowClear: false }), { full: paidMode !== 'part' }),
+        field('Paid on', paidOnI),
+      ]);
+    }
+    const paidSeg = seg([['no', 'Not yet'], ['full', 'Paid in full'], ['part', 'Part paid']], paidMode, (v) => { paidMode = v; renderPaid(); });
+    renderPaid();
     const placedI = input({ type: 'date', value: o.placed_on || todayISO() });
     const expectedI = input({ type: 'date', value: o.expected_on || '' });
     const deliveredI = input({ type: 'date', value: o.delivered_on || '' });
@@ -59,7 +79,7 @@ export async function openOrderForm(existing = null, preset = {}) {
     }
 
     function itemCard(it, idx) {
-      const nameIn = input({ value: it.name || '', placeholder: 'Product, e.g. Mug', autocapitalize: 'sentences' });
+      const nameIn = input({ value: it.name || '', placeholder: 'Piece, e.g. Mug', autocapitalize: 'sentences', 'aria-label': 'Piece' });
       const linkNote = h('div');
       const showLink = () => clear(linkNote, it.product_id ? h('span', { class: 'linked' }, icon('link'), `From inventory: ${it.product_name || 'product'}`,
         h('button', { type: 'button', class: 'btn ghost sm', style: { height: '26px', padding: '0 8px' }, onclick: () => { it.product_id = null; showLink(); } }, 'Unlink')) : null);
@@ -72,6 +92,7 @@ export async function openOrderForm(existing = null, preset = {}) {
           nameIn.value = p.name; typeSel.value = it.product_type || ''; sizeI.value = it.size || ''; showLink();
         },
       });
+      nameIn.classList.add('input');   // styled like the other fields
       nameIn.addEventListener('input', () => { it.name = nameIn.value; });
       const typeSel = select([['', 'Type'], ...types.map((t) => [t, t])], it.product_type || '');
       typeSel.onchange = () => { it.product_type = typeSel.value; };
@@ -96,7 +117,7 @@ export async function openOrderForm(existing = null, preset = {}) {
       return h('div', { class: 'item-card' },
         h('div', { class: 'top' }, h('div', { class: 'grow' }, ac), qty),
         linkNote,
-        h('div', { class: 'fields' }, field('Size', sizeI, { optional: true }), field('Price per piece (₹)', priceI, { optional: true })),
+        h('div', { class: 'fields' }, field('Size', sizeI, { optional: true }), field('Rate per piece (₹)', priceI, { optional: true })),
         h('details', { class: 'more', open: !!(it.product_type || it.dimensions || it.specs || it.instructions || it.notes) || undefined }, h('summary', null, 'Type, dimensions and instructions', icon('down')),
           h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, field('Type', typeSel), field('Dimensions', dimI, { optional: true })),
             field('Specifications', specsI, { optional: true }), field('Special instructions', instrI, { optional: true }), field('Notes', notesI, { optional: true }))),
@@ -110,19 +131,20 @@ export async function openOrderForm(existing = null, preset = {}) {
     const instrI = textarea({ value: o.special_instructions || '', rows: 2 });
     const delivI = textarea({ value: o.delivery_notes || '', rows: 2 });
     const notesI = textarea({ value: o.notes || '', rows: 2 });
-    const refs = imagePicker({ existing: o.references || [], kind: 'reference', links: o.id ? { order_id: o.id } : null, label: 'Add references' });
+    const refs = imagePicker({ existing: o.references || [], kind: 'reference', links: o.id ? { order_id: o.id } : null, label: 'Add photos' });
 
     const form = h('form', { id: 'order-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
       h('datalist', { id: 'size-presets' }, SIZE_PRESETS.map((s) => h('option', { value: s }))),
-      h('div', { class: 'fields' }, fClient),
-      h('div', { class: 'fgroup' }, h('h3', null, 'Products'), itemsBox,
-        h('button', { type: 'button', class: 'btn', onclick: () => { items.push({ quantity: 1 }); renderItems(); itemsBox.lastChild?.querySelector('input')?.focus(); } }, icon('plus'), 'Add another product')),
+      h('div', { class: 'fields' }, fClient, fKind),
+      h('div', { class: 'fgroup' }, h('h3', null, 'Pieces'), itemsBox,
+        h('button', { type: 'button', class: 'btn', onclick: () => { items.push({ quantity: 1 }); renderItems(); itemsBox.lastChild?.querySelector('input')?.focus(); } }, icon('plus'), 'Add another piece')),
+      h('div', { class: 'field' }, h('span', null, 'Photos', h('em', null, ' optional')), refs.el),
       h('div', { class: 'fields' }, fTotal, field('Expected delivery', expectedI, { optional: true })),
-      h('details', { class: 'more', open: !!(existing && (o.special_instructions || o.delivery_notes || o.notes || o.references?.length)) || undefined },
+      !existing && h('div', { class: 'fgroup paid-box' }, field('Has the client paid?', paidSeg, { full: true }), paidDetails),
+      h('details', { class: 'more', open: !!(existing && (o.special_instructions || o.delivery_notes || o.notes)) || undefined },
         h('summary', null, 'More details', icon('down')),
         h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, fName, projBox, field('Order placed', placedI),
           existing?.status === 'delivered' && field('Delivered on', deliveredI, { optional: true })),
-          h('div', { class: 'field' }, h('span', null, 'Reference images', h('em', null, ' optional')), refs.el),
           field('Special instructions', instrI, { optional: true }), field('Delivery notes', delivI, { optional: true }), field('Notes', notesI, { optional: true }))));
 
     const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'order-form' }, existing ? 'Save order' : 'Create order');
@@ -135,18 +157,26 @@ export async function openOrderForm(existing = null, preset = {}) {
       const total = totalI.value.trim() === '' ? 0 : paise(totalI.value);
       fTotal.setError(Number.isNaN(total) || total < 0 ? 'Enter the value in rupees, like 5400.' : '');
       const cleanItems = items.filter((i) => (i.name || '').trim());
-      if (!c || !nm || Number.isNaN(total) || total < 0) return;
+      fKind.setError(kind ? '' : 'Choose Sample or Commission.');
+      const paidNow = paidMode === 'full' ? total : paidMode === 'part' ? paise(paidAmtI.value) : 0;
+      fPaidAmt.setError(paidMode === 'part' && !(paidNow > 0) ? 'Enter how much they paid.' : '');
+      if (paidMode === 'full' && !(total > 0)) { fTotal.setError('Add the order value (or rates) so the payment can be recorded.'); return; }
+      if (!c || !nm || !kind || Number.isNaN(total) || total < 0 || (paidMode === 'part' && !(paidNow > 0))) return;
       if (refs.busy()) { toast('Wait for the images to finish uploading.'); return; }
       saveBtn.disabled = true;
       try {
-        const rec = { id: o.id, client_id: c.id, project_id: projectId || null, name: nm, placed_on: placedI.value || todayISO(), expected_on: expectedI.value || null,
+        const rec = { id: o.id, client_id: c.id, project_id: projectId || null, name: nm, kind, placed_on: placedI.value || todayISO(), expected_on: expectedI.value || null,
           total_value: toRupeeString(total), special_instructions: instrI.value, delivery_notes: delivI.value, notes: notesI.value };
         if (existing?.status === 'delivered') rec.delivered_on = deliveredI.value || null;
         const payload = cleanItems.map((i) => ({ id: i.id, product_id: i.product_id || null, name: i.name, product_type: i.product_type || null, quantity: i.quantity || 1,
           size: i.size || null, dimensions: i.dimensions || null, unit_price: i.unit_price ? toRupeeString(paise(i.unit_price)) : null, specs: i.specs || null, instructions: i.instructions || null, notes: i.notes || null }));
         saved = await api.rpc('save_order', { o: rec, items: payload });
         if (refs.pending()) await refs.flush({ order_id: saved.id });
-        toast(existing ? 'Order saved' : 'Order created');
+        if (!existing && paidNow > 0) {
+          await api.save('transactions', { direction: 'in', amount: toRupeeString(paidNow), method: payMethod, occurred_on: paidOnI.value || todayISO(),
+            client_id: c.id, person_name: c.name, order_id: saved.id, project_id: projectId || null, description: `Payment for ${nm}` });
+        }
+        toast(existing ? 'Order saved' : paidNow > 0 ? `Order created; ${inr(paidNow)} added to Finance` : 'Order created');
         await s.close();
         store.changed();
         if (!existing && preset.navigate !== false) location.hash = '#/orders/' + saved.id;

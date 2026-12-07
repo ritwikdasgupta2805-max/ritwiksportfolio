@@ -353,6 +353,11 @@ create index if not exists media_stage_idx          on public.media(stage_id);
 create index if not exists media_order_idx          on public.media(order_id);
 create index if not exists media_tx_idx             on public.media(transaction_id);
 
+-- ---------------------------------------------------------------- v12: an order is a sample or a commission
+alter table public.orders add column if not exists kind text not null default 'commission';
+alter table public.orders drop constraint if exists orders_kind_check;
+alter table public.orders add constraint orders_kind_check check (kind in ('sample','commission'));
+
 -- ---------------------------------------------------------------- v11: a piece can belong to a project
 -- (commission samples and finished pieces added to the Gallery from a project's photos)
 alter table public.products add column if not exists project_id uuid references public.projects(id) on delete set null;
@@ -1393,7 +1398,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 11)
+insert into public.schema_info (id, version) values (1, 12)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;

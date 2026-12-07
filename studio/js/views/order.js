@@ -27,9 +27,11 @@ export async function render(page, [id]) {
     h('a', { class: 'back', href: `#/clients/${o.client_id}` }, icon('left'), o.client_name),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, o.name), h('p', { class: 'sub' }, 'For ', h('a', { href: `#/clients/${o.client_id}` }, o.client_name),
-        o.project_id ? [', part of ', h('a', { href: `#/projects/${o.project_id}` }, o.project_name)] : '')),
+        o.project_id ? [', part of ', h('a', { href: `#/projects/${o.project_id}` }, o.project_name)] : '',
+        o.kind && [' · ', o.kind === 'sample' ? 'Sample' : 'Commission'])),
       h('div', { class: 'actions' },
         moreButton(o.name, [
+          { label: 'Repeat this order', icon: 'undo', onClick: () => import('./shared.js').then((m) => m.repeatOrder(o)) },
           { label: 'Edit order', icon: 'edit', onClick: () => forms('order').then((m) => m.openOrderForm(o)) },
           o.status !== 'cancelled' && { label: 'Cancel order', icon: 'x', danger: true, onClick: async () => {
             if (await confirmSheet('Cancel this order?', 'It stops counting towards what clients owe. You can reopen it later.', { confirm: 'Cancel order' })) setStatus('cancelled');

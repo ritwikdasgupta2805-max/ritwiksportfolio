@@ -368,7 +368,7 @@ do $$ declare pid uuid; sid uuid; m1 uuid; m2 uuid; m3 uuid; r jsonb; d jsonb; b
   delete from public.media where id = m1;
   assert public.paths_in_use(array['p/a.jpg', 'p/zzz.jpg']) = array['p/a.jpg'];
   assert (public.product_detail((r->'ids'->>0)::uuid)->'product'->>'project_name') = 'Permanent objects';
-  assert public.schema_version() = 11;
+  assert public.schema_version() >= 11;
 end $$;
 reset role;
 select 'PIECES FROM PHOTOS TESTS PASSED' as result;

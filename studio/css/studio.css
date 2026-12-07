@@ -1582,3 +1582,14 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .tg-tick svg { width: 14px; height: 14px; }
 .tg-in { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.9); color: var(--ink-2); }
 .pg-link { display: grid; place-items: center; color: var(--ink-3); cursor: pointer; }
+
+/* ---------------------------------------------------------------- orders on a client */
+.order-list { display: grid; gap: 12px; }
+.paid-box { padding-top: 4px; }
+/* form columns may shrink on a phone instead of pushing the sheet wider than the screen */
+.form > *, .fields > *, .fgroup > *, .item-card > * { min-width: 0; }
+.field input, .field select, .field textarea { min-width: 0; max-width: 100%; }
+.field > .seg { max-width: 100%; }
+.item-card .top .grow { min-width: 0; }
+.item-card .top .grow input { width: 100%; }
+.item-card .qty { flex: none; }

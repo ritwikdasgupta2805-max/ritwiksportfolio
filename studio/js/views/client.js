@@ -4,6 +4,7 @@ import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, ini
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
+const newOrder = (c) => import('../forms/order.js').then((m) => m.openOrderForm(null, { client_id: c.id, navigate: false }));
 import { stageTiles } from './project-bits.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
@@ -25,6 +26,7 @@ export async function render(page, [id], query) {
       h('div', { class: 'actions' },
         moreButton(c.name, [
           { label: 'Edit details', icon: 'edit', onClick: () => forms('client').then((m) => m.openClientForm(c)) },
+          { label: 'New order', icon: 'order', onClick: () => newOrder(c) },
           { label: 'New project', icon: 'projects', onClick: () => forms('project').then((m) => m.openProjectForm(null, { client_id: c.id })) },
           c.archived_at ? { label: 'Restore client', icon: 'undo', onClick: async () => { await api.restore('clients', c.id); toast('Client restored'); store.changed(); } }
             : { label: 'Delete client', icon: 'trash', danger: true, onClick: () => DELETE.client(c) },
@@ -44,9 +46,9 @@ export async function render(page, [id], query) {
     c.notes ? h('div', { class: 'panel pad', style: { marginTop: '14px', whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, c.notes) : '');
 
   // ---------------------------------------------------------------- tabs
-  const TABS = [['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];
-  const counts = { projects: d.projects.length, payments: d.transactions.length, services: services.length, products: d.products.length };
-  const shownTabs = TABS.filter(([k]) => k === 'payments' || counts[k] > 0);
+  const TABS = [['orders', `Orders ${d.orders.length}`], ['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];
+  const counts = { orders: d.orders.length, projects: d.projects.length, payments: d.transactions.length, services: services.length, products: d.products.length };
+  const shownTabs = TABS.filter(([k]) => k === 'orders' || k === 'payments' || counts[k] > 0);
   let tab = query.tab || tabMemory[id] || shownTabs[0][0];
   if (!shownTabs.some(([k]) => k === tab)) tab = shownTabs[0][0];
   const panel = h('div');
@@ -55,7 +57,11 @@ export async function render(page, [id], query) {
 
   function draw(anim) {
     const wrap = h('div', { class: anim ? 'page-enter' : '' });
-    if (tab === 'projects') {
+    if (tab === 'orders') {
+      wrap.append(h('div', { class: 'sec-row', style: { marginTop: '4px' } }, h('span'), h('button', { class: 'btn sm', onclick: () => newOrder(c) }, icon('plus'), 'New order')),
+        d.orders.length ? h('div', { class: 'order-list' }, d.orders.map((o) => orderBlock(o, { showClient: false, repeat: true })))
+          : emptyLine('No orders yet. Add one with New order. Repeat orders can then be entered in one tap.'));
+    } else if (tab === 'projects') {
       wrap.append(d.projects.length ? h('div', { class: 'panel list' }, d.projects.map((p) => h('a', { class: 'row', href: `#/projects/${p.id}` },
         h('div', { class: 'grow' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [p.code, p.current_stage ? `now: ${p.current_stage}` : 'all stages done', p.deadline && `deadline ${fmtDate(p.deadline)}`].filter(Boolean).join(', '))),
         h('div', { class: 'end', style: { display: 'grid', gap: '6px', justifyItems: 'end' } }, p.is_delayed ? h('span', { class: 'tag red' }, 'Delayed') : statusTag(PROJECT_STATUS, p.status), stageTiles(p.progress, true)))))
