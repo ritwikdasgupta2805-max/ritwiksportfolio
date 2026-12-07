@@ -19,7 +19,7 @@ export function orderBlock(o, { showClient = true, repeat = false } = {}) {
         h('div', { class: 'muted', style: { fontSize: '13.5px' } }, [o.code, showClient && o.client_name, `placed ${fmtDate(o.placed_on)}`, o.expected_on && `due ${fmtDate(o.expected_on)}`].filter(Boolean).join(', '))),
       h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, o.kind && h('span', { class: 'tag ' + (o.kind === 'sample' ? 'ochre' : 'blue') }, o.kind === 'sample' ? 'Sample' : 'Commission'), statusTag(ORDER_STATUS, o.status))),
     o.items?.length > 0 && h('div', { class: 'order-items' }, o.items.map((i) => h('div', { class: 'oi' },
-      h('span', { class: 'q' }, `${i.quantity}×`),
+      i.quantity ? h('span', { class: 'q' }, `${i.quantity}×`) : '',
       h('span', null, i.name, h('span', { class: 'muted' }, [i.size, i.dimensions, i.product_type && i.product_type !== i.name ? i.product_type : null].filter(Boolean).map((x) => `, ${x}`).join(''))),
       i.product_id && h('a', { href: `#/inventory/${i.product_id}`, class: 'muted', title: 'Open in inventory', style: { marginLeft: 'auto', display: 'inline-flex' } }, icon('link'))))),
     h('div', { class: 'paybar' },

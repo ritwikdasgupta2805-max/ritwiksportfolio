@@ -358,6 +358,10 @@ alter table public.orders add column if not exists kind text not null default 'c
 alter table public.orders drop constraint if exists orders_kind_check;
 alter table public.orders add constraint orders_kind_check check (kind in ('sample','commission'));
 
+-- ---------------------------------------------------------------- v13: quantity on an order item is optional
+alter table public.order_items alter column quantity drop not null;
+alter table public.order_items alter column quantity drop default;
+
 -- ---------------------------------------------------------------- v11: a piece can belong to a project
 -- (commission samples and finished pieces added to the Gallery from a project's photos)
 alter table public.products add column if not exists project_id uuid references public.projects(id) on delete set null;
@@ -501,7 +505,7 @@ left join lateral (
 ) pay on true
 left join lateral (
   select count(*) as item_count, sum(i.quantity) as pieces,
-         sum(i.quantity * coalesce(i.unit_price, 0)) as items_value
+         sum(coalesce(i.quantity, 1) * coalesce(i.unit_price, 0)) as items_value
   from public.order_items i where i.order_id = o.id
 ) it on true;
 
@@ -1398,7 +1402,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 12)
+insert into public.schema_info (id, version) values (1, 13)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;

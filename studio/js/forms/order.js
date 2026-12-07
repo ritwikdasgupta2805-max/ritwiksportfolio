@@ -60,7 +60,7 @@ export async function openOrderForm(existing = null, preset = {}) {
 
     // ---------------------------------------------------------------- items
     let items = (o.items || []).map((i) => ({ ...i }));
-    if (!items.length) items.push({ quantity: 1 });
+    if (!items.length) items.push({});
     const itemsBox = h('div', { class: 'items' });
     const sumLine = h('div', { class: 'hint' });
     const totalI = h('input', { inputmode: 'decimal', value: o.total_value ? toRupeeString(paise(o.total_value)).replace(/\.00$/, '') : '', placeholder: '0' });
@@ -69,11 +69,12 @@ export async function openOrderForm(existing = null, preset = {}) {
     let totalTouched = !!o.total_value;
     totalI.addEventListener('input', () => { totalTouched = true; });
 
-    function itemsSum() { return items.reduce((s, i) => s + (i.quantity || 0) * (paise(i.unit_price) || 0), 0); }
+    // no quantity means one lot at the given rate
+    function itemsSum() { return items.reduce((s, i) => s + (+i.quantity || 1) * (paise(i.unit_price) || 0), 0); }
     function updateSum() {
       const sum = itemsSum();
       const pieces = items.reduce((s, i) => s + (+i.quantity || 0), 0);
-      clear(sumLine, `${pieces} piece${pieces === 1 ? '' : 's'}`, sum ? `; items add up to ${inr(sum)} ` : '',
+      clear(sumLine, pieces ? `${pieces} piece${pieces === 1 ? '' : 's'}` : '', sum ? `${pieces ? '; items' : 'Items'} add up to ${inr(sum)} ` : '',
         sum && paise(totalI.value) !== sum ? h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { totalI.value = toRupeeString(sum).replace(/\.00$/, ''); updateSum(); } }, 'Use this') : null);
       if (sum && !totalTouched) totalI.value = toRupeeString(sum).replace(/\.00$/, '');
     }
@@ -96,11 +97,12 @@ export async function openOrderForm(existing = null, preset = {}) {
       nameIn.addEventListener('input', () => { it.name = nameIn.value; });
       const typeSel = select([['', 'Type'], ...types.map((t) => [t, t])], it.product_type || '');
       typeSel.onchange = () => { it.product_type = typeSel.value; };
-      const qtyIn = h('input', { inputmode: 'numeric', value: it.quantity || 1, 'aria-label': 'Quantity' });
-      const setQty = (n) => { it.quantity = Math.max(1, Math.min(9999, n | 0)); qtyIn.value = it.quantity; updateSum(); };
-      qtyIn.addEventListener('input', () => { it.quantity = Math.max(1, parseInt(qtyIn.value, 10) || 1); updateSum(); });
-      const qty = h('div', { class: 'qty' }, h('button', { type: 'button', 'aria-label': 'Fewer', onclick: () => setQty((it.quantity || 1) - 1) }, '−'), qtyIn,
-        h('button', { type: 'button', 'aria-label': 'More', onclick: () => setQty((it.quantity || 1) + 1) }, '+'));
+      // quantity is optional: blank means not counted
+      const qtyIn = h('input', { inputmode: 'numeric', value: it.quantity || '', placeholder: 'Qty', 'aria-label': 'Quantity' });
+      const setQty = (n) => { it.quantity = n < 1 ? null : Math.min(9999, n | 0); qtyIn.value = it.quantity || ''; updateSum(); };
+      qtyIn.addEventListener('input', () => { const n = parseInt(qtyIn.value, 10); it.quantity = n > 0 ? n : null; updateSum(); });
+      const qty = h('div', { class: 'qty' }, h('button', { type: 'button', 'aria-label': 'Fewer', onclick: () => setQty((it.quantity || 0) - 1) }, '−'), qtyIn,
+        h('button', { type: 'button', 'aria-label': 'More', onclick: () => setQty((it.quantity || 0) + 1) }, '+'));
       const sizeI = input({ value: it.size || '', placeholder: 'Size', list: 'size-presets' });
       sizeI.addEventListener('input', () => { it.size = sizeI.value; });
       const dimI = input({ value: it.dimensions || '', placeholder: 'e.g. 9 cm × 8 cm, 300 ml' });
@@ -137,7 +139,7 @@ export async function openOrderForm(existing = null, preset = {}) {
       h('datalist', { id: 'size-presets' }, SIZE_PRESETS.map((s) => h('option', { value: s }))),
       h('div', { class: 'fields' }, fClient, fKind),
       h('div', { class: 'fgroup' }, h('h3', null, 'Pieces'), itemsBox,
-        h('button', { type: 'button', class: 'btn', onclick: () => { items.push({ quantity: 1 }); renderItems(); itemsBox.lastChild?.querySelector('input')?.focus(); } }, icon('plus'), 'Add another piece')),
+        h('button', { type: 'button', class: 'btn', onclick: () => { items.push({}); renderItems(); itemsBox.lastChild?.querySelector('input')?.focus(); } }, icon('plus'), 'Add another piece')),
       h('div', { class: 'field' }, h('span', null, 'Photos', h('em', null, ' optional')), refs.el),
       h('div', { class: 'fields' }, fTotal, field('Expected delivery', expectedI, { optional: true })),
       !existing && h('div', { class: 'fgroup paid-box' }, field('Has the client paid?', paidSeg, { full: true }), paidDetails),
@@ -151,7 +153,7 @@ export async function openOrderForm(existing = null, preset = {}) {
     async function submit() {
       const { client: c, name } = picker.get();
       fClient.setError(c ? '' : name ? 'Pick a client from the list, or choose “Add as a new client”.' : 'Choose who the order is for.');
-      const nm = nameI.value.trim() || items.filter((i) => i.name).map((i) => `${i.quantity} ${i.name}`).join(', ');
+      const nm = nameI.value.trim() || items.filter((i) => i.name).map((i) => (i.quantity ? `${i.quantity} ${i.name}` : i.name)).join(', ');
       fName.setError(nm ? '' : 'Add a product or an order name.');
       if (!nm) fName.closest('details').open = true;
       const total = totalI.value.trim() === '' ? 0 : paise(totalI.value);
@@ -168,7 +170,7 @@ export async function openOrderForm(existing = null, preset = {}) {
         const rec = { id: o.id, client_id: c.id, project_id: projectId || null, name: nm, kind, placed_on: placedI.value || todayISO(), expected_on: expectedI.value || null,
           total_value: toRupeeString(total), special_instructions: instrI.value, delivery_notes: delivI.value, notes: notesI.value };
         if (existing?.status === 'delivered') rec.delivered_on = deliveredI.value || null;
-        const payload = cleanItems.map((i) => ({ id: i.id, product_id: i.product_id || null, name: i.name, product_type: i.product_type || null, quantity: i.quantity || 1,
+        const payload = cleanItems.map((i) => ({ id: i.id, product_id: i.product_id || null, name: i.name, product_type: i.product_type || null, quantity: i.quantity || null,
           size: i.size || null, dimensions: i.dimensions || null, unit_price: i.unit_price ? toRupeeString(paise(i.unit_price)) : null, specs: i.specs || null, instructions: i.instructions || null, notes: i.notes || null }));
         saved = await api.rpc('save_order', { o: rec, items: payload });
         if (refs.pending()) await refs.flush({ order_id: saved.id });

@@ -41,5 +41,16 @@ with sync_playwright() as p:
     assert len(blocks) == 2 and any('Sample' in x and '₹4,400 due' in x for x in blocks), blocks
     tx = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const d = await api.rpc('client_detail', {cid: '%s'}); return d.transactions.map(t => [t.amount, t.method, t.order_id ? 1 : 0]); }" % cid)
     assert sorted(float(a) for a, m, o in tx) == [1000.0, 5400.0] and all(o for a, m, o in tx), tx
+    # quantity is optional: a piece with a rate and no quantity
+    pg.wait_for_timeout(5000)
+    pg.get_by_role('button', name='New order').first.click(); pg.wait_for_selector('.sheet.on .item-card'); s = sheet(pg)
+    assert s.locator('.item-card .qty input').input_value() == '', 'quantity starts blank'
+    s.locator('.seg button', has_text='Sample').first.click()
+    s.locator('.item-card input[aria-label="Piece"]').fill('Coaster set')
+    s.locator('.item-card').get_by_label('Rate per piece (₹)').fill('800')
+    s.get_by_role('button', name='Create order').click(); pg.wait_for_timeout(2500)
+    q = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const d = await api.rpc('client_detail', {cid: '%s'}); const o = d.orders.find(o => o.name === 'Coaster set'); return [o.items[0].quantity, o.total_value]; }" % cid)
+    assert q[0] is None and float(q[1]) == 800, q
+    assert 'Coaster set' in pg.locator('.order-block').first.inner_text() and '×' not in pg.locator('.order-block').first.locator('.order-items').inner_text()
     print('errors', errs); assert not errs
     print('CLIENT ORDER TESTS PASSED')
