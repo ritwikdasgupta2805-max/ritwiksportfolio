@@ -1462,3 +1462,16 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .bf-more { font-size: 14px; justify-self: start; }
 .bf-photos { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .bf-photos .nc-ph { flex: none; }
+
+/* ---------------------------------------------------------------- any stage, opened in place */
+.tl-open .open-box { border: 1px solid var(--line-2); box-shadow: 0 8px 26px -14px rgba(0, 0, 0, .22); animation: oc-in .28s var(--ease); }
+.tl-open .tl-node { align-self: start; margin-top: 16px; }
+.tl-open.is-done .nc-label { color: var(--celadon); }
+.tl-open .nc-label { color: var(--ink-3); }
+.oc-head { all: unset; cursor: pointer; display: block; flex: 1; min-width: 0; }
+.oc-was { color: var(--ink-3); font-size: 13.5px; }
+.oc-close { all: unset; cursor: pointer; justify-self: center; display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--ink-3); padding: 4px 10px; }
+.oc-close svg { width: 15px; height: 15px; }
+@keyframes oc-in { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tl-open .open-box { animation: none; } }
+.fired-btn { margin-top: 2px; justify-self: start; }

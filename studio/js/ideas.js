@@ -44,16 +44,60 @@ export function ideasPrompt(p, references = [], stages = []) {
   return lines.join('\n');
 }
 
+// After firing: from photos of the sample (greenware or bisque), six realistic finished looks in one 2×3 grid.
+export function firedPrompt(p, stage, count) {
+  const lines = [];
+  lines.push(`I'm a studio potter. ${count === 1 ? 'The attached photo shows' : `The ${count} attached photos show`} a sample I've made for a commission, before glaze firing.`);
+  lines.push('');
+  lines.push(`Project: ${p.name}`);
+  if (p.description) lines.push(`Brief: ${p.description.trim()}`);
+  if (stage.notes && stage.notes.trim()) lines.push(`About the sample: ${stage.notes.trim()}`);
+  lines.push('');
+  lines.push('Make ONE image: a 2×3 grid of six equal panels, each with a small number 1–6 in the corner. Every panel shows THIS exact piece — same form, size, proportions, handle and any carving or texture — as it would really look after bisque and a cone 6 glaze firing, each with a different finish that suits the brief:');
+  lines.push('1. The finish closest to what the brief asks for');
+  lines.push('2. A satin matte glaze');
+  lines.push('3. A glossy glaze that breaks over edges and texture');
+  lines.push('4. A celadon or other translucent glaze that pools in recesses');
+  lines.push('5. Raw clay outside with a glazed inside');
+  lines.push('6. A two-glaze dip or layered combination');
+  lines.push('');
+  lines.push('Make it realistic: the piece shrinks a little and the clay body darkens when fired; glazes pool, break and vary the way real glazes do, with no perfect plastic shine. Photograph every panel like a real studio product shot: soft natural light, same plain background and angle. No text in the image apart from the numbers.');
+  lines.push('');
+  lines.push('Below the image, write one line per panel: the glaze type and how to apply it (dip, pour, brush, wax resist).');
+  return lines.join('\n');
+}
+
+export function openFired(p, stage) {
+  const photos = stage.media.filter((m) => m.mime !== 'application/pdf').slice(0, MAX_PHOTOS);
+  gptSheet({
+    title: 'See it fired, in ChatGPT',
+    steps: ['Tap the button below and choose ', 'You get one picture with six finished looks. Ask for any number in detail, e.g. \u201cshow 2 large\u201d.'],
+    photos, prompt: firedPrompt(p, stage, photos.length),
+    empty: 'Add photos of the sample first.',
+    more: stage.media.length > MAX_PHOTOS,
+  });
+}
+
 export function openIdeas(p, references = [], stages = []) {
   const refs = references.filter((m) => m.mime !== 'application/pdf').slice(0, MAX_PHOTOS);
-  const text = textarea({ value: ideasPrompt(p, refs, stages), rows: 9 });
+  gptSheet({
+    title: 'Ideas in ChatGPT',
+    steps: ['Tap the button below and choose ', 'You get one picture with six directions. Ask for any number in detail, e.g. \u201cshow 4 large\u201d.'],
+    photos: refs, prompt: ideasPrompt(p, refs, stages),
+    empty: 'No reference images on this project yet, so only the brief goes in. Add references for ideas closer to the client\u2019s taste.',
+    more: references.length > MAX_PHOTOS,
+  });
+}
+
+function gptSheet({ title, steps, photos: refs, prompt, empty, more }) {
+  const text = textarea({ value: prompt, rows: 9 });
   let files = [];
   // Fetch the photos as soon as the sheet opens: the share sheet must open straight from the tap.
   const ready = Promise.all(refs.map(async (m, i) => {
     try {
       const url = await signedSrc(m.path);
       const blob = await toJpeg(await (await fetch(url)).blob());
-      return new File([blob], `reference-${i + 1}.jpg`, { type: 'image/jpeg' });
+      return new File([blob], `photo-${i + 1}.jpg`, { type: 'image/jpeg' });
     } catch { return null; }
   })).then((list) => { files = list.filter(Boolean); go.disabled = false; });
 
@@ -77,15 +121,15 @@ export function openIdeas(p, references = [], stages = []) {
   };
 
   const s = sheet({
-    title: 'Ideas in ChatGPT',
+    title,
     body: h('div', { class: 'form ideas' },
       h('ol', { class: 'ideas-steps' },
-        h('li', null, 'Tap the button below and choose ', h('b', null, 'ChatGPT'), '.'),
-        h('li', null, 'Paste the prompt (it’s copied) and send.'),
-        h('li', null, 'You get one picture with six directions. Ask for any number in detail, e.g. “show 4 large”.')),
+        h('li', null, steps[0], h('b', null, 'ChatGPT'), '.'),
+        h('li', null, 'Paste the prompt (it\u2019s copied) and send.'),
+        h('li', null, steps[1])),
       refs.length ? h('div', { class: 'ideas-refs' }, refs.map((m) => simg(m.thumb_path || m.path, { alt: '' })))
-        : h('p', { class: 'hint' }, 'No reference images on this project yet, so only the brief goes in. Add references for ideas closer to the client’s taste.'),
-      references.length > MAX_PHOTOS && h('p', { class: 'hint' }, `The first ${MAX_PHOTOS} references go in; ChatGPT takes a limited number per message.`),
+        : h('p', { class: 'hint' }, empty),
+      more && h('p', { class: 'hint' }, `The first ${MAX_PHOTOS} photos go in; ChatGPT takes a limited number per message.`),
       h('div', { class: 'field' }, h('span', null, 'Prompt ', h('em', null, ' you can edit it')), text)),
     foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Close'), go],
   });

@@ -15,9 +15,10 @@ const forms = (m) => import(`../forms/${m}.js`);
 const OPEN = (s) => !['completed', 'skipped'].includes(s.status);
 let showDone = false;
 let lastProject = null;
+let openStage = null;
 
 export async function render(page, [id]) {
-  if (lastProject !== id) { showDone = false; lastProject = id; }
+  if (lastProject !== id) { showDone = false; openStage = null; lastProject = id; }
   page.append(skeleton(6));
   const d = await api.rpc('project_detail', { pid: id });
   const p = d.project;
@@ -104,18 +105,77 @@ export async function render(page, [id]) {
   if (finishedAll) tl.append(h('li', { class: 'tl-row' }, h('span', { class: 'tl-node done' }, icon('check')),
     h('div', { class: 'tl-body' }, h('div', { class: 'tl-name' }, 'All done'), p.status !== 'completed' && h('div', { class: 'tl-meta' }, 'Every stage is finished.'))));
 
+  // Tapping any other stage opens it in place: its date, note and photos, all editable.
   function stageLine(s) {
+    if (openStage === s.id) return openCard(s);
     const isDone = s.status === 'completed';
     const skipped = s.status === 'skipped';
     const late = OPEN(s) && s.planned_date && s.planned_date < today;
     const meta = isDone ? `Done ${fmtDate(isoOfTs(s.completed_at))}` : skipped ? 'Skipped' : s.planned_date ? `Due ${fmtDate(s.planned_date)}` : '';
-    return h('li', { class: `tl-row ${isDone ? 'is-done' : ''} ${skipped ? 'is-skipped' : ''}` },
+    return h('li', { class: `tl-row ${isDone ? 'is-done' : ''} ${skipped ? 'is-skipped' : ''}`, 'data-sid': s.id },
       h('span', { class: `tl-node ${isDone ? 'done' : ''}` }, icon(isDone ? 'check' : stageIcon(s.name))),
-      h('button', { class: 'tl-body', onclick: () => (s.notes || s.media.length ? notesSheet(s) : stageMenu(s)) },
+      h('button', { class: 'tl-body', 'aria-expanded': 'false', onclick: () => toggleOpen(s) },
         h('div', { class: 'tl-name' }, s.name),
         meta && h('div', { class: 'tl-meta' + (late ? ' tone-late' : '') }, late ? `${meta}, late` : meta),
         (s.notes || s.media.length > 0) && h('div', { class: 'tl-meta' }, [s.notes && 'Note', s.media.length && plural(s.media.length, 'photo')].filter(Boolean).join(' · '))),
       h('button', { class: 'icon-btn tl-more', 'aria-label': `Options for ${s.name}`, onclick: () => stageMenu(s) }, icon('more')));
+  }
+
+  function toggleOpen(s) {
+    const was = openStage;
+    openStage = openStage === s.id ? null : s.id;
+    if (was && was !== s.id) swap(stages.find((x) => x.id === was));
+    swap(s);
+  }
+  function swap(st) {
+    const old = st && tl.querySelector(`li[data-sid="${st.id}"]`);
+    if (!old) return;
+    const n = stageLine(st);
+    if (old.classList.contains('tl-old')) n.classList.add('tl-old');
+    old.replaceWith(n);
+  }
+  function openCard(s) {
+    const isDone = s.status === 'completed';
+    const skipped = s.status === 'skipped';
+    const doneOn = isoOfTs(s.completed_at);
+    const imgs = s.media.slice(0, 4);
+    const when = isDone
+      ? h('button', { class: 'nc-due', onclick: () => doneDateSheet(s) }, h('span', { class: 'due-line' }, 'Done ', h('b', null, fmtDate(doneOn))),
+          s.planned_date && h('span', { class: 'oc-was' }, ` · was due ${fmtDate(s.planned_date)}`))
+      : skipped ? null
+      : s.planned_date ? h('button', { class: 'nc-due', onclick: () => deadlineSheet(s) }, dueLine(s.planned_date, today))
+      : h('div', { class: 'nc-start' }, h('button', { class: 'link-btn', onclick: () => deadlineSheet(s) }, 'Add a deadline'));
+    return h('li', { class: `tl-row tl-now tl-open ${isDone ? 'is-done' : ''} ${skipped ? 'is-skipped' : ''}`, 'data-sid': s.id },
+      h('span', { class: `tl-node ${isDone ? 'done' : ''}` }, icon(isDone ? 'check' : stageIcon(s.name))),
+      h('div', { class: 'now-box open-box' },
+        h('div', { class: 'nc-top' },
+          h('button', { class: 'oc-head', 'aria-expanded': 'true', onclick: () => toggleOpen(s) },
+            !isDone && h('div', { class: 'nc-label' }, skipped ? 'Skipped' : 'Coming up'), h('div', { class: 'nc-name' }, s.name)),
+          h('button', { class: 'icon-btn', 'aria-label': `Options for ${s.name}`, onclick: () => stageMenu(s) }, icon('more'))),
+        when,
+        h('button', { class: 'nc-note' + (s.notes ? '' : ' empty'), onclick: () => notesSheet(s) }, s.notes || 'Add a note'),
+        h('div', { class: 'nc-photos' },
+          imgs.map((m, i) => h('button', { class: 'nc-ph', onclick: () => lightbox(s.media.map((x) => ({ ...x, title: s.name })), i) }, simg(m.thumb_path || m.path, { alt: '' }))),
+          s.media.length > 4 && h('button', { class: 'nc-ph more', onclick: () => notesSheet(s) }, `+${s.media.length - 4}`),
+          h('button', { class: 'nc-ph add', 'aria-label': 'Add photos', onclick: () => notesSheet(s) }, icon('camera'))),
+        firedBtn(s),
+        h('button', { class: 'oc-close', onclick: () => toggleOpen(s) }, icon('up'), 'Close')));
+  }
+  // Sample stage with photos: ask ChatGPT how it could look once fired.
+  function firedBtn(st) {
+    return /sample/i.test(st.name) && st.media.length > 0
+    && h('button', { class: 'btn sm ideas-btn fired-btn', onclick: () => import('../ideas.js').then((m) => m.openFired(p, st)) }, icon('sparkle'), 'See it fired, in ChatGPT');
+  }
+  function doneDateSheet(st) {
+    const date = input({ type: 'date', value: isoOfTs(st.completed_at) || today, max: today });
+    const save = async () => {
+      if (!date.value) return date.focus();
+      try { await api.save('project_stages', { id: st.id, completed_at: `${date.value}T12:00:00+05:30` }); await s.close(); toast(`${st.name}: done ${fmtDate(date.value)}`); store.changed(); }
+      catch (err) { toastError(err); }
+    };
+    const s = sheet({ title: `When was ${st.name} done?`,
+      body: h('form', { class: 'form', onsubmit: (e) => { e.preventDefault(); save(); } }, field('Done on', date, { full: true })),
+      foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), h('button', { class: 'btn primary', onclick: save }, 'Save')] });
   }
 
   function nowCard(s) {
@@ -136,6 +196,7 @@ export async function render(page, [id]) {
           imgs.map((m, i) => h('button', { class: 'nc-ph', onclick: () => lightbox(s.media.map((x) => ({ ...x, title: s.name })), i) }, simg(m.thumb_path || m.path, { alt: '' }))),
           s.media.length > 4 && h('button', { class: 'nc-ph more', onclick: () => notesSheet(s) }, `+${s.media.length - 4}`),
           h('button', { class: 'nc-ph add', 'aria-label': 'Add photos', onclick: () => notesSheet(s) }, icon('camera'))),
+        firedBtn(s),
         doneBtn));
   }
 
