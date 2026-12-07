@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { incomeExpenseChart, trendChart, rankBars, fit, C } from '../charts.js';
@@ -264,7 +264,7 @@ export async function render(page, _p, query) {
             h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
             h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, t.person_name || t.description || t.category_name || 'Transaction'),
               h('div', { class: 'muted', style: { fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, [t.category_name, t.description !== (t.person_name || t.description) ? t.description : null, METHODS[t.method], t.project_name].filter(Boolean).join(', '))),
-            state.deleted ? restore(t) : h('div', { class: 'tx-amt ' + t.direction }, (t.direction === 'in' ? '+' : '−') + inr(t.p))))]))]);
+            state.deleted ? restore(t) : h('div', { class: 'tx-amt ' + t.direction }, txSigned(t.direction, t.p))))]))]);
   }
 
   draw(false);

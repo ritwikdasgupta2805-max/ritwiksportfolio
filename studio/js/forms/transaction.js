@@ -129,12 +129,12 @@ export async function openTransactionForm(existing = null, preset = {}) {
         saved = await api.save('transactions', rec);
         if (proof.pending()) await proof.flush({ transaction_id: saved.id });
         toast(`${dir === 'in' ? 'Received' : 'Sent'} ${inr(p)} saved${added ? `; ${added.name} added to Clients` : ''}`);
-        await s.close();
+        s.clearDraft(); await s.close();
         store.changed();
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
 
-    const s = sheet({
+    const s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'transaction',   // drafts only for a blank new form
       title: existing ? `Edit ${existing.code}` : 'New transaction', body: form,
       foot: [saveBtn],
       onClose: () => resolve(saved),

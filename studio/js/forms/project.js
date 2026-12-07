@@ -95,12 +95,12 @@ export async function openProjectForm(detail = null, preset = {}) {
         saved = await api.rpc('save_project', { p: rec, stages: st });
         if (refs.pending()) await refs.flush({ project_id: saved.project.id });
         toast(detail ? 'Project saved' : `Project ${saved.project.code} created`);
-        await s.close();
+        s.clearDraft(); await s.close();
         store.changed();
         if (!detail) location.hash = '#/projects/' + saved.project.id;
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
-    const s = sheet({ title: detail ? 'Edit project' : 'New project', body: form,
+    const s = sheet({ draft: detail || Object.keys(preset || {}).length ? null : 'project', title: detail ? 'Edit project' : 'New project', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
     if (detail) addDelete(s, 'Delete project', (sh) => DELETE.project(p, sh));
   });

@@ -1,5 +1,5 @@
 // Pieces shared by several pages: an order summary block and transaction rows.
-import { h, paise, inr, fmtDate, relDay, statusTag, ORDER_STATUS, METHODS, plural } from '../ui.js';
+import { h, paise, inr, fmtDate, relDay, statusTag, ORDER_STATUS, METHODS, plural, txSigned } from '../ui.js';
 import { icon } from '../icons.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
@@ -33,5 +33,5 @@ export function txRows(list, { hideProject = false, hideClient = false } = {}) {
       h('div', { class: 's' }, [relDay(t.occurred_on), METHODS[t.method], t.category_name !== (t.description || t.category_name) ? t.category_name : null,
         !hideClient && t.person_name, !hideProject && t.project_name, t.order_code].filter(Boolean).join(', '))),
     t.attachments?.length > 0 && h('span', { class: 'muted', title: 'Has attachment' }, icon('file')),
-    h('div', { class: 'end tx-amt ' + t.direction }, (t.direction === 'in' ? '+' : '−') + inr(paise(t.amount)))));
+    h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, paise(t.amount)))));
 }

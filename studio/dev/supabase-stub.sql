@@ -43,3 +43,5 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
 grant select on storage.buckets to authenticated;
+grant usage on schema public, storage to service_role;
+grant all on all tables in schema storage to service_role;  -- like Supabase: the service key can manage files

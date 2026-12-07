@@ -172,7 +172,8 @@ export async function openInvoiceForm(existing = null, { numbers } = {}) {
           if (r.created) added = r.client;
         }
         saved = await api.save('invoices', {
-          id: inv.id, number: num, kind: clean.kind, client_id: inv.client_id, bill_name: inv.bill_name.trim(), bill_lines: inv.bill_lines,
+          // a new invoice keeping the suggested number asks the database for the next one, so two saves can't collide
+          id: inv.id, number: !existing && autoNumber ? 'AUTO' : num, kind: clean.kind, client_id: inv.client_id, bill_name: inv.bill_name.trim(), bill_lines: inv.bill_lines,
           issued_on: inv.issued_on, sections: clean.sections, charges: clean.charges, note: inv.note,
           ...(existing ? {} : { created_on: todayISO() }),
         });
@@ -180,7 +181,10 @@ export async function openInvoiceForm(existing = null, { numbers } = {}) {
         await s.close();
         store.changed();
         if (!existing) location.hash = `#/me/invoices/${saved.id}`;
-      } catch (err) { toastError(err); save.disabled = false; }
+      } catch (err) {
+        if (err?.code === '23505') fNum.setError(`${num} is already used.`); else toastError(err);
+        save.disabled = false;
+      }
     } },
       h('div', { class: 'seg-row' }, kindSeg),
       h('div', { class: 'fgroup' }, fName, field('More lines', linesI, { optional: true, full: true }),

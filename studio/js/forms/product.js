@@ -138,12 +138,12 @@ export async function openProductForm(detail = null) {
           if (cover && cover !== saved.primary_media_id) saved = await api.save('products', { id: saved.id, primary_media_id: cover });
         }
         toast(detail ? 'Piece saved' : `${saved.name} added`);
-        await s.close();
+        s.clearDraft(); await s.close();
         store.changed();
         if (!detail) location.hash = '#/inventory/' + saved.id;
       } catch (e) { toastError(e); saveBtn.disabled = false; }
     }
-    const s = sheet({ title: detail ? 'Edit piece' : 'New piece', body: form,
+    const s = sheet({ draft: detail ? null : 'piece', title: detail ? 'Edit piece' : 'New piece', body: form,
       foot: [saveBtn], onClose: () => resolve(saved) });
     if (detail) addDelete(s, 'Delete piece', (sh) => DELETE.piece(p, sh));
   });

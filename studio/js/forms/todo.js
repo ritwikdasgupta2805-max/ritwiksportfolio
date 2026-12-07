@@ -104,7 +104,7 @@ export async function openTodoForm(existing = null, preset = {}) {
         firing_type: k === 'firing' ? link.firing_type : null,
         client_id: k ? link.client_id || null : null,
       });
-      await s.close();
+      s.clearDraft(); await s.close();
       toast(t.id ? 'Saved' : 'Added');
       store.changed();
     } catch (err) { toastError(err); save.disabled = false; }
@@ -114,7 +114,7 @@ export async function openTodoForm(existing = null, preset = {}) {
     field('Ticking it also', h('div', null, kindC, targetBox), { full: true }),
     field('Notes', notesI, { full: true, optional: true }));
 
-  const s = sheet({ title: t.id ? 'To-do' : 'New to-do', body: form, foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => s.close() }, 'Cancel'), save] });
+  const s = sheet({ draft: t.id || Object.keys(preset || {}).length ? null : 'todo', title: t.id ? 'To-do' : 'New to-do', body: form, foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => { s.clearDraft(); s.close(); } }, 'Cancel'), save] });
   if (t.id) {
     s.headActions.append(h('button', { type: 'button', class: 'btn sm', onclick: async () => { await s.close(); setDone(t, !t.done); } }, t.done ? 'Not done' : 'Mark done'));
     addDelete(s, 'Delete to-do', (sh) => DELETE.todo(t, sh));

@@ -558,6 +558,7 @@ declare
   -- an invoice's money fields only change through invoice_status()
   inv_protected text[] := array['total','transaction_id','status','paid_on','paid_method'];
   todo_protected text[] := array['done_at','link_prev'];
+  tx_protected text[] := array['reverses_id'];
   k text; v jsonb; typ text; clean jsonb := '{}'::jsonb; cols text[] := '{}'; collist text;
   rid text := nullif(rec ->> 'id', ''); result jsonb;
 begin
@@ -567,7 +568,7 @@ begin
     select format_type(a.atttypid, a.atttypmod) into typ
     from pg_attribute a
     where a.attrelid = ('public.' || quote_ident(tbl))::regclass and a.attname = k and a.attnum > 0 and not a.attisdropped;
-    continue when typ is null or k = any(protected) or (tbl = 'invoices' and k = any(inv_protected)) or (tbl = 'todos' and k = any(todo_protected));
+    continue when typ is null or k = any(protected) or (tbl = 'invoices' and k = any(inv_protected)) or (tbl = 'todos' and k = any(todo_protected)) or (tbl = 'transactions' and k = any(tx_protected));
     if jsonb_typeof(v) = 'string' then
       if btrim(v #>> '{}') = '' then v := 'null'::jsonb;
       elsif typ = 'text' then v := to_jsonb(btrim(v #>> '{}'));
@@ -611,8 +612,8 @@ begin
   elsif tbl = 'todos' then
     update public.todos set deleted_at = now() where id::text = rid returning to_jsonb(todos) into result;
   elsif tbl = 'invoices' then
+    -- money received stays in Finance: deleting the bill doesn't undo the payment
     update public.invoices set deleted_at = now() where id::text = rid returning to_jsonb(invoices) into result;
-    update public.transactions set deleted_at = now() where id = (result ->> 'transaction_id')::uuid and deleted_at is null;
   elsif tbl in ('clients','projects','products','orders') then
     execute format('update public.%I t set archived_at = now() where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
   elsif tbl in ('media','order_items') then
@@ -639,9 +640,6 @@ begin
     update public.todos set deleted_at = null where id::text = rid returning to_jsonb(todos) into result;
   elsif tbl = 'invoices' then
     update public.invoices set deleted_at = null where id::text = rid returning to_jsonb(invoices) into result;
-    if result ->> 'status' = 'paid' then
-      update public.transactions set deleted_at = null where id = (result ->> 'transaction_id')::uuid;
-    end if;
   elsif tbl in ('clients','projects','products','orders') then
     execute format('update public.%I t set archived_at = null where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
   else
@@ -1036,7 +1034,7 @@ alter table public.transactions add column if not exists invoice_id uuid referen
 
 -- line amount = flat amount if given, else qty × rate (to the paisa)
 create or replace function public.invoice_total(sections jsonb, charges jsonb) returns numeric
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select coalesce((select sum(coalesce(nullif(it ->> 'amount', '')::numeric,
                                         round(coalesce(nullif(it ->> 'qty', '')::numeric, 0) * coalesce(nullif(it ->> 'rate', '')::numeric, 0), 2)))
                    from jsonb_array_elements(coalesce(sections, '[]')) sec, jsonb_array_elements(coalesce(sec -> 'items', '[]')) it), 0)
@@ -1054,27 +1052,26 @@ end $$;
 drop trigger if exists invoices_prepare on public.invoices;
 create trigger invoices_prepare before insert or update on public.invoices for each row execute function public.invoice_prepare();
 
--- A paid invoice keeps its Finance entry in step when the invoice is edited.
+-- Editing an invoice keeps its payments' name and client in step. The amounts, dates and methods of
+-- money already received are facts and never change because the bill was edited.
 create or replace function public.invoice_sync_payment() returns trigger
 language plpgsql set search_path = public as $$
 begin
-  if new.status = 'paid' and new.transaction_id is not null and new.deleted_at is null then
-    update public.transactions set amount = new.total, client_id = new.client_id, person_name = new.bill_name,
-      occurred_on = coalesce(new.paid_on, occurred_on), method = coalesce(new.paid_method, method),
-      description = 'Invoice ' || new.number
-    where id = new.transaction_id and (amount, client_id, person_name, occurred_on, method, description)
-      is distinct from (new.total, new.client_id, new.bill_name, coalesce(new.paid_on, occurred_on), coalesce(new.paid_method, method), 'Invoice ' || new.number);
+  if (new.client_id, new.bill_name, new.number) is distinct from (old.client_id, old.bill_name, old.number) then
+    update public.transactions set client_id = new.client_id, person_name = new.bill_name, description = 'Invoice ' || new.number
+    where invoice_id = new.id and reverses_id is null and deleted_at is null;
   end if;
+  if new.total is distinct from old.total then perform public.invoice_refresh(new.id); end if;
   return null;
 end $$;
 drop trigger if exists invoices_sync on public.invoices;
 create trigger invoices_sync after update on public.invoices for each row execute function public.invoice_sync_payment();
 
--- Created → Sent → Payment received. Payment received adds the money to Finance;
--- moving back takes it out again (restorable, like any deleted transaction).
+-- Created → Sent → Part paid → Paid. Moving to Paid records the amount still due as a payment.
+-- Moving back reverses the payments with visible reversal entries; nothing is deleted.
 create or replace function public.invoice_status(iid uuid, new_status text, on_date date default null, pay_method text default null) returns jsonb
 language plpgsql security invoker set search_path = public as $$
-declare inv public.invoices; tid uuid; d date := coalesce(on_date, public.studio_today());
+declare inv public.invoices; d date := coalesce(on_date, public.studio_today()); due numeric; t record;
 begin
   perform public.assert_member();
   select * into inv from public.invoices where id = iid and deleted_at is null for update;
@@ -1082,26 +1079,21 @@ begin
   if new_status not in ('created','sent','paid') then raise exception 'Unknown status %', new_status; end if;
 
   if new_status = 'paid' then
-    if inv.transaction_id is not null and exists (select 1 from public.transactions where id = inv.transaction_id) then
-      tid := inv.transaction_id;
-      update public.transactions set deleted_at = null, amount = inv.total, occurred_on = d, method = coalesce(pay_method, 'upi'),
-        client_id = inv.client_id, person_name = inv.bill_name, description = 'Invoice ' || inv.number, invoice_id = inv.id
-      where id = tid;
-    else
-      insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id)
-      values ('in', inv.total, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, inv.id)
-      returning id into tid;
-    end if;
-    update public.invoices set status = 'paid', paid_on = d, paid_method = coalesce(pay_method, 'upi'),
-      sent_on = coalesce(sent_on, d), transaction_id = tid where id = iid;
+    due := inv.total - public.invoice_received(iid);
+    if due > 0 then perform public.invoice_payment(iid, due, d, pay_method); end if;
+    update public.invoices set sent_on = coalesce(sent_on, d) where id = iid;
   else
-    if inv.transaction_id is not null then
-      update public.transactions set deleted_at = now() where id = inv.transaction_id and deleted_at is null;
-    end if;
-    update public.invoices set status = new_status, paid_on = null, paid_method = null,
-      sent_on = case when new_status = 'sent' then coalesce(on_date, sent_on, d) else sent_on end
+    -- reverse every payment that still stands
+    for t in select x.id from public.transactions x
+             where x.invoice_id = iid and x.deleted_at is null and x.reverses_id is null
+               and not exists (select 1 from public.transactions r where r.reverses_id = x.id and r.deleted_at is null) loop
+      perform public.reverse_transaction(t.id, 'Invoice moved back to ' || case new_status when 'sent' then 'Sent' else 'Created' end);
+    end loop;
+    update public.invoices set
+      sent_on = case when new_status = 'sent' then coalesce(on_date, sent_on, d) else null end
     where id = iid;
   end if;
+  perform public.invoice_refresh(iid);
   return (select to_jsonb(i) from public.invoices i where id = iid);
 end $$;
 
@@ -1272,12 +1264,191 @@ begin
   end loop;
 end $$;
 
+-- ================================================================ v7: dependable money, numbering, backups
+-- Safe to re-run. Nothing here deletes or rewrites existing records.
+
+-- ---- schema version: the app checks this and asks for an update if the database is older than it needs
+create table if not exists public.schema_info (
+  id         int primary key default 1 check (id = 1),
+  version    int not null,
+  applied_at timestamptz not null default now()
+);
+insert into public.schema_info (id, version) values (1, 7)
+on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
+create or replace function public.schema_version() returns int
+language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;
+
+-- ---- reversals: money is corrected by a visible opposite entry, never by deleting it
+alter table public.transactions add column if not exists reverses_id uuid references public.transactions(id) on delete restrict;
+alter table public.transactions drop constraint if exists transactions_amount_check;
+alter table public.transactions add constraint transactions_amount_check
+  check (amount > 0 or (amount < 0 and reverses_id is not null));
+create unique index if not exists transactions_one_reversal on public.transactions (reverses_id) where reverses_id is not null and deleted_at is null;
+
+create or replace function public.reverse_transaction(tid uuid, reason text default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare t public.transactions; r public.transactions;
+begin
+  perform public.assert_member();
+  select * into t from public.transactions where id = tid and deleted_at is null for update;
+  if not found then raise exception 'That transaction no longer exists.' using errcode = 'P0002'; end if;
+  if t.reverses_id is not null then raise exception 'This is already a reversal.'; end if;
+  if exists (select 1 from public.transactions x where x.reverses_id = tid and x.deleted_at is null) then
+    raise exception 'This transaction has already been reversed.';
+  end if;
+  insert into public.transactions (direction, amount, occurred_on, method, person_name, client_id, project_id, order_id,
+                                   category_id, description, notes, invoice_id, reverses_id)
+  values (t.direction, -t.amount, public.studio_today(), t.method, t.person_name, t.client_id, t.project_id, t.order_id,
+          t.category_id, 'Reversal of ' || t.code || coalesce(' · ' || t.description, ''), reason, t.invoice_id, t.id)
+  returning * into r;
+  return to_jsonb(r);
+end $$;
+
+-- ---- invoices take several payments: advance, instalments, balance
+alter table public.invoices drop constraint if exists invoices_status_check;
+alter table public.invoices add constraint invoices_status_check check (status in ('created','sent','part_paid','paid'));
+
+create or replace function public.invoice_received(iid uuid) returns numeric
+language sql stable security invoker set search_path = public as $$
+  select coalesce(sum(amount), 0) from public.transactions where invoice_id = iid and direction = 'in' and deleted_at is null
+$$;
+
+-- Works out status, paid date and method from the payments themselves.
+create or replace function public.invoice_refresh(iid uuid) returns void
+language plpgsql security invoker set search_path = public as $$
+declare inv public.invoices; got numeric; last public.transactions; st text;
+begin
+  select * into inv from public.invoices where id = iid;
+  if not found then return; end if;
+  got := public.invoice_received(iid);
+  select * into last from public.transactions where invoice_id = iid and direction = 'in' and deleted_at is null and amount > 0
+    and not exists (select 1 from public.transactions r where r.reverses_id = transactions.id and r.deleted_at is null)
+    order by occurred_on desc, created_at desc limit 1;
+  st := case when inv.total > 0 and got >= inv.total then 'paid'
+             when got > 0 then 'part_paid'
+             when inv.sent_on is not null then 'sent' else 'created' end;
+  update public.invoices set status = st,
+    paid_on = case when st = 'paid' then last.occurred_on end,
+    paid_method = case when st in ('paid','part_paid') then last.method end,
+    transaction_id = last.id
+  where id = iid and (status, paid_on, paid_method, transaction_id)
+    is distinct from (st, case when st = 'paid' then last.occurred_on end, case when st in ('paid','part_paid') then last.method end, last.id);
+end $$;
+
+-- Any change to an invoice's payments, made anywhere in the app, updates the invoice.
+create or replace function public.transactions_follow_invoice() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if tg_op in ('UPDATE','DELETE') and old.invoice_id is not null then perform public.invoice_refresh(old.invoice_id); end if;
+  if tg_op in ('INSERT','UPDATE') and new.invoice_id is not null and new.invoice_id is distinct from old.invoice_id then perform public.invoice_refresh(new.invoice_id); end if;
+  if tg_op = 'INSERT' and new.invoice_id is not null then perform public.invoice_refresh(new.invoice_id); end if;
+  return null;
+end $$;
+drop trigger if exists transactions_invoice on public.transactions;
+create trigger transactions_invoice after insert or update or delete on public.transactions
+  for each row execute function public.transactions_follow_invoice();
+
+-- Record a payment against an invoice. Refuses more than is still due.
+create or replace function public.invoice_payment(iid uuid, amount numeric, on_date date default null, pay_method text default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare inv public.invoices; due numeric; t public.transactions;
+begin
+  perform public.assert_member();
+  select * into inv from public.invoices where id = iid and deleted_at is null for update;   -- one payment at a time per invoice
+  if not found then raise exception 'That invoice no longer exists.' using errcode = 'P0002'; end if;
+  if amount is null or amount <= 0 then raise exception 'Enter an amount above zero.'; end if;
+  due := inv.total - public.invoice_received(iid);
+  if amount > due + 0.005 then raise exception 'Only % is still due on %.', to_char(due, 'FM99,99,99,990.00'), inv.number; end if;
+  insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id)
+  values ('in', round(amount, 2), coalesce(on_date, public.studio_today()), coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name,
+          'Invoice ' || inv.number, iid)
+  returning * into t;
+  update public.invoices set sent_on = coalesce(sent_on, t.occurred_on) where id = iid;
+  perform public.invoice_refresh(iid);
+  return (select to_jsonb(i) || jsonb_build_object('received', public.invoice_received(iid)) from public.invoices i where id = iid);
+end $$;
+
+-- ---- invoice numbers are handed out by the database: PS-YYMM-NNN, counting through the financial year
+create table if not exists public.invoice_number_floor (fy int primary key, last_no int not null);
+insert into public.invoice_number_floor values (2026, 5) on conflict (fy) do nothing;   -- PS-2611-005 was issued before the app
+
+create or replace function public.next_invoice_number(on_date date default null) returns text
+language plpgsql stable security invoker set search_path = public as $$
+declare d date := coalesce(on_date, public.studio_today());
+        v_fy int := case when extract(month from d) >= 4 then extract(year from d)::int else extract(year from d)::int - 1 end;
+        n int;
+begin
+  select greatest(coalesce(max(substring(number from '^PS-\d{4}-(\d+)$')::int), 0),
+                  coalesce((select f.last_no from public.invoice_number_floor f where f.fy = v_fy), 0))
+    into n
+  from public.invoices
+  where number ~ '^PS-\d{4}-\d+$'
+    and (case when substring(number from 6 for 2)::int >= 4 then 2000 + substring(number from 4 for 2)::int
+              else 1999 + substring(number from 4 for 2)::int end) = v_fy;
+  return 'PS-' || to_char(d, 'YYMM') || '-' || lpad((n + 1)::text, 3, '0');
+end $$;
+
+-- An invoice saved without a number gets the next one, under a lock so two saves can't take the same number.
+create or replace function public.invoice_prepare() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.number is null or btrim(new.number) = '' or upper(btrim(new.number)) = 'AUTO' then
+    perform pg_advisory_xact_lock(hashtext('invoice_number'));
+    new.number := public.next_invoice_number(new.issued_on);
+  end if;
+  new.number := upper(btrim(new.number));
+  new.total := public.invoice_total(new.sections, new.charges);
+  if tg_op = 'UPDATE' then new.updated_at := now(); end if;
+  return new;
+end $$;
+alter table public.invoices alter column number drop not null;   -- blank on the way in; the trigger fills it
+alter table public.invoices drop constraint if exists invoices_number_check;
+alter table public.invoices add constraint invoices_number_check check (number is not null and btrim(number) <> '');
+
+-- me_data: how much each invoice has received, and the next number
+create or replace function public.me_data() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return jsonb_build_object(
+    'firings', (select coalesce(jsonb_agg(to_jsonb(f) order by f.fired_on desc, f.created_at desc), '[]') from public.firings f where f.deleted_at is null),
+    'invoices', (select coalesce(jsonb_agg(to_jsonb(i) || jsonb_build_object('client_name', c.name, 'received', public.invoice_received(i.id))
+                   order by i.issued_on desc, i.number desc), '[]')
+                 from public.invoices i left join public.clients c on c.id = i.client_id where i.deleted_at is null),
+    'numbers', (select coalesce(jsonb_agg(number), '[]') from public.invoices),
+    'next_number', public.next_invoice_number()
+  );
+end $$;
+
+-- existing invoices: work out their status from their payments once
+do $$ declare r record; begin
+  for r in select id from public.invoices loop perform public.invoice_refresh(r.id); end loop;
+end $$;
+
+-- ---- backups: everything, including deleted records and the list of photos. Only the backup job
+-- (Supabase's service key, kept as a GitHub secret) can call this; the app and visitors cannot.
+create or replace function public.backup_dump() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare out jsonb := jsonb_build_object('exported_at', now(), 'schema_version', (select version from public.schema_info where id = 1));
+        t text; part jsonb;
+begin
+  foreach t in array array['members','product_types','categories','clients','projects','project_stages','products','orders',
+                           'order_items','invoices','transactions','media','firings','todos','invoice_number_floor'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into part;
+    out := out || jsonb_build_object(t, part);
+  end loop;
+  select coalesce(jsonb_agg(jsonb_build_object('name', o.name, 'metadata', o.metadata, 'created_at', o.created_at) order by o.name), '[]')
+    into part from storage.objects o where o.bucket_id = 'studio';
+  return out || jsonb_build_object('storage', part);
+end $$;
+
 -- ---------------------------------------------------------------- security
 do $$
 declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
-                           'products','media','transactions','product_types','categories','firings','invoices','todos'] loop
+                           'products','media','transactions','product_types','categories','firings','invoices','todos',
+                           'schema_info','invoice_number_floor'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then
@@ -1309,3 +1480,8 @@ create policy studio_files_read   on storage.objects for select to authenticated
 create policy studio_files_write  on storage.objects for insert to authenticated with check (bucket_id = 'studio' and public.is_member());
 create policy studio_files_update on storage.objects for update to authenticated using (bucket_id = 'studio' and public.is_member());
 create policy studio_files_delete on storage.objects for delete to authenticated using (bucket_id = 'studio' and public.is_member());
+
+-- ---------------------------------------------------------------- backup access
+-- Only the backup job (service key) may read everything at once.
+revoke all on function public.backup_dump() from public, anon, authenticated;
+grant execute on function public.backup_dump() to service_role;

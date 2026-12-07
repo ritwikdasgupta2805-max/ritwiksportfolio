@@ -1,7 +1,7 @@
 // Today: what needs doing, with the action right on the row; then the month in one line.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put } from '../ui.js';
+import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put, txSigned } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
 import { tipsOfTheDay } from '../tips.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
@@ -101,7 +101,7 @@ export async function render(page) {
       h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
       h('div', { class: 'grow' }, h('div', { class: 't' }, t.person_name || t.client_name || t.description || (t.direction === 'in' ? 'Money received' : 'Money sent')),
         h('div', { class: 's' }, [t.category_name, relDay(t.occurred_on)].filter(Boolean).join(', '))),
-      h('div', { class: 'end tx-amt ' + t.direction }, (t.direction === 'in' ? '+' : '−') + inr(paise(t.amount)))))));
+      h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, paise(t.amount)))))));
 
   put(page, head,
     h('div', { class: 'grid2' },

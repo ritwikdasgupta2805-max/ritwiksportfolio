@@ -1251,3 +1251,16 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .date-chip svg { width: 16px; height: 16px; }
 .date-chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; font-size: 16px; }
 .date-chip:focus-within { box-shadow: 0 0 0 3px rgba(0,113,227,.3); }
+
+/* Invoice money: received, still due, record a payment */
+.st-part_paid { color: #A0650A; background: #FBF0DC; }
+.inv-money { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 14px 0 4px; }
+.inv-money > div { display: grid; gap: 2px; }
+.inv-money .muted { font-size: 13px; }
+.inv-money b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.inv-money b.in { color: var(--celadon); }
+.inv-money b.due { color: var(--ochre); }
+.inv-money .btn { margin-left: auto; }
+.update-card .steps { text-align: left; margin: 8px 0 18px; padding-left: 4px; list-style: none; display: grid; gap: 8px; line-height: 1.45; }
+.draft-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; background: var(--cobalt-wash); color: var(--ink-2); font-size: 14px; }
+.draft-bar .link { border: 0; background: none; color: var(--cobalt); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 0; }

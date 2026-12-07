@@ -51,14 +51,14 @@ export function openClientForm(existing = null, { name = '' } = {}) {
       try {
         result = await api.save('clients', { id: c.id, name: nameI.value, phone: phoneI.value, email: emailI.value, address: addrI.value, notes: notesI.value });
         toast(existing ? 'Client saved' : `${result.name} added`);
-        s.close();
+        s.clearDraft(); s.close();
         store.changed();
       } catch (ex) { toastError(ex); save.disabled = false; }
     } }, h('div', { class: 'fields' }, fName, h('div', { class: 'full' }, fPhone)),
       h('details', { class: 'more', open: !!(c.email || c.address || c.notes) || undefined }, h('summary', null, 'Email, address and notes', icon('down')),
         h('div', { class: 'fgroup' }, h('div', { class: 'fields' }, field('Email', emailI, { optional: true, full: true }),
           field('Address', addrI, { optional: true, full: true }), field('Notes', notesI, { optional: true, full: true })))));
-    const s = sheet({ title: existing ? 'Edit client' : 'New client', body: form, foot: [save], onClose: () => resolve(result) });
+    const s = sheet({ draft: existing || name ? null : 'client', title: existing ? 'Edit client' : 'New client', body: form, foot: [save], onClose: () => resolve(result) });
     if (existing?.id) addDelete(s, 'Delete client', (sh) => DELETE.client(existing, sh));
   });
 }

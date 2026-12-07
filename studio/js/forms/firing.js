@@ -96,7 +96,7 @@ export function openFiringForm(existing = null, preset = {}) {
           earned: costI.value.trim() ? toRupeeString(paise(costI.value)) : null, notes: notesI.value,
         });
         toast(existing ? 'Firing updated' : 'Firing saved');
-        await s.close();
+        s.clearDraft(); await s.close();
         store.changed();
       } catch (err) { toastError(err); save.disabled = false; }
     } },
@@ -108,7 +108,7 @@ export function openFiringForm(existing = null, preset = {}) {
       h('div', { class: 'grid2' }, field('Firing time', time, { optional: true }), field('Cost (₹)', costI, { optional: true })),
       field('Notes', notesI, { optional: true, full: true }));
 
-    const s = sheet({ title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
+    const s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'firing', title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
     if (existing) addDelete(s, 'Delete firing', (sh) => DELETE.firing(f, sh));
   });
 }

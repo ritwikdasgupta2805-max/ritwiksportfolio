@@ -188,7 +188,7 @@ function firingLog(list) {
 // ================================================================ invoices
 function invoicesView(all, numbers, redraw) {
   const unpaid = all.filter((i) => i.status !== 'paid');
-  const due = unpaid.reduce((a, i) => a + paise(i.total), 0);
+  const due = unpaid.reduce((a, i) => a + Math.max(0, paise(i.total) - paise(i.received || 0)), 0);
   const F = [['all', 'All', all.length], ['unpaid', 'Unpaid', unpaid.length], ['paid', 'Paid', all.length - unpaid.length]];
   const list = all.filter((i) => state.inv === 'all' || (state.inv === 'paid') === (i.status === 'paid'));
   const newBtn = h('button', { class: 'btn primary desk-add', onclick: () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers })) }, icon('plus'), 'New invoice');
@@ -206,15 +206,16 @@ function invoiceLog(rows) {
   const open = (i) => { location.hash = `#/me/invoices/${i.id}`; };
   const total = rows.reduce((a, i) => a + paise(i.total), 0);
   return h('div', { class: 'log-wrap inv-log' }, h('table', { class: 'log' },
-    h('thead', null, h('tr', null, ['Invoice', 'Client', 'Date', 'Amount', 'Status', 'Sent', 'Paid', 'Paid by'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 3 ? 'num' : '' }, t)))),
+    h('thead', null, h('tr', null, ['Invoice', 'Client', 'Date', 'Amount', 'Received', 'Status', 'Sent', 'Paid', 'Paid by'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 3 || i === 4 ? 'num' : '' }, t)))),
     h('tbody', null, rows.map((i) => h('tr', { tabindex: 0, onclick: () => open(i), onkeydown: (e) => { if (e.key === 'Enter') open(i); } },
       h('th', { class: 'stick', scope: 'row' }, i.number),
       h('td', null, i.bill_name),
       h('td', null, short(i.issued_on)),
       h('td', { class: 'num' }, inr(paise(i.total))),
+      h('td', { class: 'num' }, inr(paise(i.received || 0))),
       h('td', null, h('span', { class: `status-pill st-${i.status}` }, STATUS[i.status])),
       h('td', null, short(i.sent_on)),
       h('td', null, short(i.paid_on)),
       h('td', null, i.paid_method ? METHODS[i.paid_method] : '–')))),
-    h('tfoot', null, h('tr', null, h('th', { class: 'stick' }, plural(rows.length, 'invoice')), h('td', { colspan: 2 }), h('td', { class: 'num' }, h('b', null, inr(total))), h('td', { colspan: 4 })))));
+    h('tfoot', null, h('tr', null, h('th', { class: 'stick' }, plural(rows.length, 'invoice')), h('td', { colspan: 2 }), h('td', { class: 'num' }, h('b', null, inr(total))), h('td', { class: 'num' }, h('b', null, inr(rows.reduce((a, i) => a + paise(i.received || 0), 0)))), h('td', { colspan: 4 })))));
 }

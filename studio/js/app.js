@@ -68,6 +68,31 @@ function notMemberScreen() {
     h('button', { class: 'btn block', onclick: async () => { await api.logout(); loginScreen(); } }, 'Log out'))));
 }
 
+// The database version this app needs. Bump with every schema.sql change the app depends on.
+const NEEDS_SCHEMA = 7;
+const SCHEMA_URL = 'https://github.com/ritwikdasgupta2805-max/ritwiksportfolio/blob/main/studio/supabase/schema.sql';
+function updateScreen(have) {
+  const step = (n, ...t) => h('li', null, h('b', null, `${n}. `), ...t);
+  clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card update-card' }, brandMark(),
+    h('h1', null, 'One database update needed'),
+    h('p', null, `This version of the app needs database version ${NEEDS_SCHEMA}; yours is ${have || 'older'}. Nothing is lost while you wait, and the update keeps all your records.`),
+    h('ol', { class: 'steps' },
+      step(1, 'Open ', h('a', { href: SCHEMA_URL, target: '_blank', rel: 'noopener' }, 'schema.sql on GitHub'), ' and tap Copy raw file.'),
+      step(2, 'In Supabase, open SQL Editor, then New query.'),
+      step(3, 'Paste and press Run. It should say Success.')),
+    h('button', { class: 'btn primary block', onclick: start }, 'I’ve run it, check again'),
+    h('button', { class: 'btn ghost block', onclick: () => { skipSchemaCheck = true; start(); } }, 'Continue anyway'))));
+}
+let skipSchemaCheck = false;
+async function schemaOk() {
+  if (skipSchemaCheck) return true;
+  try { const v = await api.rpc('schema_version'); if ((v || 0) >= NEEDS_SCHEMA) return true; updateScreen(v); return false; }
+  catch (e) {
+    if (/PGRST202|42883/.test(e.code || '') || /schema_version/.test(e.message || '')) { updateScreen(0); return false; }
+    return true;   // offline or a passing error: don't block the app over the check itself
+  }
+}
+
 // ------------------------------------------------------------------ layout
 let main, fab, currentSection = '', sideLinks = [], bottomLinks = [];
 // What the phone's + button adds on each list page (Today opens the full menu).
@@ -160,6 +185,7 @@ async function start() {
   try {
     const r = await api.rpc('claim_studio');
     if (!r?.member) return notMemberScreen();
+    if (!(await schemaOk())) return;
   } catch (e) {
     if (!api.session) return loginScreen(e.message);
     clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, brandMark(), h('h1', null, 'Can’t open the studio'),

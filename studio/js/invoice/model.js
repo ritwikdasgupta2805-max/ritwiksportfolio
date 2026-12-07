@@ -113,4 +113,4 @@ export function cleaned(inv) {
   return { ...inv, sections, charges };
 }
 
-export const STATUS = { created: 'Created', sent: 'Sent', paid: 'Payment received' };
+export const STATUS = { created: 'Created', sent: 'Sent', part_paid: 'Part paid', paid: 'Payment received' };

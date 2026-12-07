@@ -16,7 +16,7 @@ import pg from 'pg';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../..');
-const FILES = path.join(here, '.storage');
+const FILES = process.env.STORAGE_DIR || path.join(here, '.storage');
 const PORT = +(process.env.PORT || 8787);
 const SECRET = 'local-dev-secret';
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL || 'postgresql://postgres@/studio_test?host=/tmp&port=54322' });
@@ -75,7 +75,7 @@ async function asCaller(req, fn) {
   const client = await pool.connect();
   try {
     await client.query('begin');
-    await client.query(`set local role ${claims ? 'authenticated' : 'anon'}`);
+    await client.query(`set local role ${claims?.role === 'service_role' ? 'service_role' : claims ? 'authenticated' : 'anon'}`);
     await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims || { role: 'anon' })]);
     const out = await fn(client, claims);
     await client.query('commit');
@@ -94,6 +94,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 
+if (process.argv.includes('--print-service-key')) { console.log(signJwt({ role: 'service_role', iat: 0, exp: 4102444800 })); process.exit(0); }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const p = decodeURIComponent(url.pathname);
@@ -158,6 +159,14 @@ const server = http.createServer(async (req, res) => {
       if (!fs.existsSync(file)) return send(res, 404, { error: 'not_found' });
       const meta = JSON.parse(fs.readFileSync(file + '.meta', 'utf8'));
       return send(res, 200, fs.readFileSync(file), { 'content-type': meta.type, 'cache-control': 'max-age=3600' });
+    }
+    // service key downloads, like Supabase's GET /storage/v1/object/<bucket>/<path> (used by the backup job)
+    if ((m = p.match(/^\/storage\/v1\/object\/(?!sign\/)([^/]+)\/(.+)$/)) && req.method === 'GET') {
+      const claims = verifyJwt((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+      if (claims?.role !== 'service_role') return send(res, 400, { error: 'not_found' });
+      const file = path.join(FILES, m[1], m[2]);
+      if (!fs.existsSync(file)) return send(res, 404, { error: 'not_found' });
+      return send(res, 200, fs.readFileSync(file), { 'content-type': JSON.parse(fs.readFileSync(file + '.meta', 'utf8')).type });
     }
     if ((m = p.match(/^\/storage\/v1\/object\/([^/]+)\/(.+)$/)) && (req.method === 'POST' || req.method === 'PUT')) {
       const data = await readBody(req);

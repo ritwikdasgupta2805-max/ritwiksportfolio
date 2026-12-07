@@ -43,6 +43,11 @@ export function paise(v) {
 }
 export const toRupeeString = (p) => `${p < 0 ? '-' : ''}${Math.trunc(Math.abs(p) / 100)}.${String(Math.abs(p) % 100).padStart(2, '0')}`;
 const nf0 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+// "+₹500" for money in, "−₹500" for money out; a reversal (negative amount) shows the opposite sign.
+export function txSigned(direction, p) {
+  const out = direction === 'out';
+  return ((p < 0) !== out ? '−' : '+') + inr(Math.abs(p));
+}
 export function inr(p, { sign = false, compact = false } = {}) {
   if (p == null || Number.isNaN(p)) return '–';
   p = Math.round(p);
@@ -154,13 +159,13 @@ const ignorePop = [];
 window.addEventListener('popstate', () => { if (ignorePop.length) { ignorePop.shift()(); return; } const top = stack[stack.length - 1]; if (top && !top.closing) top.close(true); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stack.length) stack[stack.length - 1].close(); });
 
-export function sheet({ title, body, foot, onClose, wide }) {
+export function sheet({ title, body, foot, onClose, wide, draft }) {
   const scrim = h('div', { class: 'scrim' });
   const headActions = h('div');
   const el = h('section', { class: 'sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'grab' }),
     h('header', { class: 'sheet-head' }, h('h2', null, title), h('div', { style: { display: 'flex', gap: '4px' } }, headActions,
-      h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => api.close() }, icon('x')))),
+      h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => { api.clearDraft(); api.close(); } }, icon('x')))),   // closing on purpose drops the draft
     h('div', { class: 'sheet-body' }, body),
     foot && h('footer', { class: 'sheet-foot' }, foot));
   document.body.append(scrim, el);
@@ -184,9 +189,57 @@ export function sheet({ title, body, foot, onClose, wide }) {
       return Promise.resolve();
     },
   };
+  api.clearDraft = () => {};
+  if (draft) keepDraft(api, draft);
   stack.push(api);
   setTimeout(() => el.querySelector('[autofocus]')?.focus({ preventScroll: true }), 420);
   return api;
+}
+
+// Unsaved typing survives a reload, a crash or an accidental swipe: the sheet's text boxes, menus and dates are
+// kept in this phone's storage until the form is saved (the form calls clearDraft), closed with ✕ or Cancel, or Discard is tapped.
+const DRAFT_DAYS = 7;
+function keepDraft(api, key) {
+  const k = 'studio.draft.' + key;
+  const fields = () => [...api.el.querySelectorAll('.sheet-body input, .sheet-body textarea, .sheet-body select')]
+    .filter((f) => !['file', 'hidden', 'checkbox', 'radio'].includes(f.type));
+  const sig = (f) => [f.tagName, f.type, f.placeholder, f.getAttribute('aria-label'), f.name].join('|');
+  const read = () => fields().map((f) => ({ s: sig(f), v: f.value }));
+  let initial;
+  let t;
+  const save = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const now = read();
+      const changed = now.some((x, i) => x.v !== initial[i]?.v);
+      try { changed ? localStorage.setItem(k, JSON.stringify({ at: Date.now(), f: now })) : localStorage.removeItem(k); } catch { /* storage full or blocked */ }
+    }, 250);
+  };
+  api.clearDraft = () => { clearTimeout(t); try { localStorage.removeItem(k); } catch { /* ignore */ } };
+  requestAnimationFrame(() => {          // after the form has filled in its own defaults
+    initial = read();
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(k) || 'null'); } catch { /* ignore */ }
+    if (saved && Date.now() - saved.at < DRAFT_DAYS * 864e5) {
+      const fs = fields();
+      let restored = 0;
+      saved.f.forEach((x, i) => {
+        const f = fs[i];
+        if (!f || sig(f) !== x.s || f.value === x.v) return;
+        f.value = x.v; restored++;
+        f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      if (restored) {
+        const bar = h('div', { class: 'draft-bar', role: 'status' }, h('span', null, 'Restored what you typed earlier.'),
+          h('button', { type: 'button', class: 'link', onclick: () => {
+            fields().forEach((f, i) => { if (initial[i] && f.value !== initial[i].v) { f.value = initial[i].v; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); } });
+            api.clearDraft(); bar.remove();
+          } }, 'Discard'));
+        api.el.querySelector('.sheet-body').prepend(bar);
+      }
+    } else if (saved) api.clearDraft();
+    api.el.addEventListener('input', save); api.el.addEventListener('change', save);
+  });
 }
 export const closeAllSheets = () => [...stack].reverse().forEach((s) => s.close());
 

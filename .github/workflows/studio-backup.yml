@@ -1,0 +1,54 @@
+# Encrypted backup of the Studio Portal (database + photos) to the `backups` branch, every three days.
+# Each run also reaches the database, which stops a free Supabase project from pausing for inactivity.
+# Setup and restore steps: studio/backup/README.md. Needs three repository secrets:
+#   STUDIO_SUPABASE_URL, STUDIO_SUPABASE_SERVICE_KEY, STUDIO_BACKUP_PASSPHRASE
+name: Studio backup
+
+on:
+  schedule:
+    - cron: '37 21 */3 * *'   # 21:37 UTC = 03:07 IST, every third day
+  workflow_dispatch:          # "Run workflow" button for a backup right now
+
+permissions:
+  contents: write
+
+concurrency: studio-backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the backup scripts
+        uses: actions/checkout@v4
+        with:
+          path: site
+          sparse-checkout: studio/backup
+
+      - name: Open the backups branch
+        env:
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          if git ls-remote --exit-code --heads "$REPO" backups >/dev/null; then
+            git clone --quiet --depth 1 --branch backups "$REPO" store
+          else
+            mkdir store && cd store && git init --quiet -b backups && git remote add origin "$REPO"
+            printf 'Encrypted backups of the Studio Portal. Unreadable without the backup passphrase.\nRestore steps: studio/backup/README.md on the main branch.\n' > README.md
+          fi
+
+      - name: Back up database and photos (encrypted)
+        env:
+          SUPABASE_URL: ${{ secrets.STUDIO_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.STUDIO_SUPABASE_SERVICE_KEY }}
+          BACKUP_PASSPHRASE: ${{ secrets.STUDIO_BACKUP_PASSPHRASE }}
+          OUT_DIR: store
+        run: python3 site/studio/backup/backup.py
+
+      - name: Save to the backups branch
+        run: |
+          cd store
+          git config user.name 'studio-backup'
+          git config user.email 'studio-backup@users.noreply.github.com'
+          git add -A
+          git commit --quiet -m "Studio backup $(date -u +%Y-%m-%dT%H%MZ)" || { echo 'Nothing changed'; exit 0; }
+          git push --quiet origin backups

@@ -145,17 +145,56 @@ begin
   assert d->>'sent_on' = '2026-12-02';
   d := public.invoice_status((d->>'id')::uuid, 'paid', '2026-12-05', 'cash');
   assert (select amount from public.transactions where id = (d->>'transaction_id')::uuid and deleted_at is null) = 4225, 'payment in finance';
-  -- editing a paid invoice keeps Finance in step
-  perform public.save_record('invoices', jsonb_build_object('id', d->>'id', 'charges', '[]'::jsonb));
-  assert (select amount from public.transactions where id = (d->>'transaction_id')::uuid) = 4025, 'finance follows edits';
-  perform public.invoice_status((d->>'id')::uuid, 'sent');
-  assert (select deleted_at is not null from public.transactions where id = (d->>'transaction_id')::uuid), 'unpaid removes finance entry';
-  perform public.invoice_status((d->>'id')::uuid, 'paid', '2026-12-06', 'upi');
-  assert (select count(*) from public.transactions where invoice_id = (d->>'id')::uuid) = 1, 're-paying reuses the entry';
-  perform public.delete_record('invoices', d->>'id');
-  assert (select deleted_at is not null from public.transactions where invoice_id = (d->>'id')::uuid), 'deleting invoice removes payment';
-  perform public.restore_record('invoices', d->>'id');
-  assert (select deleted_at is null from public.transactions where invoice_id = (d->>'id')::uuid), 'restore brings payment back';
+  -- v7: money already received is never rewritten or deleted
+  declare iid uuid := (d->>'id')::uuid; first_tx uuid := (d->>'transaction_id')::uuid; n numeric; iv2 jsonb; nums text[];
+  begin
+    assert (select status from public.invoices where id = iid) = 'paid';
+    perform public.save_record('invoices', jsonb_build_object('id', iid, 'charges', '[]'::jsonb));          -- total 4225 -> 4025
+    assert (select amount from public.transactions where id = first_tx) = 4225, 'editing the bill does not rewrite the payment';
+    assert (select status from public.invoices where id = iid) = 'paid', 'overpaid after edit still reads paid';
+    perform public.save_record('invoices', jsonb_build_object('id', iid, 'charges', '[{"label":"Packing","amount":475}]'::jsonb));  -- 4500
+    assert (select status from public.invoices where id = iid) = 'part_paid', 'a bigger bill leaves something due';
+    perform public.invoice_payment(iid, 275, '2026-12-07', 'cash');
+    assert (select status from public.invoices where id = iid) = 'paid' and public.invoice_received(iid) = 4500, 'balance paid';
+    begin perform public.invoice_payment(iid, 1); raise exception 'FAIL overpayment allowed';
+    exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+    -- moving back to Sent reverses payments with visible entries; nothing is deleted
+    perform public.invoice_status(iid, 'sent');
+    assert (select status from public.invoices where id = iid) = 'sent', 'unpaid';
+    assert public.invoice_received(iid) = 0, 'reversals net to zero';
+    assert (select count(*) from public.transactions where invoice_id = iid and deleted_at is not null) = 0, 'no payment deleted';
+    assert (select count(*) from public.transactions where invoice_id = iid and reverses_id is not null) = 2, 'one reversal per payment';
+    begin perform public.reverse_transaction(first_tx); raise exception 'FAIL double reversal';
+    exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+    -- part payments
+    perform public.invoice_payment(iid, 2000, '2026-12-08', 'upi');
+    assert (select status from public.invoices where id = iid) = 'part_paid', 'advance';
+    perform public.invoice_status(iid, 'paid', '2026-12-09', 'bank');
+    assert (select status from public.invoices where id = iid) = 'paid' and public.invoice_received(iid) = 4500, 'pays the remainder only';
+    assert (select paid_method from public.invoices where id = iid) = 'bank';
+    -- deleting a payment in Finance updates the invoice
+    perform public.delete_record('transactions', (select id::text from public.transactions where invoice_id = iid and amount = 2500 and reverses_id is null and deleted_at is null));
+    assert (select status from public.invoices where id = iid) = 'part_paid', 'finance delete follows to invoice';
+    -- deleting the invoice keeps the money it received
+    n := (select count(*) from public.transactions where invoice_id = iid and deleted_at is null);
+    perform public.delete_record('invoices', iid::text);
+    assert (select count(*) from public.transactions where invoice_id = iid and deleted_at is null) = n, 'deleting a bill keeps its payments';
+    perform public.restore_record('invoices', iid::text);
+    -- reversals can't be faked through save_record
+    iv2 := public.save_record('transactions', jsonb_build_object('direction','in','amount',10,'reverses_id', first_tx));
+    assert iv2->>'reverses_id' is null, 'reverses_id is protected';
+    begin perform public.save_record('transactions', jsonb_build_object('direction','in','amount',-10)); raise exception 'FAIL negative amount';
+    exception when check_violation then null; end;
+    -- numbering by the database
+    assert public.next_invoice_number('2026-12-10') = 'PS-2612-007', 'next after 006';
+    iv2 := public.save_record('invoices', jsonb_build_object('bill_name','Auto','issued_on','2026-12-10'));
+    assert iv2->>'number' = 'PS-2612-007', 'blank number gets the next one';
+    iv2 := public.save_record('invoices', jsonb_build_object('number','auto','bill_name','Auto2','issued_on','2027-01-02'));
+    assert iv2->>'number' = 'PS-2701-008', 'counts on across months';
+    assert public.next_invoice_number('2027-04-01') = 'PS-2704-001', 'restarts in April';
+    assert public.next_invoice_number('2026-11-20') = 'PS-2611-009', 'same financial year keeps counting';
+    assert public.schema_version() >= 7;
+  end;
   begin perform public.save_record('invoices', '{"number":"PS-2612-006","bill_name":"x"}'); raise exception 'FAIL duplicate number';
   exception when unique_violation then null; end;
   -- v5: to-dos that finish things elsewhere
@@ -195,3 +234,54 @@ begin
   raise warning 'ALL DB TESTS PASSED';
 end $$;
 reset role;
+
+-- ================================================================ security (v7)
+-- Every money and data function refuses visitors and signed-in strangers; only the backup key can dump everything.
+set role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+do $$ begin
+  begin perform public.backup_dump(); raise exception 'FAIL anon backup_dump'; exception when insufficient_privilege then null; end;
+  begin perform public.invoice_payment(gen_random_uuid(), 1); raise exception 'FAIL anon invoice_payment'; exception when insufficient_privilege then null; end;
+  begin perform public.reverse_transaction(gen_random_uuid()); raise exception 'FAIL anon reverse'; exception when insufficient_privilege then null; end;
+  begin perform public.save_record('clients', '{"name":"x"}'); raise exception 'FAIL anon save'; exception when insufficient_privilege then null; end;
+  begin perform count(*) from public.schema_info; raise exception 'FAIL anon schema_info'; exception when insufficient_privilege then null; end;
+  begin perform count(*) from public.transactions; raise exception 'FAIL anon transactions'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', false);   -- signed in, not a member
+do $$ declare any_tx uuid; begin
+  begin perform public.save_record('clients', '{"name":"x"}'); raise exception 'FAIL stranger save'; exception when insufficient_privilege then null; end;
+  begin perform public.delete_record('clients', gen_random_uuid()::text); raise exception 'FAIL stranger delete'; exception when insufficient_privilege then null; end;
+  begin perform public.invoice_payment(gen_random_uuid(), 1); raise exception 'FAIL stranger pay'; exception when insufficient_privilege then null; end;
+  begin perform public.reverse_transaction(gen_random_uuid()); raise exception 'FAIL stranger reverse'; exception when insufficient_privilege then null; end;
+  begin perform public.invoice_status(gen_random_uuid(), 'paid'); raise exception 'FAIL stranger status'; exception when insufficient_privilege then null; end;
+  begin perform public.todo_check(gen_random_uuid(), true); raise exception 'FAIL stranger todo'; exception when insufficient_privilege then null; end;
+  begin perform public.me_data(); raise exception 'FAIL stranger me_data'; exception when insufficient_privilege then null; end;
+  begin perform public.backup_dump(); raise exception 'FAIL stranger backup'; exception when insufficient_privilege then null; end;
+  begin insert into public.members (user_id, role) values ('22222222-2222-2222-2222-222222222222', 'owner'); raise exception 'FAIL stranger made themself a member';
+  exception when insufficient_privilege then null; end;
+  if (select count(*) from public.transactions) + (select count(*) from public.invoices) + (select count(*) from public.schema_info)
+     + (select count(*) from storage.objects) <> 0 then raise exception 'FAIL stranger can read rows'; end if;
+  begin update public.invoices set status = 'paid'; exception when insufficient_privilege then null; end;
+end $$;
+
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', false);   -- the owner
+do $$ begin
+  begin perform public.backup_dump(); raise exception 'FAIL the app itself can dump everything'; exception when insufficient_privilege then null; end;
+  begin perform public.save_record('invoices', jsonb_build_object('id', (select id from public.invoices limit 1), 'status', 'paid', 'total', 1));
+  end;
+  if exists (select 1 from public.invoices where total = 1) then raise exception 'FAIL total editable'; end if;
+end $$;
+reset role;
+
+set role service_role;
+do $$ declare b jsonb := public.backup_dump(); begin
+  if jsonb_array_length(b->'clients') = 0 or jsonb_array_length(b->'transactions') = 0 or b->>'schema_version' is null then
+    raise exception 'FAIL backup missing data';
+  end if;
+  if not (b ? 'storage') then raise exception 'FAIL backup missing photo list'; end if;
+end $$;
+reset role;
+select 'SECURITY TESTS PASSED' as result;
