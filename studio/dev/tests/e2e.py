@@ -82,10 +82,9 @@ with sync_playwright() as p:
         lab(s,'Quoted (₹)').fill('5400'); s.get_by_role('button', name='Save project').click(); pg.wait_for_timeout(1500)
         figs = pg.locator('.pj-status').inner_text()
         assert '₹3,500 of ₹5,400 paid' in figs and '₹1,900 due' in figs, figs
-        pg.goto(BASE+'#/'); pg.wait_for_selector('.dash-tiles')
-        pg.locator('.dt', has_text='Up next').locator('.dt-n').click(); pg.wait_for_selector('.sheet.on .upnext')
-        assert '₹1,900 from Café Rumi' in pg.locator('.sheet.on .upnext').inner_text()
-        pg.locator('.sheet.on').last.get_by_role('button', name='Close').click(); pg.wait_for_timeout(400)
+        pg.goto(BASE+'#/'); pg.wait_for_selector('.upnext')
+        assert '₹1,900 from Café Rumi' in pg.locator('.upnext').inner_text()
+        assert pg.locator('.dp-row', has_text='Café Rumi tableware').count()==1
         pg.goto(project_url); pg.wait_for_selector('.pj-status')
         ok('Q1','quoted ₹5,400 − paid ₹3,500 = ₹1,900 still due, also in Up next')
 
