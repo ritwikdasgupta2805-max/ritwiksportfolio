@@ -1239,7 +1239,7 @@ body.has-sky[data-section=""] .today-todo .see-all { color: var(--on-sky); text-
 .tip-subject { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; color: color-mix(in srgb, var(--tip) 80%, #000); }
 .tip-subject::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--tip); }
 .tip-n { font-size: 13px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; position: relative; }
-.tip p { margin: 0; font-size: 18px; line-height: 1.45; letter-spacing: -0.008em; color: var(--ink); }
+.tip p { margin: 0; font-size: 16px; line-height: 1.5; letter-spacing: -0.008em; color: var(--ink); }
 .tip-dots { display: flex; justify-content: center; gap: 6px; margin-top: 2px; }
 .tip-dots span { width: 6px; height: 6px; border-radius: 3px; background: currentColor; opacity: .25; transition: width .25s var(--ease), opacity .25s; }
 .tip-dots span.on { width: 18px; opacity: .7; }
