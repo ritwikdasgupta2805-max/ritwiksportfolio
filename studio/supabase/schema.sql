@@ -575,6 +575,29 @@ left join lateral (
   limit 1
 ) pm on true;
 
+-- ---------------------------------------------------------------- v15: tips Parul hearts on Today
+create table if not exists public.saved_tips (
+  id         uuid primary key default gen_random_uuid(),
+  text       text not null unique check (btrim(text) <> ''),
+  subject    text,
+  created_at timestamptz not null default now()
+);
+create or replace function public.tip_heart(tip text, subj text default null, hearted boolean default true) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  if hearted then
+    insert into public.saved_tips (text, subject) values (btrim(tip), subj) on conflict (text) do nothing;
+  else
+    delete from public.saved_tips where text = btrim(tip);
+  end if;
+  return jsonb_build_object('hearted', hearted);
+end $$;
+create or replace function public.saved_tip_list() returns jsonb
+language sql stable security invoker set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('text', text, 'subject', subject, 'saved_at', created_at) order by created_at desc), '[]') from public.saved_tips;
+$$;
+
 -- ---------------------------------------------------------------- generic save / delete
 -- save_record('clients', {"name": "…"}) inserts; with "id" it updates only the keys given.
 create or replace function public.save_record(tbl text, rec jsonb) returns jsonb
@@ -1107,7 +1130,8 @@ begin
     'categories', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.categories x),
     'firings', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.firings x),
     'invoices', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.invoices x),
-    'todos', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.todos x)
+    'todos', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.todos x),
+    'saved_tips', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_tips x)
   );
 end $$;
 
@@ -1405,7 +1429,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 14)
+insert into public.schema_info (id, version) values (1, 15)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;
@@ -1623,7 +1647,7 @@ declare out jsonb := jsonb_build_object('exported_at', now(), 'schema_version', 
         t text; part jsonb;
 begin
   foreach t in array array['members','product_types','categories','clients','projects','project_stages','products','orders',
-                           'order_items','invoices','transactions','media','firings','todos','invoice_number_floor'] loop
+                           'order_items','invoices','transactions','media','firings','todos','invoice_number_floor','saved_tips'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into part;
     out := out || jsonb_build_object(t, part);
   end loop;
@@ -1638,7 +1662,7 @@ declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
                            'products','media','transactions','product_types','categories','firings','invoices','todos',
-                           'schema_info','invoice_number_floor'] loop
+                           'schema_info','invoice_number_floor','saved_tips'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then

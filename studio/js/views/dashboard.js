@@ -165,12 +165,27 @@ function todoCard(list) {
 }
 
 // Five tips as cards you swipe through, each tinted by its subject.
-const TIP_GLAZE = { Throwing: 'cobalt', Trimming: 'turquoise', Handbuilding: 'copper', Drying: 'honey', 'Clay body': 'chun', Glazing: 'jade', Firing: 'copper', Surface: 'iris', Studio: 'midnight',
+export const TIP_GLAZE = { Throwing: 'cobalt', Trimming: 'turquoise', Handbuilding: 'copper', Drying: 'honey', 'Clay body': 'chun', Glazing: 'jade', Firing: 'copper', Surface: 'iris', Studio: 'midnight',
   'Glaze chemistry': 'jade', 'Special firings': 'copper', 'Form and design': 'cobalt', 'Commissions and business': 'midnight', Teaching: 'honey', 'Materials in India': 'chun', 'Repairs and rescue': 'turquoise', 'Learning from masters': 'iris', 'Ideation and experiments': 'honey' };
+// ♡ on a tip keeps it under Me → Tips
+function heartBtn(tip) {
+  const b = h('button', { type: 'button', class: 'tip-heart', 'aria-pressed': 'false', 'aria-label': 'Save this tip' }, icon('heart'));
+  import('../saved-tips.js').then(async (m) => { if ((await m.hearted()).has(tip.text)) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); } });
+  b.onclick = async () => {
+    const on = !b.classList.contains('on');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop');
+    try {
+      const m = await import('../saved-tips.js'); await m.setHeart(tip, on);
+      if (on) toast('Saved to Me \u2192 Tips');
+    } catch (e) { b.classList.toggle('on', !on); toastError(e); }
+  };
+  return b;
+}
+
 function tipsCard(tips) {
   const track = h('div', { class: 'tip-track', tabindex: 0, 'aria-label': 'Five tips for today' },
     tips.map((t, i) => h('article', { class: 'tip', style: { '--tip': `var(--g-${TIP_GLAZE[t.subject] || 'cobalt'})` }, 'aria-label': `Tip ${i + 1} of ${tips.length}` },
-      h('div', { class: 'tip-top' }, h('span', { class: 'tip-subject' }, t.subject), h('span', { class: 'tip-n' }, `${i + 1}/${tips.length}`)),
+      h('div', { class: 'tip-top' }, h('span', { class: 'tip-subject' }, t.subject), heartBtn(t)),
       h('p', null, t.text))));
   const dots = h('div', { class: 'tip-dots', 'aria-hidden': 'true' }, tips.map((_, i) => h('span', { class: i ? '' : 'on' })));
   let raf;

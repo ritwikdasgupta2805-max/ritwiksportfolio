@@ -25,7 +25,7 @@ import urllib.request
 
 # load order respects foreign keys; members are skipped (logins differ on a new project — the first login claims it)
 TABLES = ['product_types', 'categories', 'clients', 'projects', 'project_stages', 'products', 'orders', 'order_items',
-          'invoices', 'transactions', 'media', 'firings', 'todos', 'invoice_number_floor']
+          'invoices', 'transactions', 'media', 'firings', 'todos', 'invoice_number_floor', 'saved_tips']
 CODE_SEQS = {'clients': 'client_code_seq', 'projects': 'project_code_seq', 'orders': 'order_code_seq',
              'products': 'product_code_seq', 'transactions': 'transaction_code_seq'}
 

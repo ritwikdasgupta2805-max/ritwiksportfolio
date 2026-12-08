@@ -1673,3 +1673,25 @@ a.cb-row:active { opacity: .7; }
 .cb-bar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .cb-bar span { display: block; height: 100%; border-radius: 3px; background: var(--celadon); }
 .cb-sub { font-size: 12.5px; color: var(--ink-3); }
+
+/* ---------------------------------------------------------------- heart a tip */
+.tip-heart { all: unset; position: relative; z-index: 3; cursor: pointer; width: 36px; height: 36px; margin: -8px -8px -8px 0; display: grid; place-items: center; border-radius: 50%;
+  color: color-mix(in srgb, var(--tip) 70%, #000); -webkit-tap-highlight-color: transparent; }
+.tip-heart svg { width: 21px; height: 21px; fill: transparent; transition: fill .2s, transform .2s; }
+.tip-heart.on svg { fill: currentColor; }
+.tip-heart.pop svg { animation: heart-pop .45s cubic-bezier(.2, .9, .3, 1.4); }
+.tip-heart:active svg { transform: scale(.88); }
+@keyframes heart-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.saved-tips { display: grid; gap: 12px; }
+.tip.saved { min-height: 0; }
+.tip.saved.leaving { opacity: 0; transform: scale(.97); transition: opacity .25s, transform .25s; }
+.tip-when { font-size: 12.5px; color: color-mix(in srgb, var(--tip) 55%, #555); }
+.empty-tips { display: grid; justify-items: center; gap: 8px; text-align: center; color: var(--ink-3); padding: 28px 20px; }
+.empty-tips p { margin: 0; }
+.et-heart svg { width: 28px; height: 28px; color: var(--g-copper); }
+@media (prefers-reduced-motion: reduce) { .tip-heart.pop svg { animation: none; } }
+/* four tabs must fit a phone: they share the width and tighten their padding */
+.seg.big { max-width: 100%; box-sizing: border-box; }
+.seg.big button { min-width: 0; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+@media (max-width: 400px) { .seg.big button { font-size: 15px; padding-left: 8px; padding-right: 8px; } }
+.seg.big button { flex: 1 1 auto; }

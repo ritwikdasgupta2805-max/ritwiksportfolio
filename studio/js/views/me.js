@@ -1,7 +1,7 @@
 // Me: the studio's own work – kiln firings and invoices.
 import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS, viewPicker } from '../ui.js';
+import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS, viewPicker, toast, toastError } from '../ui.js';
 import { FIRING_TYPES, CONES, SPEEDS, label, fmtDur } from '../forms/firing.js';
 import { STATUS, money } from '../invoice/model.js';
 import { todoRow, quickAddBar, groupTodos } from '../todo.js';
@@ -19,8 +19,8 @@ export function fab() {
 }
 
 export async function render(page, _params, query = {}) {
-  if (['todo', 'invoices', 'firings'].includes(query.tab)) state.tab = query.tab;
-  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices']], state.tab, (t) => {
+  if (['todo', 'invoices', 'firings', 'tips'].includes(query.tab)) state.tab = query.tab;
+  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices'], ['tips', 'Tips']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
   put(page,
@@ -44,6 +44,9 @@ export async function render(page, _params, query = {}) {
   }
 
   function draw() {
+    // nothing to add on Tips (tips are saved from Today), so the + steps aside there
+    import('../app.js').then((m) => m.setPageFab(state.tab === 'tips' ? null : fab));
+    if (state.tab === 'tips') { clear(body, skeleton(3)); tipsView().then((el) => { if (state.tab === 'tips') clear(body, el); }); return; }
     clear(body, state.tab === 'todo' ? todoView(data.todos, draw) : state.tab === 'firings' ? firingsView(data.firings, draw) : invoicesView(data.invoices, data.numbers, draw));
   }
   draw();
@@ -219,4 +222,36 @@ function invoiceLog(rows) {
       h('td', null, short(i.paid_on)),
       h('td', null, i.paid_method ? METHODS[i.paid_method] : '–')))),
     h('tfoot', null, h('tr', null, h('th', { class: 'stick' }, plural(rows.length, 'invoice')), h('td', { colspan: 2 }), h('td', { class: 'num' }, h('b', null, inr(total))), h('td', { class: 'num' }, h('b', null, inr(rows.reduce((a, i) => a + paise(i.received || 0), 0)))), h('td', { colspan: 4 })))));
+}
+
+// ---------------------------------------------------------------- saved tips (hearted on Today)
+async function tipsView() {
+  const sm = await import('../saved-tips.js');
+  const { TIP_GLAZE } = await import('./dashboard.js');
+  let list;
+  try { list = await sm.list(); }
+  catch (e) {
+    if (/saved_tip_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) return h('div', { class: 'err-box' }, 'Saved tips need a one-time database update. Run the latest studio/supabase/schema.sql in the Supabase SQL editor, then reload.');
+    throw e;
+  }
+  if (!list.length) return h('div', { class: 'panel pad empty-tips' }, h('div', { class: 'et-heart' }, icon('heart')),
+    h('p', null, 'Tap the heart on a tip on Today and it stays here.'));
+  const wrap = h('div', { class: 'saved-tips' });
+  const card = (t) => {
+    const heart = h('button', { type: 'button', class: 'tip-heart on', 'aria-pressed': 'true', 'aria-label': 'Remove from saved tips' }, icon('heart'));
+    const el = h('article', { class: 'tip saved', style: { '--tip': `var(--g-${TIP_GLAZE[t.subject] || 'cobalt'})` } },
+      h('div', { class: 'tip-top' }, h('span', { class: 'tip-subject' }, t.subject || 'Tip'), heart),
+      h('p', null, t.text),
+      h('div', { class: 'tip-when' }, `Saved ${relDay(t.saved_at.slice(0, 10)).toLowerCase()}`));
+    heart.onclick = async () => {
+      try {
+        await sm.setHeart(t, false);
+        el.classList.add('leaving'); setTimeout(() => { el.remove(); if (!wrap.children.length) clear(wrap, h('div', { class: 'panel pad empty-tips' }, h('p', null, 'No saved tips.'))); }, 250);
+        toast('Removed from saved tips', { undo: async () => { await sm.setHeart(t, true); wrap.prepend(card(t)); } });
+      } catch (e) { toastError(e); }
+    };
+    return el;
+  };
+  list.forEach((t) => wrap.append(card(t)));
+  return h('div', null, h('p', { class: 'muted', style: { margin: '0 0 12px' } }, plural(list.length, 'saved tip')), wrap);
 }
