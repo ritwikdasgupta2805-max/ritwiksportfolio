@@ -25,8 +25,9 @@ export async function render(page, [id], query) {
   let fabAction = null;
   put(page,
     h('a', { class: 'back', href: '#/clients' }, icon('left'), 'Clients'),
-    h('header', { class: 'head tight', style: { alignItems: 'center' } },
-      h('div', null, h('h1', null, c.name), h('p', { class: 'sub', style: { marginTop: '2px' } }, `Client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : '', h('span', { class: 'ref' }, c.code))),
+    h('header', { class: 'head tight cl-head' },
+      h('div', null, h('h1', null, c.name),
+        h('p', { class: 'cl-since' }, `Client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : '', h('span', { class: 'cl-code' }, ` · ${c.code}`))),
       h('div', { class: 'actions' },
         moreButton(c.name, [
           { label: 'Edit details', icon: 'edit', onClick: () => forms('client').then((m) => m.openClientForm(c)) },
@@ -37,18 +38,21 @@ export async function render(page, [id], query) {
             : { label: 'Delete client', icon: 'trash', danger: true, onClick: () => DELETE.client(c) },
         ]),
         deskAdd)),
-    h('div', { class: 'contact-line', style: { marginBottom: '18px' } },
-      c.phone && h('a', { href: telHref(c.phone) }, icon('phone'), fmtPhone(c.phone)),
-      c.phone && h('a', { href: waHref(c.phone), target: '_blank', rel: 'noopener' }, icon('chat'), 'WhatsApp'),
-      c.email && h('a', { href: `mailto:${c.email}` }, icon('mail'), c.email),
-      c.address && h('span', null, icon('pin'), c.address)),
-    h('div', { class: 'figures' },
+    // ways to reach them: easy-to-tap pills
+    (c.phone || c.email || c.address) && h('div', { class: 'cl-contact' },
+      c.phone && h('a', { class: 'cl-pill', href: telHref(c.phone) }, icon('phone'), fmtPhone(c.phone)),
+      c.phone && h('a', { class: 'cl-pill wa', href: waHref(c.phone), target: '_blank', rel: 'noopener' }, icon('chat'), 'WhatsApp'),
+      c.email && h('a', { class: 'cl-pill', href: `mailto:${c.email}` }, icon('mail'), c.email),
+      c.address && h('span', { class: 'cl-pill plain' }, icon('pin'), c.address)),
+    // the figures in one strip
+    h('div', { class: 'cl-stats' },
       h('div', null, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(paise(t.received)))),
-      paise(t.outstanding) > 0 ? h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v out' }, inr(paise(t.outstanding)))) : '',
-      h('div', null, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length), h('div', { class: 'd' }, d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length + ' active')),
-      services.length ? h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services))), h('div', { class: 'd' }, plural(services.length, 'visit')))
-        : ''),
-    c.notes ? h('div', { class: 'panel pad', style: { marginTop: '14px', whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, c.notes) : '');
+      paise(t.outstanding) > 0 && h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v out' }, inr(paise(t.outstanding)))),
+      h('div', null, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length,
+        h('span', { class: 'd' }, `${d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length} active`))),
+      services.length > 0 && h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services)),
+        h('span', { class: 'd' }, plural(services.length, 'visit'))))),
+    c.notes && h('div', { class: 'cl-notes' }, h('div', { class: 'k' }, icon('edit'), 'Notes'), h('div', { class: 'txt' }, c.notes)));
 
   // ---------------------------------------------------------------- tabs
   const TABS = [['orders', `Orders ${d.orders.length}`], ['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];

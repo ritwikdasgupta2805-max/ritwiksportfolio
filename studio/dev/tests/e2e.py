@@ -150,8 +150,8 @@ with sync_playwright() as p:
             s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,f'₹{amt}'); pg.wait_for_timeout(600)
         pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill('meera'); pg.wait_for_timeout(300)
         assert pg.locator('table.t tbody tr').count()==1
-        pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.figures')
-        assert '₹450' in pg.locator('.figures').inner_text()
+        pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.cl-stats')
+        assert '₹450' in pg.locator('.cl-stats').inner_text()
         pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill(''); pg.wait_for_timeout(300)
         ok('C2','new name on a payment becomes a client once; same name again links to it')
         # 9. expense
@@ -162,8 +162,8 @@ with sync_playwright() as p:
         s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,'₹850.50'); pg.wait_for_timeout(800)
 
         pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Parul Sharma').click()
-        pg.wait_for_selector('.figures'); pg.wait_for_timeout(500)
-        figs = pg.locator('.figures').inner_text()
+        pg.wait_for_selector('.cl-stats'); pg.wait_for_timeout(500)
+        figs = pg.locator('.cl-stats').inner_text()
         assert '₹2,000' in figs, figs
         pg.get_by_role('tab', name=re.compile('Services')).click(); pg.wait_for_timeout(400)
         assert 'Glaze Firing' in pg.locator('.panel.list').last.inner_text()
@@ -173,7 +173,7 @@ with sync_playwright() as p:
         # 13. client with project payments history
         pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill('rumi'); pg.wait_for_timeout(300)
         assert pg.locator('table.t tbody tr').count()==1
-        pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.figures')
+        pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.cl-stats')
         pg.get_by_role('tab', name=re.compile('Payments')).click(); pg.wait_for_timeout(400)
         assert pg.locator('.panel.list .row').count()==2
         ok(13,'client found by search; profile shows the 2 project payments')

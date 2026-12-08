@@ -96,7 +96,7 @@ with sync_playwright() as p:
         import json; data=json.load(open(dl.value.path())); assert len(data['transactions'])==8 and len(data['media'])>=6
         ok('X2','backup export with every table')
         # archive client with history; still in finance
-        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Parul Sharma').click(); pg.wait_for_selector('.figures')
+        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('table.t tbody tr', has_text='Parul Sharma').click(); pg.wait_for_selector('.cl-stats')
         pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500); sheet(pg).get_by_role('button', name='Delete client').click(); pg.wait_for_timeout(600); sheet(pg).get_by_role('button', name='Delete', exact=True).click()
         pg.wait_for_url(re.compile('#/clients$')); pg.wait_for_timeout(1000)
         assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==0
