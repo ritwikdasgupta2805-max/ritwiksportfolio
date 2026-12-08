@@ -20,7 +20,7 @@ export function orderBlock(o, { showClient = true, repeat = false } = {}) {
       h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, o.kind && h('span', { class: 'tag ' + (o.kind === 'sample' ? 'ochre' : 'blue') }, o.kind === 'sample' ? 'Sample' : 'Commission'), statusTag(ORDER_STATUS, o.status))),
     o.items?.length > 0 && h('div', { class: 'order-items' }, o.items.map((i) => h('div', { class: 'oi' },
       i.quantity ? h('span', { class: 'q' }, `${i.quantity}×`) : '',
-      h('span', null, i.name, h('span', { class: 'muted' }, [i.size, i.dimensions, i.product_type && i.product_type !== i.name ? i.product_type : null].filter(Boolean).map((x) => `, ${x}`).join(''))),
+      h('span', null, i.name, h('span', { class: 'muted' }, [i.size, i.capacity_ml && `${i.capacity_ml} ml`, i.dimensions, i.product_type && i.product_type !== i.name ? i.product_type : null].filter(Boolean).map((x) => `, ${x}`).join(''))),
       i.product_id && h('a', { href: `#/inventory/${i.product_id}`, class: 'muted', title: 'Open in inventory', style: { marginLeft: 'auto', display: 'inline-flex' } }, icon('link'))))),
     h('div', { class: 'paybar' },
       total > 0 ? [h('div', { class: 'progress' }, h('i', { style: { width: ratio + '%' } })),

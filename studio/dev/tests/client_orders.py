@@ -19,6 +19,7 @@ with sync_playwright() as p:
     assert s.locator('.order-part').is_visible(), 'the rest appears once there is a piece'
     s.locator('.rv-link', has_text='Quantity').click(); s.locator('.qty input').fill('12')
     s.locator('.rv-link', has_text='Size').click(); s.get_by_label('Size').fill('Large')
+    s.locator('.rv-link', has_text='ml').click(); s.get_by_label('Capacity in ml').fill('300')
     s.locator('.rv-link', has_text='Rate').first.click(); s.get_by_label('Rate per piece (₹)').fill('450')
     s.locator('.rv-link', has_text='Photos').click()
     with pg.expect_file_chooser() as fc: s.locator('.add-tile').first.click()
@@ -32,7 +33,7 @@ with sync_playwright() as p:
     assert pg.locator('.money-moment').count() == 1 and '5,400' in pg.locator('.money-moment').inner_text(), 'paid → Finance, celebrated'
     pg.wait_for_timeout(1500)
     t = pg.locator('.order-block').first.inner_text()
-    assert 'Commission' in t and '12×' in t and 'Paid in full' in t, t
+    assert 'Commission' in t and '12×' in t and '300 ml' in t and 'Paid in full' in t, t
     assert pg.evaluate("async () => { const {api} = await import('./js/api.js'); const d = await api.rpc('finance_data', {}).catch(() => null); return 1 }") == 1
     # repeat it as a sample, part paid
     pg.wait_for_timeout(5000)

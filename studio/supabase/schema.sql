@@ -358,6 +358,9 @@ alter table public.orders add column if not exists kind text not null default 'c
 alter table public.orders drop constraint if exists orders_kind_check;
 alter table public.orders add constraint orders_kind_check check (kind in ('sample','commission'));
 
+-- ---------------------------------------------------------------- v14: capacity in ml on an order item (optional)
+alter table public.order_items add column if not exists capacity_ml int check (capacity_ml > 0);
+
 -- ---------------------------------------------------------------- v13: quantity on an order item is optional
 alter table public.order_items alter column quantity drop not null;
 alter table public.order_items alter column quantity drop default;
@@ -1402,7 +1405,7 @@ create table if not exists public.schema_info (
   version    int not null,
   applied_at timestamptz not null default now()
 );
-insert into public.schema_info (id, version) values (1, 13)
+insert into public.schema_info (id, version) values (1, 14)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 create or replace function public.schema_version() returns int
 language sql stable security invoker set search_path = public as $$ select version from public.schema_info where id = 1 $$;

@@ -97,6 +97,11 @@ export async function openOrderForm(existing = null, preset = {}) {
         sizeI.addEventListener('input', () => { it.size = sizeI.value; });
         return field('Size', sizeI);
       };
+      const mlBuild = () => {
+        const mlI = h('input', { inputmode: 'numeric', value: it.capacity_ml || '', placeholder: 'e.g. 300', 'aria-label': 'Capacity in ml' });
+        mlI.addEventListener('input', () => { const n = parseInt(mlI.value, 10); it.capacity_ml = n > 0 ? n : null; });
+        return field('Capacity', h('div', { class: 'unit-in' }, mlI, h('span', null, 'ml')));
+      };
       const rateBuild = () => {
         const priceI = input({ inputmode: 'decimal', value: money(it.unit_price), placeholder: '0' });
         priceI.addEventListener('input', () => { it.unit_price = priceI.value; updateSum(); });
@@ -115,10 +120,11 @@ export async function openOrderForm(existing = null, preset = {}) {
           field('Glaze and finish', specsI, { full: true }), field('Instructions', instrI, { full: true }));
       };
       function drawExtras() {
-        if (!(it.name || '').trim() && !it.quantity && !it.size && !it.unit_price) return clear(extras, '');
+        if (!(it.name || '').trim() && !it.quantity && !it.size && !it.capacity_ml && !it.unit_price) return clear(extras, '');
         clear(extras, h('div', { class: 'rv-row' },
           reveal('Quantity', qtyBuild, { open: !!it.quantity }),
           reveal('Size', sizeBuild, { open: !!it.size }),
+          reveal('ml', mlBuild, { open: !!it.capacity_ml }),
           reveal('Rate', rateBuild, { open: !!it.unit_price })),
           reveal('Type, glaze and instructions', moreBuild, { open: !!(it.product_type || it.dimensions || it.specs || it.instructions) }));
       }
@@ -212,7 +218,7 @@ export async function openOrderForm(existing = null, preset = {}) {
           total_value: toRupeeString(total), special_instructions: instrI.value, delivery_notes: delivI.value, notes: notesI.value };
         if (existing?.status === 'delivered') rec.delivered_on = deliveredI.value || null;
         const payload = cleanItems.map((i) => ({ id: i.id, product_id: i.product_id || null, name: i.name, product_type: i.product_type || null, quantity: i.quantity || null,
-          size: i.size || null, dimensions: i.dimensions || null, unit_price: i.unit_price ? toRupeeString(paise(i.unit_price)) : null, specs: i.specs || null, instructions: i.instructions || null, notes: i.notes || null }));
+          size: i.size || null, capacity_ml: i.capacity_ml || null, dimensions: i.dimensions || null, unit_price: i.unit_price ? toRupeeString(paise(i.unit_price)) : null, specs: i.specs || null, instructions: i.instructions || null, notes: i.notes || null }));
         saved = await api.rpc('save_order', { o: rec, items: payload });
         if (refs.pending()) await refs.flush({ order_id: saved.id });
         if (!existing && paidNow > 0) {

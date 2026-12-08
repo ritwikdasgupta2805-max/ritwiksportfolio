@@ -76,7 +76,7 @@ export async function render(page, [id]) {
       i.image_thumb ? h('a', { href: `#/inventory/${i.product_id}` }, simg(i.image_thumb, { cls: 'thumb' })) : h('div', { class: 'thumb', style: { display: 'grid', placeItems: 'center', font: '600 17px var(--display)', color: 'var(--ink-2)' } }, i.quantity ? `${i.quantity}` : '·'),
       h('div', { class: 'grow' },
         h('div', { class: 't', style: { whiteSpace: 'normal' } }, i.quantity ? `${i.quantity} × ${i.name}` : i.name),
-        h('div', { class: 's', style: { whiteSpace: 'normal' } }, [i.product_type, i.size, i.dimensions].filter(Boolean).join(', ') || 'No size given'),
+        h('div', { class: 's', style: { whiteSpace: 'normal' } }, [i.product_type, i.size, i.capacity_ml && `${i.capacity_ml} ml`, i.dimensions].filter(Boolean).join(', ') || 'No size given'),
         (i.specs || i.instructions || i.notes) && h('div', { style: { marginTop: '6px', fontSize: '14px', color: 'var(--ink-2)', whiteSpace: 'pre-wrap' } }, [i.specs, i.instructions, i.notes].filter(Boolean).join('\n')),
         i.product_id && h('a', { href: `#/inventory/${i.product_id}`, class: 'linked' }, icon('link'), `Inventory ${i.product_code}`)),
       i.unit_price != null && h('div', { class: 'end' }, h('div', { class: 'tx-amt' }, inr(paise(i.unit_price) * (i.quantity || 1))), i.quantity && h('div', { class: 's' }, `${inr(paise(i.unit_price))} each`)))))
