@@ -1621,3 +1621,4 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .unit-in { position: relative; }
 .unit-in input { width: 100%; padding-right: 44px; }
 .unit-in span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 15px; pointer-events: none; }
+.panel.list .row > .chev { color: var(--line-2); flex: none; width: 18px; height: 18px; }

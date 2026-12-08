@@ -8,7 +8,9 @@ const newOrder = (c) => import('../forms/order.js').then((m) => m.openOrderForm(
 import { stageIcon, dueLine, startedText } from './project-bits.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
-const tabMemory = {};
+// Opening a client shows the tab with the latest activity; a refresh of the same client keeps the tab she is on.
+let shown = { id: null, tab: null };
+export function forgetTab() { shown = { id: null, tab: null }; }
 
 export async function render(page, [id], query) {
   page.append(skeleton(6));
@@ -24,8 +26,7 @@ export async function render(page, [id], query) {
   put(page,
     h('a', { class: 'back', href: '#/clients' }, icon('left'), 'Clients'),
     h('header', { class: 'head', style: { alignItems: 'center' } },
-      h('div', { style: { display: 'flex', gap: '16px', alignItems: 'center' } }, h('span', { class: 'avatar lg', style: { '--ac': glazeFor(c.name) } }, initials(c.name)),
-        h('div', null, h('h1', null, c.name), h('p', { class: 'sub', style: { marginTop: '2px' } }, `Client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : '', h('span', { class: 'ref' }, c.code)))),
+      h('div', null, h('h1', null, c.name), h('p', { class: 'sub', style: { marginTop: '2px' } }, `Client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : '', h('span', { class: 'ref' }, c.code))),
       h('div', { class: 'actions' },
         moreButton(c.name, [
           { label: 'Edit details', icon: 'edit', onClick: () => forms('client').then((m) => m.openClientForm(c)) },
@@ -53,7 +54,10 @@ export async function render(page, [id], query) {
   const TABS = [['orders', `Orders ${d.orders.length}`], ['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];
   const counts = { orders: d.orders.length, projects: d.projects.length, payments: d.transactions.length, services: services.length, products: d.products.length };
   const shownTabs = TABS.filter(([k]) => k === 'orders' || k === 'payments' || counts[k] > 0);
-  let tab = query.tab || tabMemory[id] || shownTabs[0][0];
+  const newest = (list, ...keys) => list.reduce((m, x) => { for (const k of keys) if (x[k] && x[k] > m) m = x[k]; return m; }, '');
+  const latest = { orders: newest(d.orders, 'updated_at', 'created_at'), projects: newest(d.projects, 'updated_at', 'created_at'), payments: newest(d.transactions, 'updated_at', 'created_at') };
+  const busiest = shownTabs.map(([k]) => k).filter((k) => latest[k]).sort((a, b) => latest[b].localeCompare(latest[a]))[0];
+  let tab = query.tab || (shown.id === id && shown.tab) || busiest || shownTabs[0][0];
   if (!shownTabs.some(([k]) => k === tab)) tab = shownTabs[0][0];
   const panel = h('div');
   const addPayment = () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id }));
@@ -65,7 +69,8 @@ export async function render(page, [id], query) {
     deskAdd.lastChild.textContent = tab === 'orders' ? 'New order' : tab === 'projects' ? 'New project' : 'Add payment';
     import('../app.js').then((m) => m.setPageFab(fabAction));
   };
-  const tabs = seg(shownTabs, tab, (v) => { tab = v; tabMemory[id] = v; draw(true); setFab(); });
+  shown = { id, tab };
+  const tabs = seg(shownTabs, tab, (v) => { tab = v; shown = { id, tab }; draw(true); setFab(); });
   setFab();
   page.append(h('div', { class: 'tabs-bar' }, tabs), panel);
 

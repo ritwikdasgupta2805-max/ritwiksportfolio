@@ -156,6 +156,7 @@ async function route({ animate = true } = {}) {
   document.body.dataset.section = section;
   if (path !== '') unmountBackdrop();
   pageFab = null;
+  if (!path.startsWith('clients/')) import('./views/client.js').then((m) => m.forgetTab?.()).catch(() => {});
   fab?.classList.toggle('hidden', path.includes('/') || section === 'settings');
   [...sideLinks, ...bottomLinks].forEach((a) => {
     const p = a.dataset.path;
