@@ -1,11 +1,11 @@
 import { api } from '../api.js';
 import { DELETE } from '../delete.js';
-import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put } from '../ui.js';
+import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put, todayISO } from '../ui.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
 const newOrder = (c) => import('../forms/order.js').then((m) => m.openOrderForm(null, { client_id: c.id, client_name: c.name, navigate: false }));
-import { stageTiles } from './project-bits.js';
+import { stageIcon, dueLine, startedText } from './project-bits.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 const tabMemory = {};
@@ -62,9 +62,19 @@ export async function render(page, [id], query) {
         d.orders.length ? h('div', { class: 'order-list' }, d.orders.map((o) => orderBlock(o, { showClient: false, repeat: true })))
           : emptyLine('No orders yet. Add one with New order. Repeat orders can then be entered in one tap.'));
     } else if (tab === 'projects') {
-      wrap.append(d.projects.length ? h('div', { class: 'panel list' }, d.projects.map((p) => h('a', { class: 'row', href: `#/projects/${p.id}` },
-        h('div', { class: 'grow' }, h('div', { class: 't' }, p.name), h('div', { class: 's' }, [p.code, p.current_stage ? `now: ${p.current_stage}` : 'all stages done', p.deadline && `deadline ${fmtDate(p.deadline)}`].filter(Boolean).join(', '))),
-        h('div', { class: 'end', style: { display: 'grid', gap: '6px', justifyItems: 'end' } }, p.is_delayed ? h('span', { class: 'tag red' }, 'Delayed') : statusTag(PROJECT_STATUS, p.status), stageTiles(p.progress, true)))))
+      // the same row as Today and the Projects list: the stage in hand, and when it's due
+      const today = todayISO();
+      wrap.append(d.projects.length ? h('div', { class: 'panel list' }, d.projects.map((p) => {
+        const live = p.current_stage && p.status !== 'completed';
+        return h('a', { class: 'row dp-row', href: `#/projects/${p.id}` },
+          h('span', { class: 'tl-node' + (live ? ' now' : ' done') }, icon(live ? stageIcon(p.current_stage) : 'check')),
+          h('div', { class: 'grow' },
+            h('div', { class: 't' }, p.name),
+            h('div', { class: 's' }, live ? p.current_stage : 'All stages done'),
+            live && h('div', { class: 'dp-when' }, p.current_stage_due ? dueLine(p.current_stage_due, today) : startedText(p.current_stage_started, today))),
+          ['on_hold', 'cancelled'].includes(p.status) && h('div', { class: 'end' }, statusTag(PROJECT_STATUS, p.status)),
+          icon('right', 'chev'));
+      }))
         : emptyLine('No projects for this client yet.'));
     } else if (tab === 'payments') {
       wrap.append(d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideClient: true }))
