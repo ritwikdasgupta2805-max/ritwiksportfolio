@@ -368,7 +368,13 @@ export const statusTag = (map, key) => { const [t, c] = map[key] || [key, '']; r
 
 // A steady glaze per person, picked from their name.
 export const glazeFor = (name = '') => { const g = ['cobalt', 'turquoise', 'jade', 'chun', 'copper', 'honey', 'iris', 'midnight']; let n = 0; for (const ch of name) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return `var(--g-${g[n % g.length]})`; };
-export const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || '·';
+// Letters for a client's circle: from the person's name only, so "Arunima - Maati sona" gives "A" and
+// "Neelima, Ignite Candle Bar" gives "N" (anything after a dash, comma, bar, slash or bracket is the business).
+export const initials = (name = '') => {
+  const person = name.split(/\s[-–—|/]\s|[,(|]/)[0];
+  const words = person.trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w));
+  return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('') || name.trim().match(/\p{L}/u)?.[0].toUpperCase() || '·';
+};
 export function plural(n, one, many = one + 's') { return `${n} ${n === 1 ? one : many}`; }
 
 // ------------------------------------------------------------------ "⋯" actions (an iOS-style action sheet)
