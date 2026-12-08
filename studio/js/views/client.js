@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { DELETE } from '../delete.js';
-import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put, todayISO } from '../ui.js';
+import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put, todayISO, sheet } from '../ui.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
@@ -44,15 +44,71 @@ export async function render(page, [id], query) {
       c.phone && h('a', { class: 'cl-pill wa', href: waHref(c.phone), target: '_blank', rel: 'noopener' }, icon('chat'), 'WhatsApp'),
       c.email && h('a', { class: 'cl-pill', href: `mailto:${c.email}` }, icon('mail'), c.email),
       c.address && h('span', { class: 'cl-pill plain' }, icon('pin'), c.address)),
-    // the figures in one strip
+    // the figures in one strip; each one opens its detail
     h('div', { class: 'cl-stats' },
-      h('div', null, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(paise(t.received)))),
-      paise(t.outstanding) > 0 && h('div', null, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v out' }, inr(paise(t.outstanding)))),
-      h('div', null, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length,
+      h('button', { type: 'button', onclick: () => paidSheet() }, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(paise(t.received)))),
+      paise(t.outstanding) > 0 && h('button', { type: 'button', onclick: () => dueSheet() }, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v out' }, inr(paise(t.outstanding)))),
+      h('button', { type: 'button', onclick: () => goTab('projects') }, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length,
         h('span', { class: 'd' }, `${d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length} active`))),
-      services.length > 0 && h('div', null, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services)),
+      services.length > 0 && h('button', { type: 'button', onclick: () => goTab('services') }, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services)),
         h('span', { class: 'd' }, plural(services.length, 'visit'))))),
-    c.notes && h('div', { class: 'cl-notes' }, h('div', { class: 'k' }, icon('edit'), 'Notes'), h('div', { class: 'txt' }, c.notes)));
+    // tap the note to edit it; no note yet → a quiet "Add a note"
+    c.notes ? h('button', { type: 'button', class: 'cl-notes', onclick: () => editNote() }, h('div', { class: 'k' }, icon('edit'), 'Notes'), h('div', { class: 'txt' }, c.notes))
+      : h('button', { type: 'button', class: 'rv-link cl-addnote', onclick: () => editNote() }, icon('plus'), 'Add a note'));
+
+  function editNote() {
+    const ta = h('textarea', { rows: 5, value: c.notes || '', placeholder: 'Shipping, preferences, anything to remember', autocapitalize: 'sentences' });
+    ta.value = c.notes || '';
+    const save = h('button', { class: 'btn primary' }, 'Save');
+    const s = sheet({ title: 'Notes', body: h('div', { class: 'form' }, ta), foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), save] });
+    setTimeout(() => ta.focus(), 60);
+    save.onclick = async () => {
+      save.disabled = true;
+      try { await api.save('clients', { id: c.id, notes: ta.value.trim() || null }); await s.close(); toast('Notes saved'); store.changed(); }
+      catch (e) { toastError(e); save.disabled = false; }
+    };
+  }
+
+  // Paid in total: what it was for, how it came in, and the latest payments
+  function paidSheet() {
+    const ins = d.transactions.filter((x) => x.direction === 'in');
+    const sum = (list) => list.reduce((a, x) => a + paise(x.amount), 0);
+    const byFor = new Map();
+    for (const x of ins) {
+      const key = x.order_id ? `o:${x.order_id}` : x.project_id ? `p:${x.project_id}` : x.is_service ? 's' : 'x';
+      const label = x.order_id ? (x.order_name || 'Order') : x.project_id ? (x.project_name || 'Project') : x.is_service ? 'Studio services' : 'Other payments';
+      const href = x.order_id ? `#/orders/${x.order_id}` : x.project_id ? `#/projects/${x.project_id}` : null;
+      const e = byFor.get(key) || { label, href, sum: 0, n: 0 };
+      e.sum += paise(x.amount); e.n += 1; byFor.set(key, e);
+    }
+    const byHow = new Map();
+    for (const x of ins) byHow.set(x.method || 'other', (byHow.get(x.method || 'other') || 0) + paise(x.amount));
+    const total = sum(ins);
+    const bar = (v) => h('div', { class: 'cb-bar' }, h('span', { style: { width: `${total ? Math.max(3, Math.round((v / total) * 100)) : 0}%` } }));
+    const row = (label, v, sub, href) => h(href ? 'a' : 'div', { class: 'cb-row', ...(href ? { href, onclick: () => s.close() } : {}) },
+      h('div', { class: 'cb-top' }, h('span', null, label), h('b', null, inr(v))), bar(v), sub && h('div', { class: 'cb-sub' }, sub));
+    const s = sheet({ title: `Paid in total: ${inr(total)}`, body: ins.length ? h('div', { class: 'cb' },
+      h('h3', { class: 'cb-h' }, 'What it was for'),
+      [...byFor.values()].sort((a, b) => b.sum - a.sum).map((e) => row(e.label, e.sum, plural(e.n, 'payment'), e.href)),
+      h('h3', { class: 'cb-h' }, 'How it was paid'),
+      [...byHow.entries()].sort((a, b) => b[1] - a[1]).map(([m, v]) => row(METHODS[m] || 'Other', v)),
+      h('h3', { class: 'cb-h' }, 'Latest payments'),
+      h('div', { class: 'panel list' }, txRows(ins.slice(0, 5))),
+      ins.length > 5 && h('button', { class: 'rv-link', onclick: () => { s.close(); goTab('payments'); } }, `See all ${ins.length} payments`))
+      : h('p', { class: 'muted' }, 'Nothing received from this client yet.') });
+  }
+
+  // Still due: each order or project with money outstanding
+  function dueSheet() {
+    const items = [
+      ...d.orders.filter((o) => o.status !== 'cancelled' && paise(o.outstanding) > 0).map((o) => ({ label: o.name, sub: `Order · ${inr(paise(o.total_value))} in total`, v: paise(o.outstanding), href: `#/orders/${o.id}` })),
+      ...d.projects.filter((p) => p.status !== 'cancelled' && paise(p.due) > 0).map((p) => ({ label: p.name, sub: `Project · ${inr(paise(p.quoted))} quoted`, v: paise(p.due), href: `#/projects/${p.id}` })),
+    ].sort((a, b) => b.v - a.v);
+    const s = sheet({ title: `Still due: ${inr(paise(t.outstanding))}`, body: h('div', { class: 'panel list' }, items.map((x) => h('a', { class: 'row', href: x.href, onclick: () => s.close() },
+      h('div', { class: 'grow' }, h('div', { class: 't' }, x.label), h('div', { class: 's' }, x.sub)),
+      h('div', { class: 'end' }, h('div', { class: 'tx-amt out' }, inr(x.v)), h('div', { class: 's' }, 'due')), icon('right', 'chev')))) });
+  }
+
 
   // ---------------------------------------------------------------- tabs
   const TABS = [['orders', `Orders ${d.orders.length}`], ['projects', `Projects ${d.projects.length}`], ['payments', `Payments ${d.transactions.length}`], ['services', `Services ${services.length}`], ['products', `Products ${d.products.length}`]];
@@ -77,6 +133,11 @@ export async function render(page, [id], query) {
   const tabs = seg(shownTabs, tab, (v) => { tab = v; shown = { id, tab }; draw(true); setFab(); });
   setFab();
   page.append(h('div', { class: 'tabs-bar' }, tabs), panel);
+  function goTab(k) {
+    if (!shownTabs.some(([x]) => x === k)) return;
+    tab = k; shown = { id, tab }; tabs.set(k); draw(true); setFab();
+    tabs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   function draw(anim) {
     const wrap = h('div', { class: anim ? 'page-enter' : '' });
