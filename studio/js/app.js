@@ -106,7 +106,12 @@ const FAB_ACTION = {
 // A detail page can give the + button its own job (e.g. a client page: new order, project or payment for that
 // client, depending on the open tab). Cleared on every route change; the + is hidden on detail pages without one.
 let pageFab = null;
-export function setPageFab(fn) { pageFab = fn; fab?.classList.toggle('hidden', !fn); }
+export function setPageFab(fn, glaze = null) {
+  pageFab = fn;
+  fab?.classList.toggle('hidden', !fn);
+  // the + takes the colour of what it adds (e.g. jade for a payment, turquoise for a project)
+  if (glaze) fab?.style.setProperty('--glaze', `var(--g-${glaze})`); else fab?.style.removeProperty('--glaze');
+}
 function layout() {
   const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, icon(n.icon), h('span', null, n.label));
   const sideLink = (n) => h('a', { href: '#/' + n.path, dataset: { path: n.path } },
@@ -155,7 +160,7 @@ async function route({ animate = true } = {}) {
   currentSection = section;
   document.body.dataset.section = section;
   if (path !== '') unmountBackdrop();
-  pageFab = null;
+  pageFab = null; fab?.style.removeProperty('--glaze');
   if (!path.startsWith('clients/')) import('./views/client.js').then((m) => m.forgetTab?.()).catch(() => {});
   fab?.classList.toggle('hidden', path.includes('/') || section === 'settings');
   [...sideLinks, ...bottomLinks].forEach((a) => {

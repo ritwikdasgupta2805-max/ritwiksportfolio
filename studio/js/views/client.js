@@ -127,7 +127,7 @@ export async function render(page, [id], query) {
       : tab === 'projects' ? () => forms('project').then((f) => f.openProjectForm(null, { client_id: c.id }))
         : addPayment;
     deskAdd.lastChild.textContent = tab === 'orders' ? 'New order' : tab === 'projects' ? 'New project' : 'Add payment';
-    import('../app.js').then((m) => m.setPageFab(fabAction));
+    import('../app.js').then((m) => m.setPageFab(fabAction, tab === 'orders' ? 'copper' : tab === 'projects' ? 'turquoise' : 'jade'));
   };
   shown = { id, tab };
   const tabs = seg(shownTabs, tab, (v) => { tab = v; shown = { id, tab }; draw(true); setFab(); });
