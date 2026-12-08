@@ -11,7 +11,7 @@ with sync_playwright() as p:
     cid = pg.evaluate("async () => { const {api} = await import('./js/api.js'); return (await api.save('clients', {name: 'Café Rumi'})).id; }")
     pg.goto(BASE + '#/clients/' + cid); pg.wait_for_selector('.tabs-bar')
     assert 'Orders 0' in pg.locator('.tabs-bar').inner_text()
-    pg.get_by_role('button', name='New order').first.click(); pg.wait_for_selector('.sheet.on .piece'); s = sheet(pg)
+    pg.locator('.fab').click(); pg.wait_for_selector('.sheet.on .piece'); s = sheet(pg)
     assert s.locator('input:visible').count() == 1, 'only the piece is asked at first'
     assert s.locator('.order-part').is_hidden()
     pg.screenshot(path='/tmp/lean1.png')
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     assert sorted(float(a) for a, m, o in tx) == [1000.0, 5400.0] and all(o for a, m, o in tx), tx
     # quantity is optional: a piece with a rate and no quantity
     pg.wait_for_timeout(5000)
-    pg.get_by_role('button', name='New order').first.click(); pg.wait_for_selector('.sheet.on .piece'); s = sheet(pg)
+    pg.locator('.fab').click(); pg.wait_for_selector('.sheet.on .piece'); s = sheet(pg)
     s.locator('input[aria-label="Piece"]').fill('Coaster set')
     assert s.locator('.qty').count() == 0, 'quantity is optional and hidden until asked for'
     s.locator('.seg button', has_text='Sample').first.click()

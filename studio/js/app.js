@@ -103,6 +103,10 @@ const FAB_ACTION = {
   clients: () => import('./forms/client.js').then((m) => m.openClientForm()),
   me: () => import('./views/me.js').then((m) => m.fab()),
 };
+// A detail page can give the + button its own job (e.g. a client page: new order, project or payment for that
+// client, depending on the open tab). Cleared on every route change; the + is hidden on detail pages without one.
+let pageFab = null;
+export function setPageFab(fn) { pageFab = fn; fab?.classList.toggle('hidden', !fn); }
 function layout() {
   const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, icon(n.icon), h('span', null, n.label));
   const sideLink = (n) => h('a', { href: '#/' + n.path, dataset: { path: n.path } },
@@ -110,7 +114,7 @@ function layout() {
   sideLinks = NAV.map(sideLink);
   bottomLinks = NAV.filter((n) => MOBILE_NAV.includes(n.path)).map((n) => link(n));
   main = h('main', { class: 'main', id: 'main' });
-  fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
+  fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (pageFab || FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
   clear(root, h('div', { class: 'app' },
     h('aside', { class: 'side' },
       h('a', { class: 'brand', href: '#/' }, brandMark(), h('div', null, h('b', null, 'Parul Sao'), h('span', null, 'Studio'))),
@@ -151,6 +155,7 @@ async function route({ animate = true } = {}) {
   currentSection = section;
   document.body.dataset.section = section;
   if (path !== '') unmountBackdrop();
+  pageFab = null;
   fab?.classList.toggle('hidden', path.includes('/') || section === 'settings');
   [...sideLinks, ...bottomLinks].forEach((a) => {
     const p = a.dataset.path;

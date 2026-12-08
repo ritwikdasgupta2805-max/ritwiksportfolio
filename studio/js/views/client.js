@@ -18,6 +18,9 @@ export async function render(page, [id], query) {
   const t = d.totals;
   const services = d.transactions.filter((x) => x.is_service && x.direction === 'in');
 
+  // on a computer the + button isn't shown: one header button does the same job, named for the open tab
+  const deskAdd = h('button', { class: 'btn primary desk-only', onclick: () => fabAction?.() }, icon('plus'), h('span'));
+  let fabAction = null;
   put(page,
     h('a', { class: 'back', href: '#/clients' }, icon('left'), 'Clients'),
     h('header', { class: 'head', style: { alignItems: 'center' } },
@@ -26,12 +29,13 @@ export async function render(page, [id], query) {
       h('div', { class: 'actions' },
         moreButton(c.name, [
           { label: 'Edit details', icon: 'edit', onClick: () => forms('client').then((m) => m.openClientForm(c)) },
+          { label: 'Add payment', icon: 'finance', onClick: () => addPayment() },
           { label: 'New order', icon: 'order', onClick: () => newOrder(c) },
           { label: 'New project', icon: 'projects', onClick: () => forms('project').then((m) => m.openProjectForm(null, { client_id: c.id })) },
           c.archived_at ? { label: 'Restore client', icon: 'undo', onClick: async () => { await api.restore('clients', c.id); toast('Client restored'); store.changed(); } }
             : { label: 'Delete client', icon: 'trash', danger: true, onClick: () => DELETE.client(c) },
         ]),
-        h('button', { class: 'btn primary', onclick: () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id })) }, icon('plus'), 'Add payment'))),
+        deskAdd)),
     h('div', { class: 'contact-line', style: { marginBottom: '20px' } },
       c.phone && h('a', { href: telHref(c.phone) }, icon('phone'), fmtPhone(c.phone)),
       c.phone && h('a', { href: waHref(c.phone), target: '_blank', rel: 'noopener' }, 'WhatsApp'),
@@ -52,15 +56,24 @@ export async function render(page, [id], query) {
   let tab = query.tab || tabMemory[id] || shownTabs[0][0];
   if (!shownTabs.some(([k]) => k === tab)) tab = shownTabs[0][0];
   const panel = h('div');
-  const tabs = seg(shownTabs, tab, (v) => { tab = v; tabMemory[id] = v; draw(true); });
+  const addPayment = () => forms('transaction').then((m) => m.openTransactionForm(null, { direction: 'in', client_id: c.id }));
+  // the + button follows the open tab
+  const setFab = () => {
+    fabAction = tab === 'orders' ? () => newOrder(c)
+      : tab === 'projects' ? () => forms('project').then((f) => f.openProjectForm(null, { client_id: c.id }))
+        : addPayment;
+    deskAdd.lastChild.textContent = tab === 'orders' ? 'New order' : tab === 'projects' ? 'New project' : 'Add payment';
+    import('../app.js').then((m) => m.setPageFab(fabAction));
+  };
+  const tabs = seg(shownTabs, tab, (v) => { tab = v; tabMemory[id] = v; draw(true); setFab(); });
+  setFab();
   page.append(h('div', { class: 'tabs-bar' }, tabs), panel);
 
   function draw(anim) {
     const wrap = h('div', { class: anim ? 'page-enter' : '' });
     if (tab === 'orders') {
-      wrap.append(h('div', { class: 'sec-row', style: { marginTop: '4px' } }, h('span'), h('button', { class: 'btn sm', onclick: () => newOrder(c) }, icon('plus'), 'New order')),
-        d.orders.length ? h('div', { class: 'order-list' }, d.orders.map((o) => orderBlock(o, { showClient: false, repeat: true })))
-          : emptyLine('No orders yet. Add one with New order. Repeat orders can then be entered in one tap.'));
+      wrap.append(d.orders.length ? h('div', { class: 'order-list' }, d.orders.map((o) => orderBlock(o, { showClient: false, repeat: true })))
+          : emptyLine('No orders yet. Tap + to add one. Repeat orders can then be entered in one tap.'));
     } else if (tab === 'projects') {
       // the same row as Today and the Projects list: the stage in hand, and when it's due
       const today = todayISO();
