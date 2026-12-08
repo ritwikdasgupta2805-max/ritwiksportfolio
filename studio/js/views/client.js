@@ -39,7 +39,7 @@ export async function render(page, [id], query) {
         deskAdd)),
     h('div', { class: 'contact-line', style: { marginBottom: '18px' } },
       c.phone && h('a', { href: telHref(c.phone) }, icon('phone'), fmtPhone(c.phone)),
-      c.phone && h('a', { href: waHref(c.phone), target: '_blank', rel: 'noopener' }, 'WhatsApp'),
+      c.phone && h('a', { href: waHref(c.phone), target: '_blank', rel: 'noopener' }, icon('chat'), 'WhatsApp'),
       c.email && h('a', { href: `mailto:${c.email}` }, icon('mail'), c.email),
       c.address && h('span', null, icon('pin'), c.address)),
     h('div', { class: 'figures' },
