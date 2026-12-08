@@ -25,7 +25,7 @@ export async function render(page, [id], query) {
   let fabAction = null;
   put(page,
     h('a', { class: 'back', href: '#/clients' }, icon('left'), 'Clients'),
-    h('header', { class: 'head', style: { alignItems: 'center' } },
+    h('header', { class: 'head tight', style: { alignItems: 'center' } },
       h('div', null, h('h1', null, c.name), h('p', { class: 'sub', style: { marginTop: '2px' } }, `Client since ${fmtDate(c.created_at.slice(0, 10))}`, c.archived_at ? ', archived' : '', h('span', { class: 'ref' }, c.code))),
       h('div', { class: 'actions' },
         moreButton(c.name, [
@@ -37,7 +37,7 @@ export async function render(page, [id], query) {
             : { label: 'Delete client', icon: 'trash', danger: true, onClick: () => DELETE.client(c) },
         ]),
         deskAdd)),
-    h('div', { class: 'contact-line', style: { marginBottom: '20px' } },
+    h('div', { class: 'contact-line', style: { marginBottom: '18px' } },
       c.phone && h('a', { href: telHref(c.phone) }, icon('phone'), fmtPhone(c.phone)),
       c.phone && h('a', { href: waHref(c.phone), target: '_blank', rel: 'noopener' }, 'WhatsApp'),
       c.email && h('a', { href: `mailto:${c.email}` }, icon('mail'), c.email),
