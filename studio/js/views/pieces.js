@@ -164,8 +164,8 @@ export async function render(page, _p, query) {
     } else {
       media.append(h('button', { class: 'pin-empty', onclick: open }, icon('camera'), h('span', null, w ? 'No photo yet' : 'Add photos')));
     }
-    if (w) media.append(h('span', { class: 'pin-badge' + (w.availability === 'sold_out' ? ' sold' : '') },
-      w.availability === 'sold_out' ? 'Sold out' : w.availability === 'pre_order' ? 'Pre-order' : 'Website'));
+    if (w && w.availability !== 'in_stock') media.append(h('span', { class: 'pin-badge' + (w.availability === 'sold_out' ? ' sold' : '') },
+      w.availability === 'sold_out' ? 'Sold out' : 'Pre-order'));
     const price = w ? webPrice(w) : (p.status === 'for_sale' && p.price ? +p.price : null);
     const size = w ? sizeOf(w) : (dims(p) || sizeLabel(p));
     const card = h('article', { class: 'pin' + (w ? ' web' : '') },
@@ -204,7 +204,7 @@ export async function render(page, _p, query) {
   }
   const webTr = (w) => h('tr', { onclick: () => openReview(w) },
     h('td', { style: { width: '62px' } }, simg(w.images?.[0]?.thumb_path || w.images?.[0]?.path, { cls: 'thumb', alt: w.name })),
-    h('td', null, h('b', { style: { fontWeight: 600 } }, w.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, `From ${SITE_NAME}`)),
+    h('td', null, h('b', { style: { fontWeight: 600 } }, w.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, w.colour || '')),
     h('td', null, webTag(w)), h('td', null, w.product_type || '–'), h('td', { class: 'r num' }, w.pieces || 1),
     h('td', null, w.colour ? [swatchFor(w.colour), w.colour] : '–'), h('td', null, '–'), h('td', null, w.clay_type || '–'),
     h('td', null, sizeOf(w) || '–'), h('td', { class: 'muted' }, '–'));
@@ -273,9 +273,9 @@ function statusPill(p) {
     text, icon('down'));
 }
 
-// Where a website piece stands: still on sale, a pre-order, or sold out on parulsao.com.
+// A website piece's stock: how many are left, a pre-order, or sold out (no "website" label).
 function webTag(w) {
-  const color = w.availability === 'sold_out' ? 'red' : w.availability === 'pre_order' ? 'ochre' : 'blue';
-  return h('span', { class: `tag web-tag ${color}`, title: availabilityText(w) },
-    w.availability === 'sold_out' ? 'Website, sold out' : w.availability === 'pre_order' ? 'Website, pre-order' : w.stock_qty ? `Website, ${w.stock_qty} left` : 'On the website');
+  if (w.availability === 'in_stock') return w.stock_qty ? h('span', { class: 'tag web-tag', title: availabilityText(w) }, `${w.stock_qty} left`) : null;
+  return h('span', { class: `tag web-tag ${w.availability === 'sold_out' ? 'red' : 'ochre'}`, title: availabilityText(w) },
+    w.availability === 'sold_out' ? 'Sold out' : 'Pre-order');
 }
