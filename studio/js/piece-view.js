@@ -83,7 +83,15 @@ export function openPiece(p, photos = []) {
       h('div', { class: 'pv-price' },
         price != null ? h('b', null, inr(paise(price))) : h('span', { class: 'muted' }, 'No price yet'),
         was ? h('s', null, inr(paise(was))) : null, stock),
-      rows.length ? h('dl', { class: 'pv-specs' }, rows.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))) : null));
+      rows.length ? h('dl', { class: 'pv-specs' }, rows.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))) : null,
+      // a website piece can be deleted from the Gallery (it stays on the website; Undo brings it back)
+      w ? h('button', { class: 'pv-delete', onclick: async () => {
+        try {
+          await api.rpc('website_hide', { wid: w.id, hidden: true });
+          await s.close(); store.changed();
+          toast(`${name} deleted from the Gallery`, { undo: async () => { await api.rpc('website_hide', { wid: w.id, hidden: false }); store.changed(); } });
+        } catch (e) { toastError(e); }
+      } }, icon('trash'), 'Delete from Gallery') : null));
 
   // ---------------------------------------------------------------- one clear action
   const foot = [];
@@ -109,14 +117,6 @@ export function openPiece(p, photos = []) {
   }
   const close = h('button', { class: 'pv-close', 'aria-label': 'Close', onclick: () => s.close() }, icon('down'));
   body.prepend(close);
-  // a website piece can be deleted from the Gallery (it stays on the website; Undo brings it back)
-  if (w) body.prepend(h('button', { class: 'pv-close pv-delete', 'aria-label': `Delete ${name} from the Gallery`, onclick: async () => {
-    try {
-      await api.rpc('website_hide', { wid: w.id, hidden: true });
-      await s.close(); store.changed();
-      toast(`${name} deleted from the Gallery`, { undo: async () => { await api.rpc('website_hide', { wid: w.id, hidden: false }); store.changed(); } });
-    } catch (e) { toastError(e); }
-  } }, icon('trash')));
   const s = sheet({ title: name, body, foot: foot.length ? foot : null });
   s.el.classList.add('piece-view');
   return s;

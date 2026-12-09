@@ -1858,5 +1858,13 @@ a.cb-row:active { opacity: .7; }
 .sw.on span { color: var(--ink); font-weight: 600; }
 .sw:active i { transform: scale(.92); }
 .pill .sw-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); flex: none; }
-.pv-delete { left: auto; right: 14px; color: var(--iron); }
-.sheet.piece-view .pv-count { top: 64px; }
+.pv-delete { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 34px; padding: 14px 0;
+  border-radius: 14px; font-size: 15px; font-weight: 600; color: var(--iron); background: var(--iron-wash); }
+.pv-delete svg { width: 18px; height: 18px; }
+.pv-delete:active { transform: scale(.98); }
+.sheet.piece-view .pv-card { padding-bottom: 40px; }
+
+/* swipe down to close: the sheet follows the finger */
+.sheet.dragging { transition: none; }
+.scrim.dragging { transition: none; }
+.sheet .grab { touch-action: none; }
