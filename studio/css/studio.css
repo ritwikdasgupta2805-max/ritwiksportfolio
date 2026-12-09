@@ -1759,3 +1759,48 @@ a.cb-row:active { opacity: .7; }
 .exhibit.flip .ex-links { justify-content: flex-end; }
 .ex-links .link-btn.ex-link { display: inline-flex; }
 .web-tag { cursor: default; }
+
+/* ---------------------------------------------------------------- Gallery feed: a board of swipeable cards */
+.feed { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; }
+.feed-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+@media (min-width: 760px) { .feed, .feed-col { gap: 18px; } .feed-col { gap: 26px; } }
+.pin { position: relative; opacity: 0; transform: translateY(22px) scale(.97);
+  transition: opacity .7s var(--ease) var(--d, 0ms), transform .8s cubic-bezier(.2, .9, .25, 1.15) var(--d, 0ms); }
+.pin.shown { opacity: 1; transform: none; }
+.pin-media {
+  position: relative; overflow: hidden; border-radius: 20px; isolation: isolate;
+  background: color-mix(in srgb, var(--tint, #cbbfb2) 24%, #f3efe9);
+  box-shadow: 0 1px 2px rgba(40, 30, 20, .05), 0 14px 30px -18px rgba(40, 30, 20, .45);
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
+}
+.pin-media:active { transform: scale(.975); }
+@media (hover: hover) { .pin:hover .pin-media { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(40, 30, 20, .06), 0 22px 40px -20px rgba(40, 30, 20, .5); } }
+.pin-track { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pin-track::-webkit-scrollbar { display: none; }
+.pin-track figure { flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always; cursor: zoom-in; }
+.pin-track img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transform: scale(1.04);
+  transition: opacity .6s var(--ease), transform 1.4s var(--ease); }
+.pin-track img.loaded { opacity: 1; transform: none; }
+.pin-dots { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px 7px; border-radius: 999px;
+  background: rgba(20, 16, 14, .22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: none; }
+.pin-dots i { width: 5px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .55); transition: width .35s var(--ease), background .35s; }
+.pin-dots i.on { width: 14px; background: #fff; }
+.pin-badge { position: absolute; top: 10px; left: 10px; padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 650; letter-spacing: .01em;
+  color: var(--g-chun); background: rgba(255, 255, 255, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: none; }
+.pin-badge.sold { color: var(--iron); }
+.pin-empty { all: unset; position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; cursor: pointer;
+  color: color-mix(in srgb, var(--tint, #8a7c70) 70%, #5a5048); font-size: 13.5px; font-weight: 600; }
+.pin-empty svg { width: 28px; height: 28px; opacity: .8; }
+.pin-text { all: unset; display: block; padding: 10px 6px 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pin-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-weight: 600; font-size: 14.5px; line-height: 1.28; letter-spacing: -0.01em; color: var(--ink); }
+.pin-meta { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--ink-3); }
+.pin-meta b { font-weight: 650; color: var(--ink); margin-right: 6px; }
+.pin-add { all: unset; position: absolute; top: 9px; right: 9px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: var(--ink); background: rgba(255, 255, 255, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .25); transition: transform .2s var(--ease); }
+.pin-add:active { transform: scale(.88); }
+.pin-add svg { width: 17px; height: 17px; }
+.pin-status { padding: 6px 6px 0; }
+.pin-status .tag { height: 22px; font-size: 11.5px; padding: 0 8px; }
+@media (prefers-reduced-motion: reduce) { .pin, .pin-track img { transition: none; transform: none; } }

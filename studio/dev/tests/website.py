@@ -30,11 +30,15 @@ with sync_playwright() as p:
     assert '3 pieces from your website' in t
     pg.screenshot(path='/tmp/web_today.png')
     # Gallery: all five website pieces, with photos and only field details
-    pg.goto(BASE + '#/pieces'); pg.wait_for_selector('.exhibit.web'); pg.wait_for_timeout(1200)
-    assert pg.locator('.exhibit.web').count() == 5
-    g = pg.locator('.exhibit.web', has_text='Arbor Vessel').inner_text(); print('gallery:', g.replace('\n', ' | '))
-    assert 'Stoneware' in g and 'W 13 × H 18 cm' in g and '₹2,548' in g and 'handmade' not in g.lower()
-    assert 'sold out' in pg.locator('.exhibit.web', has_text='Monstera').inner_text().lower()
+    pg.goto(BASE + '#/pieces'); pg.wait_for_selector('.pin.web'); pg.wait_for_timeout(1200)
+    assert pg.locator('.pin.web').count() == 5 and pg.locator('.feed-col').count() == 2
+    g = pg.locator('.pin.web', has_text='Arbor Vessel').inner_text(); print('gallery:', g.replace('\n', ' | '))
+    assert 'W 13 × H 18 cm' in g and '₹2,548' in g and 'handmade' not in g.lower()
+    assert 'sold out' in pg.locator('.pin.web', has_text='Monstera').inner_text().lower()
+    # swipe through a piece's photos
+    tr = pg.locator('.pin.web', has_text='Monstera').locator('.pin-track')
+    tr.evaluate('t => t.scrollTo({left: t.clientWidth})'); pg.wait_for_timeout(500)
+    assert pg.locator('.pin.web', has_text='Monstera').locator('.pin-dots i').nth(1).get_attribute('class') == 'on'
     pg.screenshot(path='/tmp/web_gallery.png', full_page=False)
     # Inventory: the card, then the review list
     pg.goto(BASE + '#/pieces?tab=inventory'); pg.wait_for_selector('.web-nudge')
@@ -75,8 +79,9 @@ with sync_playwright() as p:
     assert pg.locator('.web-nudge').count() == 0
     inv = pg.locator('.main').inner_text(); assert 'Arbor Vessel' in inv and 'Shell Mug' in inv
     # Gallery: added pieces show once (as studio pieces), the rest stay as website pieces
-    pg.goto(BASE + '#/pieces?tab=gallery'); pg.wait_for_selector('.exhibit'); pg.wait_for_timeout(900)
-    assert pg.locator('.exhibit.web').count() == 3 and pg.locator('.exhibit:not(.web)').count() == 2
+    pg.goto(BASE + '#/pieces?tab=gallery'); pg.wait_for_selector('.pin'); pg.wait_for_timeout(900)
+    assert pg.locator('.pin.web').count() == 3 and pg.locator('.pin:not(.web)').count() == 2
+    pg.screenshot(path='/tmp/web_feed.png')
     # deleting the piece's photo keeps the website copy
     path = q("select path from media limit 1")
     assert q(f"select public.paths_in_use(array['{path}'])") != '{}'
@@ -91,5 +96,8 @@ with sync_playwright() as p:
     # desktop look
     pg.set_viewport_size({'width': 1280, 'height': 900}); pg.goto(BASE + '#/pieces?tab=inventory'); pg.wait_for_selector('.web-nudge'); pg.wait_for_timeout(500)
     pg.screenshot(path='/tmp/web_desktop.png')
+    pg.goto(BASE + '#/pieces?tab=gallery'); pg.wait_for_selector('.pin'); pg.wait_for_timeout(1200)
+    assert pg.locator('.feed-col').count() == 3
+    pg.screenshot(path='/tmp/web_feed_desktop.png')
     print('errors', errs); assert not errs
     print('WEBSITE TESTS PASSED')

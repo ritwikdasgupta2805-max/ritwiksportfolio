@@ -67,10 +67,10 @@ with sync_playwright() as p:
         assert '3 pieces' in pg.locator('.head .sub').inner_text()
         ok('I1','edit piece, change cover photo')
         # inventory: mark for sale with stock and price from the Gallery, sell some, then mark sold
-        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.exhibit'); pg.wait_for_timeout(800)
+        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); pg.wait_for_timeout(800)
         pg.locator('.search input').fill('celadon vase'); pg.wait_for_timeout(400)
-        assert pg.locator('.exhibit').count()==1
-        pg.locator('.exhibit .status-pill').click(); pg.wait_for_timeout(600); s=sheet(pg)
+        assert pg.locator('.pin').count()==1
+        pg.locator('.pin .status-pill').click(); pg.wait_for_timeout(600); s=sheet(pg)
         s.locator('.qty input').fill('5'); lab(s,'Price each (₹)').fill('2400'); s.get_by_role('button', name='Save').click(); toast_wait(pg,'for sale'); pg.wait_for_timeout(900)
         pg.goto(BASE+'#/pieces?tab=inventory'); pg.wait_for_selector('.stock-line'); pg.wait_for_timeout(500)
         assert 'Celadon bud vase' in pg.locator('table.t').inner_text()
@@ -78,11 +78,11 @@ with sync_playwright() as p:
         s.locator('.qty input').fill('2'); s.locator('.ac input').fill('Gallery visitor'); s.get_by_role('button', name='Record sale of ₹4,800').click(); toast_wait(pg,'3 left'); pg.wait_for_timeout(900)
         assert pg.locator('table.t tr', has_text='Celadon bud vase').locator('td').nth(3).inner_text()=='3'
         pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='2 × Celadon bud vase').count()==1
-        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.exhibit'); pg.locator('.search input').fill('celadon vase'); pg.wait_for_timeout(400)
-        pg.locator('.exhibit .status-pill').click(); pg.wait_for_timeout(600); sheet(pg).locator('.chip', has_text='Sold').click(); sheet(pg).get_by_role('button', name='Save').click(); toast_wait(pg,'sold'); pg.wait_for_timeout(900)
+        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); pg.locator('.search input').fill('celadon vase'); pg.wait_for_timeout(400)
+        pg.locator('.pin .status-pill').click(); pg.wait_for_timeout(600); sheet(pg).locator('.chip', has_text='Sold').click(); sheet(pg).get_by_role('button', name='Save').click(); toast_wait(pg,'sold'); pg.wait_for_timeout(900)
         pg.goto(BASE+'#/pieces?tab=inventory'); pg.wait_for_timeout(1200)
         assert 'Celadon bud vase' not in pg.locator('main').inner_text()
-        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.exhibit'); assert pg.locator('.exhibit', has_text='Celadon bud vase').count()==1
+        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); assert pg.locator('.pin', has_text='Celadon bud vase').count()==1
         ok('I2','status changed from the Gallery; sale recorded from Inventory lowers stock and lands in Finance; sold pieces leave Inventory but stay in the Gallery')
         # settings: add custom service, use in transaction
         pg.goto(BASE+'#/settings'); pg.wait_for_selector('.sec-row')

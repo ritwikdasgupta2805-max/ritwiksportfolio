@@ -112,14 +112,14 @@ with sync_playwright() as p:
             with pg.expect_file_chooser() as fc: s.locator('.add-tile', has_text='Add photos').click()
             fc.value.set_files(IMG+img)
             s.get_by_role('button', name='Add piece').click(); pg.wait_for_url(re.compile(r'#/inventory/[\w-]+$'), timeout=15000); pg.wait_for_timeout(700)
-        pg.goto(BASE+'#/pieces?view=photos'); pg.wait_for_selector('.exhibit'); pg.wait_for_timeout(1500)
-        assert pg.locator('.exhibit').count()==4
-        assert pg.locator('.exhibit', has_text='Black Small Planter').locator('.ex-more figure').count()==1
-        pg.locator('.exhibit', has_text='Black Small Planter').locator('.ex-main').click(); pg.wait_for_selector('.lightbox'); pg.wait_for_timeout(500)
+        pg.goto(BASE+'#/pieces?view=photos'); pg.wait_for_selector('.pin'); pg.wait_for_timeout(1500)
+        assert pg.locator('.pin').count()==4
+        assert pg.locator('.pin', has_text='Black Small Planter').locator('.pin-track figure').count()==2
+        pg.locator('.pin', has_text='Black Small Planter').locator('.pin-track figure').first.click(); pg.wait_for_selector('.lightbox'); pg.wait_for_timeout(500)
         assert pg.locator('.lightbox .lb-th').count()==2 and pg.locator('.lightbox .lb-th.on').count()==1; pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
-        ok(6,'every photo shows in the exhibition (4 pieces, both photos of the planter, browsable in the viewer)')
+        ok(6,'every photo shows in the feed (4 pieces, both photos of the planter, browsable in the viewer)')
         pg.locator('.search input').fill('black small planter'); pg.wait_for_timeout(400)
-        assert pg.locator('.exhibit').count()==1
+        assert pg.locator('.pin').count()==1
         pg.screenshot(path='/home/claude/shots/gallery_search.png')
 
         # 7. inventory natural-language search

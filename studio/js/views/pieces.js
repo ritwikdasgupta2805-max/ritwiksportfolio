@@ -4,7 +4,6 @@ import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, seg, pai
 import { icon } from '../icons.js';
 import { indexProduct, searchProducts, describeQuery } from '../search.js';
 import { lightbox } from '../images.js';
-import { shrinkageText } from '../ceramics.js';
 import { loadWebsite, suggestions, nudge, openSuggestions, openReview, showPhotos, availabilityText, sizeOf, webPrice, SITE_NAME } from '../website.js';
 
 export const SWATCH = { black: '#26211e', white: '#f4f2ec', blue: '#2f56a6', green: '#6f9a80', brown: '#7a4a2a', red: '#9c3d33', grey: '#8f8f8a', yellow: '#d4a72c', pink: '#e1a3a8', orange: '#d27a3e', purple: '#7a5a8c', terracotta: '#b5643c', beige: '#d9c7a7' };
@@ -73,7 +72,7 @@ export async function render(page, _p, query) {
   ].filter((d) => d && (d.options.length > 1 || state[d.key]));
   const filters = filterBar(defs, state, () => draw());
   const toggle = h('div', { class: 'view-toggle', role: 'tablist', 'aria-label': 'View' });
-  const drawToggle = () => clear(toggle, [['photos', 'grid', 'Exhibition'], ['list', 'list', 'List']].map(([v, ic, label]) =>
+  const drawToggle = () => clear(toggle, [['photos', 'grid', 'Feed'], ['list', 'list', 'List']].map(([v, ic, label]) =>
     h('button', { class: state.view === v ? 'on' : '', role: 'tab', 'aria-label': label, 'aria-selected': state.view === v, onclick: () => { state.view = v; drawToggle(); draw(true); } }, icon(ic))));
   drawToggle();
   const understood = h('div', { class: 'hint', style: { margin: '-6px 2px 12px' } });
@@ -110,61 +109,77 @@ export async function render(page, _p, query) {
     if (!pics.length) { location.hash = `#/inventory/${p.id}`; return; }
     lightbox(pics.map((x) => ({ ...x, title: p.name, attrs: [p.product_type, p.colour, p.glaze, dims(p), p.clay_type], link: { href: `#/inventory/${p.id}`, label: 'Open details' } })), start);
   }
-  // The photo view is an exhibition: each piece gets its own wall, every photo on show,
-  // with a museum-style label (number, name, material, size, year).
+  // The photo view is a feed, like a Pinterest board: two columns of cards, each with its photos to swipe through.
+  // Tap a photo to see it full screen; tap the name to open the piece.
+  const FEED_COLS = () => (innerWidth >= 1500 ? 4 : innerWidth >= 1100 ? 3 : 2);   // two on phones and tablets
   function photos(rows) {
-    const wall = h('div', { class: 'exhibition' }, rows.map((p, i) => {
-      if (p._web) return webExhibit(p, i);
-      const pics = photosOf.get(p.id) || [];
-      const [main, ...rest] = pics;
-      const year = p.made_on ? p.made_on.slice(0, 4) : '';
-      const material = [p.clay_type, p.glaze && `${p.glaze} glaze`].filter(Boolean).join(', ');
-      const size = dims(p) || sizeLabel(p);
-      const label = h('div', { class: 'ex-label' },
-        h('div', { class: 'ex-top' }, h('span', { class: 'ex-no' }, `No. ${String(i + 1).padStart(2, '0')}`), statusPill(p)),
-        h('h2', { class: 'ex-title' }, p.name),
-        material && h('div', { class: 'ex-line' }, material),
-        h('div', { class: 'ex-line muted' }, [size, year, p.pieces > 1 ? `${p.pieces} pieces` : null].filter(Boolean).join(', ')),
-        shrinkageText(p.size_before, p.size_after) && h('div', { class: 'ex-line muted' }, shrinkageText(p.size_before, p.size_after)),
-        p.notes && h('p', { class: 'ex-note' }, p.notes),
-        h('a', { class: 'ex-link', href: `#/inventory/${p.id}` }, 'View piece', icon('right')));
-      const frame = main
-        ? h('figure', { class: 'ex-main', onclick: () => openPhotos(p, 0), style: main.width && main.height ? { aspectRatio: `${main.width} / ${main.height}`, '--fw': `${Math.round(560 * main.width / main.height)}px` } : null },
-            simg(main.path, { alt: p.name }))
-        : h('a', { class: 'ex-main ex-empty', href: `#/inventory/${p.id}` }, icon('camera'), 'Add photos to show this piece');
-      const more = rest.length > 0 && h('div', { class: 'ex-more' }, rest.map((m, j) =>
-        h('figure', { onclick: () => openPhotos(p, j + 1), style: m.width && m.height ? { aspectRatio: `${m.width} / ${m.height}` } : null }, simg(m.thumb_path || m.path, { alt: `${p.name}, photo ${j + 2}` }))));
-      return h('section', { class: 'exhibit' + (i % 2 ? ' flip' : '') }, h('div', { class: 'ex-art' }, frame, more), label);
-    }));
-    // A quiet reveal as each piece comes into view.
+    const feed = h('div', { class: 'feed' });
+    const cards = rows.map((p, i) => pin(p, i));
+    let cols = 0;
+    const layout = () => {
+      const n = FEED_COLS();
+      if (n === cols) return;
+      cols = n;
+      // each card goes to the shortest column (by photo shape), so both columns stay even like a board
+      const colEls = Array.from({ length: n }, () => h('div', { class: 'feed-col' }));
+      const heights = new Array(n).fill(0);
+      cards.forEach((c) => { const k = heights.indexOf(Math.min(...heights)); colEls[k].append(c); heights[k] += c._ratio + 0.32; });
+      clear(feed, colEls);
+    };
+    layout();
+    const onResize = debounce(() => { if (!feed.isConnected) return removeEventListener('resize', onResize); layout(); }, 150);
+    addEventListener('resize', onResize);
+    // cards drift up softly as they come into view
     if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-      requestAnimationFrame(() => wall.querySelectorAll('.exhibit').forEach((el) => io.observe(el)));
-    } else wall.querySelectorAll('.exhibit').forEach((el) => el.classList.add('shown'));
-    return wall;
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -4% 0px' });
+      requestAnimationFrame(() => cards.forEach((c) => io.observe(c)));
+    } else cards.forEach((c) => c.classList.add('shown'));
+    return feed;
   }
-  // A website piece on the wall: its photos, the website's details, and a way to add it to the inventory.
-  function webExhibit(p, i) {
+
+  // One card: swipeable photos, then the name and a line of what matters.
+  function pin(p, i) {
     const w = p._web;
-    const [main, ...rest] = w.images || [];
-    const canAdd = w.availability !== 'sold_out';
-    const price = webPrice(w);
-    const label = h('div', { class: 'ex-label' },
-      h('div', { class: 'ex-top' }, h('span', { class: 'ex-no' }, `No. ${String(i + 1).padStart(2, '0')}`), webTag(w)),
-      h('h2', { class: 'ex-title' }, w.name),
-      w.clay_type && h('div', { class: 'ex-line' }, w.clay_type),
-      h('div', { class: 'ex-line muted' }, [sizeOf(w), price != null ? inr(paise(price)) : null].filter(Boolean).join(', ')),
-      w.colour && h('div', { class: 'ex-line muted' }, w.colour),
-      h('div', { class: 'ex-links' },
-        canAdd && h('button', { class: 'ex-link link-btn', onclick: () => openReview(w) }, icon('plus'), 'Add to Inventory'),
-        h('a', { class: 'ex-link', href: w.url, target: '_blank', rel: 'noopener' }, `See on ${SITE_NAME}`, icon('right'))));
-    const frame = main
-      ? h('figure', { class: 'ex-main', onclick: () => openPhotos(p, 0), style: main.width && main.height ? { aspectRatio: `${main.width} / ${main.height}`, '--fw': `${Math.round(560 * main.width / main.height)}px` } : null },
-          simg(main.path, { alt: w.name }))
-      : h('a', { class: 'ex-main ex-empty', href: w.url, target: '_blank', rel: 'noopener' }, icon('gallery'), 'No photo on the website');
-    const more = rest.length > 0 && h('div', { class: 'ex-more' }, rest.map((m, j) =>
-      h('figure', { onclick: () => openPhotos(p, j + 1), style: m.width && m.height ? { aspectRatio: `${m.width} / ${m.height}` } : null }, simg(m.thumb_path || m.path, { alt: `${w.name}, photo ${j + 2}` }))));
-    return h('section', { class: 'exhibit web' + (i % 2 ? ' flip' : '') }, h('div', { class: 'ex-art' }, frame, more), label);
+    const pics = w ? (w.images || []) : (photosOf.get(p.id) || []);
+    const first = pics[0];
+    const ratio = first?.width && first?.height ? Math.min(1.6, Math.max(0.8, first.height / first.width)) : 1.2;
+    const tint = swatchFor(p.colour)?.style.background || null;
+    const open = () => (w ? openReview(w) : (location.hash = `#/inventory/${p.id}`));
+    const media = h('div', { class: 'pin-media', style: { aspectRatio: `1 / ${ratio}`, ...(tint ? { '--tint': tint } : {}) } });
+    if (pics.length) {
+      const track = h('div', { class: 'pin-track' }, pics.map((m, j) =>
+        h('figure', { onclick: () => openPhotos(p, j) }, simg(m.thumb_path || m.path, { alt: j ? `${p.name}, photo ${j + 1}` : p.name }))));
+      media.append(track);
+      if (pics.length > 1) {
+        const dots = h('div', { class: 'pin-dots', 'aria-hidden': 'true' }, pics.slice(0, 8).map((_, j) => h('i', { class: j ? '' : 'on' })));
+        let cur = 0;
+        track.addEventListener('scroll', () => {
+          const k = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+          if (k === cur) return;
+          cur = k;
+          [...dots.children].forEach((d, j) => d.classList.toggle('on', j === Math.min(k, 7)));
+        }, { passive: true });
+        media.append(dots);
+      }
+    } else {
+      media.append(h('button', { class: 'pin-empty', onclick: open }, icon('camera'), h('span', null, w ? 'No photo yet' : 'Add photos')));
+    }
+    if (w) media.append(h('span', { class: 'pin-badge' + (w.availability === 'sold_out' ? ' sold' : '') },
+      w.availability === 'sold_out' ? 'Sold out' : w.availability === 'pre_order' ? 'Pre-order' : 'Website'));
+    const price = w ? webPrice(w) : (p.status === 'for_sale' && p.price ? +p.price : null);
+    const size = w ? sizeOf(w) : (dims(p) || sizeLabel(p));
+    const card = h('article', { class: 'pin' + (w ? ' web' : '') },
+      media,
+      h('button', { class: 'pin-text', onclick: open },
+        h('span', { class: 'pin-name' }, p.name),
+        h('span', { class: 'pin-meta' },
+          price != null ? h('b', null, inr(paise(price))) : null,
+          [p.product_type, size].filter(Boolean).join(' · '))),
+      w ? (w.availability !== 'sold_out' ? h('button', { class: 'pin-add', 'aria-label': `Add ${w.name} to Inventory`, onclick: () => openReview(w) }, icon('plus')) : null)
+        : h('div', { class: 'pin-status' }, statusPill(p)));
+    card._ratio = ratio;
+    card.style.setProperty('--d', `${(i % 6) * 40}ms`);
+    return card;
   }
   function table(rows) {
     const th = (label, key, cls = '') => key ? h('th', { class: 'sortable ' + cls, onclick: () => { if (state.sort === key) state.dir *= -1; else { state.sort = key; state.dir = 1; } draw(); } },
