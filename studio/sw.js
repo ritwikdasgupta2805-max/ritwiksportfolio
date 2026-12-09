@@ -2,7 +2,7 @@
 // Tries the network first (so updates arrive at once). Falls back to the stored copy when the network
 // is down, slow, or answers with an error — e.g. for the minute GitHub Pages is publishing an update.
 // Never caches database calls or photos – those stay private and live.
-const VERSION = 'v107';           // bump on every release so phones pick up the new worker
+const VERSION = 'v110';           // bump on every release so phones pick up the new worker
 const CACHE = 'studio-shell';    // one lasting store: an update never throws away the last good copy first
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(

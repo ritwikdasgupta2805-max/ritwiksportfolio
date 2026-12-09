@@ -27,7 +27,7 @@ const COLOURS = {
   white: ['white', 'off white', 'offwhite', 'ivory', 'cream', 'milky', 'snow', 'chalk'],
   blue: ['blue', 'cobalt', 'navy', 'indigo', 'sky blue', 'azure', 'teal blue'],
   green: ['green', 'celadon', 'sage', 'olive', 'jade', 'emerald', 'mint', 'teal'],
-  brown: ['brown', 'chocolate', 'coffee', 'rust', 'amber', 'tan', 'iron'],
+  brown: ['brown', 'chocolate', 'coffee', 'rust', 'amber', 'tan', 'iron', 'caramel', 'umber'],
   red: ['red', 'oxblood', 'maroon', 'crimson', 'copper red'],
   grey: ['grey', 'gray', 'ash', 'slate', 'stone'],
   yellow: ['yellow', 'ochre', 'mustard', 'honey', 'gold'],
@@ -107,6 +107,13 @@ const typeKeyOf = (name) => {
   for (const [phrase, key] of T_TYPES) if (n === phrase || n.endsWith(' ' + phrase) || n === key) return key;
   return n;
 };
+// Colour families a description mentions ("Glossy greenish brown" → green, brown); "assorted" for mixed sets.
+export function colourFamilies(text) {
+  const out = colourKeysOf(String(text || '').replace(/-/g, ' ').replace(/([a-z]+?)ish\b/gi, '$1'));   // greenish → green, bluish → blue
+  if (/\b(assorted|various|multi|mixed|rainbow)\b/i.test(text || '')) out.add('assorted');
+  return out;
+}
+export const COLOUR_FAMILIES = Object.keys(COLOURS);
 const colourKeysOf = (text) => { const out = new Set(); const n = ' ' + norm(text).split(' ').map(stem).join(' ') + ' '; for (const [p, k] of T_COL) if (n.includes(' ' + p + ' ')) out.add(k); return out; };
 const clayKeyOf = (text) => { const n = ' ' + norm(text) + ' '; for (const [p, k] of T_CLAY) if (n.includes(' ' + p + ' ')) return k; return null; };
 const sizeKeyOf = (p) => {

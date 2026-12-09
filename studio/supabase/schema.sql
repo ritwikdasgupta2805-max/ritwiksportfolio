@@ -1779,7 +1779,35 @@ language sql stable security invoker set search_path = public as $$
                 where i ->> 'path' = p or i ->> 'thumb_path' = p);
 $$;
 
-insert into public.schema_info (id, version) values (1, 16)
+-- v17: Parul can delete a website piece from the Gallery. It stays hidden even when the nightly sync sees it again.
+alter table public.website_pieces add column if not exists hidden_at timestamptz;
+create or replace function public.website_hide(wid uuid, hidden boolean default true) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare r jsonb;
+begin
+  perform public.assert_member();
+  update public.website_pieces set hidden_at = case when hidden then now() else null end, updated_at = now()
+  where id = wid returning to_jsonb(website_pieces) into r;
+  if r is null then raise exception 'That website piece is no longer there.' using errcode = 'P0002'; end if;
+  return r;
+end $$;
+-- the list leaves out deleted ones (redefined here so it can see hidden_at)
+create or replace function public.website_list() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(to_jsonb(w) || jsonb_build_object(
+            'in_studio', coalesce(case when lp.archived_at is null then lp.id end,
+                                  (select p.id from public.products p
+                                   where p.archived_at is null and lower(btrim(p.name)) = lower(btrim(w.name))
+                                   order by p.created_at limit 1)))
+          order by w.first_seen desc, w.name), '[]')
+          from public.website_pieces w
+          left join public.products lp on lp.id = w.product_id
+          where w.removed_at is null and w.hidden_at is null);
+end $$;
+
+insert into public.schema_info (id, version) values (1, 17)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

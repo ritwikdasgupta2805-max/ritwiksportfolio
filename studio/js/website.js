@@ -208,6 +208,5 @@ export async function openReview(w, { onAdded } = {}) {
 export function showPhotos(w, start = 0) {
   const pics = w.images || [];
   if (!pics.length) { openReview(w); return; }
-  lightbox(pics.map((m) => ({ ...m, title: w.name, attrs: [w.product_type, w.colour, sizeOf(w), w.clay_type, availabilityText(w)],
-    link: { href: w.url, label: `Open on ${SITE_NAME}` } })), start);
+  lightbox(pics.map((m) => ({ ...m })), start);   // just the photos: the details live in the piece view
 }

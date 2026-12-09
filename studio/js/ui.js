@@ -408,6 +408,17 @@ export function viewPicker(text, title, groups) {
 
 // ------------------------------------------------------------------ filters: one button, a sheet, removable pills
 // defs: [{ key, label, options: [[value, label]] }]; state: object holding the chosen values.
+// Colours as round swatches (tap again to clear), each with its name underneath.
+function swatchChoice(d, value, onChange) {
+  let cur = value;
+  const wrap = h('div', { class: 'swatch-row', role: 'radiogroup' });
+  const render = () => clear(wrap, d.options.map(([v, label]) => h('button', {
+    type: 'button', class: 'sw' + (String(cur) === String(v) ? ' on' : ''), role: 'radio', 'aria-checked': String(cur) === String(v), 'aria-label': label,
+    onclick: (e) => { e.stopPropagation(); cur = String(cur) === String(v) ? null : v; render(); onChange?.(cur); },
+  }, h('i', { style: { background: d.swatches[v] } }), h('span', null, label))));
+  render();
+  return wrap;
+}
 export function filterBar(defs, state, onChange) {
   const btn = h('button', { class: 'chip filter-btn', onclick: open });
   const pills = h('div', { class: 'pills' });
@@ -419,7 +430,8 @@ export function filterBar(defs, state, onChange) {
     btn.classList.toggle('on', n > 0);
     clear(pills, active().map((d) => {
       const label = d.type === 'date' ? `${d.label} ${fmtDate(state[d.key], { year: true })}` : d.options.find(([v]) => String(v) === String(state[d.key]))?.[1] ?? state[d.key];
-      return h('button', { class: 'pill', 'aria-label': `Remove ${label}`, onclick: () => { state[d.key] = ''; render(); onChange(); } }, label, icon('x'));
+      const dot = d.type === 'swatch' && h('i', { class: 'sw-dot', style: { background: d.swatches[state[d.key]] } });
+      return h('button', { class: 'pill', 'aria-label': `Remove ${label}`, onclick: () => { state[d.key] = ''; render(); onChange(); } }, dot, label, icon('x'));
     }));
     pills.classList.toggle('hidden', !n);
   }
@@ -430,6 +442,7 @@ export function filterBar(defs, state, onChange) {
         inp.onchange = () => { state[d.key] = inp.value; render(); onChange(); };
         return h('label', { class: 'field' }, h('span', null, d.label), inp);
       }
+      if (d.type === 'swatch') return h('div', { class: 'field' }, h('span', null, d.label), swatchChoice(d, state[d.key] || null, (v) => { state[d.key] = v ?? ''; render(); onChange(); }));
       return h('div', { class: 'field' }, h('span', null, d.label),
         chipChoice(d.options, state[d.key] || null, (v) => { state[d.key] = v ?? ''; render(); onChange(); }));
     }));

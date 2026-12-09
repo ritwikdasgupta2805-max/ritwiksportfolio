@@ -115,7 +115,7 @@ with sync_playwright() as p:
         pg.goto(BASE+'#/pieces?view=photos'); pg.wait_for_selector('.pin'); pg.wait_for_timeout(1500)
         assert pg.locator('.pin').count()==4
         assert pg.locator('.pin', has_text='Black Small Planter').locator('.pin-track figure').count()==2
-        pg.locator('.pin', has_text='Black Small Planter').locator('.pin-track figure').first.click(); pg.wait_for_selector('.lightbox'); pg.wait_for_timeout(500)
+        pg.locator('.pin', has_text='Black Small Planter').locator('.pin-track figure').first.click(); pg.wait_for_selector('.piece-view.on .pv-track figure'); pg.wait_for_timeout(500); pg.locator('.piece-view .pv-track figure').first.click(); pg.wait_for_selector('.lightbox'); pg.wait_for_timeout(500)
         assert pg.locator('.lightbox .lb-th').count()==2 and pg.locator('.lightbox .lb-th.on').count()==1; pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
         ok(6,'every photo shows in the feed (4 pieces, both photos of the planter, browsable in the viewer)')
         pg.locator('.search input').fill('black small planter'); pg.wait_for_timeout(400)

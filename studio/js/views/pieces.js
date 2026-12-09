@@ -2,11 +2,11 @@
 import { api } from '../api.js';
 import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, seg, paise, inr, MONTHS_LONG, PIECE_STATUS } from '../ui.js';
 import { icon } from '../icons.js';
-import { indexProduct, searchProducts, describeQuery } from '../search.js';
-import { lightbox } from '../images.js';
-import { loadWebsite, suggestions, nudge, openSuggestions, openReview, showPhotos, availabilityText, sizeOf, webPrice, SITE_NAME } from '../website.js';
+import { indexProduct, searchProducts, describeQuery, colourFamilies, COLOUR_FAMILIES } from '../search.js';
+import { loadWebsite, suggestions, nudge, openSuggestions, openReview, availabilityText, sizeOf, webPrice, SITE_NAME } from '../website.js';
 
 export const SWATCH = { black: '#26211e', white: '#f4f2ec', blue: '#2f56a6', green: '#6f9a80', brown: '#7a4a2a', red: '#9c3d33', grey: '#8f8f8a', yellow: '#d4a72c', pink: '#e1a3a8', orange: '#d27a3e', purple: '#7a5a8c', terracotta: '#b5643c', beige: '#d9c7a7' };
+const FAMILY_SWATCH = { ...SWATCH, assorted: 'conic-gradient(#2f56a6, #6f9a80, #d4a72c, #b5643c, #9c3d33, #7a5a8c, #2f56a6)' };
 export function swatchFor(colour) {
   const c = String(colour || '').toLowerCase();
   const key = Object.keys(SWATCH).find((k) => c.includes(k)) || (/(cobalt|navy|indigo)/.test(c) ? 'blue' : /(celadon|sage|olive|jade)/.test(c) ? 'green' : /(ivory|cream|off)/.test(c) ? 'white' : /(rust|iron)/.test(c) ? 'brown' : null);
@@ -59,12 +59,15 @@ export async function render(page, _p, query) {
   searchI.addEventListener('input', debounce(() => { state.q = searchI.value; draw(); }, 120));
   const uniq = (f) => [...new Set(list.map(f).filter(Boolean).map((x) => String(x).trim()))].sort((a, b) => a.localeCompare(b));
   const opts = (vals, fmt = (v) => v) => vals.map((v) => [v, fmt(v)]);
+  const familiesOf = all.map((p) => colourFamilies([p.colour, p.glaze].filter(Boolean).join(' ')));
+  const famIndex = new Map(all.map((p, k) => [p, familiesOf[k]]));
   const uniqAll = (f) => [...new Set(all.map(f).filter(Boolean).map((x) => String(x).trim()))].sort((a, b) => a.localeCompare(b));
   const defs = [
     webRows.length && list.length ? { key: 'source', label: 'Source', options: [['studio', 'Made in the studio'], ['website', `On ${SITE_NAME}`]] } : null,
     { key: 'status', label: 'Status', options: Object.entries(PIECE_STATUS).filter(([k]) => list.some((p) => p.status === k)).map(([k, [l]]) => [k, l]) },
     { key: 'type', label: 'Type', options: opts(uniqAll((p) => p.product_type)) },
-    { key: 'colour', label: 'Colour', options: opts(uniqAll((p) => p.colour)) },
+    { key: 'colour', label: 'Colour', type: 'swatch', swatches: FAMILY_SWATCH,
+      options: [...COLOUR_FAMILIES, 'assorted'].filter((f) => familiesOf.some((s) => s.has(f))).map((f) => [f, cap(f)]) },
     { key: 'size', label: 'Size', options: opts(['small', 'medium', 'large'], cap) },
     { key: 'clay', label: 'Clay', options: opts(uniq((p) => p.clay_type)) },
     { key: 'glaze', label: 'Glaze', options: opts(uniq((p) => p.glaze)) },
@@ -93,7 +96,7 @@ export async function render(page, _p, query) {
     let rows = state.q.trim() ? searchProducts(indexed, state.q) : [...all];
     if (state.source) rows = rows.filter((p) => (state.source === 'website') === !!p._web);
     clear(understood, state.q.trim() && describeQuery(state.q) ? `Looking for ${describeQuery(state.q)}` : '');
-    rows = rows.filter((p) => (!state.status || p.status === state.status) && (!state.type || p.product_type === state.type) && (!state.colour || (p.colour || '').trim() === state.colour)
+    rows = rows.filter((p) => (!state.status || p.status === state.status) && (!state.type || p.product_type === state.type) && (!state.colour || famIndex.get(p)?.has(state.colour))
       && (!state.clay || (p.clay_type || '').trim() === state.clay) && (!state.glaze || (p.glaze || '').trim() === state.glaze)
       && (!state.size || p.size_class === state.size) && (!state.month || (p.made_on || '').startsWith(state.month)));
     if (!state.q.trim()) rows.sort((a, b) => state.dir * SORTS[state.sort](a, b));
@@ -103,14 +106,9 @@ export async function render(page, _p, query) {
     if (state.view === 'photos') wrap.append(photos(rows)); else wrap.append(table(rows));
   }
 
-  function openPhotos(p, start = 0) {
-    if (p._web) return showPhotos(p._web, start);
-    const pics = photosOf.get(p.id) || [];
-    if (!pics.length) { location.hash = `#/inventory/${p.id}`; return; }
-    lightbox(pics.map((x) => ({ ...x, title: p.name, attrs: [p.product_type, p.colour, p.glaze, dims(p), p.clay_type], link: { href: `#/inventory/${p.id}`, label: 'Open details' } })), start);
-  }
+
   // The photo view is a feed, like a Pinterest board: two columns of cards, each with its photos to swipe through.
-  // Tap a photo to see it full screen; tap the name to open the piece.
+  // Tap a card to see the piece up close (photos full width, its details, one action).
   const FEED_COLS = () => (innerWidth >= 1500 ? 4 : innerWidth >= 1100 ? 3 : 2);   // two on phones and tablets
   function photos(rows) {
     const feed = h('div', { class: 'feed' });
@@ -144,11 +142,11 @@ export async function render(page, _p, query) {
     const first = pics[0];
     const ratio = first?.width && first?.height ? Math.min(1.6, Math.max(0.8, first.height / first.width)) : 1.2;
     const tint = swatchFor(p.colour)?.style.background || null;
-    const open = () => (w ? openReview(w) : (location.hash = `#/inventory/${p.id}`));
+    const open = () => import('../piece-view.js').then((m) => m.openPiece(p, photosOf.get(p.id) || []));
     const media = h('div', { class: 'pin-media', style: { aspectRatio: `1 / ${ratio}`, ...(tint ? { '--tint': tint } : {}) } });
     if (pics.length) {
       const track = h('div', { class: 'pin-track' }, pics.map((m, j) =>
-        h('figure', { onclick: () => openPhotos(p, j) }, simg(m.thumb_path || m.path, { alt: j ? `${p.name}, photo ${j + 1}` : p.name }))));
+        h('figure', { onclick: open }, simg(m.thumb_path || m.path, { alt: j ? `${p.name}, photo ${j + 1}` : p.name }))));
       media.append(track);
       if (pics.length > 1) {
         const dots = h('div', { class: 'pin-dots', 'aria-hidden': 'true' }, pics.slice(0, 8).map((_, j) => h('i', { class: j ? '' : 'on' })));
@@ -181,6 +179,7 @@ export async function render(page, _p, query) {
     card.style.setProperty('--d', `${(i % 6) * 40}ms`);
     return card;
   }
+  const openPieceView = (p) => import('../piece-view.js').then((m) => m.openPiece(p, p._web ? [] : photosOf.get(p.id) || []));
   function table(rows) {
     const th = (label, key, cls = '') => key ? h('th', { class: 'sortable ' + cls, onclick: () => { if (state.sort === key) state.dir *= -1; else { state.sort = key; state.dir = 1; } draw(); } },
       label, state.sort === key && !state.q ? h('span', { class: 'arr' }, state.dir > 0 ? '▲' : '▼') : null) : h('th', { class: cls }, label);
@@ -202,13 +201,13 @@ export async function render(page, _p, query) {
           h('div', { class: 's' }, [p.product_type, p.colour, sizeLabel(p)].filter(Boolean).join(', ')),
           h('div', { style: { marginTop: '6px' } }, statusPill(p)))))));
   }
-  const webTr = (w) => h('tr', { onclick: () => openReview(w) },
+  const webTr = (w) => h('tr', { onclick: () => openPieceView({ _web: w }) },
     h('td', { style: { width: '62px' } }, simg(w.images?.[0]?.thumb_path || w.images?.[0]?.path, { cls: 'thumb', alt: w.name })),
     h('td', null, h('b', { style: { fontWeight: 600 } }, w.name), h('div', { class: 'muted', style: { fontSize: '13px' } }, w.colour || '')),
     h('td', null, webTag(w)), h('td', null, w.product_type || '–'), h('td', { class: 'r num' }, w.pieces || 1),
     h('td', null, w.colour ? [swatchFor(w.colour), w.colour] : '–'), h('td', null, '–'), h('td', null, w.clay_type || '–'),
     h('td', null, sizeOf(w) || '–'), h('td', { class: 'muted' }, '–'));
-  const webRow = (w) => h('button', { class: 'row', onclick: () => openReview(w) },
+  const webRow = (w) => h('button', { class: 'row', onclick: () => openPieceView({ _web: w }) },
     simg(w.images?.[0]?.thumb_path || w.images?.[0]?.path, { cls: 'thumb lg', alt: w.name }),
     h('div', { class: 'grow' }, h('div', { class: 't' }, w.name),
       h('div', { class: 's' }, [w.product_type, w.colour, sizeOf(w)].filter(Boolean).join(', ')),
