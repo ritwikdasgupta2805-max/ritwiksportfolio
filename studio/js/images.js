@@ -256,7 +256,7 @@ export function lightbox(photos, start = 0) {
     const p = photos[i];
     clear(info, p.title && h('div', { class: 'lb-title' }, p.title),
       p.attrs?.length && h('div', { class: 'attrs' }, p.attrs.filter(Boolean).map((a) => h('span', null, a))),
-      p.link && h('a', { href: p.link.href, onclick: close }, p.link.label));
+      p.link && h('a', { href: p.link.href, onclick: close, ...(/^https?:/.test(p.link.href) ? { target: '_blank', rel: 'noopener' } : null) }, p.link.label));
     strip?.querySelectorAll('.lb-th').forEach((t, n) => t.classList.toggle('on', n === i));
     const th = strip?.children[i];   // centre the active thumb inside the strip only (scrollIntoView would move the photos too)
     if (th) strip.scrollTo({ left: th.offsetLeft - (strip.clientWidth - th.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });

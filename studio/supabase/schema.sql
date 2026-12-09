@@ -1639,6 +1639,149 @@ do $$ begin
   update public.firings set transaction_id = null, to_finance = false where transaction_id is not null or to_finance;
 end $$;
 
+-- ================================================================ v16: pieces from parulsao.com
+-- A daily job (.github/workflows/studio-website-sync.yml) reads Parul's website and keeps one row per
+-- product here (only what the app's piece fields hold: name, type, size, clay, colour, price, stock), with its photos copied into the private "studio" bucket under website/<slug>/.
+-- Nothing is added to the inventory on its own: the app shows these pieces in the Gallery and suggests
+-- the unsold ones in Inventory, where one tap turns a suggestion into a real piece.
+create table if not exists public.website_pieces (
+  id            uuid primary key default gen_random_uuid(),
+  slug          text not null unique,
+  url           text not null,
+  name          text not null check (btrim(name) <> ''),
+  product_type  text,
+  pieces        int not null default 1 check (pieces >= 1),
+  width_cm      numeric(8,2),
+  height_cm     numeric(8,2),
+  length_cm     numeric(8,2),
+  volume_ml     numeric(10,2),
+  clay_type     text,
+  colour        text,
+  price         numeric(12,2) check (price >= 0),
+  sale_price    numeric(12,2) check (sale_price >= 0),
+  availability  text not null default 'in_stock' check (availability in ('in_stock','sold_out','pre_order')),
+  stock_qty     int check (stock_qty >= 0),
+  images        jsonb not null default '[]',   -- [{path, thumb_path, width, height, src}]
+  first_seen    timestamptz not null default now(),
+  last_seen     timestamptz not null default now(),
+  removed_at    timestamptz,                    -- gone from the website
+  product_id    uuid references public.products(id) on delete set null,   -- added to the inventory as this piece
+  dismissed_at  timestamptz,                    -- "not for the inventory"
+  updated_at    timestamptz not null default now()
+);
+create index if not exists website_pieces_product_idx on public.website_pieces(product_id);
+
+-- The sync job's only way in (service key). Updates what the website says; never touches
+-- product_id or dismissed_at, which are Parul's choices. full = the whole site was read, so
+-- anything missing has been taken off the website.
+create or replace function public.website_sync(items jsonb, full_run boolean default true) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare it jsonb; n_new int := 0; n_upd int := 0; n_gone int := 0; seen text[] := '{}'; was boolean;
+begin
+  for it in select * from jsonb_array_elements(coalesce(items, '[]')) loop
+    continue when coalesce(btrim(it ->> 'slug'), '') = '' or coalesce(btrim(it ->> 'name'), '') = '';
+    seen := seen || (it ->> 'slug');
+    select true into was from public.website_pieces where slug = it ->> 'slug';
+    insert into public.website_pieces as w (slug, url, name, product_type, pieces,
+      width_cm, height_cm, length_cm, volume_ml, clay_type, colour, price, sale_price, availability, stock_qty, images)
+    values (it ->> 'slug', it ->> 'url', btrim(it ->> 'name'), nullif(it ->> 'product_type', ''),
+      greatest(coalesce((it ->> 'pieces')::int, 1), 1),
+      (it ->> 'width_cm')::numeric, (it ->> 'height_cm')::numeric, (it ->> 'length_cm')::numeric, (it ->> 'volume_ml')::numeric,
+      nullif(it ->> 'clay_type', ''), nullif(it ->> 'colour', ''), (it ->> 'price')::numeric, (it ->> 'sale_price')::numeric,
+      coalesce(nullif(it ->> 'availability', ''), 'in_stock'), (it ->> 'stock_qty')::int,
+      case when jsonb_typeof(it -> 'images') = 'array' then it -> 'images' else '[]'::jsonb end)
+    on conflict (slug) do update set url = excluded.url, name = excluded.name,
+      product_type = excluded.product_type, pieces = excluded.pieces,
+      width_cm = excluded.width_cm, height_cm = excluded.height_cm, length_cm = excluded.length_cm,
+      volume_ml = excluded.volume_ml, clay_type = excluded.clay_type, colour = excluded.colour, price = excluded.price,
+      sale_price = excluded.sale_price, availability = excluded.availability, stock_qty = excluded.stock_qty,
+      -- keep the photos already copied if this run couldn't fetch any
+      images = case when jsonb_array_length(excluded.images) > 0 then excluded.images else w.images end,
+      last_seen = now(), removed_at = null, updated_at = now();
+    if coalesce(was, false) then n_upd := n_upd + 1; else n_new := n_new + 1; end if;
+    was := null;
+  end loop;
+  if full_run and array_length(seen, 1) > 0 then
+    update public.website_pieces set removed_at = now(), updated_at = now()
+    where removed_at is null and not (slug = any(seen));
+    get diagnostics n_gone = row_count;
+  end if;
+  return jsonb_build_object('new', n_new, 'updated', n_upd, 'removed', n_gone);
+end $$;
+
+-- The photos already copied for each page, so the sync job doesn't download them again (service key only).
+create or replace function public.website_known() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(slug, images), '{}'::jsonb) from public.website_pieces
+$$;
+
+-- What the app shows. in_studio: already in the inventory (added from here, or a piece with the same name).
+create or replace function public.website_list() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(to_jsonb(w) || jsonb_build_object(
+            'in_studio', coalesce(case when lp.archived_at is null then lp.id end,
+                                  (select p.id from public.products p
+                                   where p.archived_at is null and lower(btrim(p.name)) = lower(btrim(w.name))
+                                   order by p.created_at limit 1)))
+          order by w.first_seen desc, w.name), '[]')
+          from public.website_pieces w
+          left join public.products lp on lp.id = w.product_id
+          where w.removed_at is null);
+end $$;
+
+-- One tap: the suggestion becomes a real piece, with the website's photos (shared, not copied).
+create or replace function public.website_add(wid uuid, rec jsonb default '{}') returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare w public.website_pieces; p jsonb; img jsonb; mid uuid; first_mid uuid; pos int := 0;
+begin
+  perform public.assert_member();
+  select * into w from public.website_pieces where id = wid for update;
+  if w.id is null then raise exception 'That website piece is no longer there.' using errcode = 'P0002'; end if;
+  if w.product_id is not null and exists (select 1 from public.products where id = w.product_id and archived_at is null) then
+    raise exception '% is already in the inventory.', w.name using errcode = '23505';
+  end if;
+  p := public.save_record('products', coalesce(rec, '{}'::jsonb) - 'id');
+  for img in select * from jsonb_array_elements(w.images) loop
+    continue when coalesce(img ->> 'path', '') = '';
+    insert into public.media (kind, path, thumb_path, mime, width, height, position, product_id, caption)
+    values ('product', img ->> 'path', nullif(img ->> 'thumb_path', ''), coalesce(nullif(img ->> 'mime', ''), 'image/jpeg'),
+            (img ->> 'width')::int, (img ->> 'height')::int, pos, (p ->> 'id')::uuid, null)
+    returning id into mid;
+    first_mid := coalesce(first_mid, mid); pos := pos + 1;
+  end loop;
+  if first_mid is not null then
+    update public.products set primary_media_id = first_mid where id = (p ->> 'id')::uuid;
+  end if;
+  update public.website_pieces set product_id = (p ->> 'id')::uuid, dismissed_at = null, updated_at = now() where id = wid;
+  return (select to_jsonb(v) from public.v_products v where v.id = (p ->> 'id')::uuid);
+end $$;
+
+-- "Not for the inventory" (and its undo). The piece stays in the Gallery.
+create or replace function public.website_dismiss(wid uuid, dismissed boolean default true) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare r jsonb;
+begin
+  perform public.assert_member();
+  update public.website_pieces set dismissed_at = case when dismissed then now() else null end, updated_at = now()
+  where id = wid returning to_jsonb(website_pieces) into r;
+  if r is null then raise exception 'That website piece is no longer there.' using errcode = 'P0002'; end if;
+  return r;
+end $$;
+
+-- website photos count as "in use" too, so deleting a piece's photo never removes the website copy
+create or replace function public.paths_in_use(paths text[]) returns text[]
+language sql stable security invoker set search_path = public as $$
+  select coalesce(array_agg(distinct p), '{}') from unnest(paths) p
+  where exists (select 1 from public.media m where m.path = p or m.thumb_path = p)
+     or exists (select 1 from public.website_pieces w, jsonb_array_elements(w.images) i
+                where i ->> 'path' = p or i ->> 'thumb_path' = p);
+$$;
+
+insert into public.schema_info (id, version) values (1, 16)
+on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
+
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
 -- (Supabase's service key, kept as a GitHub secret) can call this; the app and visitors cannot.
 create or replace function public.backup_dump() returns jsonb
@@ -1647,7 +1790,8 @@ declare out jsonb := jsonb_build_object('exported_at', now(), 'schema_version', 
         t text; part jsonb;
 begin
   foreach t in array array['members','product_types','categories','clients','projects','project_stages','products','orders',
-                           'order_items','invoices','transactions','media','firings','todos','invoice_number_floor','saved_tips'] loop
+                           'order_items','invoices','transactions','media','firings','todos','invoice_number_floor','saved_tips',
+                           'website_pieces'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into part;
     out := out || jsonb_build_object(t, part);
   end loop;
@@ -1662,7 +1806,7 @@ declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
                            'products','media','transactions','product_types','categories','firings','invoices','todos',
-                           'schema_info','invoice_number_floor','saved_tips'] loop
+                           'schema_info','invoice_number_floor','saved_tips','website_pieces'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then
@@ -1699,3 +1843,8 @@ create policy studio_files_delete on storage.objects for delete to authenticated
 -- Only the backup job (service key) may read everything at once.
 revoke all on function public.backup_dump() from public, anon, authenticated;
 grant execute on function public.backup_dump() to service_role;
+-- Only the website sync job (service key) may write website pieces in bulk.
+revoke all on function public.website_sync(jsonb, boolean) from public, anon, authenticated;
+grant execute on function public.website_sync(jsonb, boolean) to service_role;
+revoke all on function public.website_known() from public, anon, authenticated;
+grant execute on function public.website_known() to service_role;

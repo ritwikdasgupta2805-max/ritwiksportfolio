@@ -109,7 +109,11 @@ export async function render(page) {
         h('div', { class: 's' }, [t.category_name, relDay(t.occurred_on)].filter(Boolean).join(', '))),
       h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, paise(t.amount)))))));
 
-  put(page, head,
+  // A suggestion when pieces on parulsao.com aren't in the inventory yet (loads on its own; never holds up Today).
+  const webSlot = h('div', { class: 'web-slot' });
+  import('../website.js').then((m) => m.loadWebsite().then((w) => { const c = m.nudgeForToday(w); if (c) webSlot.append(c); })).catch(() => {});
+
+  put(page, head, webSlot,
     h('div', { class: 'grid2' },
       // Up next only appears when something is waiting
       tasks.length || projects ? h('div', null,

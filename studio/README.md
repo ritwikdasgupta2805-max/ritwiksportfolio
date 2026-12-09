@@ -47,6 +47,18 @@ a project payment picks up the project's client; completing a stage stamps the d
 Deleting is safe: transactions go to *Deleted* in the ledger (restorable); clients, projects, orders and
 pieces are archived, so financial history is never lost.
 
+## Pieces from parulsao.com
+
+Every night `.github/workflows/studio-website-sync.yml` runs `website/sync.py`, which reads Parul's shop and saves each
+product into `website_pieces`: only what the app's piece fields hold (name, type, size, clay, colour, price, stock)
+plus its photos, copied once into the `studio` bucket under `website/<slug>/`. It never adds anything to the inventory.
+
+- **Gallery** shows every website piece, marked *Website* (with *sold out* / *pre-order* where it applies).
+- **Inventory** (and Today) suggests the ones still on sale that aren't in the inventory yet. *Add* makes the piece in
+  one tap (sharing the website photos), *Check* lets her change the fields first, ✕ sets it aside.
+- It uses the backup job's secrets. *Actions → Studio website sync → Run workflow* reads the website right away.
+- `python3 website/sync.py` without the secrets is a dry run that prints what it found.
+
 ## Backups
 
 - **Settings → Download backup** saves every table as one JSON file. Do this monthly.

@@ -1,0 +1,30 @@
+# Reads Parul's shop (parulsao.com) once a day and updates the Studio Portal's website pieces:
+# details, stock and photos. Nothing is added to the inventory here; the app suggests the unsold pieces.
+# Uses the same repository secrets as the backup job: STUDIO_SUPABASE_URL, STUDIO_SUPABASE_SERVICE_KEY.
+name: Studio website sync
+
+on:
+  schedule:
+    - cron: '43 20 * * *'    # 20:43 UTC = 02:13 IST, every night
+  workflow_dispatch:          # "Run workflow" button to read the website right now
+
+permissions:
+  contents: read
+
+concurrency: studio-website-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the sync script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: studio/website
+
+      - name: Read parulsao.com and update the studio
+        env:
+          SUPABASE_URL: ${{ secrets.STUDIO_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.STUDIO_SUPABASE_SERVICE_KEY }}
+        run: python3 studio/website/sync.py

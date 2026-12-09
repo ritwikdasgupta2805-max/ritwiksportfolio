@@ -1696,3 +1696,66 @@ a.cb-row:active { opacity: .7; }
 .seg.big button { min-width: 0; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
 @media (max-width: 400px) { .seg.big button { font-size: 15px; padding-left: 8px; padding-right: 8px; } }
 .seg.big button { flex: 1 1 auto; }
+
+/* ---------------------------------------------------------------- pieces from parulsao.com */
+/* The suggestion card: a soft glaze-coloured glow so it reads as a helpful nudge, not an alert. */
+.web-nudge {
+  position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px; margin: 0 0 18px;
+  border-radius: var(--r-l); background: var(--slip);
+  background-image: linear-gradient(120deg, color-mix(in srgb, var(--g-chun) 9%, transparent), color-mix(in srgb, var(--g-cobalt) 6%, transparent) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--g-chun) 28%, var(--line));
+}
+.web-nudge .wn-ic {
+  flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--g-chun), var(--g-cobalt));
+}
+.web-nudge .wn-ic svg { width: 21px; height: 21px; }
+.web-nudge .wn-kicker { font-size: 12px; font-weight: 650; letter-spacing: .02em; text-transform: uppercase; color: var(--g-chun); margin-bottom: 2px; }
+.web-nudge b { display: block; font-weight: 600; font-size: 16px; line-height: 1.3; color: var(--ink); }
+.web-nudge p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--ink-3); }
+.web-nudge .wn-acts { display: flex; gap: 6px; flex: none; }
+.web-nudge .wn-acts .btn { border-radius: 999px; }
+.web-nudge.compact { margin: 4px 0 18px; }
+@media (max-width: 640px) {
+  .web-nudge { flex-wrap: wrap; align-items: flex-start; }
+  .web-nudge .grow { flex: 1 1 calc(100% - 60px); }
+  .web-nudge .wn-acts { width: 100%; padding-left: 54px; }
+}
+
+/* the review list: one card per piece, Add right there */
+.wp-source { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--g-chun); }
+.wp-source svg { width: 15px; height: 15px; }
+.wp-intro { margin: 6px 0 14px; color: var(--ink-3); font-size: 14.5px; line-height: 1.45; }
+.wp-list { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.wp-list > * { min-width: 0; }
+@media (min-width: 760px) { .wp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wp-card { display: flex; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--slip); transition: opacity .3s var(--ease), background .3s var(--ease); }
+.wp-card.done { background: color-mix(in srgb, var(--g-jade) 6%, var(--slip)); }
+.wp-card.done .wp-pic, .wp-card.done .wp-body > :not(.wp-acts) { opacity: .55; }
+.wp-pic { all: unset; cursor: pointer; flex: none; width: 92px; height: 92px; border-radius: 10px; overflow: hidden; background: var(--line); display: grid; place-items: center; color: var(--ink-3); }
+.wp-pic img { width: 100%; height: 100%; object-fit: cover; }
+.wp-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.wp-name { font-weight: 600; font-size: 15.5px; line-height: 1.25; }
+.wp-sub, .wp-meta { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.wp-price { font-weight: 600; font-size: 14px; color: var(--ink); }
+.wp-price s { margin-left: 5px; font-weight: 400; color: var(--ink-3); }
+.wp-acts { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; }
+.wp-acts .btn { border-radius: 999px; }
+.wp-acts .wp-add svg { width: 15px; height: 15px; }
+.wp-skip { margin-left: auto; color: var(--ink-3); }
+.wp-done { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 600; color: var(--g-jade); }
+.wp-done svg { width: 15px; height: 15px; }
+
+/* details before adding */
+.wp-review { display: grid; gap: 14px; }
+.wp-thumbs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.wp-thumb { all: unset; cursor: pointer; flex: none; width: 108px; height: 108px; border-radius: 12px; overflow: hidden; background: var(--line); }
+.wp-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.wp-stock { font-size: 14px; font-weight: 600; color: var(--g-chun); }
+
+/* website pieces in the Gallery */
+.ex-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.exhibit.flip .ex-links { justify-content: flex-end; }
+.ex-links .link-btn.ex-link { display: inline-flex; }
+.web-tag { cursor: default; }
