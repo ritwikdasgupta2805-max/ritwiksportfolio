@@ -33,7 +33,7 @@ import urllib.request
 
 SITE = os.environ.get('SITE', 'https://www.parulsao.com').rstrip('/')
 UA = 'Mozilla/5.0 (compatible; ParulSaoStudioSync/1.0; +https://ritwiksportfolio.com)'
-PAUSE = float(os.environ.get('PAUSE', '1.2'))   # seconds between pages: be gentle with the shop
+PAUSE = float(os.environ.get('PAUSE', '3'))     # seconds between pages: the shop turns away fast readers (HTTP 429)
 MAX_PHOTOS = 8
 FIXTURES = None
 
@@ -53,6 +53,9 @@ def fetch(url, binary=False, tries=4):
                 return None
             if n == tries - 1 or e.code not in (408, 425, 429, 500, 502, 503, 504):
                 raise
+            wait = e.headers.get('Retry-After') if e.headers else None
+            time.sleep(min(int(wait), 120) if wait and wait.isdigit() else (20 if e.code == 429 else 3) * (n + 1))
+            continue
         except (urllib.error.URLError, TimeoutError):
             if n == tries - 1:
                 raise
@@ -311,22 +314,29 @@ def main():
     urls = product_urls()
     print(f'{len(urls)} product pages on the website')
     items, failed = [], []
-    for n, url in enumerate(urls):
-        try:
-            html = fetch(url)
-            if not html:
-                failed.append(url)
-                continue
-            item = parse_product(url, html)
-            if item['name']:
-                items.append(item)
-            else:
-                failed.append(url)
-        except Exception as e:  # one bad page shouldn't stop the rest
-            print(f'  could not read {url}: {e}')
-            failed.append(url)
-        if not FIXTURES and n < len(urls) - 1:
-            time.sleep(PAUSE)
+
+    def read(batch):
+        missed = []
+        for n, url in enumerate(batch):
+            try:
+                html = fetch(url)
+                item = parse_product(url, html) if html else None
+                if item and item['name']:
+                    items.append(item)
+                else:
+                    missed.append(url)
+            except Exception as e:  # one bad page shouldn't stop the rest
+                print(f'  could not read {url}: {e}', flush=True)
+                missed.append(url)
+            if not FIXTURES and n < len(batch) - 1:
+                time.sleep(PAUSE)
+        return missed
+
+    failed = read(urls)
+    if failed and not FIXTURES:   # the shop sometimes turns readers away for a while: one more slow try
+        print(f'{len(failed)} pages missed; trying them again in a minute', flush=True)
+        time.sleep(60)
+        failed = read(failed)
     if not items:
         sys.exit('No product pages could be read.')
 

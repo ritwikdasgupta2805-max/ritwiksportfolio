@@ -16,7 +16,7 @@ concurrency: studio-website-sync
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Get the sync script
         uses: actions/checkout@v4
@@ -27,4 +27,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.STUDIO_SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.STUDIO_SUPABASE_SERVICE_KEY }}
-        run: python3 studio/website/sync.py
+        run: python3 -u studio/website/sync.py
