@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, seg, paise, inr, MONTHS_LONG, PIECE_STATUS } from '../ui.js';
 import { icon } from '../icons.js';
 import { indexProduct, searchProducts, describeQuery, colourFamilies, COLOUR_FAMILIES } from '../search.js';
-import { loadWebsite, suggestions, nudge, openSuggestions, openReview, availabilityText, sizeOf, webPrice, SITE_NAME } from '../website.js';
+import { loadWebsite, suggestions, nudge, openSuggestions, availabilityText, sizeOf, webPrice, SITE_NAME } from '../website.js';
 
 export const SWATCH = { black: '#26211e', white: '#f4f2ec', blue: '#2f56a6', green: '#6f9a80', brown: '#7a4a2a', red: '#9c3d33', grey: '#8f8f8a', yellow: '#d4a72c', pink: '#e1a3a8', orange: '#d27a3e', purple: '#7a5a8c', terracotta: '#b5643c', beige: '#d9c7a7' };
 const FAMILY_SWATCH = { ...SWATCH, assorted: 'conic-gradient(#2f56a6, #6f9a80, #d4a72c, #b5643c, #9c3d33, #7a5a8c, #2f56a6)' };
@@ -162,8 +162,7 @@ export async function render(page, _p, query) {
     } else {
       media.append(h('button', { class: 'pin-empty', onclick: open }, icon('camera'), h('span', null, w ? 'No photo yet' : 'Add photos')));
     }
-    if (w && w.availability !== 'in_stock') media.append(h('span', { class: 'pin-badge' + (w.availability === 'sold_out' ? ' sold' : '') },
-      w.availability === 'sold_out' ? 'Sold out' : 'Pre-order'));
+    if (w && w.availability === 'pre_order') media.append(h('span', { class: 'pin-badge' }, 'Pre-order'));
     const price = w ? webPrice(w) : (p.status === 'for_sale' && p.price ? +p.price : null);
     const size = w ? sizeOf(w) : (dims(p) || sizeLabel(p));
     const card = h('article', { class: 'pin' + (w ? ' web' : '') },
@@ -173,8 +172,7 @@ export async function render(page, _p, query) {
         h('span', { class: 'pin-meta' },
           price != null ? h('b', null, inr(paise(price))) : null,
           [p.product_type, size].filter(Boolean).join(' · '))),
-      w ? (w.availability !== 'sold_out' ? h('button', { class: 'pin-add', 'aria-label': `Add ${w.name} to Inventory`, onclick: () => openReview(w) }, icon('plus')) : null)
-        : h('div', { class: 'pin-status' }, statusPill(p)));
+      w ? null : h('div', { class: 'pin-status' }, statusPill(p)));
     card._ratio = ratio;
     card.style.setProperty('--d', `${(i % 6) * 40}ms`);
     return card;
