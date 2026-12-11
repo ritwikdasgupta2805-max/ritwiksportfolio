@@ -93,7 +93,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  * Settings: sound (mute, music, sounds), the phone's haptics, and a calmer screen (fewer flashes, less shake).
  * Opened from home, the campaign page and the pause menu; over whatever it was opened from.
  */
-export default function Settings({ values, onChange, onClose, lessonDue, onReplayLesson }: { values: SettingsValues; onChange: (patch: Partial<SettingsValues>) => void; onClose: () => void; lessonDue?: boolean; onReplayLesson?: () => void }) {
+export default function Settings({ values, onChange, onClose, lessonDue, onReplayLesson, onPrivacy }: { values: SettingsValues; onChange: (patch: Partial<SettingsValues>) => void; onClose: () => void; lessonDue?: boolean; onReplayLesson?: () => void; onPrivacy?: () => void }) {
   useEffect(() => {
     // the keys are the settings' while they are open (nothing behind reacts); Escape closes
     const onKey = (e: KeyboardEvent) => {
@@ -166,6 +166,18 @@ export default function Settings({ values, onChange, onClose, lessonDue, onRepla
                 </span>
               </span>
               <span className="shrink-0 text-[20px] text-paper/60">{lessonDue ? "✓" : "↺"}</span>
+            </button>
+          </Section>
+        )}
+
+        {onPrivacy && (
+          <Section title="PRIVACY">
+            <button onClick={() => (audio.tick(), onPrivacy())} className="flex w-full items-center gap-4 rounded-2xl bg-ink/70 px-4 py-3 text-left ring-1 ring-paper/10">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-extrabold text-paper">Ad choices</span>
+                <span className="mt-0.5 block text-[12.5px] font-medium leading-snug text-paper/60">Change how ads may use your data.</span>
+              </span>
+              <span className="shrink-0 text-[20px] text-paper/60">›</span>
             </button>
           </Section>
         )}

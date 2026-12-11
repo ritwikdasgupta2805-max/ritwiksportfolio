@@ -33,7 +33,7 @@ import { prefs } from "@/game/prefs";
 import Settings from "./Settings";
 import TeachPrompt from "./TeachPrompt";
 import AdStandIn from "./AdStandIn";
-import { AD_AFTER_LEVELS, interstitial, rewarded } from "@/lib/ads";
+import { AD_AFTER_LEVELS, initAds, interstitial, privacyOptionsNeeded, rewarded, showPrivacyOptions } from "@/lib/ads";
 import { RunCelebrations } from "./Celebrate";
 
 type Screen = "home" | "map" | "arms" | "play" | "over" | "complete" | "round";
@@ -208,6 +208,10 @@ export default function KageApp() {
   const [isAppBuild] = useState(() => typeof window !== "undefined" && isApp());
   const [teach, setTeach] = useState<"jump" | "slash" | null>(null);
   const [gate, setGate] = useState(() => intro !== null && !isApp());
+  // the app's ads start once the home screen is up (EU/UK players see Google's consent question here, not mid-run)
+  useEffect(() => {
+    if (screen === "home" && intro === null && !gate) void initAds();
+  }, [screen, intro, gate]);
   const enter = useCallback(() => {
     audio.unlock();
     setGate(false);
@@ -717,6 +721,7 @@ export default function KageApp() {
           values={{ volume: save.volume, musicVolume: save.musicVolume, muted: save.muted, haptics: save.haptics, calm: save.calm }}
           onChange={(p) => updateSettings(p)}
           onClose={() => setSettingsOpen(false)}
+          onPrivacy={privacyOptionsNeeded() ? () => void showPrivacyOptions() : undefined}
         />
       )}
       {gate && (
@@ -971,10 +976,11 @@ export default function KageApp() {
           onSecondChance={
             over.stats.livesLeft === 0 && mgr
               ? async () => {
-                  if (!(await rewarded("second-chance"))) return;
+                  if (!(await rewarded("second-chance"))) return false;
                   mgr.grantLives();
                   audio.resumeCue();
                   revive();
+                  return true;
                 }
               : undefined
           }

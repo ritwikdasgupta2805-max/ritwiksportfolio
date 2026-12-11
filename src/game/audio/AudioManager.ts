@@ -115,7 +115,7 @@ class AudioManager {
         this.silent?.pause();
       } else {
         if (this.silent?.paused) void this.silent.play().catch(() => {});
-        void this.ctx?.resume().catch(() => {});
+        if (!this.adOn) void this.ctx?.resume().catch(() => {});
         // iPhones can hand back a context that says "running" and plays nothing after a lock: the first touch
         // after coming back builds the sound afresh (unlock → rebuild)
         this.stale = true;
@@ -671,6 +671,15 @@ class AudioManager {
     this.musicBus?.gain.setTargetAtTime(on || this.muted ? 0 : this.volume, this.ctx.currentTime, on ? 0.01 : 0.15);
   }
   private hushed = false;
+
+  /** while an ad plays over the game (the app): everything silent, then back as it was */
+  adBreak(on: boolean) {
+    this.adOn = on;
+    if (!this.ctx) return;
+    if (on) void this.ctx.suspend().catch(() => {});
+    else if (!this.away) void this.ctx.resume().catch(() => {});
+  }
+  private adOn = false;
 
   step() {
     // (raised so they carry over level music: the thud ×1.6, the grit ×1.8)

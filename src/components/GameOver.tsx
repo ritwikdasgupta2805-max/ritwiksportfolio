@@ -1,6 +1,6 @@
 "use client";
 import { audio } from "@/game/audio/AudioManager";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OverStats } from "@/game/KageManager";
 import { stageAt } from "@/game/sim/config";
 import type { SaveData } from "@/lib/save";
@@ -31,7 +31,7 @@ interface Props {
   onContinue: () => void;
   onHome: () => void;
   /** out of lives: an ad the player may choose to watch for more lives (as often as they like) */
-  onSecondChance?: () => void;
+  onSecondChance?: () => Promise<boolean>;
   /** how many lives that ad gives (three the first time, one after) */
   adLives?: number;
   /** campaign: back to the map instead of home */
@@ -40,6 +40,18 @@ interface Props {
 
 /** A fall: continue from the last milestone while lives remain, otherwise the journey ends. */
 export default function GameOver({ stats, newBest, prevBest, save, onRestart, onContinue, onHome, onSecondChance, adLives = 3, homeLabel = "HOME" }: Props) {
+  // the ad for more lives: loading, or (when none came) a word to try again
+  const [adBusy, setAdBusy] = useState(false);
+  const [adMissed, setAdMissed] = useState(false);
+  const watchAd = async () => {
+    if (!onSecondChance || adBusy) return;
+    audio.tap();
+    setAdBusy(true);
+    setAdMissed(false);
+    const ok = await onSecondChance().catch(() => false);
+    setAdBusy(false);
+    if (!ok) setAdMissed(true);
+  };
   const campaign = stats.level > 0;
   const canContinue = stats.livesLeft > 0;
   const resume = stageAt(stats.checkpointStage);
@@ -147,9 +159,10 @@ export default function GameOver({ stats, newBest, prevBest, save, onRestart, on
                 <RewardButton
                   className="mt-4"
                   title={adLives === 1 ? "ONE MORE LIFE" : `${adLives} MORE LIVES`}
-                  sub="Watch a short ad to carry on"
+                  sub={adMissed ? "No ad right now. Try again in a moment" : "Watch a short ad to carry on"}
+                  busy={adBusy}
                   reward={<span className="flex items-baseline gap-0.5"><span className="font-brush text-[24px] leading-none text-vermilion">命</span><span className="tabular font-comic text-[15px] leading-none text-paper/85">×{adLives}</span></span>}
-                  onClick={() => (audio.tap(), onSecondChance())}
+                  onClick={() => void watchAd()}
                 />
               )}
               <button onClick={onRestart} className={`btn-ink ${onSecondChance ? "mt-2.5" : "mt-4"} flex h-14 w-full items-center justify-center text-[17px]`} autoFocus={!onSecondChance}>
