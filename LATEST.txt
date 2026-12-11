@@ -1,4 +1,4 @@
-Last backup: 2026-12-08T0717Z
-Schema version: 15
-Data file: data/2026-12-08T0717Z.json.enc
-Photos backed up: 38 (36 new this run)
+Last backup: 2026-12-11T1126Z
+Schema version: 17
+Data file: data/2026-12-11T1126Z.json.enc
+Photos backed up: 632 (594 new this run)
