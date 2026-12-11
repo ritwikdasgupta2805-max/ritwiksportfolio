@@ -24,6 +24,8 @@ cpSync("public/art", "standalone/art", { recursive: true });
 cpSync("public/audio", "standalone/audio", { recursive: true });
 // the typefaces travel with the game (no Google Fonts request: it looks the same offline)
 cpSync("public/fonts", "standalone/fonts", { recursive: true });
+// the privacy policy (Google Play links to it): ritwiksportfolio.com/kage/privacy/
+cpSync("public/privacy", "standalone/privacy", { recursive: true });
 writeFileSync(
   "standalone/index.html",
   `<!doctype html>
