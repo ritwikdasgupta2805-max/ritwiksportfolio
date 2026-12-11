@@ -47,6 +47,7 @@ function bucketLabel(key, view, multiYear) {
 
 export async function render(page, _p, query) {
   if (query.tab) state.tab = query.tab;
+  state.range = `m:${todayISO().slice(0, 7)}`;   // every visit opens on this month
   page.append(h('header', { class: 'head' },
     h('div', null, h('h1', null, 'Finance'), ),
     h('div', { class: 'actions' },

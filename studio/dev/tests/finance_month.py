@@ -11,7 +11,8 @@ with sync_playwright() as p:
       await api.save('transactions', {direction:'in', amount: 2500, method:'upi', person_name:'B', occurred_on: '2026-12-02'});
       await api.save('transactions', {direction:'out', amount: 400, method:'cash', person_name:'C', occurred_on: '2026-12-03'}); }""")
     pg.goto(BASE + '#/finance'); pg.wait_for_selector('.figures'); pg.wait_for_timeout(5000)
-    assert '₹3,500' in pg.locator('.figures').inner_text()
+    t = pg.locator('.figures').inner_text(); assert '₹2,500' in t and 'In December 2026' in t, t   # opens on this month
+    assert pg.locator('.view-pick').inner_text().strip() == 'December 2026'
     pg.locator('.view-pick').click(); pg.wait_for_timeout(500); s = pg.locator('.sheet.on').last
     pg.screenshot(path='/tmp/fm_sheet.png')
     s.locator('.vp-chips .chip', has_text='November 2026').click(); pg.wait_for_timeout(800)
