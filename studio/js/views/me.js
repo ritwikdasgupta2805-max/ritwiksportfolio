@@ -254,8 +254,8 @@ async function tipsView() {
   };
   list.forEach((t) => wrap.append(card(t)));
   const out = h('div', { class: 'saved-all' });
-  if (pieces.length) out.append(h('h2', { class: 'sec' }, 'Pieces'), savedPieces(sm, pieces));
-  if (list.length) out.append(h('h2', { class: 'sec' }, 'Tips'), wrap);
+  if (pieces.length) out.append(h('h2', { class: 'sec' }, 'Pieces', h('span', { class: 'count' }, String(pieces.length))), savedPieces(sm, pieces));
+  if (list.length) out.append(h('h2', { class: 'sec' }, 'Tips', h('span', { class: 'count' }, String(list.length))), wrap);
   return out;
 }
 
