@@ -4,7 +4,7 @@
 // When editing, anything that already has a value is shown open.
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, inr, autocomplete, METHODS } from '../ui.js';
+import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, inr, autocomplete, METHODS, TOUCH } from '../ui.js';
 import { clientPicker } from './pickers.js';
 import { imagePicker } from '../images.js';
 import { indexProduct, searchProducts } from '../search.js';
@@ -233,6 +233,6 @@ export async function openOrderForm(existing = null, preset = {}) {
     }
     const s = sheet({ title: existing ? `Edit ${existing.name || 'order'}` : 'New order', body: form, foot: [saveBtn], onClose: () => resolve(saved) });
     if (clientKnown) s.el.querySelector('.sheet-title, h2')?.append(h('span', { class: 'ref sheet-for' }, `for ${client.name}`));
-    setTimeout(() => (clientKnown || existing ? itemsBox.querySelector('input') : picker.el.querySelector('input'))?.focus(), 60);
+    if (!TOUCH) setTimeout(() => (clientKnown || existing ? itemsBox.querySelector('input') : picker.el.querySelector('input'))?.focus(), 60);
   });
 }

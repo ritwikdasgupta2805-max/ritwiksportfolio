@@ -199,6 +199,7 @@ function swipeToClose(el, scrim, api) {
   el.addEventListener('touchcancel', end);
 }
 
+export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 export function sheet({ title, body, foot, onClose, wide, draft }) {
   const scrim = h('div', { class: 'scrim' });
   const headActions = h('div');
@@ -208,6 +209,8 @@ export function sheet({ title, body, foot, onClose, wide, draft }) {
       h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => { api.clearDraft(); api.close(); } }, icon('x')))),   // closing on purpose drops the draft
     h('div', { class: 'sheet-body' }, body),
     foot && h('footer', { class: 'sheet-foot' }, foot));
+  // On a phone the keyboard waits until a field is tapped; with a mouse and keyboard the first field is ready to type in.
+  if (TOUCH) el.querySelectorAll('[autofocus]').forEach((f) => f.removeAttribute('autofocus'));
   document.body.append(scrim, el);
   document.body.style.overflow = 'hidden';
   requestAnimationFrame(() => requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); }));
@@ -233,7 +236,7 @@ export function sheet({ title, body, foot, onClose, wide, draft }) {
   if (draft) keepDraft(api, draft);
   swipeToClose(el, scrim, api);
   stack.push(api);
-  setTimeout(() => el.querySelector('[autofocus]')?.focus({ preventScroll: true }), 420);
+  if (!TOUCH) setTimeout(() => el.querySelector('[autofocus]')?.focus({ preventScroll: true }), 420);
   return api;
 }
 
