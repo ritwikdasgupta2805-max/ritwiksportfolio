@@ -170,17 +170,33 @@ export default function Settings({ values, onChange, onClose, lessonDue, onRepla
           </Section>
         )}
 
-        {onPrivacy && (
-          <Section title="PRIVACY">
-            <button onClick={() => (audio.tick(), onPrivacy())} className="flex w-full items-center gap-4 rounded-2xl bg-ink/70 px-4 py-3 text-left ring-1 ring-paper/10">
+        <Section title="PRIVACY">
+          <div className="space-y-2">
+            {/* Google Play asks for the privacy policy to be reachable inside the app (it opens in the browser) */}
+            <a
+              href="https://ritwiksportfolio.com/kage/privacy/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => audio.tick()}
+              className="flex w-full items-center gap-4 rounded-2xl bg-ink/70 px-4 py-3 text-left ring-1 ring-paper/10"
+            >
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-extrabold text-paper">Ad choices</span>
-                <span className="mt-0.5 block text-[12.5px] font-medium leading-snug text-paper/60">Change how ads may use your data.</span>
+                <span className="block text-[15px] font-extrabold text-paper">Privacy policy</span>
+                <span className="mt-0.5 block text-[12.5px] font-medium leading-snug text-paper/60">What KAGE and its ads use, and your choices.</span>
               </span>
               <span className="shrink-0 text-[20px] text-paper/60">›</span>
-            </button>
-          </Section>
-        )}
+            </a>
+            {onPrivacy && (
+              <button onClick={() => (audio.tick(), onPrivacy())} className="flex w-full items-center gap-4 rounded-2xl bg-ink/70 px-4 py-3 text-left ring-1 ring-paper/10">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-extrabold text-paper">Ad choices</span>
+                  <span className="mt-0.5 block text-[12.5px] font-medium leading-snug text-paper/60">Change how ads may use your data.</span>
+                </span>
+                <span className="shrink-0 text-[20px] text-paper/60">›</span>
+              </button>
+            )}
+          </div>
+        </Section>
 
         <div className="mt-10 text-center text-[11px] font-bold tracking-[0.24em] text-paper/35">影 · KAGE</div>
       </div>
