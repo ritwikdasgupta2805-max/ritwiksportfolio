@@ -1131,7 +1131,8 @@ begin
     'firings', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.firings x),
     'invoices', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.invoices x),
     'todos', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.todos x),
-    'saved_tips', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_tips x)
+    'saved_tips', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_tips x),
+    'saved_pieces', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_pieces x)
   );
 end $$;
 
@@ -1807,7 +1808,37 @@ begin
           where w.removed_at is null and w.hidden_at is null);
 end $$;
 
-insert into public.schema_info (id, version) values (1, 17)
+-- ---------------------------------------------------------------- v18: inspiration pieces Parul hearts on Today
+create table if not exists public.saved_pieces (
+  id         uuid primary key default gen_random_uuid(),
+  object_id  text not null unique check (btrim(object_id) <> ''),   -- V&A object number
+  title      text,
+  artist     text,
+  year       text,
+  image      text,
+  url        text,
+  created_at timestamptz not null default now()
+);
+create or replace function public.piece_heart(piece jsonb, hearted boolean default true) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  if hearted then
+    insert into public.saved_pieces (object_id, title, artist, year, image, url)
+    values (btrim(piece->>'id'), piece->>'title', piece->>'artist', piece->>'year', piece->>'image', piece->>'url')
+    on conflict (object_id) do nothing;
+  else
+    delete from public.saved_pieces where object_id = btrim(piece->>'id');
+  end if;
+  return jsonb_build_object('hearted', hearted);
+end $$;
+create or replace function public.saved_piece_list() returns jsonb
+language sql stable security invoker set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', object_id, 'title', title, 'artist', artist, 'year', year,
+    'image', image, 'url', url, 'saved_at', created_at) order by created_at desc), '[]') from public.saved_pieces;
+$$;
+
+insert into public.schema_info (id, version) values (1, 18)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
@@ -1819,7 +1850,7 @@ declare out jsonb := jsonb_build_object('exported_at', now(), 'schema_version', 
 begin
   foreach t in array array['members','product_types','categories','clients','projects','project_stages','products','orders',
                            'order_items','invoices','transactions','media','firings','todos','invoice_number_floor','saved_tips',
-                           'website_pieces'] loop
+                           'website_pieces','saved_pieces'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into part;
     out := out || jsonb_build_object(t, part);
   end loop;
@@ -1834,7 +1865,7 @@ declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
                            'products','media','transactions','product_types','categories','firings','invoices','todos',
-                           'schema_info','invoice_number_floor','saved_tips','website_pieces'] loop
+                           'schema_info','invoice_number_floor','saved_tips','website_pieces','saved_pieces'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then

@@ -20,7 +20,7 @@ export function fab() {
 
 export async function render(page, _params, query = {}) {
   if (['todo', 'invoices', 'firings', 'tips'].includes(query.tab)) state.tab = query.tab;
-  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices'], ['tips', 'Tips']], state.tab, (t) => {
+  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
   put(page,
@@ -228,14 +228,14 @@ function invoiceLog(rows) {
 async function tipsView() {
   const sm = await import('../saved-tips.js');
   const { TIP_GLAZE } = await import('./dashboard.js');
-  let list;
-  try { list = await sm.list(); }
+  let list, pieces;
+  try { [list, pieces] = await Promise.all([sm.list(), sm.pieceList()]); }
   catch (e) {
-    if (/saved_tip_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) return h('div', { class: 'err-box' }, 'Saved tips need a one-time database update. Run the latest studio/supabase/schema.sql in the Supabase SQL editor, then reload.');
+    if (/saved_tip_list|saved_piece_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) return h('div', { class: 'err-box' }, 'Saved tips need a one-time database update. Run the latest studio/supabase/schema.sql in the Supabase SQL editor, then reload.');
     throw e;
   }
-  if (!list.length) return h('div', { class: 'panel pad empty-tips' }, h('div', { class: 'et-heart' }, icon('heart')),
-    h('p', null, 'Tap the heart on a tip on Today and it stays here.'));
+  if (!list.length && !pieces.length) return h('div', { class: 'panel pad empty-tips' }, h('div', { class: 'et-heart' }, icon('heart')),
+    h('p', null, 'Tap the heart on a tip or the inspiration piece on Today and it stays here.'));
   const wrap = h('div', { class: 'saved-tips' });
   const card = (t) => {
     const heart = h('button', { type: 'button', class: 'tip-heart on', 'aria-pressed': 'true', 'aria-label': 'Remove from saved tips' }, icon('heart'));
@@ -253,5 +253,30 @@ async function tipsView() {
     return el;
   };
   list.forEach((t) => wrap.append(card(t)));
-  return h('div', null, h('p', { class: 'muted', style: { margin: '0 0 12px' } }, plural(list.length, 'saved tip')), wrap);
+  const out = h('div', { class: 'saved-all' });
+  if (pieces.length) out.append(h('h2', { class: 'sec' }, 'Pieces'), savedPieces(sm, pieces));
+  if (list.length) out.append(h('h2', { class: 'sec' }, 'Tips'), wrap);
+  return out;
+}
+
+// Hearted inspiration pieces: two across, each opens on the V&A site; the heart takes it off.
+function savedPieces(sm, pieces) {
+  const grid = h('div', { class: 'saved-pieces' });
+  const tile = (p) => {
+    const heart = h('button', { type: 'button', class: 'dp-heart on small', 'aria-pressed': 'true', 'aria-label': 'Remove from saved' }, icon('heart'));
+    const img = h('img', { src: p.image, alt: `${p.title} by ${p.artist}`, loading: 'lazy', decoding: 'async' });
+    const el = h('figure', { class: 'sp-tile' },
+      h('div', { class: 'dp-wrap' }, h('a', { class: 'sp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img), heart),
+      h('figcaption', null, h('i', null, p.title), h('span', null, [p.artist, p.year].filter(Boolean).join(', '))));
+    heart.onclick = async () => {
+      try {
+        await sm.setPieceHeart(p, false);
+        el.classList.add('leaving'); setTimeout(() => { el.remove(); }, 250);
+        toast('Removed from saved', { undo: async () => { await sm.setPieceHeart(p, true); grid.prepend(tile(p)); } });
+      } catch (e) { toastError(e); }
+    };
+    return el;
+  };
+  pieces.forEach((p) => grid.append(tile(p)));
+  return grid;
 }

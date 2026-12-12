@@ -149,10 +149,25 @@ function dailyPiece(today) {
   img.onerror = () => fig.remove();
   fig.append(
     h('p', { class: 'dp-head' }, 'Inspiration for the day'),
-    h('a', { class: 'dp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img),
+    h('div', { class: 'dp-wrap' }, h('a', { class: 'dp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img), pieceHeart(p)),
     h('figcaption', null, h('i', { class: 'dp-title' }, p.title), h('i', { class: 'dp-artist' }, p.artist)),
     h('small', null, 'Victoria and Albert Museum, London'));
   return fig;
+}
+
+// ♡ on the day's piece keeps it under Me → Saved
+function pieceHeart(p) {
+  const b = h('button', { type: 'button', class: 'dp-heart', 'aria-pressed': 'false', 'aria-label': 'Save this piece' }, icon('heart'));
+  import('../saved-tips.js').then(async (m) => { if ((await m.heartedPieces()).has(p.id)) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); } });
+  b.onclick = async () => {
+    const on = !b.classList.contains('on');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop');
+    try {
+      const m = await import('../saved-tips.js'); await m.setPieceHeart(p, on);
+      if (on) toast('Saved to Me \u2192 Saved');
+    } catch (e) { b.classList.toggle('on', !on); toastError(e); }
+  };
+  return b;
 }
 
 // To do on Today: what's late and due today first, then the next few; quick add lands on today.
@@ -180,7 +195,7 @@ function heartBtn(tip) {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop');
     try {
       const m = await import('../saved-tips.js'); await m.setHeart(tip, on);
-      if (on) toast('Saved to Me \u2192 Tips');
+      if (on) toast('Saved to Me \u2192 Saved');
     } catch (e) { b.classList.toggle('on', !on); toastError(e); }
   };
   return b;
