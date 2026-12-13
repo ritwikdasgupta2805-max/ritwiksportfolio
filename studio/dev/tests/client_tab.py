@@ -7,7 +7,7 @@ with sync_playwright() as p:
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
     run = lambda js: pg.evaluate("async () => { const {api} = await import('./js/api.js'); " + js + " }")
-    cid = run("const c = await api.save('clients', {name: 'Anil'}); await api.save('projects', {name: 'Anil vases', client_id: c.id}); return c.id;")
+    cid = run("const c = await api.save('clients', {name: 'Anil'}); const pj = await api.save('projects', {name: 'Anil vases', client_id: c.id}); await api.rpc('dev_old_stages', {pid: pj.id}); return c.id;")
     on = lambda: pg.locator('.tabs-bar button[aria-selected=true], .tabs-bar button.on').first.inner_text()
     def open_client():
         pg.goto(BASE + '#/projects'); pg.wait_for_timeout(500); pg.goto(BASE + '#/clients/' + cid); pg.wait_for_selector('.tabs-bar'); pg.wait_for_timeout(400); return on()

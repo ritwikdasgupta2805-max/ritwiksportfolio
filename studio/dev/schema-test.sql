@@ -39,7 +39,11 @@ begin
   assert c->>'code' like 'CL-0%', c->>'code';
 
   -- 4. project + stages
-  p := public.save_project(jsonb_build_object('name','Cafe mugs','client_id', c->>'id','deadline','2027-01-31'),
+  p := public.save_project(jsonb_build_object('name','Cafe mugs','client_id', c->>'id','deadline','2027-01-31','category','bulk'));
+  assert jsonb_array_length(p->'stages') = 1 and p->'stages'->0->>'name' = 'Ready to dispatch', 'v19: one stage to start';
+  assert p->'project'->>'category' = 'bulk', 'category kept';
+  perform public.dev_old_stages((p->'project'->>'id')::uuid);
+  p := public.save_project(jsonb_build_object('id', p->'project'->>'id'),
         '[{"position":1,"planned_date":"2026-11-01"},{"position":2,"planned_date":"2026-12-20"}]');
   assert jsonb_array_length(p->'stages') = 8, 'stages';
   assert (p->'stages'->0->>'planned_date') = '2026-11-01';
@@ -201,6 +205,7 @@ begin
   declare pj jsonb; stg uuid; nxt uuid; td jsonb; iv jsonb; r jsonb;
   begin
     pj := public.save_record('projects', jsonb_build_object('name','Todo test project','client_id', c->>'id'));
+    perform public.dev_old_stages((pj->>'id')::uuid);
     select id into stg from public.project_stages where project_id = (pj->>'id')::uuid order by position limit 1;
     select id into nxt from public.project_stages where project_id = (pj->>'id')::uuid order by position offset 1 limit 1;
     td := public.save_record('todos', jsonb_build_object('title','Finish first stage','link_kind','stage','project_stage_id', stg, 'done_at', now()));
@@ -305,6 +310,7 @@ select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-1111111
 do $$ declare pr jsonb; pid uuid; s1 uuid; s2 uuid; s3 uuid; nid uuid; v public.v_projects; tid uuid; begin
   pr := public.save_record('projects', '{"name":"Flexible","start_date":"2026-12-01"}');
   pid := (pr->>'id')::uuid;
+  perform public.dev_old_stages(pid);
   assert (select count(*) from public.project_stages where project_id = pid) = 8;
   s1 := (select id from public.project_stages where project_id = pid and position = 1);
   s2 := (select id from public.project_stages where project_id = pid and position = 2);
@@ -350,6 +356,7 @@ set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', false);
 do $$ declare pid uuid; sid uuid; m1 uuid; m2 uuid; m3 uuid; r jsonb; d jsonb; begin
   pid := (public.save_record('projects', '{"name":"Permanent objects"}')->>'id')::uuid;
+  perform public.dev_old_stages(pid);
   sid := (select id from public.project_stages where project_id = pid and position = 3);
   insert into public.media (kind, path, thumb_path, stage_id, project_id) values ('stage', 'p/a.jpg', 'p/a_t.jpg', sid, pid) returning id into m1;
   insert into public.media (kind, path, stage_id, project_id) values ('stage', 'p/b.jpg', sid, pid) returning id into m2;

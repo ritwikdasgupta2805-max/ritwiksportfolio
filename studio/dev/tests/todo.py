@@ -21,7 +21,7 @@ with sync_playwright() as p:
     seed = pg.evaluate("""async () => {
       const {api} = await import('./js/api.js');
       const c = await api.save('clients', {name: 'Meera Shah'});
-      const pj = await api.save('projects', {name: 'Lotus vases', client_id: c.id});
+      const pj = await api.save('projects', {name: 'Lotus vases', client_id: c.id}); await api.rpc('dev_old_stages', {pid: pj.id});
       const inv = await api.save('invoices', {number: 'PS-2612-006', bill_name: 'Meera Shah', client_id: c.id, issued_on: '2026-12-05',
         sections: [{title: 'Products', items: [{description: 'Lotus vase', qty: 2, rate: 3000}]}]});
       return {c: c.id, pj: pj.id, inv: inv.id};

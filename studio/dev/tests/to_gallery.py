@@ -9,7 +9,7 @@ with sync_playwright() as p:
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
     pid = pg.evaluate("""async (imgs) => { const {api} = await import('./js/api.js'); const {uploadMedia} = await import('./js/images.js');
-      const pj = await api.save('projects', {name: 'Permanent objects'}); const d = await api.rpc('project_detail', {pid: pj.id});
+      const pj = await api.save('projects', {name: 'Permanent objects'}); await api.rpc('dev_old_stages', {pid: pj.id}); const d = await api.rpc('project_detail', {pid: pj.id});
       for (const s of d.stages.slice(0, 2)) await api.save('project_stages', {id: s.id, status: 'completed'});
       await api.save('project_stages', {id: d.stages[2].id, status: 'in_progress'});
       let k = 0; for (const b of imgs) { const bin = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await uploadMedia(new File([bin], 's'+k+'.jpg', {type:'image/jpeg'}), 'stage', {stage_id: d.stages[2].id, project_id: pj.id}, k++); }

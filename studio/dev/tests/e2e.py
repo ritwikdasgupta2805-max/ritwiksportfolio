@@ -43,14 +43,16 @@ with sync_playwright() as p:
         quick(pg,'Project'); s=sheet(pg)
         lab(s,'Project name').fill('Café Rumi tableware')
         ci = s.locator('.ac input'); ci.fill('cafe'); pg.wait_for_timeout(300); s.locator('.ac-item', has_text='Café Rumi').first.click()
-        s.locator('.field:has(span:text-is("Deadline")) input').fill('2027-01-20')
-        s.locator('summary', has_text='More details').click()
-        s.locator('.field:has(span:text-is("Start date")) input').fill('2026-11-20')
-        s.locator('summary', has_text='Stage deadlines').click()
-        s.get_by_role('button', name='Plan for me').click(); pg.wait_for_timeout(200)
-        s.locator('.field:has(span:text-is("1. Project Brief")) input').fill('2026-11-25')
+        s.get_by_role('button', name='Bulk', exact=True).click()
         s.get_by_role('button', name='Create project').click()
         pg.wait_for_url(re.compile(r'#/projects/[\w-]+$')); pg.wait_for_selector('.tl .tl-now')
+        assert pg.locator('.tl > li').count()==1 and 'Ready to dispatch' in pg.locator('.tl-now .nc-name').inner_text()
+        # the rest of this run uses a project with the eight stages projects had before v19
+        pid = pg.url.rsplit('/',1)[1]
+        pg.evaluate('''async (pid) => { const {api} = await import('./js/api.js'); await api.rpc('dev_old_stages', {pid});
+          const d = await api.rpc('project_detail', {pid}); const dates = ['2026-11-25','2026-11-30','2026-12-10','2026-12-14','2026-12-22','2026-12-29','2027-01-05','2027-01-20'];
+          await api.rpc('save_project', {p: {id: pid, start_date: '2026-11-20', deadline: '2027-01-20'}, stages: d.stages.map((x, i) => ({id: x.id, position: x.position, planned_date: dates[i]}))}); }''', pid)
+        pg.reload(); pg.wait_for_selector('.tl .tl-now')
         assert pg.locator('.tl > li').count()==8, pg.locator('.tl > li').count()
         assert 'Project Brief' in pg.locator('.tl-now .nc-name').inner_text()
         assert 'Café Rumi' in pg.locator('.head .sub').inner_text()
@@ -77,9 +79,8 @@ with sync_playwright() as p:
         assert '₹3,500 received' in figs, figs
         ok(10,'two payments recorded against the project (₹2,000 UPI with proof, ₹1,500 cash)'); ok(11,'project shows ₹3,500 received')
         # quoted price → still due
-        pg.locator('button[aria-label="More actions"]').first.click(); pg.wait_for_timeout(400)
-        pg.locator('.sheet.on button', has_text='Edit project').first.click(); pg.wait_for_timeout(700); s=sheet(pg)
-        lab(s,'Quoted (₹)').fill('5400'); s.get_by_role('button', name='Save project').click(); pg.wait_for_timeout(1500)
+        pg.evaluate("async (pid) => { const {api} = await import('./js/api.js'); await api.save('projects', {id: pid, quoted: '5400.00'}); }", pid)
+        pg.reload(); pg.wait_for_selector('.pj-status')
         figs = pg.locator('.pj-status').inner_text()
         assert '₹3,500 of ₹5,400 paid' in figs and '₹1,900 due' in figs, figs
         pg.goto(BASE+'#/'); pg.wait_for_selector('.upnext')

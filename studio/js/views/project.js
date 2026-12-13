@@ -10,6 +10,7 @@ import { moreButton } from '../ui.js';
 import { stageIcon, dueLine, startedText } from './project-bits.js';
 import { imagePicker, lightbox, photoGrid } from '../images.js';
 import { txRows } from './shared.js';
+import { catTag } from './project-bits.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 const OPEN = (s) => !['completed', 'skipped'].includes(s.status);
@@ -36,6 +37,8 @@ export async function render(page, [id]) {
   const started = current && (stages.slice(0, currentIdx).filter((s) => s.status === 'completed').map((s) => isoOfTs(s.completed_at)).filter(Boolean).sort().pop() || p.start_date);
 
   // ---------------------------------------------------------------- head
+  const byKind = { reference: [], wip: [], final: [] };
+  d.references.forEach((m) => (byKind[m.kind] || byKind.reference).push(m));
   const t = d.totals;
   const quoted = t.quoted != null ? paise(t.quoted) : null;
   const paid = paise(t.received);
@@ -43,14 +46,16 @@ export async function render(page, [id]) {
     h('a', { class: 'back', href: '#/projects' }, icon('left'), 'Projects'),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, p.name),
-        h('p', { class: 'sub' }, p.client_id ? ['For ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '', h('span', { class: 'ref' }, p.code)),
-        h('button', { class: 'btn sm ideas-btn', onclick: () => import('../ideas.js').then((m) => m.openIdeas(p, d.references, stages)) }, icon('sparkle'), 'Ideas in ChatGPT')),
+        h('p', { class: 'sub' }, catTag(p.category), p.client_id ? ['For ', h('a', { href: `#/clients/${p.client_id}` }, p.client_name)] : '', h('span', { class: 'ref' }, p.code)),
+        h('button', { class: 'btn sm ideas-btn', onclick: () => import('../ideas.js').then((m) => m.openIdeas(p, byKind.reference, stages)) }, icon('sparkle'), 'Ideas in ChatGPT')),
       h('div', { class: 'actions' }, moreButton(p.name, [
         { label: 'Edit project', icon: 'edit', onClick: () => forms('project').then((m) => m.openProjectForm(d)) },
         { label: 'Add a payment or cost', icon: 'finance', onClick: () => addMoney() },
         { label: 'Delete project', icon: 'trash', danger: true, onClick: () => DELETE.project(p) },
       ]))),
     h('div', { class: 'pj-status' },
+      !p.start_date && p.status !== 'completed' ? h('p', { class: 'pj-notyet' }, 'Not started yet',
+        h('button', { class: 'btn sm', onclick: startNow }, 'Start now')) : '',
       h('p', null, ['on_hold', 'cancelled'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : '',
         current ? [`${done} of ${plural(counted.length, 'stage')} done`, p.deadline ? ` · project due ${fmtDate(p.deadline)}` : '']
           : `All ${plural(counted.length, 'stage')} done`),
@@ -65,22 +70,38 @@ export async function render(page, [id]) {
   const briefStage = stages.find((s) => /brief/i.test(s.name));
   const showStage = briefStage && briefStage !== current && (briefStage.notes || briefStage.media.length);
   const briefText = [p.description, briefStage && showStage && briefStage.notes].filter((x) => x && x.trim());
-  const briefCard = (briefText.length || p.expected_order || p.notes || showStage) && (() => {
+  const briefCard = (() => {
+    const empty = !briefText.length && !p.expected_order && !p.notes;
     const body = h('div', { class: 'bf-text' },
+      empty && h('p', { class: 'muted' }, 'No brief yet.'),
       briefText.map((t) => h('p', null, t.trim())),
       p.expected_order && h('p', null, h('span', { class: 'bf-k' }, 'Expected order '), p.expected_order.trim()),
       p.notes && h('p', null, h('span', { class: 'bf-k' }, 'Notes '), p.notes.trim()));
-    const more = h('button', { class: 'link-btn bf-more hidden', onclick: () => { card.classList.add('open'); more.remove(); } }, 'Show all');
     const photos = showStage ? briefStage.media : [];
-    const card = h('section', { class: 'bf-card' },
+    return h('section', { class: 'bf-card open' },
       h('div', { class: 'bf-head' }, h('span', null, 'Brief'),
-        h('button', { class: 'link-btn', onclick: () => (showStage ? notesSheet(briefStage) : forms('project').then((m) => m.openProjectForm(d))) }, 'Edit')),
-      body, more,
+        h('button', { class: 'link-btn', onclick: () => (showStage ? notesSheet(briefStage) : briefSheet()) }, empty ? 'Add' : 'Edit')),
+      body,
       photos.length > 0 && h('div', { class: 'bf-photos' }, photos.map((m, i) =>
         h('button', { class: 'nc-ph', onclick: () => lightbox(photos.map((x) => ({ ...x, title: briefStage.name })), i) }, simg(m.thumb_path || m.path, { alt: '' })))));
-    requestAnimationFrame(() => { if (body.scrollHeight > body.clientHeight + 4) { more.classList.remove('hidden'); card.classList.add('clipped'); } });
-    return card;
   })();
+  function briefSheet() {
+    const ta = textarea({ value: p.description || '', rows: 6, placeholder: 'What the client wants, in a few lines', autocapitalize: 'sentences' });
+    const btn = h('button', { class: 'btn primary' }, 'Save');
+    const sh = sheet({ title: 'Brief', body: h('div', { class: 'form' }, field('Project brief', ta, { full: true })), foot: [btn] });
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try { await api.save('projects', { id: p.id, description: ta.value }); await sh.close(); toast('Brief saved'); store.changed(); }
+      catch (e) { toastError(e); btn.disabled = false; }
+    };
+  }
+  async function startNow() {
+    try {
+      await api.save('projects', { id: p.id, start_date: today });
+      toast('Project started', { undo: async () => { await api.save('projects', { id: p.id, start_date: null }); store.changed(); } });
+      store.changed();
+    } catch (e) { toastError(e); }
+  }
 
   // ---------------------------------------------------------------- timeline
   const arrive = celebrate; celebrate = null;
@@ -238,10 +259,10 @@ export async function render(page, [id]) {
       await Promise.all([save, wait(360)]);
       const doneCount = counted.filter((x) => x.status === 'completed').length + 1;
       celebrate = { next: next?.id, finished: last };
-      if (/deliver/i.test(s.name)) {
-        import('../confetti.js').then((m) => m.celebrate('Delivered', p.name));
+      if (/deliver|dispatch/i.test(s.name)) {
+        import('../confetti.js').then((m) => m.celebrate(/dispatch/i.test(s.name) ? 'Ready to dispatch' : 'Delivered', p.name));
         // the finished work shouldn't be forgotten: offer the project's photos (latest stages first) for the Gallery
-        const photos = [...stages].reverse().flatMap((x) => x.media);
+        const photos = [...byKind.final, ...byKind.wip, ...[...stages].reverse().flatMap((x) => x.media)];
         if (photos.some((m) => !m.in_gallery)) setTimeout(() => import('../to-gallery.js').then((m) => m.openToGallery(p, photos,
           { label: 'piece', title: 'Add the finished pieces to the Gallery?', intro: 'Tick the photos of the finished work.' })), 2600);
       }
@@ -370,9 +391,12 @@ export async function render(page, [id]) {
     h('div', { class: 'panel pad' }, h('div', { class: 'pgrid' }, d.pieces.map((x) => h('a', { class: 'pg-tile pg-link', href: `#/inventory/${x.id}`, title: x.name },
       x.image_thumb || x.image_path ? simg(x.image_thumb || x.image_path, { alt: x.name }) : icon('inventory'))))))
     : null;
-  const refGrid = photoGrid({ media: d.references, kind: 'reference', links: { project_id: p.id }, title: p.name, onChange: () => store.changed() });
-  const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'References')),
-    h('div', { class: 'panel pad' }, refGrid.el));
+  // Images: references, work in progress and the final piece, each with its own add and remove.
+  const IMG_KINDS = [['reference', 'Reference'], ['wip', 'Work in progress'], ['final', 'Final piece']];
+  const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Images')),
+    h('div', { class: 'panel pad pj-images' }, IMG_KINDS.map(([k, label]) => h('div', { class: 'pj-imgs' },
+      h('h3', null, label, byKind[k].length ? h('span', { class: 'n' }, byKind[k].length) : ''),
+      photoGrid({ media: byKind[k], kind: k, links: { project_id: p.id }, title: `${p.name} · ${label}`, onChange: () => store.changed() }).el))));
 
   page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', tl), h('div', null, money, made || '', refs)));
   void clear;

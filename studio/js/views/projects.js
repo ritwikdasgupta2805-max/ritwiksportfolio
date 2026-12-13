@@ -3,9 +3,9 @@ import { store } from '../store.js';
 import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
-import { stageIcon, dueLine, startedText } from './project-bits.js';
+import { stageIcon, dueLine, startedText, catTag } from './project-bits.js';
 
-const state = { q: '', filter: 'active', client: '', sort: 'deadline' };
+const state = { q: '', filter: 'active', client: '', category: '', sort: 'deadline' };
 const FILTERS = [['active', 'Active'], ['delayed', 'Delayed'], ['completed', 'Completed'], ['all', 'All']];
 
 export async function render(page, _p, query) {
@@ -26,11 +26,12 @@ export async function render(page, _p, query) {
   const renderChips = () => clear(chips, FILTERS.map(([k, l]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { state.filter = k; renderChips(); draw(); } }, l, h('span', { class: 'n' }, counts[k]))));
   renderChips();
   const clientIds = [...new Set(list.map((p) => p.client_id).filter(Boolean))];
-  const filters = filterBar([{ key: 'client', label: 'Client', options: clientIds.map((id) => [id, list.find((p) => p.client_id === id).client_name]).sort((a, b) => a[1].localeCompare(b[1])) }], state, () => draw());
+  const filters = filterBar([{ key: 'category', label: 'Type', options: [['small', 'Small'], ['bulk', 'Bulk'], ['art', 'Art']] },
+    ...(clientIds.length > 1 ? [{ key: 'client', label: 'Client', options: clientIds.map((id) => [id, list.find((p) => p.client_id === id).client_name]).sort((a, b) => a[1].localeCompare(b[1])) }] : [])], state, () => draw());
   searchI.addEventListener('input', debounce(() => { state.q = searchI.value; draw(); }, 120));
 
   const out = h('div');
-  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), clientIds.length > 1 ? filters.button : null),
+  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), list.length ? filters.button : null),
     filters.pills, h('div', { class: 'toolbar chips' }, chips), out);
 
   // Nothing to search or filter yet: show only the empty state.
@@ -42,6 +43,7 @@ export async function render(page, _p, query) {
       if (state.filter === 'delayed' && !p.is_delayed) return false;
       if (state.filter === 'completed' && p.status !== 'completed') return false;
       if (state.client && p.client_id !== state.client) return false;
+      if (state.category && p.category !== state.category) return false;
       return textMatch(state.q, p.name, p.code, p.client_name, p.description, p.current_stage);
     });
     // Late first, then the soonest deadline, then the one touched most recently.
@@ -55,19 +57,19 @@ export async function render(page, _p, query) {
     const finished = (p) => p.status === 'completed' || !p.current_stage;
     const stageCell = (p) => finished(p) ? h('span', { class: 'pr-stage' }, icon('check'), 'All stages done')
       : h('span', { class: 'pr-stage' }, icon(stageIcon(p.current_stage)), p.current_stage);
-    const whenCell = (p) => finished(p) ? '' : p.current_stage_due ? dueLine(p.current_stage_due, today) : h('span', { class: 'muted' }, startedText(p.current_stage_started, today));
+    const whenCell = (p) => finished(p) ? '' : !p.start_date ? h('span', { class: 'muted' }, 'Not started yet') : p.current_stage_due ? dueLine(p.current_stage_due, today) : h('span', { class: 'muted' }, startedText(p.current_stage_started, today));
     clear(out,
       h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
         h('thead', null, h('tr', null, ['Project', 'Client', 'Now', 'When', 'Status'].map((c) => h('th', null, c)))),
         h('tbody', null, rows.map((p) => h('tr', { onclick: () => (location.hash = `#/projects/${p.id}`) },
-          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), h('div', { class: 'ref' }, p.code)),
+          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), ' ', catTag(p.category), h('div', { class: 'ref' }, p.code)),
           h('td', null, p.client_name || h('span', { class: 'muted' }, 'No client')),
           h('td', null, stageCell(p)),
           h('td', null, whenCell(p)),
           h('td', null, ['on_hold', 'cancelled', 'completed'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : h('span', { class: 'muted' }, `${p.done_stages} of ${p.total_stages} done`))))))),
       h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row pr-row', href: `#/projects/${p.id}` },
         h('div', { class: 'grow' },
-          h('div', { class: 't' }, p.name),
+          h('div', { class: 't pr-title' }, h('span', null, p.name), catTag(p.category)),
           h('div', { class: 's' }, stageCell(p), p.client_name ? h('span', { class: 'pr-client' }, `\u00a0·\u00a0${p.client_name}`) : ''),
           !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))),
         ['on_hold', 'cancelled'].includes(p.status) && h('div', { class: 'end' }, statusTag(PROJECT_STATUS, p.status)),

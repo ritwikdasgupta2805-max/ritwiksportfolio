@@ -137,6 +137,8 @@ create table if not exists public.projects (
 );
 -- v3: what the client was quoted; payments linked to the project count against it.
 alter table public.projects add column if not exists quoted numeric(12,2) check (quoted is null or quoted >= 0);
+-- v19: what kind of project it is, so the list can be read and filtered at a glance. No start date = not started yet.
+alter table public.projects add column if not exists category text check (category in ('small','bulk','art'));
 
 create table if not exists public.project_stages (
   id            uuid primary key default gen_random_uuid(),
@@ -160,8 +162,7 @@ language plpgsql set search_path = public as $$
 begin
   insert into public.project_stages (project_id, position, name)
   select new.id, s.pos, s.name
-  from unnest(array['Project Brief','Reference Images','Sample','Order Details',
-                    'Bisque Firing','Glazing','Glaze Firing','Order Delivered'])
+  from unnest(array['Ready to dispatch'])   -- v19: one stage to start with; Parul adds any others herself
        with ordinality as s(name, pos);
   return new;
 end $$;
@@ -328,6 +329,10 @@ create table if not exists public.media (
   transaction_id  uuid references public.transactions(id) on delete cascade,
   created_at      timestamptz not null default now()
 );
+
+-- v19: project photos are sorted as reference, work in progress or final piece.
+alter table public.media drop constraint if exists media_kind_check;
+alter table public.media add constraint media_kind_check check (kind in ('product','reference','proof','stage','gallery','wip','final'));
 
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'products_primary_media_fk') then
@@ -1838,7 +1843,7 @@ language sql stable security invoker set search_path = public as $$
     'image', image, 'url', url, 'saved_at', created_at) order by created_at desc), '[]') from public.saved_pieces;
 $$;
 
-insert into public.schema_info (id, version) values (1, 18)
+insert into public.schema_info (id, version) values (1, 19)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

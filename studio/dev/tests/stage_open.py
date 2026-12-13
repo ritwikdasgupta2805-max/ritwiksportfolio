@@ -7,7 +7,7 @@ with sync_playwright() as p:
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
     pid = pg.evaluate("""async () => { const {api} = await import('./js/api.js');
-      const pj = await api.save('projects', {name: 'Lotus vases'}); const d = await api.rpc('project_detail', {pid: pj.id});
+      const pj = await api.save('projects', {name: 'Lotus vases'}); await api.rpc('dev_old_stages', {pid: pj.id}); const d = await api.rpc('project_detail', {pid: pj.id});
       await api.save('project_stages', {id: d.stages[0].id, status: 'completed', notes: 'Client wants six vases', planned_date: '2026-12-01'});
       await api.save('project_stages', {id: d.stages[1].id, status: 'in_progress'}); return pj.id; }""")
     pg.goto(BASE + '#/projects/' + pid); pg.wait_for_selector('.tl-now')

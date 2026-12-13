@@ -72,3 +72,9 @@ export function stageTiles(stages, small = false, animate = false, labelled = fa
         h('span', { class: 'tile-date ' + (overdue ? 'out' : '') }, s.status === 'completed' ? 'Done' : s.planned_date ? fmtDate(s.planned_date) : ''));
     }));
 }
+
+// Small / Bulk / Art, as a coloured tag that reads at a glance in lists and on the project page.
+const CAT = { small: 'Small', bulk: 'Bulk', art: 'Art' };
+export function catTag(c) {
+  return c && CAT[c] ? h('span', { class: `cat-tag cat-${c}` }, CAT[c]) : '';
+}

@@ -8,14 +8,14 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
     pid = pg.evaluate("async () => { const {api} = await import('./js/api.js'); return (await api.save('projects', {name: 'Mugs'})).id; }")
     pg.goto(BASE + '#/projects/' + pid); pg.wait_for_selector('.pgrid-bar')
-    refs = pg.locator('section', has=pg.locator('h2', has_text='References'))
+    refs = pg.locator('.pj-imgs').first
     with pg.expect_file_chooser() as fc: refs.get_by_role('button', name='Add images').click()
     fc.value.set_files([IMG + 'mug1.jpg', IMG + 'vase1.jpg', IMG + 'tray1.jpg']); pg.wait_for_timeout(3500)
     assert refs.locator('.pg-tile').count() == 3 and refs.locator('.pg-x').count() == 3, 'adding opens editing with ✕ on each'
     pg.screenshot(path='/tmp/refs_edit.png', full_page=True)
     refs.locator('.pg-x').first.click(); pg.wait_for_timeout(1200); assert refs.locator('.pg-tile').count() == 2
     refs.get_by_role('button', name='Done').click(); pg.wait_for_timeout(1500)
-    refs = pg.locator('section', has=pg.locator('h2', has_text='References'))
+    refs = pg.locator('.pj-imgs').first
     assert refs.locator('.pg-tile').count() == 2 and refs.locator('.pg-x').count() == 0 and refs.locator('.picker').count() == 0, 'one grid only'
     assert refs.get_by_role('button', name='Add or remove images').count() == 1
     refs.get_by_role('button', name='Add or remove images').click(); assert refs.locator('.pg-x').count() == 2

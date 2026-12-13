@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8787/studio/'); pg.fill('input[type=email]','owner@studio.test'); pg.fill('input[type=password]','studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
     pid=pg.evaluate("""async (imgs) => {
       const {api} = await import('./js/api.js'); const {uploadMedia} = await import('./js/images.js');
-      const pj = await api.save('projects', {name: 'Permanent objects'});
+      const pj = await api.save('projects', {name: 'Permanent objects'}); await api.rpc('dev_old_stages', {pid: pj.id});
       let k=0; for (const b of imgs) { const bin = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await uploadMedia(new File([bin], 'r'+k+'.jpg', {type:'image/jpeg'}), 'reference', {project_id: pj.id}, k++); }
       return pj.id; }""", imgs)
     pg.goto('http://localhost:8787/studio/#/projects/'+pid); pg.wait_for_selector('.pg-tile img'); pg.wait_for_timeout(500)

@@ -9,7 +9,7 @@ with sync_playwright() as p:
     ids = pg.evaluate("""async () => { const {api} = await import('./js/api.js');
       const c = await api.save('clients', {name: 'Café Rumi'});
       const o = await api.rpc('save_order', {o: {client_id: c.id, name: 'Forty mugs', total_value: '0'}});
-      const pj = await api.save('projects', {name: 'Lotus vases'}); const d = await api.rpc('project_detail', {pid: pj.id});
+      const pj = await api.save('projects', {name: 'Lotus vases'}); await api.rpc('dev_old_stages', {pid: pj.id}); const d = await api.rpc('project_detail', {pid: pj.id});
       for (const s of d.stages.slice(0, 7)) await api.save('project_stages', {id: s.id, status: 'completed'});
       await api.save('project_stages', {id: d.stages[7].id, status: 'in_progress'});
       return {o: o.id, pj: pj.id}; }""")

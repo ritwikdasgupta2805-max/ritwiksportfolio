@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.grid2')
     pid = pg.evaluate("""async (imgs) => {
       const {api} = await import('./js/api.js'); const {uploadMedia} = await import('./js/images.js');
-      const pj = await api.save('projects', {name: 'Celadon dinner set', description: 'Six place settings for a café, pale celadon, simple forms', expected_order: '6 plates, 6 bowls, 6 cups'});
+      const pj = await api.save('projects', {name: 'Celadon dinner set', description: 'Six place settings for a café, pale celadon, simple forms', expected_order: '6 plates, 6 bowls, 6 cups'}); await api.rpc('dev_old_stages', {pid: pj.id});
       let k = 0;
       for (const b of imgs) { const bin = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await uploadMedia(new File([bin], 'r'+k+'.jpg', {type:'image/jpeg'}), 'reference', {project_id: pj.id}, k++); }
       return pj.id;

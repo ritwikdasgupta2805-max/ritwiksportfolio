@@ -11,7 +11,7 @@ with sync_playwright() as p:
       const o = await api.rpc('save_order', {o: {client_id: c.id, name: 'Mugs', kind: 'commission', total_value: '5400'}, items: [{name: 'Mug', quantity: 12, unit_price: '450'}]});
       await api.save('transactions', {direction: 'in', amount: 2000, method: 'upi', client_id: c.id, order_id: o.id, person_name: 'Café Rumi'});
       await api.save('transactions', {direction: 'in', amount: 500, method: 'cash', client_id: c.id, person_name: 'Café Rumi'});
-      await api.save('projects', {name: 'Rumi tiles', client_id: c.id});
+      const pj = await api.save('projects', {name: 'Rumi tiles', client_id: c.id}); await api.rpc('dev_old_stages', {pid: pj.id});
       return c.id; }""")
     pg.wait_for_timeout(5500)
     pg.goto(BASE + '#/clients/' + cid); pg.wait_for_selector('.cl-stats'); pg.wait_for_timeout(500)

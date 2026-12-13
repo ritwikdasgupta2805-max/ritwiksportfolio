@@ -69,7 +69,7 @@ function notMemberScreen() {
 }
 
 // The database version this app needs. Bump with every schema.sql change the app depends on.
-const NEEDS_SCHEMA = 18;
+const NEEDS_SCHEMA = 19;
 const SCHEMA_URL = 'https://github.com/ritwikdasgupta2805-max/ritwiksportfolio/blob/main/studio/supabase/schema.sql';
 function updateScreen(have) {
   const step = (n, ...t) => h('li', null, h('b', null, `${n}. `), ...t);
@@ -145,7 +145,7 @@ export function quickAdd(fab) {
       opt('finance', 'Transaction', 'Money received or sent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
       opt('kiln', 'Firing', 'Record a kiln firing', async () => (await import('./forms/firing.js')).openFiringForm()),
       opt('invoice', 'Invoice', 'Bill a client, as PDF or JPG', async () => (await import('./forms/invoice.js')).openInvoiceForm()),
-      opt('projects', 'Project', 'A commission with stages and deadlines', async () => (await import('./forms/project.js')).openProjectForm()),
+      opt('projects', 'Project', 'Small, bulk or art, from brief to dispatch', async () => (await import('./forms/project.js')).openProjectForm()),
       opt('inventory', 'Piece', 'Something the studio made, with photos', async () => (await import('./forms/product.js')).openProductForm()),
       opt('clients', 'Client', 'Name, phone and address', async () => (await import('./forms/client.js')).openClientForm())),
   });

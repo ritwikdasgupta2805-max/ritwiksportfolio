@@ -8,6 +8,7 @@ $P -c "drop database if exists studio_test with (force)" >/dev/null
 $P -c "create database studio_test" >/dev/null
 $P -d studio_test -f supabase-stub.sql >/dev/null
 $P -d studio_test -f ../supabase/schema.sql >/dev/null
+$P -d studio_test -f legacy-stages.sql >/dev/null
 $P -d studio_test -c "insert into auth.users (email, encrypted_password) values
   ('owner@studio.test', crypt('studio123', gen_salt('bf'))),
   ('stranger@studio.test', crypt('studio123', gen_salt('bf')))" >/dev/null
