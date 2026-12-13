@@ -925,7 +925,7 @@ begin
         order by outstanding desc limit 5) x),
     'active_projects', (select coalesce(jsonb_agg(x), '[]') from (
         select p.id, p.code, p.name, p.client_name, p.progress, p.current_stage, p.deadline, p.next_due, p.is_delayed, p.overdue_stages,
-               p.current_stage_due, p.current_stage_started, p.updated_at,
+               p.current_stage_due, p.current_stage_started, p.updated_at, p.category, p.start_date,
                (select m.thumb_path from public.media m where m.project_id = p.id order by m.position, m.created_at limit 1) as cover
         from public.v_projects p where p.archived_at is null and p.status in ('active','on_hold')
         order by (p.current_stage_due < today) desc nulls last, p.current_stage_due nulls last, p.updated_at desc limit 6) x),

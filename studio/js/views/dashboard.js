@@ -7,7 +7,7 @@ import { tipsOfTheDay } from '../tips.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
 import { mountBackdrop } from '../backdrop.js';
 import { icon } from '../icons.js';
-import { stageIcon, dueLine, startedText } from './project-bits.js';
+import { catTag, dueLine, startedText } from './project-bits.js';
 import { todoRow, groupTodos } from '../todo.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
@@ -89,13 +89,13 @@ export async function render(page) {
   // ---------------------------------------------------------------- projects and activity
   const projects = d.active_projects.length > 0 && h('section', null,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Projects'), d.active_project_count > 3 && h('a', { class: 'link', href: '#/projects' }, 'See all')),
-    // Like the project page, in miniature: the stage in hand with its icon, and its due line.
+    // Same as the Projects list: name with its type, the client, and when.
     h('div', { class: 'panel list' }, d.active_projects.slice(0, 3).map((p) => h('a', { class: 'row dp-row', href: `#/projects/${p.id}` },
-      h('span', { class: 'tl-node' + (p.current_stage ? ' now' : ' done') }, icon(p.current_stage ? stageIcon(p.current_stage) : 'check')),
       h('div', { class: 'grow' },
-        h('div', { class: 't' }, p.name),
-        h('div', { class: 's' }, p.current_stage ? [p.current_stage, p.client_name ? `\u00a0·\u00a0${p.client_name}` : ''] : 'All stages done'),
-        p.current_stage && h('div', { class: 'dp-when' }, p.current_stage_due ? dueLine(p.current_stage_due, today) : startedText(p.current_stage_started, today))),
+        h('div', { class: 't pr-title' }, h('span', null, p.name), catTag(p.category)),
+        p.client_name && h('div', { class: 's' }, p.client_name),
+        p.current_stage && h('div', { class: 'dp-when' }, p.start_date === null ? 'Not started yet'
+          : p.current_stage_due ? dueLine(p.current_stage_due, today) : startedText(p.current_stage_started, today))),
       icon('right', 'chev')))));
 
   const activity = d.recent_transactions.length > 0 && h('section', null,
