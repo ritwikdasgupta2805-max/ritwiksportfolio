@@ -142,7 +142,7 @@ export function quickAdd(fab) {
     onClose: () => fab?.classList.remove('open'),
     body: h('div', { class: 'quick' },
       opt('check', 'To-do', 'Something to remember to do', async () => (await import('./forms/todo.js')).openTodoForm()),
-      opt('finance', 'Transaction', 'Money received or sent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
+      opt('finance', 'Transaction', 'Money earned or spent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
       opt('kiln', 'Firing', 'Record a kiln firing', async () => (await import('./forms/firing.js')).openFiringForm()),
       opt('invoice', 'Invoice', 'Bill a client, as PDF or JPG', async () => (await import('./forms/invoice.js')).openInvoiceForm()),
       opt('projects', 'Project', 'Small, bulk or art, from brief to dispatch', async () => (await import('./forms/project.js')).openProjectForm()),

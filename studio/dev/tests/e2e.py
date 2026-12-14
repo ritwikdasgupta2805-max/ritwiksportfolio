@@ -138,7 +138,7 @@ with sync_playwright() as p:
         s.locator('.amount-input input').fill('2000')
         s.locator('.ac input').fill('Parul'); pg.wait_for_timeout(300); s.locator('.ac-item', has_text='Parul Sharma').first.click()
         s.locator('.choice-row .chip', has_text='Glaze Firing').click()
-        s.locator('summary', has_text='More details').click(); lab(s,'Description').fill('Glaze firing – ¾ kiln')
+        lab(s,'Description').fill('Glaze firing – ¾ kiln')
         s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,'₹2,000'); pg.wait_for_timeout(800)
         # a new name on money received becomes a client automatically
         quick(pg,'Transaction'); s=sheet(pg)
@@ -157,7 +157,7 @@ with sync_playwright() as p:
         ok('C2','new name on a payment becomes a client once; same name again links to it')
         # 9. expense
         quick(pg,'Transaction'); s=sheet(pg)
-        s.get_by_role('tab', name='Money sent').click()
+        s.get_by_role('tab', name='Money spent').click()
         s.locator('.amount-input input').fill('850.50'); s.locator('.ac input').fill('Clay supplier')
         s.locator('.choice-row .chip', has_text='Clay').first.click(); s.locator('.choice-row button', has_text='Cash').first.click()
         s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,'₹850.50'); pg.wait_for_timeout(800)
@@ -189,7 +189,7 @@ with sync_playwright() as p:
         assert 'by year' in pg.locator('.view-pick').inner_text() and pg.locator('.toolbar .seg').count()==0, 'one quiet line, no second tab row'
         pg.get_by_role('tab', name='Ledger').click(); pg.wait_for_timeout(600)
         assert pg.locator('table.t tbody tr').count()==7
-        pg.locator('.filter-btn').click(); pg.wait_for_timeout(500); sheet(pg).locator('.chip', has_text='Money sent').click(); sheet(pg).get_by_role('button', name='Done').click(); pg.wait_for_timeout(600)
+        pg.locator('.filter-btn').click(); pg.wait_for_timeout(500); sheet(pg).locator('.chip', has_text='Money spent').click(); sheet(pg).get_by_role('button', name='Done').click(); pg.wait_for_timeout(600)
         assert pg.locator('table.t tbody tr').count()==1
         ok(9,'expense in finance totals (₹850.50 spent)'); ok(14,'monthly/yearly views and ledger filters work; received ₹6,550')
         pg.screenshot(path='/home/claude/shots/finance_ledger.png', full_page=True)

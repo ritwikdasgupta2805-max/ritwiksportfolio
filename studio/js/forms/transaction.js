@@ -2,7 +2,7 @@
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store, categoriesFor } from '../store.js';
-import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, METHODS, confirmSheet, inr } from '../ui.js';
+import { h, clear, sheet, field, input, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, METHODS, confirmSheet, inr } from '../ui.js';
 import { clientPicker } from './pickers.js';
 import { resolveClient } from './same-person.js';
 import { imagePicker } from '../images.js';
@@ -27,7 +27,7 @@ export async function openTransactionForm(existing = null, preset = {}) {
     let saved = null;
     let dir = t.direction;
     let setFromLabel;
-    const dirSeg = seg([['in', 'Money received'], ['out', 'Money sent']], dir, (v) => { dir = v; renderCats(); renderLinks(); setFromLabel?.(); }, { cls: 'big in-out' });
+    const dirSeg = seg([['in', 'Money earned'], ['out', 'Money spent']], dir, (v) => { dir = v; renderCats(); renderLinks(); setFromLabel?.(); }, { cls: 'big in-out' });
 
     const amountI = h('input', { inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: t.amount ? toRupeeString(paise(t.amount)).replace(/\.00$/, '') : '', autofocus: !existing, 'aria-label': 'Amount in rupees' });
     const fAmount = field('Amount', h('div', { class: 'amount-input' }, h('b', null, '₹'), amountI), { full: true });
@@ -81,7 +81,6 @@ export async function openTransactionForm(existing = null, preset = {}) {
     }
 
     const descI = input({ value: t.description || '', placeholder: dir === 'in' ? 'e.g. Glaze firing – ¾ kiln' : 'e.g. 25 kg stoneware clay' });
-    const notesI = textarea({ value: t.notes || '', rows: 2 });
     const proof = imagePicker({ existing: t.attachments || [], kind: 'proof', links: t.id ? { transaction_id: t.id } : null, allowPdf: true });
 
     renderCats(); renderLinks();
@@ -92,14 +91,13 @@ export async function openTransactionForm(existing = null, preset = {}) {
       linkedOrder ? `For order ${linkedOrder.code}, ${linkedOrder.name}` : `For project ${linkedProject.name}`);
     const fFrom = field(dir === 'in' ? 'From' : 'To', picker.el, { hint: 'Pick a client to add it to their profile, or just type a name.' });
     setFromLabel = () => { fFrom.querySelector('span').textContent = dir === 'in' ? 'From' : 'To'; };
-    const hasMore = !!(t.description || t.notes || ((t.project_id || t.order_id) && !linkLine));
     const form = h('form', { id: 'tx-form', class: 'form', onsubmit: (e) => { e.preventDefault(); submit(); } },
       dirSeg, fAmount, fFrom, linkLine, catBox,
       h('div', { class: 'field' }, h('span', null, 'Paid'), method,
         h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginTop: '4px' } }, dateChips, dateWrap)),
-      h('div', { class: 'field' }, h('span', null, 'Receipt', h('em', null, ' optional')), proof.el),
-      h('details', { class: 'more', open: hasMore || undefined }, h('summary', null, 'More details', icon('down')),
-        h('div', { class: 'fgroup' }, field('Description', descI, { optional: true }), linkBox, field('Notes', notesI, { optional: true }))));
+      field('Description', descI, { optional: true }),
+      !linkLine && linkBox,
+      h('div', { class: 'field' }, h('span', null, 'Receipt', h('em', null, ' optional')), proof.el));
 
     const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'tx-form' }, existing ? 'Save changes' : 'Save');
 
@@ -124,11 +122,11 @@ export async function openTransactionForm(existing = null, preset = {}) {
           id: t.id, direction: dir, amount: toRupeeString(p), occurred_on: dateI.value || todayISO(), method: method.get(),
           client_id: person.client?.id || null, person_name: person.name || null,
           project_id: projectId || null, order_id: orderId || null, category_id: cat || null,
-          description: descI.value, notes: notesI.value,
+          description: descI.value,
         };
         saved = await api.save('transactions', rec);
         if (proof.pending()) await proof.flush({ transaction_id: saved.id });
-        toast(`${dir === 'in' ? 'Received' : 'Sent'} ${inr(p)} saved${added ? `; ${added.name} added to Clients` : ''}`);
+        toast(`${dir === 'in' ? 'Earned' : 'Spent'} ${inr(p)} saved${added ? `; ${added.name} added to Clients` : ''}`);
         s.clearDraft(); await s.close();
         store.changed();
       } catch (e) { toastError(e); saveBtn.disabled = false; }
@@ -136,7 +134,7 @@ export async function openTransactionForm(existing = null, preset = {}) {
 
     const s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'transaction',   // drafts only for a blank new form
       // the person, not the reference number, is the title; TX-… sits small underneath
-      title: existing ? (existing.person_name || existing.client_name ? `${existing.direction === 'out' ? 'Paid to' : 'Payment from'} ${existing.person_name || existing.client_name}` : existing.direction === 'out' ? 'Money sent' : 'Money received') : 'New transaction', body: form,
+      title: existing ? (existing.person_name || existing.client_name ? `${existing.direction === 'out' ? 'Paid to' : 'Payment from'} ${existing.person_name || existing.client_name}` : existing.direction === 'out' ? 'Money spent' : 'Money earned') : 'New transaction', body: form,
       foot: [saveBtn],
       onClose: () => resolve(saved),
     });

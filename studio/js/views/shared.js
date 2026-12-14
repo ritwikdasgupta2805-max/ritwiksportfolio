@@ -36,7 +36,7 @@ export function txRows(list, { hideProject = false, hideClient = false } = {}) {
   return list.map((t) => h('div', { class: 'row', onclick: () => forms('transaction').then((m) => m.openTransactionForm(t)) },
     h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
     h('div', { class: 'grow' },
-      h('div', { class: 't' }, t.description || t.category_name || (hideClient ? null : t.person_name) || (t.direction === 'in' ? 'Money received' : 'Money sent')),
+      h('div', { class: 't' }, t.description || t.category_name || (hideClient ? null : t.person_name) || (t.direction === 'in' ? 'Money earned' : 'Money spent')),
       h('div', { class: 's' }, [relDay(t.occurred_on), METHODS[t.method], t.category_name !== (t.description || t.category_name) ? t.category_name : null,
         !hideClient && t.person_name, !hideProject && t.project_name, t.order_code].filter(Boolean).join(', '))),
     t.attachments?.length > 0 && h('span', { class: 'muted', title: 'Has attachment' }, icon('file')),

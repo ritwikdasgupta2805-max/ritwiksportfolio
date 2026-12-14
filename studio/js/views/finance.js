@@ -214,7 +214,7 @@ export async function render(page, _p, query) {
     const years = [...new Set(source.map((t) => t.occurred_on.slice(0, 4)))].sort().reverse();
     const people = [...new Set(source.map((t) => t.person_name || t.client_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const defs = [
-      { key: 'dir', label: 'Type', options: [['in', 'Money received'], ['out', 'Money sent']] },
+      { key: 'dir', label: 'Type', options: [['in', 'Money earned'], ['out', 'Money spent']] },
       { key: 'month', label: 'Month', options: monthsPresent.map((m) => [m, `${MONTHS_LONG[+m.slice(5) - 1]} ${m.slice(0, 4)}`]) },
       { key: 'year', label: 'Year', options: years.map((y) => [y, y]) },
       { key: 'method', label: 'Paid by', options: Object.entries(METHODS) },
@@ -259,7 +259,7 @@ export async function render(page, _p, query) {
     const people = (list) => groupBy(list, who).map((r) => ({ ...r, filter: r.label === 'No name' ? '' : r.label }));
     let title, body;
     if (kind === 'in') {
-      title = 'Money received';
+      title = 'Money earned';
       body = [h('p', { class: 'bd-total in' }, inr(totIn), h('span', null, `received, ${rangeName}`)),
         section('By service', groupBy(incomeTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totIn, 'in', 'cat', 'in'),
         section('From', people(incomeTx).slice(0, 8), totIn, 'in', 'person', 'in'),

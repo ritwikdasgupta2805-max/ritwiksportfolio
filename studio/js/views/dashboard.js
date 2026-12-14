@@ -105,7 +105,7 @@ export async function render(page) {
       if (full) forms('transaction').then((f) => f.openTransactionForm(full));
     } },
       h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
-      h('div', { class: 'grow' }, h('div', { class: 't' }, t.person_name || t.client_name || t.description || (t.direction === 'in' ? 'Money received' : 'Money sent')),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, t.person_name || t.client_name || t.description || (t.direction === 'in' ? 'Money earned' : 'Money spent')),
         h('div', { class: 's' }, [t.category_name, relDay(t.occurred_on)].filter(Boolean).join(', '))),
       h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, paise(t.amount)))))));
 

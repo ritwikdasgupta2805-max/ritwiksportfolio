@@ -23,7 +23,7 @@ export class ApiError extends Error {
 }
 
 const FIELD_NAMES = {
-  name: 'Name', amount: 'Amount', client_id: 'Client', direction: 'Money received or sent', quantity: 'Quantity',
+  name: 'Name', amount: 'Amount', client_id: 'Client', direction: 'Money earned or spent', quantity: 'Quantity',
   occurred_on: 'Date', total_value: 'Order value', placed_on: 'Order date',
 };
 function friendly(body, status) {
