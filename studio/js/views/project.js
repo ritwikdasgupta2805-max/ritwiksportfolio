@@ -285,6 +285,7 @@ export async function render(page, [id]) {
   function stageMenu(s) {
     const i = stages.indexOf(s);
     actionSheet(s.name, [
+      { label: 'Add a stage before', icon: 'plus', onClick: () => addSheet(s, true) },
       { label: 'Add a stage after', icon: 'plus', onClick: () => addSheet(s) },
       { label: 'Rename', icon: 'edit', onClick: () => renameSheet(s) },
       // the open card already has its deadline, note and photos
@@ -324,7 +325,7 @@ export async function render(page, [id]) {
     } catch (e) { toastError(e); }
   }
 
-  function addSheet(after) {
+  function addSheet(ref, before = false) {
     const name = input({ placeholder: 'e.g. Client visit to approve sample', autocapitalize: 'sentences', autofocus: true });
     const date = input({ type: 'date' });
     const btn = h('button', { class: 'btn primary', type: 'submit', form: 'stage-add' }, 'Add stage');
@@ -334,11 +335,19 @@ export async function render(page, [id]) {
         if (!name.value.trim()) return name.focus();
         btn.disabled = true;
         try {
-          await api.rpc('stage_add', { after_id: after.id, stage_name: name.value.trim(), planned: date.value || null });
-          await s.close(); toast(`${name.value.trim()} added after ${after.name}`); store.changed();
+          const r = await api.rpc('stage_add', { after_id: ref.id, stage_name: name.value.trim(), planned: date.value || null });
+          if (before) {
+            await api.rpc('stage_move', { sid: r.id, step: -1 });
+            // slotting in ahead of the stage in hand makes the new one the stage in hand
+            if (ref.status === 'in_progress') {
+              await api.save('project_stages', { id: ref.id, status: 'not_started' });
+              await api.save('project_stages', { id: r.id, status: 'in_progress' });
+            }
+          }
+          await s.close(); toast(`${name.value.trim()} added ${before ? 'before' : 'after'} ${ref.name}`); store.changed();
         } catch (err) { toastError(err); btn.disabled = false; }
       } }, h('div', { class: 'fields' }, field('Name', name, { full: true }), field('Deadline', date, { optional: true, full: true })),
-        h('p', { class: 'hint' }, `Goes after ${after.name}.`)),
+        h('p', { class: 'hint' }, `Goes ${before ? 'before' : 'after'} ${ref.name}.`)),
       foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), btn] });
   }
   function renameSheet(st) {

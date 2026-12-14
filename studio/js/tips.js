@@ -1,4 +1,4 @@
-// Advanced studio tips: five a day — four subjects in rotation, plus one idea to experiment with.
+// Advanced studio tips: five a day from one long rotation across every subject.
 // Written for a working potter, not a beginner.
 const T = {
   Throwing: [
@@ -17,6 +17,8 @@ const T = {
     'Throw handles’ attachment points a touch thicker. A wall pulled very thin where the handle lands will crack as the handle shrinks.',
     'Practise with a timer: throw five identical cylinders of the same weight in ten minutes. Repetition at speed builds the muscle memory that controls weight.',
     'Keep your elbows braced on your thighs or the splash pan when centring. Body weight centres the clay; arm strength alone tires you and the clay wobbles.',
+    'Weigh clay for sets and write the weight under each pot. When a set comes out uneven, the weights tell you whether it was the clay or your hands.',
+    'Finish the rim before you finish the form. A rim you go back to at the end is drier than the clay around it and tears.',
   ],
   Trimming: [
     'Trim at soft leather-hard and feel for the ring. A pot that sounds dull when tapped still has heavy clay in the foot.',
@@ -27,6 +29,9 @@ const T = {
     'Burnish the trimmed surface with a metal rib before it dries. It closes the open grain left by the tool and takes glaze more evenly.',
     'Leave a little more clay under the centre of wide plates. The middle of a broad floor needs support and sags in the firing if it is trimmed too thin.',
     'Re-wet the rim on the wheel head instead of the whole pot when it starts to dry out. Use a thin coil of soft clay as a seal to hold it without taps.',
+    'Trim at leather hard, when a fingernail dents the clay but it no longer bends. Too soft and the tool drags; too hard and it chatters.',
+    'Tap the floor before you cut the foot: a dull thud means thick clay is left, a hollow sound means you are close.',
+    'Keep trimming tools sharp with a file. A blunt tool pushes clay instead of cutting it, and pushing is what makes chatter.',
   ],
   Handbuilding: [
     'Score and slip with slip made from the same clay body, then compress the join with a rib. Most failed joins are good scoring and no compression.',
@@ -37,6 +42,9 @@ const T = {
     'Paper clay lets you join leather-hard to bone-dry sections, and even make repairs to dry pieces, because the fibres hold the join while it shrinks.',
     'For coil building, keep each coil’s moisture the same as the wall it lands on. A soft coil on a stiff wall shrinks more and opens the seam.',
     'Use a template cut from a plastic folder to check symmetry on handbuilt forms. It is faster and more honest than your eye late in a session.',
+    'Roll slabs in both directions and flip them between rolls. Clay rolled one way only remembers it and warps in the firing.',
+    'Join coils with a downward smear on the inside and an upward smear on the outside. Smearing both ways locks the coils together.',
+    'Let slabs stiffen to soft leather hard before building boxes. Walls that can stand on their own won’t slump while you join them.',
   ],
   Drying: [
     'Most cracks are made in drying, not firing. Wrap rims and handles with thin plastic so they dry at the pace of the thicker body.',
@@ -44,6 +52,9 @@ const T = {
     'Use a damp box for pieces with attachments. Equalising moisture overnight under plastic does more than any slip or scoring technique.',
     'Bone dry should feel room-temperature against your cheek. If it feels cool, it is still giving off water and is not ready to fire.',
     'Avoid drying near fans or windows that hit one side. Uneven drying is the classic cause of lopsided forms and cracked rims.',
+    'Turn plates and wide bowls upside down once the rim is firm. The base then dries at the same pace as the rim and stays flat.',
+    'Dry large flat work between plasterboard or on a bed of grog. The base can move as it shrinks instead of dragging and cracking.',
+    'Mark the date on the bat of anything under plastic. A week-old pot behaves differently from a two-day-old one, and you will forget which is which.',
   ],
   'Clay body': [
     'Know your body’s shrinkage. Make a test bar, mark 10 cm, and measure after drying and after firing to size commissioned work accurately.',
@@ -52,6 +63,8 @@ const T = {
     'Grog and sand open a body for big forms and fast drying, but they also reduce plasticity and change how glazes sit. Test on the actual body.',
     'Wedge different clays thoroughly before throwing. Unmixed streaks shrink at different rates and can open as cracks in drying or firing.',
     'A body that is plastic and long throws easily but dries slowly and shrinks more. Short bodies dry fast but crack on tight curves.',
+    'Fire a test bar of every new clay on a cookie of an old one. Some bodies bloat or slump at your top temperature, and the cookie saves the shelf.',
+    'Check how a body takes your glazes before you commit to it. The same glaze can be glossy on one body and crawl on another.',
   ],
   Glazing: [
     'Weigh test tiles before and after dipping. A gram figure for glaze thickness is far more repeatable than counting seconds in the bucket.',
@@ -70,6 +83,8 @@ const T = {
     'Keep a glaze notebook with recipe, batch date, specific gravity, application and firing. Without the record, a good result can’t be repeated.',
     'Copper reds and celadons need the right glaze thickness more than the right recipe. Measure thickness before blaming the kiln.',
     'Food-safe means stable and well fired, not just a safe-sounding recipe. Have functional glazes tested, especially ones with copper, manganese or barium.',
+    'Stir glazes from the bottom every few dips. Heavy materials settle in minutes, and a glaze that changes in the bucket changes on the pot.',
+    'Measure glaze thickness with specific gravity, not by eye. Write the number on the bucket so every batch goes on the same.',
   ],
   Firing: [
     'Candle slowly below about 100 °C for thick or damp work. Steam forming inside the clay is what blows pieces apart early in the firing.',
@@ -85,6 +100,8 @@ const T = {
     'Log every firing: schedule, cones, shelf positions and results. Over a year the log tells you exactly where your kiln runs hot.',
     'Bisque to a slightly lower cone if your glazes go on thin. A more porous bisque absorbs more glaze per dip.',
     'Stilts and wadding let you fire glazed bases at earthenware, but at stoneware temperatures pieces fuse or slump. Dry-foot them instead.',
+    'Keep a firing log: date, load, programme, cone pack result and notes. Patterns in good and bad firings show up only on paper.',
+    'Load tall and short pieces so heat can move between shelves. A shelf packed edge to edge fires cooler in its centre.',
   ],
   'Surface': [
     'Slip trailing works best when slip and pot are close in moisture. Slip on a dry pot shrinks differently and pops off in the bisque.',
@@ -95,6 +112,8 @@ const T = {
     'Oxide washes break beautifully over texture. Brush on, then sponge off the high points so colour stays in the recesses.',
     'Inlay (mishima) by carving at leather-hard, filling with contrasting slip, then scraping flush once it firms up.',
     'Burnish with a smooth stone or spoon at leather-hard, then again just before bone dry. Burnish is lost above about 1000 °C, so it suits low firings.',
+    'Burnish with the back of a spoon at leather hard, then again with a plastic bag over your finger. The second pass gives the deep shine.',
+    'Sgraffito works best when the slip has lost its shine but the clay underneath is still soft. Cut too early and the edges blur.',
   ],
   Studio: [
     'Wet-clean the studio instead of sweeping. Dry clay dust contains silica, and sweeping puts the finest particles straight into the air you breathe.',
@@ -107,6 +126,8 @@ const T = {
     'Label every bucket with recipe name, date and specific gravity on the lid and the side. Lids get swapped.',
     'Clean tools at the end of the day. Clay left to dry on ribs and needles changes the edge and drags next time.',
     'Make a small series rather than one-offs. Six versions of the same idea teach more than six different ideas.',
+    'Wet-mop the floor instead of sweeping. Dry sweeping lifts silica dust, and that dust is the main long-term risk in a studio.',
+    'Keep a separate bucket for clay water and let it settle. Pour off the clear water and reclaim the sludge rather than sending it down the drain.',
   ],
   'Glaze chemistry': [
     'Read a recipe in three parts: glass former (silica), stiffener (alumina, mostly from clay and feldspar) and fluxes. Every change you make shifts one of the three.',
@@ -119,6 +140,8 @@ const T = {
     'Opacity usually comes from tin, zircon or titanium. Tin gives the softest white but is costly; zircon is cheaper and whiter but colder.',
     'A glaze that runs can be stiffened with a little more kaolin. It adds alumina and also helps the glaze hang in the bucket.',
     'Glaze calculation software (Glazy, Insight-live and others) shows the oxide analysis of any recipe. Use it to understand recipes before you mix them.',
+    'Change one material at a time in a glaze test. Change two and you cannot tell which one made the difference.',
+    'A glaze that crazes is usually expanding more than the body. Adding silica or swapping some sodium for lower-expansion fluxes tightens it.',
   ],
   'Special firings': [
     'Reduction starves the kiln of oxygen so carbon pulls oxygen from the clay and glaze. Copper reds and true celadons depend on it.',
@@ -131,6 +154,8 @@ const T = {
     'Wood firing deposits ash that melts into glaze on the shoulders. Long firings give heavier ash; ask to join a community wood firing before building a kiln.',
     'Naked raku uses a resist slip that cracks and peels off after smoking. The carbon lines left behind follow the crackle of the slip, not a glaze.',
     'Horsehair and feather marks work on burnished pots taken from the kiln at around 600 °C. Hotter burns the hair away; cooler leaves no mark.',
+    'In raku, let a piece cool briefly in the air before the reduction can. A few seconds changes how much the glaze crackles.',
+    'Saggar firing with salt, copper wire and seaweed gives flashes of colour without glaze. Wrap the pot in foil to hold the materials close.',
   ],
   'Form and design': [
     'Decide the use first, then the form. A mug’s handle, rim and weight follow from how it is held, filled and washed.',
@@ -143,6 +168,8 @@ const T = {
     'Design lids to sit inside a gallery when the pot will be tipped, and on top when it won’t. A lid that falls off is a design flaw, not bad luck.',
     'Work in families: a jug, its cups and its tray designed together share a line or detail, and sell better as a set.',
     'Make the same form at three sizes. The proportions that work small rarely scale up unchanged.',
+    'Draw a pot’s profile as a single line before throwing it. A good form reads as one confident curve, not a string of separate parts.',
+    'Decide where a pot’s visual weight sits: high, middle or low. Moving the widest point up or down changes the whole character.',
   ],
   'Commissions and business': [
     'Take a deposit before starting commissioned work. Half up front covers materials and firing if the client changes their mind.',
@@ -155,6 +182,9 @@ const T = {
     'Keep a simple record of every sale and payment the day it happens. Month-end memory is not a bookkeeping system.',
     'Charge separately for shipping and installation so the piece price stays honest and comparable.',
     'Say no to commissions that don’t fit your work. A rushed order in a clay or glaze you don’t use costs more than it pays.',
+    'Confirm size, colour and quantity in writing before starting a commission, with a photo of a sample if possible. It prevents most disputes later.',
+    'Price for your time and your failures, not just materials. If one in five pieces is lost, the four that survive have to carry its cost.',
+    'Send a progress photo at the leather-hard stage. Clients feel involved, and changes are still easy then.',
   ],
   Teaching: [
     'Show a skill once at full speed, then again slowly with the steps named. Students need to see both the flow and the parts.',
@@ -165,6 +195,8 @@ const T = {
     'Keep a separate set of studio glazes tested on the studio clay. Unknown glazes brought from outside can run onto your shelves.',
     'Set one clear goal per class, such as five cylinders of the same height. A goal gives beginners something to measure.',
     'Charge for firing by shelf space or kiln fraction, not by piece. It is fairer and easier to explain.',
+    'Demonstrate once at normal speed and once slowly. Students copy what they see at full speed, but they learn from the slow one.',
+    'Give students one thing to fix per pot, not five. A single correction is remembered; a list is forgotten by the next pull.',
   ],
   'Materials in India': [
     'Test every new batch of clay or a raw material from a new supplier. Natural materials vary from mine to mine and season to season.',
@@ -176,6 +208,8 @@ const T = {
     'Local red clays often contain iron and lime that limit how hot they can be fired. Test a bar at your target cone before making a body from them.',
     'Keep a sample of every bag you buy, labelled with supplier and date. When a glaze suddenly changes, the sample tells you why.',
     'Check that the voltage at the kiln is steady. Power fluctuations can stretch firing times and wear elements; a stabiliser may be worth it.',
+    'Ask suppliers for the analysis sheet of a material and keep it. When a glaze changes, comparing sheets is faster than a round of tests.',
+    'Buy a glaze material in larger lots once it works. A recipe tuned to one batch may need adjusting when the next batch arrives.',
   ],
   'Repairs and rescue': [
     'An underfired glaze can be refired. A dry or rough surface often smooths out in a second firing to the right cone.',
@@ -186,6 +220,8 @@ const T = {
     'Kintsugi traditionally uses urushi lacquer, which can cause strong skin reactions. Epoxy versions are quicker, but a mended piece should not be used for food.',
     'If glaze has welded a pot to the shelf, tap with a chisel at the shelf, not at the pot. Then grind the foot and re-wash the shelf.',
     'A warped lid can sometimes be fired again on its pot so they settle together. Support both well and fire to the same cone.',
+    'A piece that cracked in the bisque can still teach you: break it and look at the wall. Thin spots and air pockets show where the crack began.',
+    'Dry glaze on a pot can be washed off under a tap before firing. Let the bisque dry fully again before you reglaze.',
   ],
   'Learning from masters': [
     'Lucie Rie often glazed raw pots and fired them once, and scratched fine lines through slip with a needle. Try one piece once-fired to see what changes.',
@@ -198,6 +234,8 @@ const T = {
     'Gwyn Hanssen Pigott arranged simple vessels in quiet groups like still lifes. Make three plain forms meant to be shown together.',
     'Bernard Leach’s A Potter’s Book shaped studio pottery for decades. Read it critically: many of its rules were written to be broken.',
     'Grayson Perry uses classical vase forms as a surface for stories. Try putting a narrative from your own life on a simple form.',
+    'Edmund de Waal arranges porcelain vessels in groups and series. Make a set where each piece only makes sense next to the others.',
+    'Ruth Duckworth carved and pinched porcelain into thin, abstract forms. Try a piece where you take clay away instead of adding it.',
   ],
   'Ideation and experiments': [
     'Make a triaxial blend of three glazes or materials on 21 tiles. One firing maps a whole field of possibilities.',
@@ -212,22 +250,55 @@ const T = {
     'Make something useless on purpose. Without a function to serve, form and surface can go anywhere.',
     'Revisit an old failure with what you know now. A glaze you gave up on a year ago may only have needed a slower cool.',
     'Set a weekly hour for play with no goal and no selling in mind. Most new directions start in that hour.',
+    'Photograph every kiln opening before you unload. A year of photos shows how your work is changing better than memory does.',
+    'Take one glaze and fire it at three different spots in the kiln. The difference between them is a map of your kiln’s hot and cool zones.',
+    'Pick a pot you love from a museum and list five decisions its maker took. Then make a pot that takes the opposite of one of them.',
+    'Swap one tool for something found: a comb, a shell, a bottle cap. A new mark often suggests a new form.',
   ],
 };
 
-const DAILY = 'Ideation and experiments';                    // one of these every day
-const SUBJECTS = Object.keys(T).filter((k) => k !== DAILY);
-const at = (list, k) => list[((k % list.length) + list.length) % list.length];
+// Every tip goes into one long sequence, with each subject spread evenly along it and its own tips in a
+// fixed shuffled order. Each day reads the next five, so a tip comes back only after the whole list has been
+// shown (about seven weeks), and a day never has two tips on the same subject.
+const seed = (str) => { let x = 2166136261; for (const c of str) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; };
+function shuffled(list, key) {
+  const a = list.slice(); let r = seed(key) || 1;
+  for (let i = a.length - 1; i > 0; i--) { r = Math.imul(r ^ (r >>> 15), 2246822507) >>> 0; r = (r ^ (r >>> 13)) >>> 0; const j = r % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const ORDER = Object.entries(T).flatMap(([subject, tips]) => {
+  const off = (seed(subject) % 1000) / 1000;
+  return shuffled(tips, subject).map((text, k) => ({ subject, text, at: (k + off) / tips.length }));
+}).sort((x, y) => x.at - y.at || x.subject.localeCompare(y.subject));
 
-// Four tips from four different subjects, plus one idea to experiment with. Changes every day.
+export const TIP_COUNT = ORDER.length;
+
+// Lay the whole list out as days once: walk the sequence, and when a tip's subject is already on that day,
+// hold it for the next day instead of skipping it. Every tip appears exactly once per cycle.
+const DAYS = (() => {
+  const days = [], held = []; let i = 0;
+  while (i < ORDER.length || held.length) {
+    const day = [], subj = new Set();
+    for (let k = 0; k < held.length && day.length < 5;) {
+      if (subj.has(held[k].subject)) { k++; continue; }
+      const t = held.splice(k, 1)[0]; subj.add(t.subject); day.push(t);
+    }
+    while (day.length < 5 && i < ORDER.length) {
+      const t = ORDER[i++];
+      if (subj.has(t.subject)) held.push(t); else { subj.add(t.subject); day.push(t); }
+    }
+    if (!day.length) break;
+    days.push(day.map(({ subject, text }) => ({ subject, text })));
+  }
+  // the last day can come up short; top it up from the far end of the list so it still has five
+  const last = days[days.length - 1];
+  for (let k = Math.floor(ORDER.length / 2); last.length < 5 && k < ORDER.length; k++) {
+    if (!last.some((t) => t.subject === ORDER[k].subject || t.text === ORDER[k].text)) last.push({ subject: ORDER[k].subject, text: ORDER[k].text });
+  }
+  return days;
+})();
+
 export function tipsOfTheDay(isoDate) {
   const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
-  const out = [];
-  for (let i = 0; i < 4; i++) {
-    const n = day * 4 + i;
-    const subject = SUBJECTS[n % SUBJECTS.length];
-    out.push({ subject, text: at(T[subject], Math.floor(n / SUBJECTS.length) * 7 + i * 3) });   // stride so neighbours don't repeat
-  }
-  out.push({ subject: DAILY, text: at(T[DAILY], day * 5) });
-  return out;
+  return DAYS[((day % DAYS.length) + DAYS.length) % DAYS.length];
 }
