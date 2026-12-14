@@ -310,7 +310,7 @@ export async function render(page, _p, query) {
     clear(out,
       h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '14px' } },
         h('div', null, h('div', { class: 'k' }, `Earned (${payments(rows.filter((t) => t.direction === 'in')).length})`), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(rin))),
-        h('div', null, h('div', { class: 'k' }, `Sent (${rows.filter((t) => t.direction === 'out').length})`), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(rout))),
+        h('div', null, h('div', { class: 'k' }, `Spent (${rows.filter((t) => t.direction === 'out').length})`), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(rout))),
         h('div', null, h('div', { class: 'k' }, 'Net'), h('div', { class: 'v', style: { fontSize: '22px' } }, inr(rin - rout, { sign: true })))),
       !rows.length ? h('div', { class: 'panel' }, empty('No matching transactions', 'Try clearing a filter.', null, 'search')) : [
         h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },

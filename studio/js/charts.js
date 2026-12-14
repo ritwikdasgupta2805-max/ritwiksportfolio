@@ -109,21 +109,34 @@ export function trendChart({ labels, values, color, name }, W = 680) {
 }
 
 // Ranked horizontal bars with the amount and share at the tip.
+// Width of a 12.5px label in the page's font, measured once per label.
+let measureCtx;
+function labelWidth(str) {
+  measureCtx ||= Object.assign(document.createElement('canvas').getContext('2d'), { font: `12.5px ${getComputedStyle(document.body).fontFamily}` });
+  return measureCtx.measureText(str).width;
+}
+
 export function rankBars(rows, { color = C.single } = {}, W = 680) {
   const total = rows.reduce((a, r) => a + r.value, 0);
   const sorted = rows.filter((r) => r.value > 0).sort((a, b) => b.value - a.value);
-  const rowH = 34, L = Math.min(150, Math.round(W * 0.3)), R = 112;
-  const H = sorted.length * rowH + 4;
   const max = sorted[0]?.value || 1;
+  const fits = (str, room) => { if (labelWidth(str) <= room) return str; let t = str; while (t.length > 1 && labelWidth(t + '…') > room) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+  // On a phone the name sits above its bar, so long names have the full width; wider screens keep names beside the bars.
+  const stacked = W < 480;
+  const L = stacked ? 0 : Math.min(Math.round(W * 0.34), Math.max(64, Math.ceil(Math.max(...sorted.map((r) => labelWidth(r.label)), 0)) + 14));
+  const rowH = stacked ? 48 : 34, R = 112, top = stacked ? 20 : 6;
+  const H = sorted.length * rowH + 4;
   const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' });
   sorted.forEach((r, i) => {
-    const yy = i * rowH + 6, bh = 18;
+    const yy = i * rowH + top, bh = 18;
     const w = Math.max(3, ((W - L - R) * r.value) / max);
     const rr = Math.min(4, w / 2);
-    svg.append(text(L - 12, yy + 13, r.label.length > 20 ? r.label.slice(0, 19) + '…' : r.label, { 'text-anchor': 'end', style: 'font-size:12.5px;fill:#424245' }),
+    svg.append(stacked
+      ? text(0, yy - 6, fits(r.label, W - 4), { style: 'font-size:12.5px;fill:#424245' })
+      : text(L - 12, yy + 13, fits(r.label, L - 14), { 'text-anchor': 'end', style: 'font-size:12.5px;fill:#424245' }),
       s('path', { class: 'hbar', d: `M${L},${yy}h${w - rr}q${rr},0 ${rr},${rr}v${bh - 2 * rr}q0,${rr} -${rr},${rr}h-${w - rr}z`, fill: color, style: `animation-delay:${i * 50}ms` }),
       text(L + w + 8, yy + 13, `${inr(r.value)}  ${Math.round((r.value / total) * 100)}%`, { style: 'font-size:12.5px;fill:#1D1D1F;font-weight:600' }));
-    const hit = s('rect', { x: 0, y: yy - 6, width: W, height: rowH, fill: 'transparent' });
+    const hit = s('rect', { x: 0, y: yy - top, width: W, height: rowH, fill: 'transparent' });
     const show = (e) => showTip(e, [h('b', null, r.label), h('div', null, `${inr(r.value)}, ${Math.round((r.value / total) * 100)}% of the total`), r.count ? h('div', null, `${r.count} transaction${r.count === 1 ? '' : 's'}`) : null]);
     hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', hideTip);
     svg.append(hit);
