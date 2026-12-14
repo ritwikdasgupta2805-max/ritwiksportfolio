@@ -64,6 +64,15 @@ with sync_playwright() as p:
     n_before=s.locator('.li').count(); s.locator('.li').nth(3).get_by_role('button', name='Remove line').click(); pg.wait_for_timeout(200)
     assert s.locator('.li').count()==n_before-1
     tot=s.locator('.inv-total').inner_text(); print('editor total', tot); assert tot=='₹ 4,675', tot
+    # glazing by studio and clay are services of their own, with quick-add pills
+    s.locator('.add-sec .chip', has_text='Glazing by studio').click(); pg.wait_for_timeout(200)
+    s.locator('.inv-sec').nth(2).locator('.presets .chip', has_text='Glazing by studio').click(); pg.wait_for_timeout(200)
+    s.locator('.add-sec .chip', has_text='Clay purchase').click(); pg.wait_for_timeout(200)
+    clay=s.locator('.inv-sec').nth(3); assert clay.locator('.presets .chip', has_text='White clay').count()==1 and clay.locator('.presets .chip', has_text='Sandalwood clay').count()==1
+    clay.locator('.presets .chip', has_text='White clay').click(); pg.wait_for_timeout(200)
+    clay.locator('.li').first.locator('.li-nums input').first.fill('2')
+    assert s.locator('.inv-sec').nth(0).locator('.presets .chip', has_text='Glazing by studio').count()==0
+    tot=s.locator('.inv-total').inner_text(); assert tot=='₹ 4,880', tot
     s.get_by_role('button', name='Create invoice').click(); toast_wait(pg,'Bharthi added to Clients'); pg.wait_for_selector('.inv-status', timeout=8000)
     pg.wait_for_selector('.inv-preview canvas', timeout=15000); pg.wait_for_timeout(500)
     pg.screenshot(path='/tmp/inv_page.png', full_page=True)
@@ -77,7 +86,15 @@ with sync_playwright() as p:
     pg.locator('.status-track .st', has_text='Payment received').click(); pg.wait_for_timeout(400); s=sheet(pg)
     s.locator('.chip', has_text='Cash').click(); s.get_by_role('button', name='Payment received').click(); toast_wait(pg,'added to Finance'); pg.wait_for_timeout(1500)
     pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_timeout(1500)
-    assert 'Invoice PS-' in pg.locator('main').inner_text(); assert '4,675' in pg.locator('main').inner_text()
+    assert 'Invoice PS-' in pg.locator('main').inner_text()
+    # the payment is split by what was billed: firings, open studio, glazing, clay
+    rows = pg.evaluate('''async () => { const {api} = await import('./js/api.js'); const r = await api.rpc('transaction_list', {include_deleted: false});
+      return (Array.isArray(r) ? r : (r.transactions || r.rows || [])).filter(t => (t.description||'').startsWith('Invoice PS-')).map(t => [t.category_name, +t.amount]); }''')
+    print('split', rows)
+    got = {}; [got.__setitem__(c, got.get(c, 0) + a) for c, a in rows]
+    assert abs(sum(got.values()) - 4880) < 0.01, got
+    assert abs(got.get('Bisque Firing', 0) - 1850) < .01 and abs(got.get('Glaze Firing', 0) - 2175) < .01, got
+    assert abs(got.get('Open Studio', 0) - 650) < .01 and abs(got.get('Glazing', 0) - 75) < .01 and abs(got.get('Clay sale', 0) - 130) < .01, got
     print('finance OK')
     # same-person check: Bharati ~ Bharthi
     pg.goto(BASE+'#/me?tab=invoices'); pg.wait_for_selector('.inv-top'); pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)

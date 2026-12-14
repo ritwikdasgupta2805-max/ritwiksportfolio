@@ -1843,7 +1843,78 @@ language sql stable security invoker set search_path = public as $$
     'image', image, 'url', url, 'saved_at', created_at) order by created_at desc), '[]') from public.saved_pieces;
 $$;
 
-insert into public.schema_info (id, version) values (1, 19)
+-- ---------------------------------------------------------------- v20: invoice payments land in the right Finance category
+insert into public.categories (kind, name, is_service, position) values ('income','Clay sale',false,8)
+on conflict (kind, name) do nothing;
+
+-- Which income category one invoice line belongs to, from its section and wording.
+create or replace function public.invoice_line_category(sec jsonb, it jsonb) returns text
+language sql immutable set search_path = public as $$
+  -- the section's type when it has one (invoices made in the app), otherwise its title (older invoices)
+  select case
+    when k = 'clay' or (k = '' and (t ~* 'clay' or d ~* '\mclay\M')) then 'Clay sale'
+    when k = 'products' or (k = '' and t ~* 'product') then 'Product sale'
+    when k = 'open_studio' or (k = '' and (t ~* 'open studio' or d ~* 'open studio')) then 'Open Studio'
+    when k in ('glaze','glazing') or (k = '' and (t ~* 'glaz' or d ~* 'glaze usage|glazing')) then 'Glazing'
+    when (k = 'firings' or (k = '' and (t ~* 'firing' or d ~* 'firing|kiln|preheat'))) and d ~* 'bisque' then 'Bisque Firing'
+    when k = 'firings' or (k = '' and (t ~* 'firing' or d ~* 'firing|kiln|preheat')) then 'Glaze Firing'
+    when d ~* 'workshop' or t ~* 'workshop' then 'Workshop'
+    else 'Other' end
+  from (select coalesce(sec->>'type','') as k, coalesce(sec->>'title','') as t, coalesce(it->>'description','') as d) x
+$$;
+
+-- Each category's share of an invoice: line totals, plus extra charges (shipping and the like) under Other.
+create or replace function public.invoice_category_shares(iid uuid)
+returns table (category_id int, share numeric)
+language sql stable security invoker set search_path = public as $$
+  with lines as (
+    select public.invoice_line_category(sec, it) as cat,
+           coalesce(nullif(it->>'amount','')::numeric,
+                    round(coalesce(nullif(it->>'qty','')::numeric,0) * coalesce(nullif(it->>'rate','')::numeric,0), 2)) as amt
+    from public.invoices i, jsonb_array_elements(coalesce(i.sections,'[]')) sec, jsonb_array_elements(coalesce(sec->'items','[]')) it
+    where i.id = iid
+    union all
+    select 'Other', coalesce(nullif(c->>'amount','')::numeric, 0)
+    from public.invoices i, jsonb_array_elements(coalesce(i.charges,'[]')) c where i.id = iid)
+  select k.id, sum(l.amt) from lines l join public.categories k on k.kind = 'income' and k.name = l.cat
+  group by k.id having sum(l.amt) > 0 order by sum(l.amt) desc
+$$;
+
+-- A payment on an invoice is split across those categories in proportion, so Finance shows what was earned
+-- from firings, glazing, clay and so on. The last part takes any paisa left over from rounding.
+create or replace function public.invoice_payment(iid uuid, amount numeric, on_date date default null, pay_method text default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare inv public.invoices; due numeric; d date; whole numeric; left_ numeric; part numeric; r record; n int; k int := 0;
+begin
+  perform public.assert_member();
+  select * into inv from public.invoices where id = iid and deleted_at is null for update;   -- one payment at a time per invoice
+  if not found then raise exception 'That invoice no longer exists.' using errcode = 'P0002'; end if;
+  if amount is null or amount <= 0 then raise exception 'Enter an amount above zero.'; end if;
+  due := inv.total - public.invoice_received(iid);
+  if amount > due + 0.005 then raise exception 'Only % is still due on %.', to_char(due, 'FM99,99,99,990.00'), inv.number; end if;
+  d := coalesce(on_date, public.studio_today());
+  left_ := round(amount, 2);
+  select sum(share), count(*) into whole, n from public.invoice_category_shares(iid);
+  if coalesce(whole, 0) <= 0 then
+    insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id)
+    values ('in', left_, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, iid);
+  else
+    for r in select * from public.invoice_category_shares(iid) loop
+      k := k + 1;
+      part := case when k = n then left_ else round(round(amount, 2) * r.share / whole, 2) end;
+      left_ := left_ - part;
+      if part > 0 then
+        insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id, category_id)
+        values ('in', part, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, iid, r.category_id);
+      end if;
+    end loop;
+  end if;
+  update public.invoices set sent_on = coalesce(sent_on, d) where id = iid;
+  perform public.invoice_refresh(iid);
+  return (select to_jsonb(i) || jsonb_build_object('received', public.invoice_received(iid), 'amount', round(amount, 2)) from public.invoices i where id = iid);
+end $$;
+
+insert into public.schema_info (id, version) values (1, 20)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

@@ -73,6 +73,8 @@ export const SECTION_TYPES = {
   open_studio: { title: 'Open studio', qty_label: 'Days', rate_label: 'Rate per day' },
   firings: { title: 'Firings', qty_label: 'Kiln / Hours', rate_label: 'Rate' },
   glaze: { title: 'Glaze usage', qty_label: 'Pieces', rate_label: 'Rate per piece' },
+  glazing: { title: 'Glazing by studio', qty_label: 'Pieces', rate_label: 'Rate per piece' },
+  clay: { title: 'Clay purchase', qty_label: 'Kg', rate_label: 'Rate per kg' },
   other: { title: 'Other', qty_label: 'Qty', rate_label: 'Rate' },
   products: { title: 'Product', qty_label: 'Qty', rate_label: 'Price' },
 };
@@ -89,8 +91,9 @@ export const PRESETS = {
   glaze: [
     ['Glaze usage – up to 4"', 40], ['Glaze usage – 4" to 6"', 60], ['Glaze usage – 6" to 7"', 75],
     ['Glaze usage – 7" to 8"', 80], ['Glaze usage – 8" to 9"', 90], ['Glaze usage – larger than 9"', 110],
-    ['Glazing by studio', 75],
   ],
+  glazing: [['Glazing by studio', 75]],
+  clay: [['White clay', 65], ['Sandalwood clay', 75]],
   other: [],
   products: [],
 };

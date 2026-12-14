@@ -148,13 +148,16 @@ begin
   d := public.invoice_status((d->>'id')::uuid, 'sent', '2026-12-02');
   assert d->>'sent_on' = '2026-12-02';
   d := public.invoice_status((d->>'id')::uuid, 'paid', '2026-12-05', 'cash');
-  assert (select amount from public.transactions where id = (d->>'transaction_id')::uuid and deleted_at is null) = 4225, 'payment in finance';
+  assert public.invoice_received((d->>'id')::uuid) = 4225, 'payment in finance';
+  -- v20: the payment is split by what was billed
+  assert (select jsonb_object_agg(k.name, x.amount) from public.transactions x join public.categories k on k.id = x.category_id
+          where x.invoice_id = (d->>'id')::uuid) = '{"Bisque Firing": 1850, "Glaze Firing": 2175, "Other": 200}'::jsonb, 'split by category';
   -- v7: money already received is never rewritten or deleted
   declare iid uuid := (d->>'id')::uuid; first_tx uuid := (d->>'transaction_id')::uuid; n numeric; iv2 jsonb; nums text[];
   begin
     assert (select status from public.invoices where id = iid) = 'paid';
     perform public.save_record('invoices', jsonb_build_object('id', iid, 'charges', '[]'::jsonb));          -- total 4225 -> 4025
-    assert (select amount from public.transactions where id = first_tx) = 4225, 'editing the bill does not rewrite the payment';
+    assert public.invoice_received(iid) = 4225, 'editing the bill does not rewrite the payment';
     assert (select status from public.invoices where id = iid) = 'paid', 'overpaid after edit still reads paid';
     perform public.save_record('invoices', jsonb_build_object('id', iid, 'charges', '[{"label":"Packing","amount":475}]'::jsonb));  -- 4500
     assert (select status from public.invoices where id = iid) = 'part_paid', 'a bigger bill leaves something due';
@@ -167,7 +170,8 @@ begin
     assert (select status from public.invoices where id = iid) = 'sent', 'unpaid';
     assert public.invoice_received(iid) = 0, 'reversals net to zero';
     assert (select count(*) from public.transactions where invoice_id = iid and deleted_at is not null) = 0, 'no payment deleted';
-    assert (select count(*) from public.transactions where invoice_id = iid and reverses_id is not null) = 2, 'one reversal per payment';
+    assert (select count(*) from public.transactions where invoice_id = iid and reverses_id is not null)
+         = (select count(*) from public.transactions where invoice_id = iid and reverses_id is null), 'one reversal per payment';
     begin perform public.reverse_transaction(first_tx); raise exception 'FAIL double reversal';
     exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
     -- part payments
@@ -177,7 +181,8 @@ begin
     assert (select status from public.invoices where id = iid) = 'paid' and public.invoice_received(iid) = 4500, 'pays the remainder only';
     assert (select paid_method from public.invoices where id = iid) = 'bank';
     -- deleting a payment in Finance updates the invoice
-    perform public.delete_record('transactions', (select id::text from public.transactions where invoice_id = iid and amount = 2500 and reverses_id is null and deleted_at is null));
+    perform public.delete_record('transactions', x.id::text) from public.transactions x    -- the 2,500 remainder, split by category
+      where x.invoice_id = iid and x.occurred_on = '2026-12-09' and x.reverses_id is null and x.deleted_at is null;
     assert (select status from public.invoices where id = iid) = 'part_paid', 'finance delete follows to invoice';
     -- deleting the invoice keeps the money it received
     n := (select count(*) from public.transactions where invoice_id = iid and deleted_at is null);
