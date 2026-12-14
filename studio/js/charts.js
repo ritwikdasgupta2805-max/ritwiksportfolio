@@ -61,7 +61,7 @@ export function incomeExpenseChart({ labels, income, expense }, W = 680) {
     };
     svg.append(bar(income[i], cx - bw - 1, C.income, 0), bar(expense[i], cx + 1, C.expense, 60));
     const hit = s('rect', { x: L + band * i, y: T, width: band, height: H - T - B, fill: 'transparent' });
-    const show = (e) => showTip(e, [h('b', null, lab), h('div', null, `Received ${inr(income[i])}`), h('div', null, `Spent ${inr(expense[i])}`), h('div', null, `Net ${inr(net[i], { sign: true })}`)]);
+    const show = (e) => showTip(e, [h('b', null, lab), h('div', null, `Earned ${inr(income[i])}`), h('div', null, `Spent ${inr(expense[i])}`), h('div', null, `Net ${inr(net[i], { sign: true })}`)]);
     hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', hideTip);
     svg.append(hit);
   });
@@ -69,7 +69,7 @@ export function incomeExpenseChart({ labels, income, expense }, W = 680) {
   if (n > 1) svg.append(s('path', { class: 'line', d: 'M' + pts.map((p) => p.join(',')).join('L'), fill: 'none', stroke: C.net, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none' }));
   pts.forEach(([x, yy]) => svg.append(s('circle', { cx: x, cy: yy, r: 4, fill: C.net, stroke: '#FFFFFF', 'stroke-width': 2, 'pointer-events': 'none' })));
   return h('div', null, svg, h('div', { class: 'legend' },
-    h('span', null, h('i', { style: { background: C.income } }), 'Received'), h('span', null, h('i', { style: { background: C.expense } }), 'Spent'),
+    h('span', null, h('i', { style: { background: C.income } }), 'Earned'), h('span', null, h('i', { style: { background: C.expense } }), 'Spent'),
     h('span', null, h('i', { style: { background: C.net, height: '3px', verticalAlign: '3px' } }), 'Net cash flow')));
 }
 

@@ -3,6 +3,9 @@ import { store } from '../store.js';
 import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned, sheet, viewPicker } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
+
+// One invoice payment is stored as a line per category; count it once.
+const payments = (rows) => [...new Map(rows.map((t) => [t.invoice_id && !t.reverses_id ? `${t.invoice_id}|${t.occurred_on}|${t.method}` : t.id, t])).values()];
 import { incomeExpenseChart, trendChart, rankBars, fit, C } from '../charts.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
@@ -69,7 +72,7 @@ export async function render(page, _p, query) {
   // ---------------------------------------------------------------- overview
   function overview(wrap) {
     if (!txs.length) {
-      wrap.append(h('div', { class: 'panel' }, empty('No transactions yet', 'Record money received and sent; summaries, charts and insights build up from them.', null, 'finance')));
+      wrap.append(h('div', { class: 'panel' }, empty('No transactions yet', 'Record money earned and spent; summaries, charts and insights build up from them.', null, 'finance')));
       return;
     }
     const fy = fyOf(todayISO());
@@ -120,23 +123,23 @@ export async function render(page, _p, query) {
     put(wrap,
       h('div', { class: 'toolbar' }, picker),
       h('div', { class: 'figures' },
-        figure('in', 'Total received', h('div', { class: 'v in' }, inr(totIn)), cap1(rangeName)),
+        figure('in', 'Total earned', h('div', { class: 'v in' }, inr(totIn)), cap1(rangeName)),
         figure('out', 'Total spent', h('div', { class: 'v out' }, inr(totOut)), cap1(rangeName)),
-        figure('net', 'Net cash flow', h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), 'Received minus spent')),
+        figure('net', 'Net cash flow', h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), 'Earned minus spent')),
       h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Highlights')),
       h('div', { class: 'panel insights' }, insights(txs).map((t) => h('div', { class: 'insight' }, icon('spark'), h('span', null, t)))),
       !oneMonth && h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
-      !oneMonth && chartPanel('Income and expenses', 'Columns are money received and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
+      !oneMonth && chartPanel('Income and expenses', 'Columns are money earned and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
       h('div', { class: 'charts', style: { marginTop: '18px' } },
         chartPanel('Income by service', `Where money came from, ${rangeName}.`, byService.length ? fit((w) => rankBars(byService, { color: C.income }, w)) : noData('No income in this period.')),
         chartPanel('Expenses by category', `Where money went, ${rangeName}.`, byExpense.length ? fit((w) => rankBars(byExpense, { color: C.expense }, w)) : noData('No expenses in this period.'))),
       h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, oneMonth ? 'Payment methods and the table' : 'Trends, payment methods and the full table', icon('down')),
         h('div', { class: 'charts', style: { marginTop: '16px' } },
-          !oneMonth && chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Received' }, w))),
+          !oneMonth && chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Earned' }, w))),
           !oneMonth && chartPanel('Spending trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => exp[k]), color: C.expense, name: 'Spent' }, w))),
           chartPanel('Payment methods', 'All transactions in this period, by how they were paid.', byMethod.length ? fit((w) => rankBars(byMethod, {}, w)) : noData('No transactions in this period.'), true)),
         h('div', { class: 'panel table-wrap', style: { marginTop: '18px' } }, h('table', { class: 't' },
-          h('thead', null, h('tr', null, h('th', null, 'Period'), h('th', { class: 'r' }, 'Received'), h('th', { class: 'r' }, 'Spent'), h('th', { class: 'r' }, 'Net'))),
+          h('thead', null, h('tr', null, h('th', null, 'Period'), h('th', { class: 'r' }, 'Earned'), h('th', { class: 'r' }, 'Spent'), h('th', { class: 'r' }, 'Net'))),
           h('tbody', null, [...keys].reverse().map((k) => h('tr', { style: { cursor: 'default' } }, h('td', null, bucketLabel(k, state.view, true)),
             h('td', { class: 'r num in' }, inr(inc[k])), h('td', { class: 'r num out' }, inr(exp[k])), h('td', { class: 'r num', style: { fontWeight: 650 } }, inr(inc[k] - exp[k], { sign: true })))))))));
   }
@@ -151,12 +154,12 @@ export async function render(page, _p, query) {
     const sum = (f) => list.filter(f).reduce((a, t) => a + t.p, 0);
     const monthName = MONTHS_LONG[+mNow.slice(5) - 1];
     const inNow = sum((t) => t.direction === 'in' && t.occurred_on.startsWith(mNow));
-    const nNow = list.filter((t) => t.direction === 'in' && t.occurred_on.startsWith(mNow)).length;
+    const nNow = payments(list.filter((t) => t.direction === 'in' && t.occurred_on.startsWith(mNow))).length;
     const outNow = sum((t) => t.direction === 'out' && t.occurred_on.startsWith(mNow));
     const outPrev = sum((t) => t.direction === 'out' && t.occurred_on.startsWith(mPrev));
     const inPrev = sum((t) => t.direction === 'in' && t.occurred_on.startsWith(mPrev));
-    if (nNow) out.push(`This month you’ve received ${inr(inNow)} from ${plural(nNow, 'payment')}.`);
-    else out.push(`No money received yet in ${monthName}.`);
+    if (nNow) out.push(`This month you’ve earned ${inr(inNow)} from ${plural(nNow, 'payment')}.`);
+    else out.push(`No money earned yet in ${monthName}.`);
     const day = +today.slice(8, 10);
     if (outPrev > 0 && outNow > 0) {
       const ch = Math.round(((outNow - outPrev) / outPrev) * 100);
@@ -192,7 +195,7 @@ export async function render(page, _p, query) {
       const [k, v] = [...byMonthIn].sort((a, b) => b[1] - a[1])[0];
       out.push(`${MONTHS_LONG[+k.slice(5) - 1]} has been the best month for income this financial year, at ${inr(v)}.`);
     }
-    const recent = list.filter((t) => t.direction === 'in' && t.occurred_on >= todayISO(-90));
+    const recent = payments(list.filter((t) => t.direction === 'in' && t.occurred_on >= todayISO(-90)));
     if (recent.length >= 5) {
       const m = new Map(); for (const t of recent) m.set(t.method, (m.get(t.method) || 0) + 1);
       const [meth, c] = [...m].sort((a, b) => b[1] - a[1])[0];
@@ -260,7 +263,7 @@ export async function render(page, _p, query) {
     let title, body;
     if (kind === 'in') {
       title = 'Money earned';
-      body = [h('p', { class: 'bd-total in' }, inr(totIn), h('span', null, `received, ${rangeName}`)),
+      body = [h('p', { class: 'bd-total in' }, inr(totIn), h('span', null, `earned, ${rangeName}`)),
         section('By service', groupBy(incomeTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totIn, 'in', 'cat', 'in'),
         section('From', people(incomeTx).slice(0, 8), totIn, 'in', 'person', 'in'),
         section('How it was paid', groupBy(incomeTx, (t) => METHODS[t.method] || 'Other', (t) => t.method).map((r) => ({ ...r, filter: r.id })), totIn, 'in', 'method', 'in')];
@@ -274,10 +277,10 @@ export async function render(page, _p, query) {
       title = 'Net cash flow';
       const net = totIn - totOut;
       body = [h('div', { class: 'bd-net' },
-          h('div', null, h('span', null, 'Received'), h('b', { class: 'in' }, inr(totIn))),
+          h('div', null, h('span', null, 'Earned'), h('b', { class: 'in' }, inr(totIn))),
           h('div', null, h('span', null, 'Spent'), h('b', { class: 'out' }, '−' + inr(totOut))),
-          h('div', { class: 'eq' }, h('span', null, net >= 0 ? 'Left over' : 'Spent more than received'), h('b', null, inr(net, { sign: true })))),
-        section('Received, by service', groupBy(incomeTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totIn, 'in', 'cat', 'in'),
+          h('div', { class: 'eq' }, h('span', null, net >= 0 ? 'Left over' : 'Spent more than earned'), h('b', null, inr(net, { sign: true })))),
+        section('Earned, by service', groupBy(incomeTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totIn, 'in', 'cat', 'in'),
         section('Spent, by category', groupBy(expTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totOut, 'out', 'cat', 'out')];
     }
     body.push(h('p', { class: 'muted small-note bd-foot' }, 'Tap any line to see those transactions in the Ledger.'));
@@ -306,12 +309,12 @@ export async function render(page, _p, query) {
     for (const t of rows) { if (!days.has(t.occurred_on)) days.set(t.occurred_on, []); days.get(t.occurred_on).push(t); }
     clear(out,
       h('div', { class: 'figures', style: { gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '14px' } },
-        h('div', null, h('div', { class: 'k' }, `Received (${rows.filter((t) => t.direction === 'in').length})`), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(rin))),
+        h('div', null, h('div', { class: 'k' }, `Earned (${payments(rows.filter((t) => t.direction === 'in')).length})`), h('div', { class: 'v in', style: { fontSize: '22px' } }, inr(rin))),
         h('div', null, h('div', { class: 'k' }, `Sent (${rows.filter((t) => t.direction === 'out').length})`), h('div', { class: 'v out', style: { fontSize: '22px' } }, inr(rout))),
         h('div', null, h('div', { class: 'k' }, 'Net'), h('div', { class: 'v', style: { fontSize: '22px' } }, inr(rin - rout, { sign: true })))),
       !rows.length ? h('div', { class: 'panel' }, empty('No matching transactions', 'Try clearing a filter.', null, 'search')) : [
         h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
-          h('thead', null, h('tr', null, ['Date', 'Person', 'Description', 'Service or category', 'Project', 'Received', 'Sent', 'Method', ''].map((c, i) => h('th', { class: i === 5 || i === 6 ? 'r' : '' }, c)))),
+          h('thead', null, h('tr', null, ['Date', 'Person', 'Description', 'Service or category', 'Project', 'Earned', 'Spent', 'Method', ''].map((c, i) => h('th', { class: i === 5 || i === 6 ? 'r' : '' }, c)))),
           h('tbody', null, rows.map((t) => h('tr', { onclick: () => open(t) },
             h('td', { style: { whiteSpace: 'nowrap' } }, fmtDate(t.occurred_on)),
             h('td', null, t.client_id ? h('a', { href: `#/clients/${t.client_id}`, onclick: (e) => e.stopPropagation() }, t.person_name || t.client_name) : (t.person_name || h('span', { class: 'muted' }, '–'))),
@@ -338,7 +341,7 @@ const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
 function exportCsv(rows) {
   const head = ['Code', 'Date', 'Type', 'Amount', 'Method', 'Person', 'Client', 'Service or category', 'Description', 'Project', 'Order', 'Notes'];
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [head.join(','), ...rows.map((t) => [t.code, t.occurred_on, t.direction === 'in' ? 'Received' : 'Sent', (t.p / 100).toFixed(2), METHODS[t.method], t.person_name, t.client_name, t.category_name, t.description, t.project_name, t.order_code, t.notes].map(q).join(','))];
+  const lines = [head.join(','), ...rows.map((t) => [t.code, t.occurred_on, t.direction === 'in' ? 'Earned' : 'Spent', (t.p / 100).toFixed(2), METHODS[t.method], t.person_name, t.client_name, t.category_name, t.description, t.project_name, t.order_code, t.notes].map(q).join(','))];
   const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' });
   const a = h('a', { href: URL.createObjectURL(blob), download: `studio-transactions-${todayISO()}.csv` });
   document.body.append(a); a.click(); a.remove();

@@ -81,7 +81,7 @@ export async function render(page) {
   const inc = paise(m.income), exp = paise(m.expense), pinc = paise(m.prev_income);
   const change = pinc > 0 ? Math.round(((inc - pinc) / pinc) * 100) : null;
   const month = h('a', { class: 'panel month-line', href: '#/finance' },
-    h('div', null, h('div', { class: 'k' }, 'Received'), h('div', { class: 'v in' }, inr(inc))),
+    h('div', null, h('div', { class: 'k' }, 'Earned'), h('div', { class: 'v in' }, inr(inc))),
     h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out' }, inr(exp))),
     h('div', null, h('div', { class: 'k' }, 'Net'), h('div', { class: 'v' }, inr(inc - exp, { sign: true }))),
     icon('right', 'chev'));

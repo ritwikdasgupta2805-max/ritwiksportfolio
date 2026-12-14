@@ -48,7 +48,7 @@ export async function render(page) {
 
   page.append(h('div', { class: 'grid2' },
     h('div', null,
-      listEditor('Services and income sources', 'Shown as choices for money received. Firing, glazing and open-studio entries count as studio services on client profiles.', lk.categories.filter((c) => c.kind === 'income'), 'categories', () => ({ kind: 'income', is_service: true })),
+      listEditor('Services and income sources', 'Shown as choices for money earned. Firing, glazing and open-studio entries count as studio services on client profiles.', lk.categories.filter((c) => c.kind === 'income'), 'categories', () => ({ kind: 'income', is_service: true })),
       listEditor('Expense categories', 'Shown as choices for money sent.', lk.categories.filter((c) => c.kind === 'expense'), 'categories', () => ({ kind: 'expense' }))),
     h('div', null, listEditor('Product types', 'Used in Inventory and orders.', lk.product_types, 'product_types'), backup)));
 }
