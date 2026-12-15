@@ -1855,8 +1855,10 @@ language sql immutable set search_path = public as $$
     when k = 'clay' or (k = '' and (t ~* 'clay' or d ~* '\mclay\M')) then 'Clay sale'
     when k = 'products' or (k = '' and t ~* 'product') then 'Product sale'
     when k = 'open_studio' or (k = '' and (t ~* 'open studio' or d ~* 'open studio')) then 'Open Studio'
+    -- before v20 "Glazing by studio" lines sat inside the Glaze usage section, so the line's own words decide first
+    when k = 'glazing' or d ~* 'glazing' then 'Glazing'
     when k = 'glaze' or (k = '' and (t ~* 'glaze usage' or d ~* 'glaze usage')) then 'Glaze usage'
-    when k = 'glazing' or (k = '' and (t ~* 'glazing' or d ~* 'glazing')) then 'Glazing'
+    when k = '' and t ~* 'glazing' then 'Glazing'
     when (k = 'firings' or (k = '' and (t ~* 'firing' or d ~* 'firing|kiln|preheat'))) and d ~* 'bisque' then 'Bisque Firing'
     when k = 'firings' or (k = '' and (t ~* 'firing' or d ~* 'firing|kiln|preheat')) then 'Glaze Firing'
     when d ~* 'workshop' or t ~* 'workshop' then 'Workshop'
@@ -1947,7 +1949,45 @@ begin
   end loop;
 end $$;
 
-insert into public.schema_info (id, version) values (1, 21)
+-- ---------------------------------------------------------------- v22: put Glazing by studio back where it belongs
+-- v21 filed "Glazing by studio" lines from older invoices as Glaze usage. For every invoice payment, re-share what
+-- sits under Glaze usage and Glazing between the two by what the invoice billed. Same total; safe to run again.
+do $$
+declare g record; gu_id int; gz_id int; gu numeric; gz numeric; want_gu numeric; ids uuid[]; first_id uuid; second_id uuid;
+begin
+  select id into gu_id from public.categories where kind = 'income' and name = 'Glaze usage';
+  select id into gz_id from public.categories where kind = 'income' and name = 'Glazing';
+  for g in
+    select t.invoice_id, t.occurred_on, t.method, sum(t.amount) as total,
+           array_agg(t.id order by (t.category_id = gu_id) desc, t.created_at) as ids,
+           (array_agg(t.client_id))[1] as client_id, (array_agg(t.person_name))[1] as person_name, (array_agg(t.description))[1] as description
+    from public.transactions t
+    where t.invoice_id is not null and t.category_id in (gu_id, gz_id) and t.direction = 'in' and t.deleted_at is null and t.reverses_id is null
+      and not exists (select 1 from public.transactions v where v.reverses_id = t.id and v.deleted_at is null)
+    group by t.invoice_id, t.occurred_on, t.method
+  loop
+    select coalesce(sum(share) filter (where category_id = gu_id), 0), coalesce(sum(share) filter (where category_id = gz_id), 0)
+      into gu, gz from public.invoice_category_shares(g.invoice_id);
+    if gu + gz <= 0 then continue; end if;
+    want_gu := round(g.total * gu / (gu + gz), 2);
+    first_id := g.ids[1]; second_id := g.ids[2];
+    if want_gu > 0 and g.total - want_gu > 0 then
+      update public.transactions set category_id = gu_id, amount = want_gu where id = first_id;
+      if second_id is null then
+        insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id, category_id)
+        values ('in', g.total - want_gu, g.occurred_on, g.method, g.client_id, g.person_name, g.description, g.invoice_id, gz_id);
+      else
+        update public.transactions set category_id = gz_id, amount = g.total - want_gu where id = second_id;
+      end if;
+    else
+      update public.transactions set category_id = case when want_gu > 0 then gu_id else gz_id end, amount = g.total where id = first_id;
+      if second_id is not null then update public.transactions set deleted_at = now() where id = second_id; end if;
+    end if;
+    if array_length(g.ids, 1) > 2 then update public.transactions set deleted_at = now() where id = any(g.ids[3:]); end if;
+  end loop;
+end $$;
+
+insert into public.schema_info (id, version) values (1, 22)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
