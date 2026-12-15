@@ -1855,7 +1855,8 @@ language sql immutable set search_path = public as $$
     when k = 'clay' or (k = '' and (t ~* 'clay' or d ~* '\mclay\M')) then 'Clay sale'
     when k = 'products' or (k = '' and t ~* 'product') then 'Product sale'
     when k = 'open_studio' or (k = '' and (t ~* 'open studio' or d ~* 'open studio')) then 'Open Studio'
-    when k in ('glaze','glazing') or (k = '' and (t ~* 'glaz' or d ~* 'glaze usage|glazing')) then 'Glazing'
+    when k = 'glaze' or (k = '' and (t ~* 'glaze usage' or d ~* 'glaze usage')) then 'Glaze usage'
+    when k = 'glazing' or (k = '' and (t ~* 'glazing' or d ~* 'glazing')) then 'Glazing'
     when (k = 'firings' or (k = '' and (t ~* 'firing' or d ~* 'firing|kiln|preheat'))) and d ~* 'bisque' then 'Bisque Firing'
     when k = 'firings' or (k = '' and (t ~* 'firing' or d ~* 'firing|kiln|preheat')) then 'Glaze Firing'
     when d ~* 'workshop' or t ~* 'workshop' then 'Workshop'
@@ -1914,7 +1915,39 @@ begin
   return (select to_jsonb(i) || jsonb_build_object('received', public.invoice_received(iid), 'amount', round(amount, 2)) from public.invoices i where id = iid);
 end $$;
 
-insert into public.schema_info (id, version) values (1, 20)
+-- ---------------------------------------------------------------- v21: glaze usage is its own income, apart from glazing by studio
+insert into public.categories (kind, name, is_service, position) values ('income','Glaze usage',true,5)
+on conflict (kind, name) do nothing;
+
+-- Invoice payments already filed under Glazing are re-shared between Glaze usage and Glazing by what the invoice
+-- billed. A payment that has a Glaze usage line beside it was already done, so running this again changes nothing.
+do $$
+declare x record; gu numeric; gz numeric; part numeric; gu_id int; gz_id int;
+begin
+  select id into gu_id from public.categories where kind = 'income' and name = 'Glaze usage';
+  select id into gz_id from public.categories where kind = 'income' and name = 'Glazing';
+  for x in
+    select t.* from public.transactions t
+    where t.category_id = gz_id and t.invoice_id is not null and t.direction = 'in' and t.deleted_at is null and t.reverses_id is null
+      and not exists (select 1 from public.transactions v where v.reverses_id = t.id and v.deleted_at is null)
+      and not exists (select 1 from public.transactions o where o.invoice_id = t.invoice_id and o.occurred_on = t.occurred_on
+                        and o.method = t.method and o.category_id = gu_id and o.deleted_at is null)
+  loop
+    select coalesce(sum(share) filter (where category_id = gu_id), 0), coalesce(sum(share) filter (where category_id = gz_id), 0)
+      into gu, gz from public.invoice_category_shares(x.invoice_id);
+    if gu <= 0 then continue; end if;
+    if gz <= 0 then
+      update public.transactions set category_id = gu_id where id = x.id;
+    else
+      part := round(x.amount * gu / (gu + gz), 2);
+      update public.transactions set amount = x.amount - part where id = x.id;
+      insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id, category_id)
+      values ('in', part, x.occurred_on, x.method, x.client_id, x.person_name, x.description, x.invoice_id, gu_id);
+    end if;
+  end loop;
+end $$;
+
+insert into public.schema_info (id, version) values (1, 21)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
