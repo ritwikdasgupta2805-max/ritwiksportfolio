@@ -49,7 +49,7 @@ Without these settings the release build is unsigned.
 
 ## Settings that matter for Play
 
-- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 23 — `android/variables.gradle`
+- `compileSdk`/`targetSdk` 36 (Android 16), `minSdk` 24 (Android 7.0, required by Play automatic protection) — `android/variables.gradle`
 - Android Gradle Plugin 8.13.0, Gradle 8.14.3, built with JDK 21 on GitHub
 - `android:appCategory="game"` (manifest): Android 16 keeps the portrait lock for games on tablets/foldables
 - Fonts are bundled in `public/fonts` (no network needed); after adding new kanji to the game's text, re-run
