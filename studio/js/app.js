@@ -1,7 +1,7 @@
 // Studio Manager – boot, login, layout and routing (hash routes work on GitHub Pages and in an APK).
 import { api } from './api.js';
 import { store } from './store.js';
-import { h, clear, field, input, toastError, sheet, closeAllSheets, errorBox } from './ui.js';
+import { h, clear, field, input, toast, toastError, sheet, closeAllSheets, errorBox } from './ui.js';
 import { icon, brandMark } from './icons.js';
 import { unmountBackdrop } from './backdrop.js';
 
@@ -73,17 +73,36 @@ const NEEDS_SCHEMA = 21;
 const SCHEMA_URL = 'https://github.com/ritwikdasgupta2805-max/ritwiksportfolio/blob/main/studio/supabase/schema.sql';
 function updateScreen(have) {
   const step = (n, ...t) => h('li', null, h('b', null, `${n}. `), ...t);
+  const copyBtn = copyUpdateButton();
   clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card update-card' }, brandMark(),
     h('h1', null, 'One database update needed'),
     h('p', null, `This version of the app needs database version ${NEEDS_SCHEMA}; yours is ${have || 'older'}. Nothing is lost while you wait, and the update keeps all your records.`),
     h('ol', { class: 'steps' },
-      step(1, 'Open ', h('a', { href: SCHEMA_URL, target: '_blank', rel: 'noopener' }, 'schema.sql on GitHub'), ' and tap Copy raw file.'),
+      step(1, 'Tap ', h('b', null, 'Copy the update'), ' below.'),
       step(2, 'In Supabase, open SQL Editor, then New query.'),
       step(3, 'Paste and press Run. It should say Success.')),
-    h('button', { class: 'btn primary block', onclick: start }, 'I’ve run it, check again'),
+    copyBtn,
+    h('button', { class: 'btn block', onclick: start }, 'I’ve run it, check again'),
+    h('p', { class: 'muted', style: { fontSize: '14px' } }, 'Or open ', h('a', { href: SCHEMA_URL, target: '_blank', rel: 'noopener' }, 'schema.sql on GitHub'), ' and copy it from there.'),
     h('button', { class: 'btn ghost block', onclick: () => { skipSchemaCheck = true; start(); } }, 'Continue anyway'))));
 }
 let skipSchemaCheck = false;
+// Copies the whole schema.sql in one tap, so nobody has to select a very long page on a phone.
+function copyUpdateButton() {
+  const b = h('button', { class: 'btn primary block' }, 'Copy the update');
+  b.onclick = async () => {
+    const text = () => fetch('./supabase/schema.sql', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('Couldn’t load the update. Check the connection and try again.'); return r.text(); });
+    try {
+      // Safari and Chrome on iPhone only allow copying straight from the tap, so hand over the text as it loads
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text().then((t) => new Blob([t], { type: 'text/plain' })) })]);
+      } else await navigator.clipboard.writeText(await text());
+      b.textContent = 'Copied. Now paste it in Supabase';
+      toast('Copied. Paste it into a new query in the Supabase SQL Editor and tap Run.');
+    } catch (e) { toastError(e); }
+  };
+  return b;
+}
 async function schemaOk() {
   if (skipSchemaCheck) return true;
   try { const v = await api.rpc('schema_version'); if ((v || 0) >= NEEDS_SCHEMA) return true; updateScreen(v); return false; }
