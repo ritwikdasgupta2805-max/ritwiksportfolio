@@ -8,7 +8,7 @@
     { deep: '#030f10', tints: ['#ffc2b0', '#a9ded6'] },
     { deep: '#041022', tints: ['#ffe0a0', '#b5deff'] },
     { deep: '#020206', tints: ['#ffc9a0', '#cfdcff'] },
-    { deep: '#03090b', tints: ['#ffc56b', '#a6dbe0'] }];
+    { deep: '#02050b', tints: ['#ffc56b', '#8fd8ff'] }];
   const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.500 1.800 1l10-6.400c.7-.5.7-1.500 0-2l-10-6.400C9 4.100 8 4.700 8 5.600z"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.500" width="4.400" height="15" rx="1.600"/><rect x="13.600" y="4.500" width="4.400" height="15" rx="1.600"/></svg>' };
   const store = { get() { try { return JSON.parse(localStorage.getItem('pickapod.v1')) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem('pickapod.v1', JSON.stringify(o)); } catch {} } };
   const mem = Object.assign({ at: {}, heard: {}, mins: 20, rate: 1 }, store.get());

@@ -98,20 +98,20 @@ vec3 eclipse(vec2 u,float e,float p,float t){
   for(int i=0;i<2;i++){float h=i==0?.135:.112;vec2 q=u-vec2(i==0?-.045:.035,hl);float b=max(abs(q.x)-mix(.021,.013,clamp(q.y/h,0.,1.))-(i==1?.008*S(.07,.0,q.y):0.),q.y-h*.76);float hd=length(q-vec2(i==1?-.003:0.,h*.88))-.0135;c=mix(c,vec3(.01,.01,.018),S(.0025,-.0015,min(b,hd))*step(-.01,q.y));}
   return c;}
 
-// What is the butterfly effect: wings drawn like a weather map, and the weather they might start
-vec3 butter(vec2 u,float e,float p,float t){
-  vec2 ce=vec2(.02,.24+.012*sin(t*1.3));vec2 q=u-ce;float r=length(q);float sw=1.5*p/(r*2.4+.35);float an=sw*2.2;vec2 v=mat2(cos(an),-sin(an),sin(an),cos(an))*q;
-  float f=fb(v*vec2(2.6,4.6)+vec2(t*.05,t*.02)),f2=fb(v*6.+f*2.+t*.04);vec3 c=mix(vec3(.03,.1,.15),vec3(.2,.36,.42),f);c=mix(c,vec3(.42,.52,.54),S(.5,.85,f2)*.5);c*=mix(1.,.5,S(.2,-.75,u.y));c+=vec3(.3,.5,.5)*.12*S(.5,.0,r);
-  float st=fract(t/7.),fl=S(.93,.94,st)*S(1.,.95,st)*step(.3,p);vec2 tq=u-vec2(-.24,-.12);float wb=.02*sin(tq.y*14.+t*2.)+.03*sin(tq.y*5.-t);float tw=.012+.16*pow(clamp((tq.y+.17)/.36,0.,1.),1.8);float tor=S(tw,tw*.45,abs(tq.x-wb))*step(-.17,tq.y)*S(.22,.1,tq.y)*S(.2,.6,p);c=mix(c,vec3(.13,.18,.2)+.12*ns(vec2(tq.x*40.+t*6.,tq.y*30.)),tor*.9);c+=vec3(.7,.8,.9)*fl*.5*f;
-  float gy=-.28;c=mix(c,mix(vec3(.12,.2,.15),vec3(.02,.045,.05),S(0.,-.35,u.y-gy)),S(.004,-.004,u.y-gy));
-  float fp=.42+.58*abs(cos(t*(1.1+.5*e)));vec2 b=mat2(.97,-.24,.24,.97)*q;b.x/=fp;float ax=abs(b.x);vec2 m=vec2(ax,b.y);
-  float w1=length((mat2(.80,.6,-.6,.80)*(m-vec2(.122,.088)))*vec2(.82,1.3))-.125;float w2=length((mat2(.86,-.5,.5,.86)*(m-vec2(.08,-.072)))*vec2(.95,1.22))-.086;float wg=min(w1,w2);
-  float fw=S(.004,-.002,wg);float iso=abs(fract(wg*30.+fb(m*9.)*1.6)-.5);vec3 wc=mix(vec3(1.,.72,.25),vec3(.94,.3,.1),S(-.1,.0,wg));wc*=.72+.45*fp-.12*step(b.x,0.);wc=mix(wc,vec3(.16,.045,.03),S(.1,.03,iso)*.75);wc=mix(wc,vec3(.06,.02,.03),S(-.02,-.008,wg));wc=mix(wc,vec3(1.,.95,.85),S(.0065,.003,length(fract(m*vec2(26.,26.))-.5)*.03)*S(-.02,-.012,wg)*.9);
-  c+=vec3(1.,.5,.15)*.06*S(.3,.0,wg);c=mix(c,wc,fw);vec2 bq=mat2(.97,-.24,.24,.97)*q;c=mix(c,vec3(.04,.015,.025),S(.004,-.001,length(bq*vec2(1.,.16))-.0125));for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 an2=bq-vec2(0.,.075);float y=an2.y;c=mix(c,vec3(.04,.015,.025),S(.0035,.0015,abs(an2.x-s*(y*.42+y*y*1.6)))*step(0.,y)*step(y,.095));}
+// What is the butterfly effect: one thread of light that is really many. They leave together, and the longer you listen the sooner they part
+vec3 chaos(vec2 u,float e,float p,float t){
+  vec3 c=mix(vec3(.012,.02,.045),vec3(.03,.06,.1),exp(-dot(u-vec2(0.,.25),u-vec2(0.,.25))*2.2));c+=vec3(.05,.1,.13)*.5*fb(u*vec2(1.6,1.1)+vec2(t*.02,-t*.03))*S(-.7,.5,u.y);
+  float s=(1.-u.y)/1.75,sd=mix(.66,.16,S(.02,.75,p)),g=pow(clamp((s-sd)/.62,0.,1.6),1.55);float y=u.y,fl=t*.22;
+  float b0=.13*sin(y*2.3+fl)+.045*sin(y*5.1-fl*1.3),bs=.299*cos(y*2.3+fl)+.23*cos(y*5.1-fl*1.3);
+  for(int i=0;i<18;i++){float f=float(i),h=h1(f+2.),k=(f-8.5)/8.5;float w1=3.1+h*3.4,w2=7.+h*5.,p1=h*40.+fl*(.6+h),p2=h*71.-fl*(.8+h);
+    float x=b0+g*(k*.46+.19*sin(y*w1+p1)+.07*sin(y*w2+p2));float dx=bs+g*(.19*w1*cos(y*w1+p1)+.07*w2*cos(y*w2+p2));float d=abs(u.x-x)/sqrt(1.+dx*dx);
+    float hero=i==6||i==11?1.:0.;vec3 tc=i==6?vec3(1.,.74,.34):i==11?vec3(.45,.85,1.):mix(vec3(.95,.5,.42),vec3(.42,.5,.95),f/17.);
+    float br=mix(.09+.14*S(0.,.35,g),.8,hero)*(.8+.5*e);c+=tc*br*(S(.0042,.0008,d)+.00085/(d*d+.0011)*.35*(.4+hero));
+    float q=fract(t*(.045+.02*h)+h*7.);float py=1.-q*1.9;float pd=length(vec2(u.x-x,(u.y-py)));c+=tc*(.0004*S(.0,.12,g)+.00042*hero)/(pd*pd+.00025)*S(0.,.08,q);}
   return c;}
 
 vec3 scene(float id,vec2 u){float a=step(abs(id-A),.1);float e=E*a,p=mix(.25,P,a),t=T+id*3.7;
-  if(id<.5)return night(u,e,p,t);if(id<1.5)return field(u,e,p,t);if(id<2.5)return court(u,e,p,t);if(id<3.5)return road(u,e,p,t,TURN*a);if(id<4.5)return day(u,e,p,t);if(id<5.5)return eclipse(u,e,p,t);return butter(u,e,p,t);}
+  if(id<.5)return night(u,e,p,t);if(id<1.5)return field(u,e,p,t);if(id<2.5)return court(u,e,p,t);if(id<3.5)return road(u,e,p,t,TURN*a);if(id<4.5)return day(u,e,p,t);if(id<5.5)return eclipse(u,e,p,t);return chaos(u,e,p,t);}
 
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y/px-gl_FragCoord.y)*px;vec2 v=(p-V.xy)/V.z;vec3 c=scene(A,vec2(v.x,-v.y));c+=(h2(gl_FragCoord.xy*.731)-.5)/170.;gl_FragColor=vec4(c,1.);}`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(o)); return null; } return o; };
