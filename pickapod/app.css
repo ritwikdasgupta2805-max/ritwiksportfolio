@@ -75,10 +75,10 @@ dialog { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 680
 .cast { display: grid; gap: 14px; } .cast b { font-weight: 650; } .cast p { color: #555; }
 .ln { display: block; width: 100%; text-align: left; padding: 7px 0; font-size: 18px; line-height: 1.42; } .ln b { display: block; font-size: 15px; color: #b3120a; font-weight: 650; margin-top: 10px; } .ln.cur { font-weight: 680; } .lk { display: inline-block; font-size: 15px; color: #b3120a; font-weight: 600; margin: 0 14px 8px 0; padding: 4px 0; text-underline-offset: 3px; }
 
-@media (min-width: 760px) { :root { --m: 44px; } .row { gap: 16px; } .row .card { --cw: 226px; } .wide-row .card { --cw: 400px; } .poster b { font-size: 27px; } .wide-row .poster b { font-size: 38px; } .soon b { font-size: 33px; } .card.soon { min-height: 325px; } h1 { font-size: 34px; } header { padding-top: 26px; } #fit { margin-left: var(--m); padding: 34px; } .row button.card:hover { transform: translateY(-5px); } }
+@media (min-width: 760px) { :root { --m: 44px; } .row { gap: 16px; } .row .card { --cw: 226px; } .wide-row .card { --cw: 400px; } .poster b { font-size: 27px; } .wide-row .poster b { font-size: 38px; } .soon b { font-size: 28px; } .card.soon { min-height: 325px; } h1 { font-size: 34px; } header { padding-top: 26px; } #fit { margin-left: var(--m); padding: 34px; } .row button.card:hover { transform: translateY(-5px); } }
 @media (max-height: 700px) { #say { font-size: clamp(22px, 6.200vw, 30px); } #play { width: 62px !important; height: 62px !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
-@media (max-width: 345px) { .row .card { --cw: 158px; } .wide-row .card { --cw: 256px; } .poster b { font-size: 19px; } }
+@media (max-width: 345px) { .row .card { --cw: 158px; } .wide-row .card { --cw: 256px; } .poster b { font-size: 19px; } .soon b { font-size: 20px; } }
 /* a phone held sideways */
 .short #stars .poster { height: 46svh; } .short .pitch { min-height: 0; } .short .pitch h2 { font-size: 34px; }
 .short .top { position: absolute; inset: 0 0 auto; padding: 12px 18px 0; } .short #stage { padding: 12px 24px 6px; max-width: 620px; } .short #say { font-size: 23px; min-height: 2.400em; } .short #say.card { font-size: 40px; } .short #who { font-size: 15px; margin-bottom: 2px; } .short #receipt { height: 30px; margin-top: 4px; font-size: 14px; }
