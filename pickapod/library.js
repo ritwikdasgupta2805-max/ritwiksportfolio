@@ -9,7 +9,7 @@ window.LIBRARY = [
 ];
 // The real footage behind each episode. sync: the film runs alongside the story instead of looping. kind: 1 sinks into the dark, 2 has eyes. up: how far to lift the film so its subject sits above the words
 window.FILMS = {
-  glove: { sync: 1, at: 232, up: .08, tag: 'Chemistry', by: 'Pexels and Pixabay', what: 'Real ink, frost, lights and snow, some shown with their own mirror image, by cottonbro studio, Aaron Burden, ArtHouse Studio, James Cheney and others. It changes with the story', url: 'https://www.pexels.com/video/a-macro-footage-of-a-water-bubble-slowly-freezing-on-a-cold-winter-s-day-2478688/' },
+  glove: { sync: 1, at: 305, up: .08, tag: 'Chemistry', by: 'Pexels and Pixabay', what: 'Real ink, frost, lights and snow by cottonbro studio, Aaron Burden, ArtHouse Studio, James Cheney and others. The molecules were drawn for this episode', url: 'https://www.pexels.com/video/a-macro-footage-of-a-water-bubble-slowly-freezing-on-a-cold-winter-s-day-2478688/' },
   switch: { sync: 1, at: 70, up: .08, tag: 'Medicine', by: 'Pixabay and Pexels', what: 'Green ink in water, green water in sunlight, light on water, and sun through leaves (by James Cheney and Tetsuaki Baba, and others). It changes with the story', url: 'https://www.pexels.com/video/leaves-providing-shade-from-the-rays-of-the-sun-3132090/' },
   ghost: { up: .08, tag: 'Physics', by: 'NASA', what: 'The southern lights, from the International Space Station, August 17, 2022', url: 'https://svs.gsfc.nasa.gov/31281' },
   sky: { up: 0.16, by: 'Caden Van Cleave on Pexels', what: 'Clouds crossing a blue sky', url: 'https://www.pexels.com/video/time-lapse-of-white-clouds-on-a-blue-sky-12945953/' },

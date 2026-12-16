@@ -81,7 +81,7 @@
   if (world) EP.forEach(e => { const m = new Image(); m.onload = () => { world.still(e.id, m); live.forEach(l => { if (EP[l.i] === e) l.fresh = false; }); }; m.src = `film/${e.id}.jpg`; });
   function roll(now, dt) {
     if (!world || calm.matches) return; const inside_ = openTo || open > 0, to = inside_ ? active : front && homeEl.scrollTop < H * .6 && !(navigator.connection && navigator.connection.saveData) ? front._i : -1;
-    if (to !== wish) { wish = to; wishAt = now; } if (reel !== wish && (inside_ || now - wishAt > 450)) { reel = wish; blend = 0; shot = -1; live.forEach(l => { l.fresh = false; }); if (reel < 0) vid.pause(); else { vid.loop = true; vid.src = `film/${EP[reel].id}.mp4` + (!inside_ && FILMS[EP[reel].id].at ? '#t=' + FILMS[EP[reel].id].at : ''); vid.load(); } }
+    if (to !== wish) { wish = to; wishAt = now; } if (reel !== wish && (inside_ || now - wishAt > 450)) { reel = wish; blend = 0; shot = -1; live.forEach(l => { l.fresh = false; }); if (reel < 0) vid.pause(); else { vid.loop = true; vid.src = `film/${EP[reel].id}.mp4?d=${EP[reel].dur}` + (!inside_ && FILMS[EP[reel].id].at ? '#t=' + FILMS[EP[reel].id].at : ''); vid.load(); } }
     if (reel < 0) return; const e = EP[reel], tied = FILMS[e.id].sync && reel === want, still_ = inside_ && au.paused;
     if (still_ ? !vid.paused : vid.paused && now > stuck) { if (still_) vid.pause(); else { stuck = now + 1500; const p = vid.play(); p && p.catch(() => {}); } }
     if (tied && vid.readyState > 0 && Math.abs(vid.currentTime - au.currentTime) > .8 && !vid.seeking && au.currentTime < vid.duration) vid.currentTime = au.currentTime; const r = tied ? mem.rate : 1; if (vid.playbackRate !== r) vid.playbackRate = r;
