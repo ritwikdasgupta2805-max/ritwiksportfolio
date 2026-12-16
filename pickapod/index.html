@@ -5,7 +5,7 @@
 <title>PickaPod</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Pick a podcast and step inside it. AI-made podcasts with fictional hosts, real facts and every source listed.">
-<meta name="theme-color" content="#0e2b2f">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PickaPod">
@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <div id="room"></div>
@@ -33,7 +33,7 @@
     </div>
   </section>
   <div id="shelves"></div>
-  <section id="fit" data-tone="#35204f" aria-labelledby="fit-label">
+  <section id="fit" aria-labelledby="fit-label">
     <label id="fit-label" for="time">I have <output id="mins" for="time">20 minutes</output></label>
     <div class="track"><span id="fill"></span><input id="time" type="range" min="3" max="20" step="1" value="20"></div>
     <div id="lineup"></div>
@@ -78,9 +78,9 @@
 <div id="live" class="sr" role="status"></div>
 <audio id="audio" preload="metadata" playsinline></audio>
 <noscript>PickaPod needs JavaScript.</noscript>
-<script src="episodes.js?v=3"></script>
-<script src="library.js?v=3"></script>
-<script src="world.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="episodes.js?v=4"></script>
+<script src="library.js?v=4"></script>
+<script src="world.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

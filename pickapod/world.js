@@ -79,8 +79,44 @@ vec3 road(vec2 u,float e,float p,float t,float tn){
   for(int i=0;i<2;i++){vec2 d=q-vec2(i==0?-.034:.034,.02);c+=vec3(1.,.1,.04)*on*(S(.015,.007,length(d*vec2(1.,1.25)))*1.1+.00085/(dot(d,d)+.0012));}
   return c;}
 
+// Why is the sky blue: the same hill and house by day. The sun goes down as you listen, and the blue goes with it
+vec3 day(vec2 u,float e,float p,float t){
+  float k=S(.35,1.,p);vec2 so=vec2(-.2+.06*k,.62-.78*k);vec2 d=u-so;float r=length(d);
+  vec3 hi=mix(vec3(.07,.3,.72),vec3(.12,.13,.36),k),lo=mix(vec3(.5,.76,.95),vec3(.98,.5,.27),k);vec3 c=mix(lo,hi,S(-.25,.62,u.y+.1*k));c=mix(c,vec3(.95,.36,.4),k*.45*S(.5,.0,abs(u.y-.08)));
+  c+=mix(vec3(1.,.97,.85),vec3(1.,.62,.28),k)*(.02/(r*r+.02))*(.5+.2*e);c=mix(c,mix(vec3(1.,.99,.93),vec3(1.,.8,.5),k),S(.092,.084,r));
+  for(int i=0;i<3;i++){float f=float(i);vec2 q=vec2(u.x*(1.4+f*.5)+t*(.012+.006*f)+f*4.,u.y*(4.2+f)-f*1.3);float n=S(.5,.78,fb(q))*S(.02,.22,u.y+.12);c=mix(c,mix(vec3(1.),vec3(1.,.66,.5),k)*(.93+.1*f-.1*f),n*(.75-.18*f));}
+  // loose blue light, bouncing about
+  for(int i=0;i<6;i++){float f=float(i);vec2 b=vec2(sin(t*(.21+.03*f)+f*2.4)*.5,.33+.3*sin(t*(.17+.02*f)+f*1.3));float m=length(u-b);c+=mix(vec3(.35,.62,1.),vec3(1.,.6,.4),k)*(.00035+.0006*e)/(m*m+.0007);}
+  float hl=-.2+.09*sin(u.x*2.3+.6)+.025*sin(u.x*7.);vec3 g=mix(mix(vec3(.2,.47,.2),vec3(.05,.18,.1),S(0.,-.5,u.y-hl)),mix(vec3(.3,.2,.2),vec3(.06,.05,.12),S(0.,-.4,u.y-hl)),k);g*=.9+.2*ns(u*vec2(40.,90.));c=mix(c,g,S(.004,-.004,u.y-hl));
+  vec2 w=u-vec2(.1,hl+.055);float roof=step(abs(w.x),.1-max(w.y-.03,0.)*1.1)*step(-.08,w.y)*step(w.y,.105);vec3 hc=mix(mix(vec3(.96,.94,.9),vec3(.72,.26,.2),step(.032,w.y)),mix(vec3(.3,.18,.24),vec3(.2,.1,.17),step(.032,w.y)),k);c=mix(c,hc*(.86+.14*S(.05,-.08,w.x)),roof);
+  vec2 q2=abs(w-vec2(.02,-.012));float win=S(.022,.018,max(q2.x,q2.y));c=mix(c,mix(vec3(.3,.5,.7),vec3(1.,.8,.42),k),win*(1.-S(.0025,.001,min(q2.x,q2.y))*.6));return c;}
+
+// Why can't you look at an eclipse: the moon arrives, and two people are standing on a hill
+vec3 eclipse(vec2 u,float e,float p,float t){
+  vec2 so=vec2(0.,.3);float tot=S(.4,.46,p);vec2 mo=so+vec2(.36,.2)*(1.-S(.0,.45,p));vec2 d=u-so;float r=length(d),a=atan(d.y,d.x);
+  float dk=mix(.62,1.,tot);vec3 c=mix(mix(vec3(.5,.3,.22),vec3(.95,.5,.28),tot),mix(vec3(.13,.2,.38),vec3(.02,.03,.09),dk),S(-.32,.16,u.y));c=mix(c,vec3(.012,.015,.05),S(.2,1.,u.y)*dk);
+  c+=stars(u+7.,13.,.2,t)*tot*.7*S(-.05,.3,u.y);
+  vec2 dn=d/max(r,.001);float ray=fb(dn*3.2+vec2(5.,1.5+t*.03))*.7+fb(dn*8.+vec2(2.,4.-t*.02))*.45;float cor=.030*(.55+ray*1.5)*(1.+.35*e)/(max(r-.165,0.)+.028);cor*=S(.78,.17,r);c+=vec3(.86,.92,1.)*cor*tot;
+  float sun=S(.171,.166,r);c+=vec3(1.,.8,.5)*(1.-tot)*(.05/(r*r+.05))*.7;c=mix(c,vec3(1.,.95,.78)*1.15,sun*(1.-tot));float m=length(u-mo);c=mix(c,mix(vec3(.05,.05,.09),vec3(.0,.0,.012),tot),S(.1745,.170,m)*mix(S(.19,.16,r),1.,tot));
+  float dia=S(.40,.45,p)*S(.53,.47,p);vec2 dp=u-so-vec2(-.15,-.083);c+=vec3(1.,.95,.85)*dia*(.0035/(dot(dp,dp)+.0012));c+=vec3(1.,.35,.4)*tot*S(.006,.0,abs(r-.172))*.5*S(.55,.8,ray);
+  float hl=-.2-.1*u.x*u.x+.012*sin(u.x*9.);vec3 g=mix(vec3(.05,.05,.07),vec3(.012,.012,.02),S(0.,-.3,u.y-hl));g+=vec3(.6,.7,1.)*.05*tot*S(-.05,.0,u.y-hl);c=mix(c,g,S(.004,-.004,u.y-hl));
+  for(int i=0;i<2;i++){float h=i==0?.135:.112;vec2 q=u-vec2(i==0?-.045:.035,hl);float b=max(abs(q.x)-mix(.021,.013,clamp(q.y/h,0.,1.))-(i==1?.008*S(.07,.0,q.y):0.),q.y-h*.76);float hd=length(q-vec2(i==1?-.003:0.,h*.88))-.0135;c=mix(c,vec3(.01,.01,.018),S(.0025,-.0015,min(b,hd))*step(-.01,q.y));}
+  return c;}
+
+// What is the butterfly effect: wings drawn like a weather map, and the weather they might start
+vec3 butter(vec2 u,float e,float p,float t){
+  vec2 ce=vec2(.02,.24+.012*sin(t*1.3));vec2 q=u-ce;float r=length(q);float sw=1.5*p/(r*2.4+.35);float an=sw*2.2;vec2 v=mat2(cos(an),-sin(an),sin(an),cos(an))*q;
+  float f=fb(v*vec2(2.6,4.6)+vec2(t*.05,t*.02)),f2=fb(v*6.+f*2.+t*.04);vec3 c=mix(vec3(.03,.1,.15),vec3(.2,.36,.42),f);c=mix(c,vec3(.42,.52,.54),S(.5,.85,f2)*.5);c*=mix(1.,.5,S(.2,-.75,u.y));c+=vec3(.3,.5,.5)*.12*S(.5,.0,r);
+  float st=fract(t/7.),fl=S(.93,.94,st)*S(1.,.95,st)*step(.3,p);vec2 tq=u-vec2(-.24,-.12);float wb=.02*sin(tq.y*14.+t*2.)+.03*sin(tq.y*5.-t);float tw=.012+.16*pow(clamp((tq.y+.17)/.36,0.,1.),1.8);float tor=S(tw,tw*.45,abs(tq.x-wb))*step(-.17,tq.y)*S(.22,.1,tq.y)*S(.2,.6,p);c=mix(c,vec3(.13,.18,.2)+.12*ns(vec2(tq.x*40.+t*6.,tq.y*30.)),tor*.9);c+=vec3(.7,.8,.9)*fl*.5*f;
+  float gy=-.28+.015*sin(u.x*6.);c=mix(c,mix(vec3(.12,.2,.15),vec3(.02,.045,.05),S(0.,-.35,u.y-gy)),S(.004,-.004,u.y-gy));
+  float fp=.42+.58*abs(cos(t*(1.1+.5*e)));vec2 b=mat2(.97,-.24,.24,.97)*q;b.x/=fp;float ax=abs(b.x);vec2 m=vec2(ax,b.y);
+  float w1=length((mat2(.80,.6,-.6,.80)*(m-vec2(.122,.088)))*vec2(.82,1.3))-.125;float w2=length((mat2(.86,-.5,.5,.86)*(m-vec2(.08,-.072)))*vec2(.95,1.22))-.086;float wg=min(w1,w2);
+  float fw=S(.004,-.002,wg);float iso=abs(fract(wg*30.+fb(m*9.)*1.6)-.5);vec3 wc=mix(vec3(1.,.72,.25),vec3(.94,.3,.1),S(-.1,.0,wg));wc*=.72+.45*fp-.12*step(b.x,0.);wc=mix(wc,vec3(.16,.045,.03),S(.1,.03,iso)*.75);wc=mix(wc,vec3(.06,.02,.03),S(-.02,-.008,wg));wc=mix(wc,vec3(1.,.95,.85),S(.0065,.003,length(fract(m*vec2(26.,26.))-.5)*.03)*S(-.02,-.012,wg)*.9);
+  c+=vec3(1.,.5,.15)*.06*S(.3,.0,wg);c=mix(c,wc,fw);vec2 bq=mat2(.97,-.24,.24,.97)*q;c=mix(c,vec3(.04,.015,.025),S(.004,-.001,length(bq*vec2(1.,.16))-.0125));for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 an2=bq-vec2(0.,.075);float y=an2.y;c=mix(c,vec3(.04,.015,.025),S(.0035,.0015,abs(an2.x-s*(y*.42+y*y*1.6)))*step(0.,y)*step(y,.095));}
+  return c;}
+
 vec3 scene(float id,vec2 u){float a=step(abs(id-A),.1);float e=E*a,p=mix(.25,P,a),t=T+id*3.7;
-  if(id<.5)return night(u,e,p,t);if(id<1.5)return field(u,e,p,t);if(id<2.5)return court(u,e,p,t);return road(u,e,p,t,TURN*a);}
+  if(id<.5)return night(u,e,p,t);if(id<1.5)return field(u,e,p,t);if(id<2.5)return court(u,e,p,t);if(id<3.5)return road(u,e,p,t,TURN*a);if(id<4.5)return day(u,e,p,t);if(id<5.5)return eclipse(u,e,p,t);return butter(u,e,p,t);}
 
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y/px-gl_FragCoord.y)*px;vec2 v=(p-V.xy)/V.z;vec3 c=scene(A,vec2(v.x,-v.y));c+=(h2(gl_FragCoord.xy*.731)-.5)/170.;gl_FragColor=vec4(c,1.);}`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(o)); return null; } return o; };

@@ -5,21 +5,24 @@
     { deep: '#0b081e', tints: ['#ffd08a', '#c3bcff'] },
     { deep: '#04150d', tints: ['#bff0d6', '#ffe06b'] },
     { deep: '#1f0a05', tints: ['#ffd9b8', '#ffa24d'] },
-    { deep: '#030f10', tints: ['#ffc2b0', '#a9ded6'] }];
+    { deep: '#030f10', tints: ['#ffc2b0', '#a9ded6'] },
+    { deep: '#061c14', tints: ['#ffd98a', '#a8d8ff'] },
+    { deep: '#020206', tints: ['#ffc9a0', '#cfdcff'] },
+    { deep: '#03090b', tints: ['#ffc56b', '#a6dbe0'] }];
   const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.500 1.800 1l10-6.400c.7-.5.7-1.500 0-2l-10-6.400C9 4.100 8 4.700 8 5.600z"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.500" width="4.400" height="15" rx="1.600"/><rect x="13.600" y="4.500" width="4.400" height="15" rx="1.600"/></svg>' };
   const store = { get() { try { return JSON.parse(localStorage.getItem('pickapod.v1')) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem('pickapod.v1', JSON.stringify(o)); } catch {} } };
   const mem = Object.assign({ at: {}, heard: {}, mins: 20, rate: 1 }, store.get());
   const mmss = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch {} };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
-  const words = ['none', 'one', 'two', 'three', 'four', 'five'];
+  const words = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
   // ---------- a soft pop when a poster opens
   let ac; const pop = (f = 430, g = .09) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .36, t + .09); v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + .13); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + .15); } catch {} };
 
 
   // ---------- state
-  let W = 0, H = 0, wide = false, active = -1, want = -1, open = 0, openTo = 0, openFrom = 0, openAt = 0, time = 0, pace = 1, energy = 0, turn = 0, tint = '#0e2b2f', fits = EP.map(() => true), session = new Set();
+  let W = 0, H = 0, wide = false, active = -1, want = -1, open = 0, openTo = 0, openFrom = 0, openAt = 0, time = 0, pace = 1, energy = 0, turn = 0, tint = '#000000', fits = EP.map(() => true), session = new Set();
   const qs = new URLSearchParams(location.search), world = qs.has('nogl') ? null : window.makeWorld($('#world')); if (!world) body.classList.add('nogl');
   let quality = Math.min(window.devicePixelRatio || 1, 2); const forced = +qs.get('q'); if (forced) quality = forced;
   const idx = id => EP.findIndex(e => e.id === id), el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
@@ -32,7 +35,7 @@
     const e = EP[i], b = el('button', 'card'), p = el('span', 'poster'), cv = el('canvas'); b.type = 'button'; p.style.backgroundImage = `url(img/${e.id}.jpg)`; p.append(cv, el('b', '', e.title)); const bar = el('i'); p.append(bar); b.append(p, el('small')); b.onclick = () => pick(i, shelf, p); b._i = i; b._bar = bar; window_(i, cv, b, shelf); return b;
   }
   LIB.forEach((x, k) => {
-    const s = el('section', 'shelf'), row = el('div', 'row' + (x.wide ? ' wide-row' : '')); s.dataset.tone = x.tone; s.append(el('h3', '', x.name), row);
+    const s = el('section', 'shelf'), row = el('div', 'row' + (x.wide ? ' wide-row' : '')); s.append(el('h3', '', x.name)); if (x.note) s.append(el('p', 'note', x.note)); s.append(row);
     x.items.forEach(n => { if (typeof n === 'string') return row.append(poster(idx(n), k)); const c = el('div', 'card soon'), p = el('span', 'poster'); p.style.backgroundImage = `url(img/p-${n.art}.jpg)`; p.append(el('b', '', n.title)); const sm = el('small', '', n.by || ''); sm.append(el('em', '', 'Coming soon')); c.append(p, sm); row.append(c); });
     $('#shelves').append(s);
   });
@@ -42,33 +45,28 @@
   }
   // the big one: whatever you left halfway, or something you haven't heard
   let star = 0; function feature() {
-    if (openTo || queued >= 0) return; const half = EP.findIndex(e => (mem.at[e.id] || 0) > 15), day = Math.floor(Date.now() / 864e5), order = ['mothman', 'dark', 'warriors', 'bills'].map(idx), fresh = order.filter(i => !mem.heard[EP[i].id]), pool = fresh.length ? fresh : order;
+    if (openTo || queued >= 0) return; const half = EP.findIndex(e => (mem.at[e.id] || 0) > 15), day = Math.floor(Date.now() / 864e5), order = ['eclipse', 'mothman', 'sky', 'dark', 'butterfly', 'warriors', 'bills'].map(idx), fresh = order.filter(i => !mem.heard[EP[i].id]), pool = fresh.length ? fresh : order;
     star = want >= 0 ? want : half >= 0 ? half : pool[day % pool.length]; const e = EP[star], at = mem.at[e.id] || 0; $('#hero-title').textContent = e.title; $('#hero-about').textContent = e.about.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.'); $('#heroplay').innerHTML = `${ICON.play}<span>${want === star && !au.paused ? 'Back to listening' : at > 15 ? `Keep listening, ${Math.ceil((e.dur - at) / 60)} min left` : `Play, ${Math.round(e.dur / 60)} min`}</span>`; $('#heroart').style.backgroundImage = `url(img/${e.id}.jpg)`; live[heroAt].i = star;
   }
   const heroAt = live.length; window_(0, $('#heroart'), $('#hero')); $('#heroplay').onclick = () => pick(star, undefined, $('#heroart')); $('#heroart').onclick = () => pick(star, undefined, $('#heroart'));
-  // the room changes colour with the section in the middle of the screen
-  const rooms = [...document.querySelectorAll('[data-tone]')]; let roomT = 0;
-  function room() { const y = H * .52; let c = null; for (const s of rooms) { if (s.getBoundingClientRect().top < y) c = s.dataset.tone; } c = c || LIB[0].tone; if (c !== tint) { tint = c; root.style.setProperty('--bg', c); if (!openTo) tone(); } }
-  homeEl.addEventListener('scroll', () => { if (!roomT) roomT = requestAnimationFrame(() => { roomT = 0; room(); }); }, { passive: true });
-
   // the poster an episode belongs to, on the shelf being played; scrolled to where it can be seen
   let shelfNow = null; const cardOf = i => live.filter(l => l.i === i && l.shelf !== undefined)[0];
-  function reveal(i, j) { const a = cardOf(j === undefined ? i : j); if (!a) return; const top = homeEl.scrollTop + a.card.getBoundingClientRect().top; homeEl.scrollTop = top - (H - a.card.offsetHeight) / 2; const row = a.card.parentNode; row.scrollLeft = a.card.offsetLeft - row.offsetLeft - (row.clientWidth - a.card.offsetWidth) / 2; origin = cardOf(i).cv.parentNode; room(); }
+  function reveal(i, j) { const a = cardOf(j === undefined ? i : j); if (!a) return; const top = homeEl.scrollTop + a.card.getBoundingClientRect().top; homeEl.scrollTop = top - (H - a.card.offsetHeight) / 2; const row = a.card.parentNode; row.scrollLeft = a.card.offsetLeft - row.offsetLeft - (row.clientWidth - a.card.offsetWidth) / 2; origin = cardOf(i).cv.parentNode; }
   function hide() { live.forEach(l => l.shelf !== undefined && l.card.classList.toggle('gone', open + openTo > 0 && l.i === active && l.cv.parentNode === origin)); }
 
   // how long have you got: the set of episodes that fills the time best
   EP.forEach(e => { const s = el('span'); s.style.backgroundImage = `url(img/${e.id}.jpg)`; $('#lineup').append(s); });
   function choose() {
     let best = 0, bt = 0; for (let m = 1; m < 1 << N; m++) { let t = 0; EP.forEach((e, i) => { if (m >> i & 1) t += e.dur; }); if (t <= mem.mins * 60 + 24 && t > bt) { bt = t; best = m; } }
-    const was = fits.join(); fits = EP.map((e, i) => !!(best >> i & 1)); const n = fits.filter(Boolean).length; [...$('#lineup').children].forEach((s, i) => s.classList.toggle('out', !fits[i]));
-    $('#mins').textContent = mem.mins + ' minutes'; $('#time').value = mem.mins; $('#time').setAttribute('aria-valuetext', mem.mins + ' minutes'); $('#fill').style.width = `calc(16px + (100% - 32px) * ${(mem.mins - 3) / 17})`; $('#playall').innerHTML = `${ICON.play}<span>${n === 1 ? 'Play ' + EP[fits.indexOf(true)].title : `Play these ${words[n]}`}</span>`; return was !== fits.join();
+    const MAX = +$('#time').max, was = fits.join(); fits = EP.map((e, i) => !!(best >> i & 1)); const n = fits.filter(Boolean).length; [...$('#lineup').children].forEach((s, i) => s.classList.toggle('out', !fits[i]));
+    $('#mins').textContent = mem.mins + ' minutes'; $('#time').value = mem.mins; $('#time').setAttribute('aria-valuetext', mem.mins + ' minutes'); $('#fill').style.width = `calc(16px + (100% - 32px) * ${(mem.mins - 3) / (MAX - 3)})`; $('#playall').innerHTML = `${ICON.play}<span>${n === 1 ? 'Play ' + EP[fits.indexOf(true)].title : `Play these ${words[n]}`}</span>`; return was !== fits.join();
   }
   $('#time').addEventListener('input', e => { mem.mins = +e.target.value; if (choose()) buzz(6); }); $('#time').addEventListener('change', () => save());
   $('#playall').onclick = () => { const l = EP.map((e, i) => i).filter(i => fits[i]); pick(l[0], undefined, $('#lineup').children[l[0]], l); };
 
   function layout() {
     W = innerWidth; H = innerHeight; const short = H < 520 && W > H * 1.2; wide = W >= 760 && W > H * .95 || short; root.classList.toggle('wide', wide); root.classList.toggle('short', short);
-    if (world) world.size(W, H, Math.min(quality, Math.sqrt(1500000 / (W * H)))); live.forEach(l => { l.w = l.cv.clientWidth; l.h = l.cv.clientHeight; l.fresh = false; }); room(); sizeWave();
+    if (world) world.size(W, H, Math.min(quality, Math.sqrt(1500000 / (W * H)))); live.forEach(l => { l.w = l.cv.clientWidth; l.h = l.cv.clientHeight; l.fresh = false; }); sizeWave();
   }
 
   // ---------- listening
@@ -168,7 +166,7 @@
       open = openTo; if (openTo && !root.classList.contains('inside')) { inside(true); $('#world').style.clipPath = ''; }
       if (!openTo && root.classList.contains('open')) { if (queued >= 0) { active = queued; queued = -1; turn = 0; origin = cardOf(active).cv.parentNode; hide(); aim(1); } else { root.classList.remove('open'); hide(); active = -1; origin = null; subs(); } }
     }
-    const st = (i, view) => ({ t: time, world: EP[i].world, view, energy: i === want ? energy : 0, progress: i === want ? au.currentTime / EP[i].dur : .3, turn: i === want ? turn : 0 });
+    const st = (i, view) => ({ t: time, world: EP[i].world, view, energy: i === want ? energy : 0, progress: i === want ? au.currentTime / EP[i].dur : EP[i].id === 'sky' ? .2 : .62, turn: i === want ? turn : 0 });
     if (world && !document.hidden) {
       const on = root.classList.contains('open');
       if (!on) { if ((odd ^= 1) || dt > .03) for (const l of live) { // live posters, painted one after another and copied into place
@@ -187,7 +185,7 @@
     requestAnimationFrame(frame);
   }
   addEventListener('resize', layout); $('#world').addEventListener('webglcontextlost', () => setTimeout(() => location.reload(), 400));
-  EP.forEach((e, i) => line(i)); choose(); rate(); keys(); layout(); if (document.fonts) document.fonts.ready.then(layout);
+  EP.forEach((e, i) => line(i)); $('#time').max = Math.ceil(EP.reduce((a, e) => a + e.dur, 0) / 60); choose(); rate(); keys(); layout(); if (document.fonts) document.fonts.ready.then(layout);
   const deep = EP.findIndex(e => '#' + e.id === location.hash); history.replaceState({}, '', location.pathname + location.search); if (deep >= 0) { line(deep); load(deep, false); show(deep); history.pushState({ in: 1 }, '', '#' + EP[deep].id); }
   requestAnimationFrame(frame);
   window.__pod = { au, EP, state: () => ({ active, want, open, openTo, quality, queue: queue.map(i => EP[i].id).join('>') }) };
