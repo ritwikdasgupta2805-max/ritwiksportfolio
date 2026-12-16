@@ -26,8 +26,8 @@
 
   // ---------- state
   let W = 0, H = 0, wide = false, active = -1, want = -1, open = 0, openTo = 0, openFrom = 0, openAt = 0, time = 0, pace = 1, energy = 0, turn = 0, tint = '#000000', fits = EP.map(() => true), session = new Set();
-  const qs = new URLSearchParams(location.search), world = qs.has('nogl') ? null : window.makeWorld($('#world')); if (!world) body.classList.add('nogl');
-  let quality = Math.min(window.devicePixelRatio || 1, 2); const forced = +qs.get('q'); if (forced) quality = forced;
+  const qs = new URLSearchParams(location.search), world = qs.has('nogl') ? null : window.makeWorld($('#world')), FILMS = window.FILMS; if (!world) body.classList.add('nogl');
+  const forced = +qs.get('q');
   const idx = id => EP.findIndex(e => e.id === id), el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
 
   // ---------- home: sections of posters. Recorded ones are live windows into their world
@@ -54,7 +54,7 @@
   { const day = Math.floor(Date.now() / 864e5), all = ['artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 2 : 1; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
   const center = (b, quick) => stars.scrollTo({ left: b.offsetLeft - (stars.clientWidth - b.offsetWidth) / 2, behavior: quick || calm.matches ? 'auto' : 'smooth' });
   function lean() { const mid = stars.scrollLeft + stars.clientWidth / 2; let near = null, nd = 1e9; for (const b of stars.children) { const d = (b.offsetLeft + b.offsetWidth / 2 - mid) / b.offsetWidth, k = Math.min(1, Math.abs(d)); b.style.transform = calm.matches ? '' : `translateX(${-d * 3}%) scale(${1 - k * .13})`; if (Math.abs(d) < nd) { nd = Math.abs(d); near = b; } } if (near !== front) { if (front) buzz(4); front = near; const e = EP[near._i]; $('#hero-title').textContent = e.title; $('#hero-about').textContent = `${e.show}, with ${e.by}`; } }
-  stars.addEventListener('scroll', lean, { passive: true });
+  stars.addEventListener('scroll', lean, { passive: true }); homeEl.addEventListener('scroll', () => $('header').classList.toggle('lift', homeEl.scrollTop > 12), { passive: true });
   // the poster an episode belongs to, on the shelf being played; scrolled to where it can be seen
   let shelfNow = null; const cardOf = i => live.filter(l => l.i === i && l.shelf !== undefined)[0];
   function reveal(i, j) { const a = cardOf(j === undefined ? i : j); if (!a) return; const top = homeEl.scrollTop + a.card.getBoundingClientRect().top; homeEl.scrollTop = top - (H - a.card.offsetHeight) / 2; const row = a.card.parentNode; row.scrollLeft = a.card.offsetLeft - row.offsetLeft - (row.clientWidth - a.card.offsetWidth) / 2; origin = cardOf(i).cv.parentNode; }
@@ -70,9 +70,20 @@
   $('#time').addEventListener('input', e => { mem.mins = +e.target.value; if (choose()) buzz(6); }); $('#time').addEventListener('change', () => save());
   $('#playall').onclick = () => { const l = EP.map((e, i) => i).filter(i => fits[i]); pick(l[0], undefined, $('#lineup').children[l[0]], l); };
 
-  // posters are always drawn sharp; only the full-screen world may lower its detail on a slow phone
   const dpr = () => forced || Math.min(window.devicePixelRatio || 1, 3);
-  function sizeWorld() { if (world) world.size(W, H, root.classList.contains('open') ? Math.min(quality, Math.sqrt(1500000 / (W * H))) : Math.min(dpr(), Math.sqrt(3600000 / (W * H)))); }
+  function sizeWorld() { if (world) world.size(W, H, Math.min(dpr(), Math.sqrt(3600000 / (W * H)))); }
+
+  // ---------- the footage. One video element: it plays the card you are looking at, or the episode you are inside
+  const vid = $('#film'); let reel = -1, blend = 0, shot = -1, wish = -1, wishAt = 0, stuck = 0;
+  if (world) EP.forEach(e => { const m = new Image(); m.onload = () => { world.still(e.id, m); live.forEach(l => { if (EP[l.i] === e) l.fresh = false; }); }; m.src = `film/${e.id}.jpg`; });
+  function roll(now, dt) {
+    if (!world || calm.matches) return; const inside_ = openTo || open > 0, to = inside_ ? active : front && homeEl.scrollTop < H * .6 && !(navigator.connection && navigator.connection.saveData) ? front._i : -1;
+    if (to !== wish) { wish = to; wishAt = now; } if (reel !== wish && (inside_ || now - wishAt > 450)) { reel = wish; blend = 0; shot = -1; live.forEach(l => { l.fresh = false; }); if (reel < 0) vid.pause(); else { vid.loop = true; vid.src = `film/${EP[reel].id}.mp4`; vid.load(); } }
+    if (reel < 0) return; const e = EP[reel], tied = FILMS[e.id].sync && reel === want, still_ = inside_ && au.paused;
+    if (still_ ? !vid.paused : vid.paused && now > stuck) { if (still_) vid.pause(); else { stuck = now + 1500; const p = vid.play(); p && p.catch(() => {}); } }
+    if (tied && vid.readyState > 0 && Math.abs(vid.currentTime - au.currentTime) > .8 && !vid.seeking && au.currentTime < vid.duration) vid.currentTime = au.currentTime; const r = tied ? mem.rate : 1; if (vid.playbackRate !== r) vid.playbackRate = r;
+    if (vid.readyState > 1 && !vid.seeking && vid.currentTime !== shot) { shot = vid.currentTime; try { world.frame(vid); } catch { return; } } if (shot >= 0) blend = Math.min(1, blend + dt * 1.8);
+  }
   function layout() {
     W = innerWidth; H = innerHeight; const short = H < 520 && W > H * 1.2; wide = W >= 760 && W > H * .95 || short; root.classList.toggle('wide', wide); root.classList.toggle('short', short);
     sizeWorld(); live.forEach(l => { l.w = l.cv.clientWidth; l.h = l.cv.clientHeight; l.fresh = false; }); sizeWave(); center(front || stars.children[1], true); lean();
@@ -96,7 +107,7 @@
   // going to another episode: fold this one back into its poster, then open the next one out of its own
   let queued = -1, origin = null;
   function show(i) { if (active === i && openTo === 1) return; if (active >= 0 && active !== i && open > .02) { queued = i; reveal(active, i); aim(0); } else { active = i; turn = 0; if (!origin) reveal(i); hide(); aim(1); } }
-  function aim(v) { openFrom = open; openTo = v; openAt = performance.now(); if (v) { root.classList.add('open'); sizeWorld(); root.style.setProperty('--deep', LOOK[EP[active].world].deep); } else inside(false); tone(); }
+  function aim(v) { openFrom = open; openTo = v; openAt = performance.now(); if (v) { root.classList.add('open'); root.style.setProperty('--deep', LOOK[EP[active].world].deep); } else inside(false); tone(); }
   function inside(v) { root.classList.toggle('inside', v); $('#player').inert = !v; $('#home').inert = v; $('#now').inert = v; }
   function tone() { document.querySelector('meta[name=theme-color]').content = openTo ? LOOK[EP[active].world].deep : tint; }
   function home(fromPop) { if (openTo === 0 && queued < 0) return; queued = -1; reveal(active); aim(0); $('#sheet').open && $('#sheet').close(); dock(); buzz(6); subs(); if (!fromPop && history.state && history.state.in) history.back();  }
@@ -154,7 +165,7 @@
   const sheet = $('#sheet'), esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   $('#more').onclick = () => {
     const e = EP[want]; let last = ''; const L = e.lines.map((l, i) => { const nm = e.people[l.w][0], b = nm !== last ? `<b>${esc(nm)}</b>` : ''; last = nm; const tx = l.c.flat().map(w => w[0]).join(' '); return `<button type="button" class="ln" data-t="${l.t}">${b}${esc(tx)}</button>` + (l.s || []).map(s => `<a class="lk" target="_blank" rel="noopener" href="${esc(e.src[s][2])}">Source: ${esc(e.src[s][0])}</a>`).join(''); }).join('');
-    $('#sheetbody').innerHTML = `<h3 id="sheet-title">${esc(e.title)}</h3><p>${esc(e.about)}</p><p class="ai">These voices are made by AI, and the hosts are fictional characters. The facts come from the sources below.</p><h4>Sources</h4><ul class="src">${e.src.map(s => `<li><a target="_blank" rel="noopener" href="${esc(s[2])}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></a></li>`).join('')}</ul><h4>Who you're hearing</h4><div class="cast">${Object.values(e.people).map(p => `<div><b>${esc(p[1])}</b><p>${esc(p[2])}</p></div>`).join('')}</div><h4>Every word</h4>${L}`;
+    $('#sheetbody').innerHTML = `<h3 id="sheet-title">${esc(e.title)}</h3><p>${esc(e.about)}</p><p class="ai">These voices are made by AI, and the hosts are fictional characters. The facts come from the sources below.</p><h4>Sources</h4><ul class="src">${e.src.map(s => `<li><a target="_blank" rel="noopener" href="${esc(s[2])}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></a></li>`).join('')}</ul><h4>What you're watching</h4><ul class="src"><li><a target="_blank" rel="noopener" href="${esc(FILMS[e.id].url)}"><b>${esc(FILMS[e.id].by)}</b><span>${esc(FILMS[e.id].what)}</span></a></li></ul><h4>Who you're hearing</h4><div class="cast">${Object.values(e.people).map(p => `<div><b>${esc(p[1])}</b><p>${esc(p[2])}</p></div>`).join('')}</div><h4>Every word</h4>${L}`;
     sheet.showModal(); $('#sheetbody').scrollTop = 0; const c = $('#sheetbody').querySelectorAll('.ln')[lineAt]; c && c.classList.add('cur');
   };
   $('#ai').onclick = () => { $('#sheetbody').innerHTML = `<h3 id="sheet-title">Voices by AI</h3><p class="ai">Nobody you hear on PickaPod is a real person. The voices are made by AI, and the hosts, their families and their memories are fictional.</p><p>The stories and facts are real. Each episode is researched first, and every source is listed inside it. Where a line can be matched to an article, you'll see its source as it's spoken.</p><p>AI can still get things wrong. If something matters to you, open the source and check.</p>`; sheet.showModal(); };
@@ -163,8 +174,8 @@
   { let y0 = null; const g = $('#sheetclose'); g.addEventListener('pointerdown', e => { y0 = e.clientY; g.setPointerCapture(e.pointerId); }); g.addEventListener('pointermove', e => { if (y0 !== null) sheet.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; }); const up = () => { y0 = null; sheet.style.transform = ''; }; g.addEventListener('pointerup', e => { const d = e.clientY - y0; up(); if (d > 60) sheet.close(); }); g.addEventListener('pointercancel', up); }
 
   // ---------- every frame
-  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; let prev = performance.now(), slow = 0, born = prev, odd = 0;
-  const viewOf = (w, h) => w > h * 1.05 ? [w / 2, h * .46, h * .78] : [w / 2, h * .43, h * .56];
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; let prev = performance.now(), born = prev;
+  const viewOf = (w, h) => { const f = Math.max(h, w * 16 / 9); return [(w - f * 9 / 16) / 2, (h - f) * .28, f]; };
   function frame(now) {
     const dt = Math.min((now - prev) / 1000, .05); prev = now; const q = calm.matches;
     pace = mix(pace, openTo && au.paused ? .12 : q ? .25 : 1, 1 - Math.exp(-dt * 3)); time += dt * pace;
@@ -173,24 +184,21 @@
     const k = clamp((now - openAt) / (q ? 10 : openTo ? 720 : queued >= 0 ? 480 : 520), 0, 1); open = active < 0 ? 0 : mix(openFrom, openTo, ease(k));
     if (k >= 1 && active >= 0) {
       open = openTo; if (openTo && !root.classList.contains('inside')) { inside(true); $('#world').style.clipPath = ''; }
-      if (!openTo && root.classList.contains('open')) { if (queued >= 0) { active = queued; queued = -1; turn = 0; origin = cardOf(active).cv.parentNode; hide(); aim(1); } else { root.classList.remove('open'); sizeWorld(); hide(); active = -1; origin = null; subs(); } }
+      if (!openTo && root.classList.contains('open')) { if (queued >= 0) { active = queued; queued = -1; turn = 0; origin = cardOf(active).cv.parentNode; hide(); aim(1); } else { root.classList.remove('open'); hide(); active = -1; origin = null; subs(); } }
     }
-    const st = (i, view) => ({ t: time, world: EP[i].world, view, energy: i === want ? energy : 0, progress: i === want ? au.currentTime / EP[i].dur : ({ sky: .2, ocean: .16, artemis: .25, sun: .85 })[EP[i].id] || .62, turn: i === want ? turn : 0 });
-    // resizing wipes the canvas, so it always happens before the picture is drawn
-    if (world && !forced && openTo && open === 1) { slow = mix(slow, now - (frame.l || now), .03); if (slow > 37 && quality > .9) { quality = Math.max(.9, Math.min(quality, Math.sqrt(1500000 / (W * H))) * .85); slow = 16; sizeWorld(); } } else slow = 16; frame.l = now;
+    roll(now, dt);
+    const st = (i, view) => ({ t: time, id: EP[i].id, kind: FILMS[EP[i].id].kind, mix: i === reel ? blend : 0, view, energy: i === want ? energy : 0, progress: i === want ? au.currentTime / EP[i].dur : 0, turn: i === want ? turn : 0 });
     if (world && !document.hidden) {
-      const on = root.classList.contains('open');
-      if (!on) { if ((odd ^= 1) || dt > .03) for (const l of live) { // live posters, painted one after another and copied into place
-        if (!l.seen || !l.w) continue; if (q && l.fresh) continue; const d = Math.min(dpr(), l.w > 500 ? 1.5 : l.shelf === undefined ? 2 : 2.6), qq = world.canvas.width / W, tw = Math.min(l.w * d / qq, W), s = tw / l.w, th = l.h * s; if (th > H) continue; const v = viewOf(l.w, l.h).map(n => n * s);
-        const [pw, ph] = world.draw(tw, th, st(l.i, v)); if (l.cv.width !== pw || l.cv.height !== ph) { l.cv.width = pw; l.cv.height = ph; } l.cx.drawImage(world.canvas, 0, 0, pw, ph, 0, 0, pw, ph); l.fresh = true; } }
-      else {
-        const f = viewOf(W, H); let v = f;
-        if (open < 1 && origin) { const b = origin.getBoundingClientRect(), o = viewOf(b.width, b.height), a = [o[0] + b.left, o[1] + b.top, o[2]]; v = [mix(a[0], f[0], open), mix(a[1], f[1], open), mix(a[2], f[2], open)]; const m = 1 - open; $('#world').style.clipPath = `inset(${b.top * m}px ${(W - b.right) * m}px ${(H - b.bottom) * m}px ${b.left * m}px round ${16 * m + 2}px)`; }
+      if (!root.classList.contains('open')) for (const l of live) { // posters hold still and cost nothing; only the one whose film is running is repainted
+        if (!l.seen || !l.w || l.fresh && !(l.i === reel && l.card === front)) continue; const d = Math.min(dpr(), l.w > 500 ? 1.5 : 3), qq = world.canvas.width / W, tw = Math.min(l.w * d / qq, W, l.w * H / l.h), s = tw / l.w, th = l.h * s, v = viewOf(l.w, l.h).map(n => n * s);
+        const [pw, ph] = world.draw(tw, th, { ...st(l.i, v), mix: l.card === front && l.i === reel ? blend : 0 }); if (l.cv.width !== pw || l.cv.height !== ph) { l.cv.width = pw; l.cv.height = ph; } l.cx.drawImage(world.canvas, 0, 0, pw, ph, 0, 0, pw, ph); l.fresh = true;
+      } else {
+        const f = viewOf(W, H); f[1] -= H * (FILMS[EP[active].id].up || 0); let v = f;
+        if (open < 1 && origin) { const b = origin.getBoundingClientRect(), o = viewOf(b.width, b.height), a = [o[0] + b.left, o[1] + b.top, o[2]]; v = [mix(a[0], f[0], open), mix(a[1], f[1], open), mix(a[2], f[2], open)]; const m = 1 - open; $('#world').style.clipPath = `inset(${b.top * m}px ${(W - b.right) * m}px ${(H - b.bottom) * m}px ${b.left * m}px round ${20 * m + 2}px)`; }
         world.draw(W, H, st(active, v));
       }
-      if (!on && want >= 0 && odd) { const c = $('#nowart').getContext('2d'), s = 88 * W / world.canvas.width; world.draw(s, s, st(want, [s / 2, s * .43, s * .6])); c.drawImage(world.canvas, 0, 0, 88, 88, 0, 0, 88, 88); }
     }
-    if (!world) { $('#world').style.background = openTo ? `center / cover url(img/${EP[active].id}.jpg)` : ''; }
+    if (!world) { $('#world').style.background = openTo ? `center / cover url(film/${EP[active].id}.jpg)` : ''; }
     if (openTo && !au.paused) tick();
     requestAnimationFrame(frame);
   }
@@ -198,5 +206,5 @@
   EP.forEach((e, i) => line(i)); $('#time').max = Math.ceil(EP.reduce((a, e) => a + e.dur, 0) / 60); choose(); rate(); keys(); layout(); if (document.fonts) document.fonts.ready.then(layout);
   const deep = EP.findIndex(e => '#' + e.id === location.hash); history.replaceState({}, '', location.pathname + location.search); if (deep >= 0) { line(deep); load(deep, false); show(deep); history.pushState({ in: 1 }, '', '#' + EP[deep].id); }
   requestAnimationFrame(frame);
-  window.__pod = { au, EP, state: () => ({ active, want, open, openTo, quality, queue: queue.map(i => EP[i].id).join('>') }) };
+  window.__pod = { au, EP, state: () => ({ active, want, open, openTo, film: reel >= 0 ? EP[reel].id : '', blend, queue: queue.map(i => EP[i].id).join('>') }) };
 })();

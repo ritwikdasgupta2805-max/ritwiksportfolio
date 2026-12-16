@@ -43,7 +43,7 @@ clients, backed by Supabase. It is not linked from any page and needs a login. S
 ## PickaPod
 
 `pickapod/` (ritwiksportfolio.com/pickapod/) is a standalone page for AI-made podcasts. It shares nothing with the rest
-of the site and is not linked from the home page. `library.js` lists the home page sections, `world.js` draws the live worlds, `app.js` runs the home page and player,
+of the site and is not linked from the home page. `library.js` lists the home page sections, `film/` holds the real footage (NASA and Pexels, credited in `library.js`), `world.js` draws it, `app.js` runs the home page and player,
 and `episodes.js` is generated (captions, timings, loudness and sources). House rule for the artwork:
-never draw mountains, hills, houses or homes. When you change a file, raise its `?v=` number
+never show mountains, hills, houses or homes. When you change a file, raise its `?v=` number
 in `pickapod/index.html`.

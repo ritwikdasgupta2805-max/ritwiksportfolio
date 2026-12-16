@@ -6,3 +6,16 @@ window.LIBRARY = [
   { id: 'sports', name: 'Sports', note: 'Last night, argued over', tone: 'orange', wide: true, items: ['warriors', 'bills'] },
   { id: 'thrillers', name: 'Thrillers', note: 'True crimes, too strange to invent', tone: 'cream', items: [{ title: 'D.B. Cooper Jumps' }, { title: 'The Empty Frames' }, { title: 'The Man Who Sold the Eiffel Tower' }] }
 ];
+// The real footage behind each episode. sync: the film runs alongside the story instead of looping. kind: 1 sinks into the dark, 2 has eyes. up: how far to lift the film so its subject sits above the words
+window.FILMS = {
+  sky: { up: 0.16, by: 'Caden Van Cleave on Pexels', what: 'Clouds crossing a blue sky', url: 'https://www.pexels.com/video/time-lapse-of-white-clouds-on-a-blue-sky-12945953/' },
+  eclipse: { up: 0.17, sync: 1, by: 'NASA / Vanessa Thomas', what: 'The total solar eclipse of April 8, 2024, from Dallas', url: 'https://svs.gsfc.nasa.gov/14572' },
+  ocean: { kind: 1, by: 'James Cheney on Pexels', what: 'Sunlight underwater. The glowing specks are drawn', url: 'https://www.pexels.com/video/underwater-footage-of-rising-bubbles-2632737/' },
+  sun: { up: 0.1, by: 'NASA / Solar Dynamics Observatory', what: 'An eruption on the sun, in ultraviolet light', url: 'https://svs.gsfc.nasa.gov/14126' },
+  artemis: { up: 0.17, sync: 1, by: 'NASA', what: 'Earth setting behind the moon, filmed from Orion during Artemis II', url: 'https://images.nasa.gov/details/jsc2026m000073_ArtemisIIFlightDay6Highlights_NoLowerThirds' },
+  butterfly: { up: 0.13, by: 'NASA', what: 'Hurricane Dorian from the International Space Station, September 2, 2019', url: 'https://images.nasa.gov/details/jsc2019m000806_Hurricane_Dorian_190902' },
+  dark: { by: 'Luz Calor Som on Pexels', what: 'The Milky Way turning overhead', url: 'https://www.pexels.com/video/milky-way-on-night-sky-11929270/' },
+  mothman: { kind: 2, by: 'Darina Evstafeva on Pexels', what: 'A forest road at night. The eyes are drawn', url: 'https://www.pexels.com/video/creepy-night-road-in-forest-18138981/' },
+  warriors: { up: 0.13, by: 'cottonbro studio on Pexels', what: 'A basketball hoop. Not footage of this game', url: 'https://www.pexels.com/video/close-up-video-of-a-basketball-passing-through-the-hoop-6777262/' },
+  bills: { by: 'Joseph Eulo on Pexels', what: 'A night game under the lights. Not footage of this game', url: 'https://www.pexels.com/video/people-playing-american-football-12210331/' }
+};
