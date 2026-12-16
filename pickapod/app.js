@@ -8,7 +8,10 @@
     { deep: '#030f10', tints: ['#ffc2b0', '#a9ded6'] },
     { deep: '#041022', tints: ['#ffe0a0', '#b5deff'] },
     { deep: '#020206', tints: ['#ffc9a0', '#cfdcff'] },
-    { deep: '#02050b', tints: ['#ffc56b', '#8fd8ff'] }];
+    { deep: '#02050b', tints: ['#ffc56b', '#8fd8ff'] },
+    { deep: '#00060f', tints: ['#ffd98a', '#8fe6e0'] },
+    { deep: '#0d0302', tints: ['#ffe2b0', '#ffa45c'] },
+    { deep: '#030305', tints: ['#ffd9a0', '#c9d6ee'] }];
   const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.500 1.800 1l10-6.400c.7-.5.7-1.500 0-2l-10-6.400C9 4.100 8 4.700 8 5.600z"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.500" width="4.400" height="15" rx="1.600"/><rect x="13.600" y="4.500" width="4.400" height="15" rx="1.600"/></svg>' };
   const store = { get() { try { return JSON.parse(localStorage.getItem('pickapod.v1')) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem('pickapod.v1', JSON.stringify(o)); } catch {} } };
   const mem = Object.assign({ at: {}, heard: {}, mins: 20, rate: 1 }, store.get());
@@ -45,7 +48,7 @@
   }
   // the big one: whatever you left halfway, or something you haven't heard
   let star = 0; function feature() {
-    if (openTo || queued >= 0) return; const half = EP.findIndex(e => (mem.at[e.id] || 0) > 15), day = Math.floor(Date.now() / 864e5), order = ['eclipse', 'mothman', 'sky', 'dark', 'butterfly', 'warriors', 'bills'].map(idx), fresh = order.filter(i => !mem.heard[EP[i].id]), pool = fresh.length ? fresh : order;
+    if (openTo || queued >= 0) return; const half = EP.findIndex(e => (mem.at[e.id] || 0) > 15), day = Math.floor(Date.now() / 864e5), order = ['artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx), fresh = order.filter(i => !mem.heard[EP[i].id]), pool = fresh.length ? fresh : order;
     star = want >= 0 ? want : half >= 0 ? half : pool[day % pool.length]; const e = EP[star], at = mem.at[e.id] || 0; $('#hero-title').textContent = e.title; $('#hero-about').textContent = e.about.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.'); $('#heroplay').innerHTML = `${ICON.play}<span>${want === star && !au.paused ? 'Back to listening' : at > 15 ? `Keep listening, ${Math.ceil((e.dur - at) / 60)} min left` : `Play, ${Math.round(e.dur / 60)} min`}</span>`; $('#heroart').style.backgroundImage = `url(img/${e.id}.jpg)`; live[heroAt].i = star;
   }
   const heroAt = live.length; window_(0, $('#heroart'), $('#hero')); $('#heroplay').onclick = () => pick(star, undefined, $('#heroart')); $('#heroart').onclick = () => pick(star, undefined, $('#heroart'));
@@ -64,9 +67,12 @@
   $('#time').addEventListener('input', e => { mem.mins = +e.target.value; if (choose()) buzz(6); }); $('#time').addEventListener('change', () => save());
   $('#playall').onclick = () => { const l = EP.map((e, i) => i).filter(i => fits[i]); pick(l[0], undefined, $('#lineup').children[l[0]], l); };
 
+  // posters are always drawn sharp; only the full-screen world may lower its detail on a slow phone
+  const dpr = () => forced || Math.min(window.devicePixelRatio || 1, 3);
+  function sizeWorld() { if (world) world.size(W, H, root.classList.contains('open') ? Math.min(quality, Math.sqrt(1500000 / (W * H))) : Math.min(dpr(), Math.sqrt(3600000 / (W * H)))); }
   function layout() {
     W = innerWidth; H = innerHeight; const short = H < 520 && W > H * 1.2; wide = W >= 760 && W > H * .95 || short; root.classList.toggle('wide', wide); root.classList.toggle('short', short);
-    if (world) world.size(W, H, Math.min(quality, Math.sqrt(1500000 / (W * H)))); live.forEach(l => { l.w = l.cv.clientWidth; l.h = l.cv.clientHeight; l.fresh = false; }); sizeWave();
+    sizeWorld(); live.forEach(l => { l.w = l.cv.clientWidth; l.h = l.cv.clientHeight; l.fresh = false; }); sizeWave();
   }
 
   // ---------- listening
@@ -87,7 +93,7 @@
   // going to another episode: fold this one back into its poster, then open the next one out of its own
   let queued = -1, origin = null;
   function show(i) { if (active === i && openTo === 1) return; if (active >= 0 && active !== i && open > .02) { queued = i; reveal(active, i); aim(0); } else { active = i; turn = 0; if (!origin) reveal(i); hide(); aim(1); } }
-  function aim(v) { openFrom = open; openTo = v; openAt = performance.now(); if (v) { root.classList.add('open'); root.style.setProperty('--deep', LOOK[EP[active].world].deep); } else inside(false); tone(); }
+  function aim(v) { openFrom = open; openTo = v; openAt = performance.now(); if (v) { root.classList.add('open'); sizeWorld(); root.style.setProperty('--deep', LOOK[EP[active].world].deep); } else inside(false); tone(); }
   function inside(v) { root.classList.toggle('inside', v); $('#player').inert = !v; $('#home').inert = v; $('#now').inert = v; }
   function tone() { document.querySelector('meta[name=theme-color]').content = openTo ? LOOK[EP[active].world].deep : tint; }
   function home(fromPop) { if (openTo === 0 && queued < 0) return; queued = -1; reveal(active); aim(0); $('#sheet').open && $('#sheet').close(); dock(); buzz(6); subs(); if (!fromPop && history.state && history.state.in) history.back();  }
@@ -164,13 +170,13 @@
     const k = clamp((now - openAt) / (q ? 10 : openTo ? 720 : queued >= 0 ? 480 : 520), 0, 1); open = active < 0 ? 0 : mix(openFrom, openTo, ease(k));
     if (k >= 1 && active >= 0) {
       open = openTo; if (openTo && !root.classList.contains('inside')) { inside(true); $('#world').style.clipPath = ''; }
-      if (!openTo && root.classList.contains('open')) { if (queued >= 0) { active = queued; queued = -1; turn = 0; origin = cardOf(active).cv.parentNode; hide(); aim(1); } else { root.classList.remove('open'); hide(); active = -1; origin = null; subs(); } }
+      if (!openTo && root.classList.contains('open')) { if (queued >= 0) { active = queued; queued = -1; turn = 0; origin = cardOf(active).cv.parentNode; hide(); aim(1); } else { root.classList.remove('open'); sizeWorld(); hide(); active = -1; origin = null; subs(); } }
     }
-    const st = (i, view) => ({ t: time, world: EP[i].world, view, energy: i === want ? energy : 0, progress: i === want ? au.currentTime / EP[i].dur : EP[i].id === 'sky' ? .2 : .62, turn: i === want ? turn : 0 });
+    const st = (i, view) => ({ t: time, world: EP[i].world, view, energy: i === want ? energy : 0, progress: i === want ? au.currentTime / EP[i].dur : ({ sky: .2, ocean: .16, artemis: .25, sun: .85 })[EP[i].id] || .62, turn: i === want ? turn : 0 });
     if (world && !document.hidden) {
       const on = root.classList.contains('open');
       if (!on) { if ((odd ^= 1) || dt > .03) for (const l of live) { // live posters, painted one after another and copied into place
-        if (!l.seen || !l.w) continue; if (q && l.fresh) continue; const d = Math.min(quality, l.w > 500 ? 1.25 : 2), qq = world.canvas.width / W, tw = Math.min(l.w * d / qq, W), s = tw / l.w, th = l.h * s; if (th > H) continue; const v = viewOf(l.w, l.h).map(n => n * s);
+        if (!l.seen || !l.w) continue; if (q && l.fresh) continue; const d = Math.min(dpr(), l.w > 500 ? 1.5 : l === live[heroAt] ? 1.6 : 2.6), qq = world.canvas.width / W, tw = Math.min(l.w * d / qq, W), s = tw / l.w, th = l.h * s; if (th > H) continue; const v = viewOf(l.w, l.h).map(n => n * s);
         const [pw, ph] = world.draw(tw, th, st(l.i, v)); if (l.cv.width !== pw || l.cv.height !== ph) { l.cv.width = pw; l.cv.height = ph; } l.cx.drawImage(world.canvas, 0, 0, pw, ph, 0, 0, pw, ph); l.fresh = true; } }
       else {
         const f = viewOf(W, H); let v = f;
@@ -181,7 +187,7 @@
     }
     if (!world) { $('#world').style.background = openTo ? `center / cover url(img/${EP[active].id}.jpg)` : ''; }
     if (openTo && !au.paused) tick();
-    if (world && !forced && now - born > 2500) { slow = mix(slow, now - (frame.l || now), .04); if (slow > 24 && quality > .7) { quality = Math.max(.7, Math.min(quality, Math.sqrt(1500000 / (W * H))) * .8); slow = 12; layout(); } } frame.l = now;
+    if (world && !forced && openTo && open === 1) { slow = mix(slow, now - (frame.l || now), .03); if (slow > 37 && quality > .9) { quality = Math.max(.9, Math.min(quality, Math.sqrt(1500000 / (W * H))) * .85); slow = 16; sizeWorld(); } } else slow = 16; frame.l = now;
     requestAnimationFrame(frame);
   }
   addEventListener('resize', layout); $('#world').addEventListener('webglcontextlost', () => setTimeout(() => location.reload(), 400));

@@ -110,8 +110,35 @@ vec3 chaos(vec2 u,float e,float p,float t){
     float q=fract(t*(.045+.02*h)+h*7.);float py=1.-q*1.9;float pd=length(vec2(u.x-x,(u.y-py)));c+=tc*(.0004*S(.0,.12,g)+.00042*hero)/(pd*pd+.00025)*S(0.,.08,q);}
   return c;}
 
+mat2 ro(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
+float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+#define AA(d) S(.0025,-.0025,d)
+// How deep is the ocean: you sink as you listen. The light goes first, then come the sparks, then the bottom
+vec3 deep(vec2 u,float e,float p,float t){
+  float D=S(.05,.6,p)+.02;float y=u.y-D*2.6;vec3 c=mix(vec3(.1,.52,.66),vec3(.01,.1,.27),S(.5,-1.6,y));c=mix(c,vec3(.002,.007,.022),S(-.35,-2.3,y));
+  for(int i=0;i<6;i++){float f=float(i);float x=u.x-(-.5+f*.2)-(.75-u.y)*(.12-.05*f)-.03*sin(t*.3+f);c+=vec3(.5,.9,.9)*.12*S(.08+.05*(.75-u.y),0.,abs(x))*S(-.6,.7,u.y)*(.5+.6*h1(f+2.))*S(.5,.02,D);}
+  float sf=.72+D*2.6+.012*sin(u.x*18.+t)+.01*sin(u.x*31.-t*1.3);c=mix(c,vec3(.75,.93,.95),S(-.004,.004,u.y-sf));
+  float sp=S(.3,.6,D);for(int i=0;i<30;i++){float f=float(i);vec2 b=vec2(h1(f)-.5+.03*sin(t*.4+f),fract(h1(f+9.)+t*(.012+.02*h1(f+3.))*1.)*1.9-.95);float tw=.4+.6*sin(t*(1.+h1(f+6.)*2.)+f*5.);c+=mix(vec3(.15,.95,.8),vec3(.5,.45,1.),h1(f+2.))*sp*max(tw,0.)*(.00014+.0001*e)/(dot(u-b,u-b)+.00012);}
+  vec2 q=ro(.03*sin(t*.8))*(u-vec2(.05+.02*sin(t*.37),.16+.012*sin(t*.9)));float hull=length(q*vec2(.85,1.))-.085;vec2 l=q-vec2(-.05,-.02),dr=normalize(vec2(-.5+.12*sin(t*.3),-.62));float al=dot(l,dr),ac=abs(l.x*dr.y-l.y*dr.x);c+=vec3(1.,.9,.6)*(.26+.3*D)*S(.03+al*.33,0.,ac)*step(0.,al)*S(.8,.0,al)*(.8+.3*fb(u*9.+t*.1));
+  float lt=mix(1.,.42,D);vec3 ye=vec3(.95,.7,.15)*lt;c=mix(c,ye*(.45+.6*S(-.09,.09,q.y)),AA(hull));c=mix(c,ye*.6,AA(box(q-vec2(.0,.095),vec2(.028,.018))));c=mix(c,vec3(.12,.1,.12)*lt,AA(length(q-vec2(-.035,.005))-.043));c=mix(c,vec3(1.,.9,.62)*(.8+.3*e),AA(length(q-vec2(-.035,.005))-.034));c=mix(c,vec3(.3,.22,.07)*lt,AA(box(q-vec2(0.,-.095),vec2(.07,.009))));
+  for(int i=0;i<12;i++){float f=float(i);float k=fract(t*.11+f/12.);vec2 b=vec2(.12+.03*sin(f*2.+t*1.5+k*6.),.2+k*.85);c+=vec3(.6,.9,1.)*.5*lt*S(.0035,.001,abs(length(u-b)-.004-.007*h1(f+4.)))*S(1.,.7,k);}
+  float fl=-.9+.72*S(.5,.62,p);vec3 mud=vec3(.2,.17,.13)*(.1+.7*exp(-dot((u-vec2(-.22,fl))*vec2(2.2,5.),(u-vec2(-.22,fl))*vec2(2.2,5.))*1.6));c=mix(c,mud*(.85+.3*ns(u*vec2(30.,90.))),S(.006,-.006,u.y-fl)*step(.47,p));
+  float puff=S(.625,.68,p);c=mix(c,vec3(.22,.19,.15)*.55,puff*fb(u*vec2(3.,4.)+vec2(t*.05,-t*.03))*S(.45,-.1,u.y-fl)*step(fl-.02,u.y)*.75);return c;}
+
+// How hot is the sun: you start right against it, and you walk away
+vec3 fire(vec2 u,float e,float p,float t){
+  float R0=mix(.62,.2,S(.5,.8,p));vec2 ce=vec2(0.,mix(.1,.24,S(.5,.8,p)));vec2 q=u-ce;float r=length(q);vec2 dn=q/max(r,.001);vec3 c=vec3(.014,.004,.008)+stars(u+3.,16.,.22,t)*S(R0*1.3,R0*2.4,r)*.7;
+  float x=max(r-R0,0.);float ray=fb(dn*3.+vec2(4.,t*.05))*.8+fb(dn*7.-vec2(t*.04,3.))*.5;c+=mix(vec3(1.,.36,.06),vec3(1.,.78,.5),S(.0,.35,ray-.4))*(.034*(1.+.5*e))/(x*x*3.+x*.5+.045)*(.35+ray);
+  for(int i=0;i<3;i++){float f=float(i),ca=.6+f*2.1+.1*sin(t*.07+f);vec2 w=ro(ca-1.5708)*(q-vec2(cos(ca),sin(ca))*R0*.985);float h=.085+.03*f+.012*sin(t*.4+f*2.);float a=length(w*vec2(1.25,1.))-h;c+=vec3(1.,.42,.1)*(S(.011,.0,abs(a+.005*(ns(w*22.+t*.6)-.5)))*(.5+.8*ns(w*30.-t*.8))+.0012/(a*a+.002)*.35)*step(0.,w.y)*step(R0-.004,r);}
+  if(r<R0){float z=sqrt(R0*R0-r*r)/R0;vec2 s=q/(z*.6+.55)/R0*.31+vec2(t*.004,0.);float n=fb(s*14.+fb(s*9.+t*.05))*.6+fb(s*34.-t*.07)*.5;vec3 b=mix(vec3(.82,.17,.015),vec3(1.,.76,.24),S(.3,.8,n));b=mix(b,vec3(1.,.95,.72),S(.66,.9,n));b*=(.6+.55*z)*(1.+.15*e);float spt=S(.4,.2,fb(s*5.+11.))*S(.2,.6,z);b=mix(b,vec3(.28,.04,.01),spt*.75);b+=vec3(1.,.5,.15)*pow(1.-z,3.)*.5;c=mix(c,b,S(R0,R0-.005,r));}return c;}
+
+// What was Artemis II for: the Earth goes down behind the moon, and comes back
+vec3 orbit(vec2 u,float e0,float p,float t){vec3 c=vec3(.006,.007,.015)+stars(u+vec2(9.+t*.002,9.),14.,.35,t)*.8+stars(u+vec2(1.+t*.002,1.),27.,.25,t)*.5;float gone=S(.4,.515,p),back=S(.665,.76,p);vec2 ep=p<.6?vec2(-.2+.02*p,mix(.56,-.08,gone)):vec2(.3,mix(.05,.5,back));vec2 e=u-ep;float er=length(e);c+=vec3(.3,.6,1.)*.0025/(max(er-.075,0.)+.02)*S(.3,.08,er)*S(-.1,.08,e.x*.7+e.y*.5+.04);if(er<.08){float z=sqrt(.0064-er*er)/.08;vec3 n=vec3(e/.08,z);float l=S(-.05,.6,dot(n,normalize(vec3(.75,.45,.35))));float ld=S(.5,.56,fb(e*22.+3.));vec3 b=mix(vec3(.04,.22,.6),vec3(.2,.42,.2),ld);b=mix(b,vec3(1.),S(.5,.66,fb(e*vec2(16.,34.)+8.))*.9);c=mix(c,b*l*1.25,S(.08,.077,er));}
+  vec2 m=u-vec2(.3,-.72);float mr=length(m);float Rm=.92;if(mr<Rm){float z=sqrt(Rm*Rm-mr*mr)/Rm;vec3 n=vec3(m/Rm,z);vec2 s=m/(z*.5+.6)+vec2(t*.003,0.);float h=fb(s*5.);vec3 b=mix(vec3(.3,.3,.32),vec3(.66,.65,.63),S(.3,.7,h));float cr=0.;for(int j=0;j<3;j++){float g=3.5*pow(2.,float(j));vec2 gi=floor(s*g),gf=fract(s*g)-.5;float rr=.16+.22*h2(gi+float(j));float dd=length(gf-(vec2(h2(gi+2.),h2(gi+5.))-.5)*.3);float on=step(.45,h2(gi+8.));cr+=on*(S(.05,.0,abs(dd-rr))*.35*sign(gf.y+gf.x*.5)-.28*S(rr,rr*.5,dd));}b+=cr*.55;b*=S(-.15,.75,dot(n,normalize(vec3(.35,.8,.35))));c=mix(c,b*1.15,S(Rm,Rm-.004,mr));}
+  float nz=length(u-vec2(.06,.112));c+=vec3(1.,.9,.7)*(.0011*S(.725,.79,p)*(1.+.4*sin(t*1.3)))/(nz*nz+.0006);vec2 q=ro(.5+.06*sin(t*.23))*(u-vec2(-.06+.05*sin(t*.11),.33+.02*sin(t*.31)));vec3 cp=vec3(.8,.82,.86)*(.45+.6*S(-.05,.05,q.y));float cone=max(abs(q.y)-.045+.028*clamp((-q.x+.03)/.08,0.,1.),abs(q.x+.01)-.04);float svc=box(q-vec2(.062,0.),vec2(.033,.036));float pan=0.;for(int i=0;i<4;i++){float f=float(i);vec2 w=ro(f*1.5708+.6)*(q-vec2(.07,0.));float b=box(w-vec2(.11,0.),vec2(.07,.013));c=mix(c,vec3(.14,.22,.46)+.12*step(.8,fract(w.x*60.)),AA(b));}c=mix(c,cp,AA(svc));c=mix(c,cp*vec3(.75,.75,.78),AA(cone));c=mix(c,vec3(.2,.2,.24),AA(box(q-vec2(.102,0.),vec2(.009,.016))));return c;}
+
 vec3 scene(float id,vec2 u){float a=step(abs(id-A),.1);float e=E*a,p=mix(.25,P,a),t=T+id*3.7;
-  if(id<.5)return night(u,e,p,t);if(id<1.5)return field(u,e,p,t);if(id<2.5)return court(u,e,p,t);if(id<3.5)return road(u,e,p,t,TURN*a);if(id<4.5)return day(u,e,p,t);if(id<5.5)return eclipse(u,e,p,t);return chaos(u,e,p,t);}
+  if(id<.5)return night(u,e,p,t);if(id<1.5)return field(u,e,p,t);if(id<2.5)return court(u,e,p,t);if(id<3.5)return road(u,e,p,t,TURN*a);if(id<4.5)return day(u,e,p,t);if(id<5.5)return eclipse(u,e,p,t);if(id<6.5)return chaos(u,e,p,t);if(id<7.5)return deep(u,e,p,t);if(id<8.5)return fire(u,e,p,t);return orbit(u,e,p,t);}
 
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y/px-gl_FragCoord.y)*px;vec2 v=(p-V.xy)/V.z;vec3 c=scene(A,vec2(v.x,-v.y));c+=(h2(gl_FragCoord.xy*.731)-.5)/170.;gl_FragColor=vec4(c,1.);}`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(o)); return null; } return o; };
