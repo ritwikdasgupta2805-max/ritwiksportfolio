@@ -1,11 +1,11 @@
-// The pod and the four worlds inside it, drawn in one fragment shader.
-// Everything is in CSS pixels, y down. Peas are spheres; opening one grows it until you are inside.
+// The worlds. One fragment shader, used for the live posters on the home page and for the listening page.
+// Units are CSS pixels, y down. V is the view: centre x, centre y, scale.
 window.makeWorld = function (canvas) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const FS = `
 precision highp float;
-uniform vec2 R; uniform float px, T, E, P, A, O, POD, WIDE, TURN, SP; uniform vec4 K[4]; uniform float W[4]; uniform vec4 G; uniform float RR, Z;
+uniform vec2 R; uniform float px, T, E, P, A, TURN; uniform vec3 V;
 #define S(a,b,x) smoothstep(a,b,x)
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -39,7 +39,7 @@ vec3 field(vec2 u,float e,float p,float t){
     vec2 a=normalize(vec2(-sx*.28,-.75));float al=dot(d,a),ac=abs(d.x*a.y-d.y*a.x);c+=vec3(.5,.72,.85)*.13*S(.1+al*.32,.0,ac)*S(0.,.1,al)*S(1.1,.2,al)*(.7+.4*fb(u*3.+t*.05));
     c=mix(c,vec3(.03,.05,.07),S(.006,.003,abs(d.x))*step(d.y,-.03)*step(hz+.2,u.y));}
   if(u.y<hz){float z=.22/(hz-u.y+.012);float x=u.x*z;float stp=step(.5,fract(z*.42+.1));vec3 g=mix(vec3(.07,.3,.13),vec3(.1,.38,.16),stp);
-    float aa=.05*z*z*px/RR*9.+.012;float ln=S(.035+aa,.035-aa*.3,abs(fract(z*.84+.1)-.5));float hs=S(.02,.012,abs(abs(x)-.23))*step(.6,fract(z*4.2));float sd=S(.04,.03,abs(abs(x)-1.02));
+    float aa=.05*z*z*px/V.z*9.*.1+.012;float ln=S(.035+aa,.035-aa*.3,abs(fract(z*.84+.1)-.5));float hs=S(.02,.012,abs(abs(x)-.23))*step(.6,fract(z*4.2));float sd=S(.04,.03,abs(abs(x)-1.02));
     g=mix(g,vec3(.82,.92,.88),clamp(ln*step(abs(x),1.)+hs+sd,0.,1.)*S(14.,2.,z)*.8);g*=.5+.75*exp(-dot(u*vec2(1.2,1.6),u*vec2(1.2,1.6)))+.12*e;g*=1.-.16*ns(vec2(x,z)*22.);c=g;}
   vec2 q=u-vec2(0.,hz);vec3 ye=vec3(1.,.82,.16);float w=.0065;float pl=S(w+.003,w,abs(q.x))*step(0.,q.y)*step(q.y,.13)+S(w+.003,w,abs(q.y-.13))*step(abs(q.x),.135)+S(w+.002,w-.001,abs(abs(q.x)-.13))*step(.13,q.y)*step(q.y,.46);c=mix(c,ye,clamp(pl,0.,1.));
   float k=fract(t/9.)*1.5;if(k<1.){float y=-.62+k*.9-.0+1.55*k*(1.-k);float sz=.05*(1.-k*.78);vec2 b=u-vec2(.07*sin(k*2.6),mix(y,-.0,S(.8,1.,k)));float an=t*9.;b=mat2(cos(an),-sin(an),sin(an),cos(an))*b;float bd=length(b*vec2(1.,1.65));float bl=S(sz,sz-.006,bd);
@@ -82,38 +82,7 @@ vec3 road(vec2 u,float e,float p,float t,float tn){
 vec3 scene(float id,vec2 u){float a=step(abs(id-A),.1);float e=E*a,p=mix(.25,P,a),t=T+id*3.7;
   if(id<.5)return night(u,e,p,t);if(id<1.5)return field(u,e,p,t);if(id<2.5)return court(u,e,p,t);return road(u,e,p,t,TURN*a);}
 
-float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
-// pod in its own axes: s runs along it (-1..1), returns signed distance across
-vec3 podc(vec2 p){vec2 q=WIDE>.5?p.yx:p.xy;float s=(q.y-G.y)/G.z;float c=G.x-(WIDE>.5?-1.:1.)*G.w*(1.-s*s);float a=clamp(1.-pow(abs(s),2.4),0.,1.);return vec3(s,q.x-c,a);}
-vec3 home(vec2 p){
-  vec3 bg=mix(vec3(.885,.868,.965),vec3(.80,.775,.925),S(0.,R.y,p.y*.8+p.x*.35));float rr=K[0].z>0.?RR:1.;
-  vec3 sh=podc(p-vec2(.2,.34)*rr);float sw=rr*1.34*pow(sh.z,.62);bg=mix(bg,vec3(.49,.43,.69),.5*S(rr*.55,-rr*.5,abs(sh.y)-sw)*S(1.12,.9,abs(sh.x)));
-  vec3 g=podc(p);float w=rr*1.36*pow(g.z,.62);
-  // stem
-  vec2 tip=WIDE>.5?vec2(G.y-G.z,G.x):vec2(G.x,G.y-G.z);vec2 d1=WIDE>.5?vec2(-.42,-.12)*rr:vec2(.05,-.22)*rr,d2=WIDE>.5?vec2(-.66,-.5)*rr:vec2(.44,-.37)*rr;vec2 b0=WIDE>.5?vec2(.3,.02)*rr:vec2(-.03,.3)*rr;
-  float st=min(seg(p,tip+b0,tip+d1)-rr*.085,seg(p,tip+d1,tip+d2)-rr*.07);bg=mix(bg,mix(vec3(.36,.58,.16),vec3(.62,.8,.32),S(rr*.05,-rr*.09,st)),S(px,-px,st));
-  float d=abs(g.y)-w;if(d>px*1.5||abs(g.x)>=.9995)return bg;
-  float lip=rr*.3*POD*pow(g.z,.4)+.001,wc=max(w-lip,0.)*S(0.,.6,POD)*POD;float k=clamp((abs(g.y)-wc)/max(w-wc,.001),0.,1.);float sd=sign(g.y);float nx=cos(3.14159*k)*-sd;
-  float li=clamp(.56+.44*nx,0.,1.);
-  float sn=sin(3.14159*k);vec3 shell=mix(vec3(.27,.5,.1),vec3(.72,.87,.36),S(.0,1.,.35*sn+.62*li));shell=mix(shell,vec3(.93,.98,.72),.55*pow(sn,6.)*li*li);shell*=.94+.08*ns(vec2(g.x*60.,g.y*.12));
-  vec3 cav=mix(vec3(.5,.71,.22),vec3(.25,.44,.1),S(.2,1.,abs(g.y)/max(wc,1.)));cav*=.9+.12*S(-wc,wc,g.y);cav=mix(cav,vec3(.15,.3,.07),S(.55,1.,abs(g.x))*.6);
-  vec3 c=mix(cav,shell,S(-px,px,abs(g.y)-wc));
-  for(int i=0;i<4;i++){vec4 k4=K[i];vec2 q=p-k4.xy-vec2(.07,.15)*rr;c*=1.-.62*S(k4.z*1.22,k4.z*.72,length(q))*step(1.,k4.z)*S(px,-px*3.,abs(g.y)-wc);}
-  return mix(c,bg,S(-px,px,d));}
-
-vec3 glass(vec3 c,vec2 q,float r,float id,float op,vec2 p){
-  vec2 u=(p-q)/r;float d=dot(u,u);float l=sqrt(d);if(l>1.+px*1.5/r)return c;float z=sqrt(max(1.-d,0.));vec3 n=vec3(u,z);
-  vec2 v=u*mix(mix(.82,1.12,d),Z,op);vec3 s=scene(id,vec2(v.x,-v.y));
-  float k=1.-op;s*=mix(1.,.42+.72*S(1.02,.35,l),k);s+=k*vec3(.62,.86,.34)*.42*S(.35,1.,u.y)*S(.62,1.,l);            // green light from the pod
-  float fr=pow(1.-z,2.6);s+=k*fr*vec3(.78,.8,.95)*.5*S(.6,-.7,u.y);
-  vec2 h=(u-vec2(-.36,-.5));h=mat2(.82,.57,-.57,.82)*h;s+=k*.85*S(1.,.55,length(h/vec2(.27,.145)));s+=k*.5*S(.07,.03,length(u-vec2(-.62,-.16)));s+=k*.16*S(.5,.0,length(u-vec2(.34,.52)));
-  return mix(c,s,S(1.+px/r,1.-px/r,l));}
-
-void main(){vec2 p=vec2(gl_FragCoord.x,R.y*(1./px)-gl_FragCoord.y)*px;vec3 c;
-  if(O>.999){int a=int(A+.5);vec4 k=a==0?K[0]:a==1?K[1]:a==2?K[2]:K[3];vec2 u=(p-k.xy)/k.z;c=scene(A,vec2(u.x,-u.y)*Z);}
-  else{c=home(p);for(int i=0;i<4;i++){float f=float(i);if(abs(f-A)>.1&&K[i].z>1.)c=glass(c,K[i].xy,K[i].z,f,0.,p);}
-    c=mix(c,vec3(.12,.07,.2),.35*O);for(int i=0;i<4;i++){float f=float(i);if(abs(f-A)<.1&&K[i].z>1.)c=glass(c,K[i].xy,K[i].z,f,S(.0,.75,O),p);}}
-  c+=(h2(gl_FragCoord.xy*.731)-.5)/170.;gl_FragColor=vec4(c,1.);}`;
+void main(){vec2 p=vec2(gl_FragCoord.x,R.y/px-gl_FragCoord.y)*px;vec2 v=(p-V.xy)/V.z;vec3 c=scene(A,vec2(v.x,-v.y));c+=(h2(gl_FragCoord.xy*.731)-.5)/170.;gl_FragColor=vec4(c,1.);}`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(o)); return null; } return o; };
   const v = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), f = sh(gl.FRAGMENT_SHADER, FS);
   if (!v || !f) return null;
@@ -122,14 +91,15 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y*(1./px)-gl_FragCoord.y)*px;vec3 c;
   gl.useProgram(pr); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); const al = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
   const U = {}; const u = n => U[n] || (U[n] = gl.getUniformLocation(pr, n));
-  let w = 0, h = 0, q = 1;
+  let q = 1;
   return {
-    size(W, H, quality) { w = W; h = H; q = quality; canvas.width = Math.round(W * q); canvas.height = Math.round(H * q); gl.viewport(0, 0, canvas.width, canvas.height); },
-    lost: () => gl.isContextLost(),
-    draw(s) {
-      gl.uniform2f(u('R'), w, canvas.height / q); gl.uniform1f(u('px'), 1 / q); gl.uniform1f(u('T'), s.t); gl.uniform1f(u('E'), s.energy); gl.uniform1f(u('P'), s.progress);
-      gl.uniform1f(u('A'), s.active); gl.uniform1f(u('O'), s.open); gl.uniform1f(u('POD'), s.pod); gl.uniform1f(u('WIDE'), s.wide ? 1 : 0); gl.uniform1f(u('TURN'), s.turn); gl.uniform1f(u('RR'), s.r); gl.uniform1f(u('Z'), s.zoom);
-      gl.uniform4fv(u('K[0]'), s.peas); gl.uniform4f(u('G'), ...s.geo); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    canvas,
+    size(W, H, quality) { q = quality; const w = Math.round(W * q), h = Math.round(H * q); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } },
+    // paints a w x h picture in the top left corner and returns its size in real pixels
+    draw(w, h, s) {
+      const pw = Math.min(Math.round(w * q), canvas.width), ph = Math.min(Math.round(h * q), canvas.height); gl.viewport(0, canvas.height - ph, pw, ph);
+      gl.uniform2f(u('R'), w, canvas.height / q); for (const [n, v] of [['px', 1 / q], ['T', s.t], ['E', s.energy], ['P', s.progress], ['A', s.world], ['TURN', s.turn]]) gl.uniform1f(u(n), v || 0);
+      gl.uniform3f(u('V'), ...s.view); gl.drawArrays(gl.TRIANGLES, 0, 3); return [pw, ph];
     }
   };
 };
