@@ -95,7 +95,7 @@
   function line(i, shelf) { const all = LIB.map(x => x.items.filter(n => typeof n === 'string').map(n => EP.findIndex(e => e.id === n))); const k = Math.max(0, shelf == null ? all.findIndex(a => a.includes(i)) : shelf), own = all[k], at = own.indexOf(i); queue = [...own.slice(at), ...own.slice(0, at), ...all.slice(k + 1).flat(), ...all.slice(0, k).flat()].filter((v, j, a) => a.indexOf(v) === j); }
   const nextOf = i => { const at = queue.indexOf(i); for (let k = 1; k < queue.length; k++) { const j = queue[(at + k) % queue.length]; if (!session.has(j)) return j; } return -1; };
   function load(i, play = true) {
-    const e = EP[i]; if (want !== i) { want = i; au.src = `audio/${e.id}.m4a`; au.playbackRate = au.defaultPlaybackRate = mem.rate; const at = mem.at[e.id] || 0; if (at > 5 && at < e.dur - 8) { const go = () => { au.currentTime = at; }; au.readyState > 0 ? go() : au.addEventListener('loadedmetadata', go, { once: true }); } paint(i); }
+    const e = EP[i]; if (want !== i) { want = i; au.src = `audio/${e.id}.m4a?d=${e.dur}`; au.playbackRate = au.defaultPlaybackRate = mem.rate; const at = mem.at[e.id] || 0; if (at > 5 && at < e.dur - 8) { const go = () => { au.currentTime = at; }; au.readyState > 0 ? go() : au.addEventListener('loadedmetadata', go, { once: true }); } paint(i); }
     session.add(i); if (play) { const pr = au.play(); pr && pr.catch(() => keys()); } upNext(); subs(); media(e); document.title = e.title + ' on PickaPod';
   }
   // open an episode from a poster. `from` is the element it grows out of
@@ -157,7 +157,7 @@
   // ---------- position
   $('#seek').addEventListener('input', e => { au.currentTime = +e.target.value; tick(); });
   function tick() { if (want < 0) return; const e = EP[want], t = au.currentTime || 0; $('#cur').textContent = mmss(t); $('#left').textContent = '-' + mmss(e.dur - t); if (document.activeElement !== $('#seek')) $('#seek').value = t; $('#seek').setAttribute('aria-valuetext', `${mmss(t)} of ${mmss(e.dur)}`); const f = t / e.dur * 100 + '%'; $('#seek').style.setProperty('--f', f); $('#line i').style.width = f; caption(e, t); }
-  let pre = null, lastSave = 0; au.addEventListener('timeupdate', () => { tick(); const now = Date.now(); if (now - lastSave > 5000) { lastSave = now; remember(); dock(); } if (want >= 0 && EP[want].dur - au.currentTime < 40) { const j = nextOf(want); if (j >= 0 && pre !== j) { pre = j; const l = document.createElement('link'); l.rel = 'prefetch'; l.href = `audio/${EP[j].id}.m4a`; document.head.append(l); } } });
+  let pre = null, lastSave = 0; au.addEventListener('timeupdate', () => { tick(); const now = Date.now(); if (now - lastSave > 5000) { lastSave = now; remember(); dock(); } if (want >= 0 && EP[want].dur - au.currentTime < 40) { const j = nextOf(want); if (j >= 0 && pre !== j) { pre = j; const l = document.createElement('link'); l.rel = 'prefetch'; l.href = `audio/${EP[j].id}.m4a?d=${EP[j].dur}`; document.head.append(l); } } });
   addEventListener('pagehide', remember); document.addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
 
   // ---------- sources and words
