@@ -12,7 +12,8 @@
     { deep: '#00060f', tints: ['#ffd98a', '#8fe6e0'] },
     { deep: '#0d0302', tints: ['#ffe2b0', '#ffa45c'] },
     { deep: '#030305', tints: ['#ffd9a0', '#c9d6ee'] },
-    { deep: '#020d0a', tints: ['#ffd9a0', '#a4ecc9'] }];
+    { deep: '#020d0a', tints: ['#ffd9a0', '#a4ecc9'] },
+    { deep: '#020906', tints: ['#ffd9a0', '#b4eab0'] }];
   const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.500 1.800 1l10-6.400c.7-.5.7-1.500 0-2l-10-6.400C9 4.100 8 4.700 8 5.600z"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.500" width="4.400" height="15" rx="1.600"/><rect x="13.600" y="4.500" width="4.400" height="15" rx="1.600"/></svg>' };
   const store = { get() { try { return JSON.parse(localStorage.getItem('pickapod.v1')) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem('pickapod.v1', JSON.stringify(o)); } catch {} } };
   const mem = Object.assign({ at: {}, heard: {}, mins: 20, rate: 1 }, store.get());
@@ -51,8 +52,8 @@
     document.querySelectorAll('button.card').forEach(b => { const e = EP[b._i], at = mem.at[e.id] || 0, left = Math.ceil((e.dur - at) / 60), on = b._i === want && !au.paused, f = at > 15 ? at / e.dur : on ? 0 : 1, B = b.querySelector('.bars').children; b.querySelector('small').textContent = on ? 'Playing' : at > 15 ? `${left} min left` : mem.heard[e.id] ? 'Heard' : `${Math.round(e.dur / 60)} min`; b.querySelector('.go').innerHTML = on ? ICON.pause : ICON.play; for (let k = 0; k < B.length; k++) B[k].className = k < f * B.length ? '' : 'dim'; });
   }
   // the big ones: whatever you left halfway comes first, then what you haven't heard, starting somewhere new each day
-  const NEWEST = 'ghost', stars = $('#stars'); let front = null;
-  { const day = Math.floor(Date.now() / 864e5), all = ['ghost', 'artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 3 : EP[i].id === NEWEST ? 1 : 2; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
+  const NEWEST = 'switch', stars = $('#stars'); let front = null;
+  { const day = Math.floor(Date.now() / 864e5), all = ['switch', 'ghost', 'artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 3 : EP[i].id === NEWEST ? 1 : 2; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
   const center = (b, quick) => stars.scrollTo({ left: b.offsetLeft - (stars.clientWidth - b.offsetWidth) / 2, behavior: quick || calm.matches ? 'auto' : 'smooth' });
   function lean() { const mid = stars.scrollLeft + stars.clientWidth / 2; let near = null, nd = 1e9; for (const b of stars.children) { const d = (b.offsetLeft + b.offsetWidth / 2 - mid) / b.offsetWidth, k = Math.min(1, Math.abs(d)); b.style.transform = calm.matches ? '' : `translateX(${-d * 3}%) scale(${1 - k * .13})`; if (Math.abs(d) < nd) { nd = Math.abs(d); near = b; } } if (near !== front) { if (front) buzz(4); front = near; const e = EP[near._i]; $('#hero-title').textContent = e.title; $('#hero-about').textContent = `${e.show}, with ${e.by}`; } }
   stars.addEventListener('scroll', lean, { passive: true }); homeEl.addEventListener('scroll', () => $('header').classList.toggle('lift', homeEl.scrollTop > 12), { passive: true });
@@ -79,7 +80,7 @@
   if (world) EP.forEach(e => { const m = new Image(); m.onload = () => { world.still(e.id, m); live.forEach(l => { if (EP[l.i] === e) l.fresh = false; }); }; m.src = `film/${e.id}.jpg`; });
   function roll(now, dt) {
     if (!world || calm.matches) return; const inside_ = openTo || open > 0, to = inside_ ? active : front && homeEl.scrollTop < H * .6 && !(navigator.connection && navigator.connection.saveData) ? front._i : -1;
-    if (to !== wish) { wish = to; wishAt = now; } if (reel !== wish && (inside_ || now - wishAt > 450)) { reel = wish; blend = 0; shot = -1; live.forEach(l => { l.fresh = false; }); if (reel < 0) vid.pause(); else { vid.loop = true; vid.src = `film/${EP[reel].id}.mp4`; vid.load(); } }
+    if (to !== wish) { wish = to; wishAt = now; } if (reel !== wish && (inside_ || now - wishAt > 450)) { reel = wish; blend = 0; shot = -1; live.forEach(l => { l.fresh = false; }); if (reel < 0) vid.pause(); else { vid.loop = true; vid.src = `film/${EP[reel].id}.mp4` + (!inside_ && FILMS[EP[reel].id].at ? '#t=' + FILMS[EP[reel].id].at : ''); vid.load(); } }
     if (reel < 0) return; const e = EP[reel], tied = FILMS[e.id].sync && reel === want, still_ = inside_ && au.paused;
     if (still_ ? !vid.paused : vid.paused && now > stuck) { if (still_) vid.pause(); else { stuck = now + 1500; const p = vid.play(); p && p.catch(() => {}); } }
     if (tied && vid.readyState > 0 && Math.abs(vid.currentTime - au.currentTime) > .8 && !vid.seeking && au.currentTime < vid.duration) vid.currentTime = au.currentTime; const r = tied ? mem.rate : 1; if (vid.playbackRate !== r) vid.playbackRate = r;
