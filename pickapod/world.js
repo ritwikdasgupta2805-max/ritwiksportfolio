@@ -1,4 +1,5 @@
 // The worlds. One fragment shader, used for the live posters on the home page and for the listening page.
+// House rule: never draw mountains, hills, houses or homes. Sky, sea, fog, light and objects only.
 // Units are CSS pixels, y down. V is the view: centre x, centre y, scale.
 window.makeWorld = function (canvas) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -12,22 +13,17 @@ float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}
 
-// Why is it dark at night: one lit window, and a sky that fills with stars as you listen
+float fb5(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
 float stars(vec2 u,float sc,float th,float t){vec2 g=u*sc,i=floor(g),f=fract(g)-.5;float r=h2(i);if(r>th)return 0.;
   vec2 o=(vec2(h2(i+3.1),h2(i+9.7))-.5)*.42;float d=length(f-o),tw=.65+.35*sin(t*(1.+r*9.)+r*80.);float b=.25+.75*h2(i+5.5);
   return (S(.09,.0,d)+.25*S(.28,.0,d)*b)*tw*b;}
+// Why is it dark at night: nothing but sky. It starts nearly empty and fills with stars as you listen
 vec3 night(vec2 u,float e,float p,float t){
-  vec3 c=mix(vec3(.34,.24,.56),vec3(.075,.06,.2),S(-.55,.5,u.y));c=mix(c,vec3(.035,.03,.11),S(.3,1.1,u.y));
-  float band=exp(-pow((u.y-.25-u.x*.55)*2.6,2.));c+=vec3(.2,.14,.34)*band*fb(u*4.+2.)*(.35+p*.9);
-  vec2 v=u+vec2(t*.0022,0.);float s=stars(v,7.,.22+.3*p,t)*1.1+stars(v+3.,14.,.1+.42*p,t)*.85+stars(v+8.,27.,.04+.5*p,t)*.6;
-  c+=s*mix(vec3(1.,.93,.8),vec3(.8,.85,1.),h2(floor(v*7.)))*S(-.5,-.1,u.y);
-  float k=fract(t/11.),q=S(.0,.02,k)*S(.13,.06,k);vec2 m=u-vec2(.5-k*7.,.78-k*2.4);c+=vec3(1.,.95,.85)*q*S(.006,.0,abs(dot(m,normalize(vec2(.32,-1.)))))*S(.0,.02,m.x)*S(.3,.0,m.x);
-  float hl=-.2+.09*sin(u.x*2.3+.6)+.025*sin(u.x*7.);
-  vec2 w=u-vec2(.1,hl+.055);float glow=.75+.35*e;c+=vec3(1.,.62,.25)*.16*glow/(1.+60.*dot(w,w));
-  float hill=S(.004,-.004,u.y-hl);vec3 hc=mix(vec3(.03,.025,.09),vec3(.11,.08,.2),S(-.25,0.,u.y-hl));hc+=vec3(1.,.6,.25)*.12*glow*exp(-dot(w*vec2(2.2,5.),w*vec2(2.2,5.))*5.);c=mix(c,hc,hill);
-  float roof=step(abs(w.x),.1-max(w.y-.03,0.)*1.1)*step(-.08,w.y)*step(w.y,.105);c=mix(c,vec3(.04,.03,.1),roof);
-  vec2 q2=abs(w-vec2(.02,-.005));float win=S(.022,.018,max(q2.x,q2.y));c=mix(c,vec3(1.,.78,.42)*(.85+.3*glow),win*(1.-S(.0025,.001,min(q2.x,q2.y))*.6));
-  return c;}
+  vec3 c=mix(vec3(.02,.018,.07),vec3(.07,.05,.19),S(.9,-.3,u.y));c=mix(c,vec3(.012,.01,.04),S(-.15,-.9,u.y));
+  mat2 m=mat2(.83,.56,-.56,.83);vec2 b=m*(u-vec2(.0,.16));float w=b.y+.05*sin(b.x*3.);float band=exp(-w*w*26.);float d=fb5(b*vec2(2.6,5.)+vec2(t*.004,2.)),d2=fb5(b*vec2(5.,11.)+9.);
+  vec3 g=mix(vec3(.3,.2,.62),vec3(1.,.72,.5),exp(-dot(b*vec2(1.7,5.),b*vec2(1.7,5.))));c+=g*band*(.14+.75*p)*(.35+1.1*d)*(1.-.8*S(.48,.68,d2)*exp(-w*w*90.));
+  vec2 v=u+vec2(t*.002,0.);float den=.6+1.1*band;float s=stars(v,7.,(.16+.3*p)*den,t)*1.15+stars(v+3.,14.,(.07+.42*p)*den,t)*.9+stars(v+8.,28.,(.03+.55*p)*den,t)*.65;c+=s*mix(vec3(1.,.9,.76),vec3(.76,.84,1.),h2(floor(v*7.)))*(1.+.35*e);
+  float k=fract(t/11.),q=S(.0,.02,k)*S(.13,.06,k);vec2 z=u-vec2(.5-k*7.,.78-k*2.4);c+=vec3(1.,.95,.85)*q*S(.006,.0,abs(dot(z,normalize(vec2(.32,-1.)))))*S(.0,.02,z.x)*S(.3,.0,z.x);return c;}
 
 // Bills at Packers: cold field, hot lights, and a kick that keeps coming down short
 vec3 field(vec2 u,float e,float p,float t){
@@ -67,10 +63,11 @@ vec3 road(vec2 u,float e,float p,float t,float tn){
   float hz=.02+.006*sin(t*1.7)+.004*sin(t*4.1);u.x+=.05*sin(t*.21);
   vec3 c=mix(vec3(.1,.22,.23),vec3(.015,.045,.06),S(hz,.75,u.y));c=mix(c,mix(vec3(.62,.42,.36),vec3(.11,.17,.25),S(hz,.6,u.y)),tn);
   c+=vec3(.7,.8,.75)*stars(u+5.,16.,.12,t)*.5*S(.3,.7,u.y);
-  for(int i=0;i<3;i++){float f=float(i);float sc=4.+f*-1.1;float x=abs(u.x)*sc-t*(.03+.03*f)*0.+f*7.;float s=sign(u.x)*11.;float id=floor(x*2.2+s);float tr=(.18+.16*f)*(.55+.75*h1(id+f*31.))*S(.02+f*.05,.34+f*.12,abs(u.x)+.05);float w=fract(x*2.2+s)-.5;
-    float y=hz+tr*(1.-abs(w)*1.7)+.012*ns(u*70.);c=mix(c,mix(mix(vec3(.06,.14,.15),vec3(.012,.03,.035),f*.5),vec3(.1,.1,.13)*(1.-f*.35),tn*.7),S(.004,-.004,u.y-y)*step(hz-.02,u.y));}
+  for(int i=0;i<4;i++){float f=float(i);float sc=26.-f*5.6;float x=u.x*sc+f*13.7;float id=floor(x);float rn=h1(id+f*17.);float cx=.5+.3*(h1(id+f*5.)-.5),w=(.07+.1*rn)*(1.+.5*S(hz+.1,hz,u.y));
+    float side=S(.05+.055*f,.13+.07*f,abs((id+.5-f*13.7)/sc));float lean=(h1(id+3.)-.5)*.3*(u.y-hz)*sc*.1;float tk=S(w,w*.55,abs(fract(x)-cx-lean))*step(.3,rn);float br=0.;for(int j=0;j<3;j++){float g=float(j);float y0=hz+.16+.17*g+.12*h1(id+g*3.);float sd=h1(id+g)>.5?1.:-1.;float dx=(fract(x)-cx-lean)*sd;br=max(br,S(.011,.004,abs(u.y-y0-dx*.06))*step(0.,dx)*S(.48,.1,dx)*step(.3,rn));}
+    vec3 tc=mix(mix(vec3(.075,.17,.18),vec3(.012,.03,.036),f/3.),mix(vec3(.42,.3,.31),vec3(.05,.045,.07),f/3.),tn*.85);c=mix(c,tc,max(tk,br*.8)*side*step(hz-.012,u.y)*(.45+.5*f/3.));}
   if(u.y<hz){float z=.16/(hz-u.y+.006);float x=u.x*z;float rd=S(.62,.58,abs(x));vec3 g=mix(vec3(.03,.06,.05),vec3(.07,.075,.085),rd)*(.85+.3*ns(vec2(x*18.,z*5.+t*5.)));
-    g=mix(g,vec3(.95,.78,.3),S(.028,.018,abs(x))*step(.5,fract(z*.55+t*.62))*rd);g=mix(g,vec3(.8),S(.018,.01,abs(abs(x)-.53))*rd*.7);
+    g=mix(g,vec3(.95,.78,.3)*mix(.22,1.,S(.16,.7,z)),S(.028,.018,abs(x))*step(.5,fract(z*.55+t*.62))*rd);g=mix(g,vec3(.8),S(.018,.01,abs(abs(x)-.53))*rd*.7);
     float b1=exp(-dot(vec2(x*1.5,(z-.75)*.9),vec2(x*1.5,(z-.75)*.9)));g*=.4+2.1*b1+.5*tn;g+=vec3(.9,.85,.65)*.06*b1;c=g;c=mix(c,mix(vec3(.1,.2,.21),vec3(.5,.36,.33),tn),S(2.,16.,z));}
   float f=fb(u*vec2(2.2,5.)+vec2(t*.1,t*.03));c+=mix(vec3(.3,.46,.44),vec3(.55,.42,.38),tn)*f*.22*exp(-abs(u.y-hz)*5.);
   float sway=.02*sin(t*.7);vec2 q=u-vec2(sway,hz+.27+.016*sin(t*1.1));float on=(1.-tn)*S(.0,.03,fract(t/5.3)-.02)*(.75+.5*e);
@@ -79,17 +76,15 @@ vec3 road(vec2 u,float e,float p,float t,float tn){
   for(int i=0;i<2;i++){vec2 d=q-vec2(i==0?-.034:.034,.02);c+=vec3(1.,.1,.04)*on*(S(.015,.007,length(d*vec2(1.,1.25)))*1.1+.00085/(dot(d,d)+.0012));}
   return c;}
 
-// Why is the sky blue: the same hill and house by day. The sun goes down as you listen, and the blue goes with it
+// Why is the sky blue: only sky. The sun goes down as you listen, and the blue goes with it
+vec3 air(vec2 u,vec2 so,float k,float t){float r=length(u-so);
+  vec3 c=mix(mix(vec3(.55,.8,.97),vec3(1.,.56,.27),k),mix(vec3(.05,.27,.7),vec3(.11,.11,.34),k),S(-.1,.75,u.y+.12*k));c+=vec3(.34,.02,.03)*4.*k*(1.-k)*S(.55,-.1,u.y)*.55;c=mix(c,vec3(.93,.34,.42),k*.5*exp(-pow((u.y-.16)*5.,2.)));
+  c+=mix(vec3(1.,.96,.84),vec3(1.,.58,.22),k)*(.016/(r*r+.018))*.62;
+  vec2 q=vec2(u.x*1.5+t*.009,u.y*3.1+u.x*.25)*(1.+.35*S(.5,-.1,u.y))+vec2(2.3,.6);float n=fb5(q+.35*fb5(q*1.7)),l=fb5(q+.35*fb5(q*1.7)+normalize(so-u)*.16);float a=S(.5,.74,n)*S(-.95,.1,u.y);
+  vec3 lit=mix(vec3(1.),vec3(1.,.74,.5),k),sh=mix(vec3(.62,.74,.9),vec3(.5,.26,.42),k);c=mix(c,mix(sh,lit,clamp(.55+(n-l)*5.,0.,1.)),a*.86);return c;}
 vec3 day(vec2 u,float e,float p,float t){
-  float k=S(.35,1.,p);vec2 so=vec2(-.2+.06*k,.62-.78*k);vec2 d=u-so;float r=length(d);
-  vec3 hi=mix(vec3(.07,.3,.72),vec3(.12,.13,.36),k),lo=mix(vec3(.5,.76,.95),vec3(.98,.5,.27),k);vec3 c=mix(lo,hi,S(-.25,.62,u.y+.1*k));c=mix(c,vec3(.95,.36,.4),k*.45*S(.5,.0,abs(u.y-.08)));
-  c+=mix(vec3(1.,.97,.85),vec3(1.,.62,.28),k)*(.02/(r*r+.02))*(.5+.2*e);c=mix(c,mix(vec3(1.,.99,.93),vec3(1.,.8,.5),k),S(.092,.084,r));
-  for(int i=0;i<3;i++){float f=float(i);vec2 q=vec2(u.x*(1.4+f*.5)+t*(.012+.006*f)+f*4.,u.y*(4.2+f)-f*1.3);float n=S(.5,.78,fb(q))*S(.02,.22,u.y+.12);c=mix(c,mix(vec3(1.),vec3(1.,.66,.5),k)*(.93+.1*f-.1*f),n*(.75-.18*f));}
-  // loose blue light, bouncing about
-  for(int i=0;i<6;i++){float f=float(i);vec2 b=vec2(sin(t*(.21+.03*f)+f*2.4)*.5,.33+.3*sin(t*(.17+.02*f)+f*1.3));float m=length(u-b);c+=mix(vec3(.35,.62,1.),vec3(1.,.6,.4),k)*(.00035+.0006*e)/(m*m+.0007);}
-  float hl=-.2+.09*sin(u.x*2.3+.6)+.025*sin(u.x*7.);vec3 g=mix(mix(vec3(.2,.47,.2),vec3(.05,.18,.1),S(0.,-.5,u.y-hl)),mix(vec3(.3,.2,.2),vec3(.06,.05,.12),S(0.,-.4,u.y-hl)),k);g*=.9+.2*ns(u*vec2(40.,90.));c=mix(c,g,S(.004,-.004,u.y-hl));
-  vec2 w=u-vec2(.1,hl+.055);float roof=step(abs(w.x),.1-max(w.y-.03,0.)*1.1)*step(-.08,w.y)*step(w.y,.105);vec3 hc=mix(mix(vec3(.96,.94,.9),vec3(.72,.26,.2),step(.032,w.y)),mix(vec3(.3,.18,.24),vec3(.2,.1,.17),step(.032,w.y)),k);c=mix(c,hc*(.86+.14*S(.05,-.08,w.x)),roof);
-  vec2 q2=abs(w-vec2(.02,-.012));float win=S(.022,.018,max(q2.x,q2.y));c=mix(c,mix(vec3(.3,.5,.7),vec3(1.,.8,.42),k),win*(1.-S(.0025,.001,min(q2.x,q2.y))*.6));return c;}
+  float k=S(.35,1.,p);vec2 so=vec2(-.12+.1*k,.6-.5*k);vec3 c=air(u,so,k,t);c=mix(c,mix(vec3(1.,1.,.96),vec3(1.,.84,.52),k),S(.082,.079,length(u-so))*(1.-.25*k));
+  return mix(c,c*mix(vec3(.16,.3,.5),vec3(.3,.16,.22),k),S(.0,-.75,u.y));}
 
 // Why can't you look at an eclipse: the moon arrives, and two people are standing on a hill
 vec3 eclipse(vec2 u,float e,float p,float t){
@@ -99,7 +94,7 @@ vec3 eclipse(vec2 u,float e,float p,float t){
   vec2 dn=d/max(r,.001);float ray=fb(dn*3.2+vec2(5.,1.5+t*.03))*.7+fb(dn*8.+vec2(2.,4.-t*.02))*.45;float cor=.030*(.55+ray*1.5)*(1.+.35*e)/(max(r-.165,0.)+.028);cor*=S(.78,.17,r);c+=vec3(.86,.92,1.)*cor*tot;
   float sun=S(.171,.166,r);c+=vec3(1.,.8,.5)*(1.-tot)*(.05/(r*r+.05))*.7;c=mix(c,vec3(1.,.95,.78)*1.15,sun*(1.-tot));float m=length(u-mo);c=mix(c,mix(vec3(.05,.05,.09),vec3(.0,.0,.012),tot),S(.1745,.170,m)*mix(S(.19,.16,r),1.,tot));
   float dia=S(.40,.45,p)*S(.53,.47,p);vec2 dp=u-so-vec2(-.15,-.083);c+=vec3(1.,.95,.85)*dia*(.0035/(dot(dp,dp)+.0012));c+=vec3(1.,.35,.4)*tot*S(.006,.0,abs(r-.172))*.5*S(.55,.8,ray);
-  float hl=-.2-.1*u.x*u.x+.012*sin(u.x*9.);vec3 g=mix(vec3(.05,.05,.07),vec3(.012,.012,.02),S(0.,-.3,u.y-hl));g+=vec3(.6,.7,1.)*.05*tot*S(-.05,.0,u.y-hl);c=mix(c,g,S(.004,-.004,u.y-hl));
+  float hl=-.2;vec3 g=mix(vec3(.05,.05,.07),vec3(.012,.012,.02),S(0.,-.3,u.y-hl));g+=vec3(.6,.7,1.)*.05*tot*S(-.05,.0,u.y-hl);c=mix(c,g,S(.004,-.004,u.y-hl));
   for(int i=0;i<2;i++){float h=i==0?.135:.112;vec2 q=u-vec2(i==0?-.045:.035,hl);float b=max(abs(q.x)-mix(.021,.013,clamp(q.y/h,0.,1.))-(i==1?.008*S(.07,.0,q.y):0.),q.y-h*.76);float hd=length(q-vec2(i==1?-.003:0.,h*.88))-.0135;c=mix(c,vec3(.01,.01,.018),S(.0025,-.0015,min(b,hd))*step(-.01,q.y));}
   return c;}
 
@@ -108,7 +103,7 @@ vec3 butter(vec2 u,float e,float p,float t){
   vec2 ce=vec2(.02,.24+.012*sin(t*1.3));vec2 q=u-ce;float r=length(q);float sw=1.5*p/(r*2.4+.35);float an=sw*2.2;vec2 v=mat2(cos(an),-sin(an),sin(an),cos(an))*q;
   float f=fb(v*vec2(2.6,4.6)+vec2(t*.05,t*.02)),f2=fb(v*6.+f*2.+t*.04);vec3 c=mix(vec3(.03,.1,.15),vec3(.2,.36,.42),f);c=mix(c,vec3(.42,.52,.54),S(.5,.85,f2)*.5);c*=mix(1.,.5,S(.2,-.75,u.y));c+=vec3(.3,.5,.5)*.12*S(.5,.0,r);
   float st=fract(t/7.),fl=S(.93,.94,st)*S(1.,.95,st)*step(.3,p);vec2 tq=u-vec2(-.24,-.12);float wb=.02*sin(tq.y*14.+t*2.)+.03*sin(tq.y*5.-t);float tw=.012+.16*pow(clamp((tq.y+.17)/.36,0.,1.),1.8);float tor=S(tw,tw*.45,abs(tq.x-wb))*step(-.17,tq.y)*S(.22,.1,tq.y)*S(.2,.6,p);c=mix(c,vec3(.13,.18,.2)+.12*ns(vec2(tq.x*40.+t*6.,tq.y*30.)),tor*.9);c+=vec3(.7,.8,.9)*fl*.5*f;
-  float gy=-.28+.015*sin(u.x*6.);c=mix(c,mix(vec3(.12,.2,.15),vec3(.02,.045,.05),S(0.,-.35,u.y-gy)),S(.004,-.004,u.y-gy));
+  float gy=-.28;c=mix(c,mix(vec3(.12,.2,.15),vec3(.02,.045,.05),S(0.,-.35,u.y-gy)),S(.004,-.004,u.y-gy));
   float fp=.42+.58*abs(cos(t*(1.1+.5*e)));vec2 b=mat2(.97,-.24,.24,.97)*q;b.x/=fp;float ax=abs(b.x);vec2 m=vec2(ax,b.y);
   float w1=length((mat2(.80,.6,-.6,.80)*(m-vec2(.122,.088)))*vec2(.82,1.3))-.125;float w2=length((mat2(.86,-.5,.5,.86)*(m-vec2(.08,-.072)))*vec2(.95,1.22))-.086;float wg=min(w1,w2);
   float fw=S(.004,-.002,wg);float iso=abs(fract(wg*30.+fb(m*9.)*1.6)-.5);vec3 wc=mix(vec3(1.,.72,.25),vec3(.94,.3,.1),S(-.1,.0,wg));wc*=.72+.45*fp-.12*step(b.x,0.);wc=mix(wc,vec3(.16,.045,.03),S(.1,.03,iso)*.75);wc=mix(wc,vec3(.06,.02,.03),S(-.02,-.008,wg));wc=mix(wc,vec3(1.,.95,.85),S(.0065,.003,length(fract(m*vec2(26.,26.))-.5)*.03)*S(-.02,-.012,wg)*.9);
