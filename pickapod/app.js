@@ -173,6 +173,8 @@
       if (!openTo && root.classList.contains('open')) { if (queued >= 0) { active = queued; queued = -1; turn = 0; origin = cardOf(active).cv.parentNode; hide(); aim(1); } else { root.classList.remove('open'); sizeWorld(); hide(); active = -1; origin = null; subs(); } }
     }
     const st = (i, view) => ({ t: time, world: EP[i].world, view, energy: i === want ? energy : 0, progress: i === want ? au.currentTime / EP[i].dur : ({ sky: .2, ocean: .16, artemis: .25, sun: .85 })[EP[i].id] || .62, turn: i === want ? turn : 0 });
+    // resizing wipes the canvas, so it always happens before the picture is drawn
+    if (world && !forced && openTo && open === 1) { slow = mix(slow, now - (frame.l || now), .03); if (slow > 37 && quality > .9) { quality = Math.max(.9, Math.min(quality, Math.sqrt(1500000 / (W * H))) * .85); slow = 16; sizeWorld(); } } else slow = 16; frame.l = now;
     if (world && !document.hidden) {
       const on = root.classList.contains('open');
       if (!on) { if ((odd ^= 1) || dt > .03) for (const l of live) { // live posters, painted one after another and copied into place
@@ -187,7 +189,6 @@
     }
     if (!world) { $('#world').style.background = openTo ? `center / cover url(img/${EP[active].id}.jpg)` : ''; }
     if (openTo && !au.paused) tick();
-    if (world && !forced && openTo && open === 1) { slow = mix(slow, now - (frame.l || now), .03); if (slow > 37 && quality > .9) { quality = Math.max(.9, Math.min(quality, Math.sqrt(1500000 / (W * H))) * .85); slow = 16; sizeWorld(); } } else slow = 16; frame.l = now;
     requestAnimationFrame(frame);
   }
   addEventListener('resize', layout); $('#world').addEventListener('webglcontextlost', () => setTimeout(() => location.reload(), 400));

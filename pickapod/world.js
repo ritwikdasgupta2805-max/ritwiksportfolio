@@ -113,17 +113,18 @@ vec3 chaos(vec2 u,float e,float p,float t){
 mat2 ro(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
 float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 #define AA(d) S(.0025,-.0025,d)
-// How deep is the ocean: you sink as you listen. The light goes first, then come the sparks, then the bottom
+// How deep is the ocean: only the sea. Sunlight reaches down in soft rays, and it slowly goes dark as you listen. Then the tiny glowing things come out
 vec3 deep(vec2 u,float e,float p,float t){
-  float D=S(.05,.6,p)+.02;float y=u.y-D*2.6;vec3 c=mix(vec3(.1,.52,.66),vec3(.01,.1,.27),S(.5,-1.6,y));c=mix(c,vec3(.002,.007,.022),S(-.35,-2.3,y));
-  for(int i=0;i<6;i++){float f=float(i);float x=u.x-(-.5+f*.2)-(.75-u.y)*(.12-.05*f)-.03*sin(t*.3+f);c+=vec3(.5,.9,.9)*.12*S(.08+.05*(.75-u.y),0.,abs(x))*S(-.6,.7,u.y)*(.5+.6*h1(f+2.))*S(.5,.02,D);}
-  float sf=.72+D*2.6+.012*sin(u.x*18.+t)+.01*sin(u.x*31.-t*1.3);c=mix(c,vec3(.75,.93,.95),S(-.004,.004,u.y-sf));
-  float sp=S(.3,.6,D);for(int i=0;i<30;i++){float f=float(i);vec2 b=vec2(h1(f)-.5+.03*sin(t*.4+f),fract(h1(f+9.)+t*(.012+.02*h1(f+3.))*1.)*1.9-.95);float tw=.4+.6*sin(t*(1.+h1(f+6.)*2.)+f*5.);c+=mix(vec3(.15,.95,.8),vec3(.5,.45,1.),h1(f+2.))*sp*max(tw,0.)*(.00014+.0001*e)/(dot(u-b,u-b)+.00012);}
-  vec2 q=ro(.03*sin(t*.8))*(u-vec2(.05+.02*sin(t*.37),.16+.012*sin(t*.9)));float hull=length(q*vec2(.85,1.))-.085;vec2 l=q-vec2(-.05,-.02),dr=normalize(vec2(-.5+.12*sin(t*.3),-.62));float al=dot(l,dr),ac=abs(l.x*dr.y-l.y*dr.x);c+=vec3(1.,.9,.6)*(.26+.3*D)*S(.03+al*.33,0.,ac)*step(0.,al)*S(.8,.0,al)*(.8+.3*fb(u*9.+t*.1));
-  float lt=mix(1.,.42,D);vec3 ye=vec3(.95,.7,.15)*lt;c=mix(c,ye*(.45+.6*S(-.09,.09,q.y)),AA(hull));c=mix(c,ye*.6,AA(box(q-vec2(.0,.095),vec2(.028,.018))));c=mix(c,vec3(.12,.1,.12)*lt,AA(length(q-vec2(-.035,.005))-.043));c=mix(c,vec3(1.,.9,.62)*(.8+.3*e),AA(length(q-vec2(-.035,.005))-.034));c=mix(c,vec3(.3,.22,.07)*lt,AA(box(q-vec2(0.,-.095),vec2(.07,.009))));
-  for(int i=0;i<12;i++){float f=float(i);float k=fract(t*.11+f/12.);vec2 b=vec2(.12+.03*sin(f*2.+t*1.5+k*6.),.2+k*.85);c+=vec3(.6,.9,1.)*.5*lt*S(.0035,.001,abs(length(u-b)-.004-.007*h1(f+4.)))*S(1.,.7,k);}
-  float fl=-.9+.72*S(.5,.62,p);vec3 mud=vec3(.2,.17,.13)*(.1+.7*exp(-dot((u-vec2(-.22,fl))*vec2(2.2,5.),(u-vec2(-.22,fl))*vec2(2.2,5.))*1.6));c=mix(c,mud*(.85+.3*ns(u*vec2(30.,90.))),S(.006,-.006,u.y-fl)*step(.47,p));
-  float puff=S(.625,.68,p);c=mix(c,vec3(.22,.19,.15)*.55,puff*fb(u*vec2(3.,4.)+vec2(t*.05,-t*.03))*S(.45,-.1,u.y-fl)*step(fl-.02,u.y)*.75);return c;}
+  float D=pow(clamp(p/.97,0.,1.),1.25),L=1.-D;float y=S(-1.1,.85,u.y);
+  vec3 c=mix(vec3(.004,.05,.13),vec3(.03,.4,.56),pow(y,1.25));c=mix(c,vec3(.2,.72,.8),pow(y,5.)*.6);
+  c=mix(c,mix(vec3(.001,.004,.014),vec3(.005,.045,.12),y),clamp(D*1.12-.12*y,0.,1.));
+  vec2 o=u-vec2(-.22,1.75);float a=o.x/max(-o.y,.05),dn=length(o);
+  float r=S(.42,.82,fb(vec2(a*5.+t*.025,t*.05)))*.75+S(.45,.85,fb(vec2(a*13.-t*.03,t*.07+7.)))*.45;
+  float reach=mix(.6,2.9,L);r*=S(reach+.75,reach-.5,dn-.55)*S(.95,.1,abs(a-.12));
+  c+=mix(vec3(.08,.38,.55),vec3(.42,.72,.7),y*L)*r*(.46*L+.07*S(1.,.8,D))*(1.+.2*e);
+  c+=vec3(.5,.95,.95)*.1*L*L*S(.25,1.,fb(u*vec2(3.,6.)+vec2(t*.06,t*.1)))*S(.3,1.,u.y);
+  float sp=S(.3,.62,p);for(int i=0;i<34;i++){float f=float(i);vec2 b=vec2((h1(f)-.5)*1.15+.03*sin(t*.4+f),fract(h1(f+9.)+t*(.008+.014*h1(f+3.)))*1.9-.95);float tw=.4+.6*sin(t*(.7+h1(f+6.)*1.6)+f*5.),z=.35+.65*h1(f+4.);c+=mix(vec3(.15,.95,.8),vec3(.45,.5,1.),h1(f+2.))*sp*max(tw,0.)*z*(.00012+.00009*e)/(dot(u-b,u-b)+.00009);}
+  return c;}
 
 // How hot is the sun: you start right against it, and you walk away
 vec3 fire(vec2 u,float e,float p,float t){
