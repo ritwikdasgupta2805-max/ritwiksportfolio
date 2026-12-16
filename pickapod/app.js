@@ -25,7 +25,7 @@
 
 
   // ---------- state
-  let W = 0, H = 0, wide = false, active = -1, want = -1, open = 0, openTo = 0, openFrom = 0, openAt = 0, time = 0, pace = 1, energy = 0, turn = 0, tint = '#000000', fits = EP.map(() => true), session = new Set();
+  let W = 0, H = 0, wide = false, active = -1, want = -1, open = 0, openTo = 0, openFrom = 0, openAt = 0, time = 0, pace = 1, energy = 0, turn = 0, tint = '#f7f7f9', fits = EP.map(() => true), session = new Set();
   const qs = new URLSearchParams(location.search), world = qs.has('nogl') ? null : window.makeWorld($('#world')), FILMS = window.FILMS; if (!world) body.classList.add('nogl');
   const forced = +qs.get('q');
   const idx = id => EP.findIndex(e => e.id === id), el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
@@ -37,9 +37,9 @@
   const toneOf = i => (LIB.find(x => x.items.includes(EP[i].id)) || LIB[0]).tone;
   // a card is a live window with a flat strip of its section's colour under it: play, the shape of the voices, the time
   function poster(i, shelf, bars) {
-    const e = EP[i], b = el('button', 'card ' + toneOf(i)), p = el('span', 'poster'), cv = el('canvas'), s = el('span', 'strip'), go = el('i', 'go'), w = el('span', 'bars'); b.type = 'button'; p.style.backgroundImage = `url(img/${e.id}.jpg)`; p.append(cv); if (shelf !== undefined) p.append(el('b', '', e.title)); else b.setAttribute('aria-label', 'Play ' + e.title); go.innerHTML = ICON.play;
+    const e = EP[i], b = el('button', 'card ' + toneOf(i)), p = el('span', 'poster'), cv = el('canvas'), s = el('span', 'strip'), go = el('i', 'go'), w = el('span', 'bars'); b.type = 'button'; p.style.backgroundImage = `url(img/${e.id}.jpg)`; p.append(cv); if (shelf === undefined) b.setAttribute('aria-label', 'Play ' + e.title); go.innerHTML = ICON.play;
     for (let k = 0; k < bars; k++) { const x = el('i'), at = Math.floor(k / bars * e.env.length), q = [...e.env.slice(at, at + 12)].reduce((m, c) => m + parseInt(c, 36), 0) / 420; x.style.height = 16 + Math.min(1, q * 1.5) * 84 + '%'; w.append(x); }
-    s.append(go, w, el('small')); b.append(p, s); b.onclick = () => { if (shelf === undefined && b !== front) return center(b); pick(i, shelf, p); }; b._i = i; window_(i, cv, b, shelf); return b;
+    s.append(go, w, el('small')); b.append(p, ...(shelf === undefined ? [] : [el('b', '', e.title)]), s); b.onclick = () => { if (shelf === undefined && b !== front) return center(b); pick(i, shelf, p); }; b._i = i; window_(i, cv, b, shelf); return b;
   }
   LIB.forEach((x, k) => {
     const s = el('section', 'shelf ' + x.tone), row = el('div', 'row' + (x.wide ? ' wide-row' : '')); s.append(el('h3', '', x.name), el('p', 'note', x.note), row);
@@ -194,7 +194,7 @@
         const [pw, ph] = world.draw(tw, th, { ...st(l.i, v), mix: l.card === front && l.i === reel ? blend : 0 }); if (l.cv.width !== pw || l.cv.height !== ph) { l.cv.width = pw; l.cv.height = ph; } l.cx.drawImage(world.canvas, 0, 0, pw, ph, 0, 0, pw, ph); l.fresh = true;
       } else {
         const f = viewOf(W, H); f[1] -= H * (FILMS[EP[active].id].up || 0); let v = f;
-        if (open < 1 && origin) { const b = origin.getBoundingClientRect(), o = viewOf(b.width, b.height), a = [o[0] + b.left, o[1] + b.top, o[2]]; v = [mix(a[0], f[0], open), mix(a[1], f[1], open), mix(a[2], f[2], open)]; const m = 1 - open; $('#world').style.clipPath = `inset(${b.top * m}px ${(W - b.right) * m}px ${(H - b.bottom) * m}px ${b.left * m}px round ${20 * m + 2}px)`; }
+        if (open < 1 && origin) { const b = origin.getBoundingClientRect(), o = viewOf(b.width, b.height), a = [o[0] + b.left, o[1] + b.top, o[2]]; v = [mix(a[0], f[0], open), mix(a[1], f[1], open), mix(a[2], f[2], open)]; const m = 1 - open; $('#world').style.clipPath = `inset(${b.top * m}px ${(W - b.right) * m}px ${(H - b.bottom) * m}px ${b.left * m}px round ${16 * m + 2}px)`; }
         world.draw(W, H, st(active, v));
       }
     }
