@@ -34,24 +34,27 @@
   const live = []; // { i, cv, cx, card, seen }
   const eye = new IntersectionObserver(es => es.forEach(x => { const l = live.find(q => q.cv === x.target); if (l) { l.seen = x.isIntersecting; l.fresh = false; } }), { rootMargin: '60px' });
   function window_(i, cv, card, shelf) { live.push({ i, cv, cx: cv.getContext('2d'), card, shelf, seen: false }); eye.observe(cv); }
-  function poster(i, shelf) {
-    const e = EP[i], b = el('button', 'card'), p = el('span', 'poster'), cv = el('canvas'); b.type = 'button'; p.style.backgroundImage = `url(img/${e.id}.jpg)`; p.append(cv, el('b', '', e.title)); const bar = el('i'); p.append(bar); b.append(p, el('small')); b.onclick = () => pick(i, shelf, p); b._i = i; b._bar = bar; window_(i, cv, b, shelf); return b;
+  const toneOf = i => (LIB.find(x => x.items.includes(EP[i].id)) || LIB[0]).tone;
+  // a card is a live window with a flat strip of its section's colour under it: play, the shape of the voices, the time
+  function poster(i, shelf, bars) {
+    const e = EP[i], b = el('button', 'card ' + toneOf(i)), p = el('span', 'poster'), cv = el('canvas'), s = el('span', 'strip'), go = el('i', 'go'), w = el('span', 'bars'); b.type = 'button'; p.style.backgroundImage = `url(img/${e.id}.jpg)`; p.append(cv); if (shelf !== undefined) p.append(el('b', '', e.title)); else b.setAttribute('aria-label', 'Play ' + e.title); go.innerHTML = ICON.play;
+    for (let k = 0; k < bars; k++) { const x = el('i'), at = Math.floor(k / bars * e.env.length), q = [...e.env.slice(at, at + 12)].reduce((m, c) => m + parseInt(c, 36), 0) / 420; x.style.height = 16 + Math.min(1, q * 1.5) * 84 + '%'; w.append(x); }
+    s.append(go, w, el('small')); b.append(p, s); b.onclick = () => { if (shelf === undefined && b !== front) return center(b); pick(i, shelf, p); }; b._i = i; window_(i, cv, b, shelf); return b;
   }
   LIB.forEach((x, k) => {
-    const s = el('section', 'shelf'), row = el('div', 'row' + (x.wide ? ' wide-row' : '')); s.append(el('h3', '', x.name)); if (x.note) s.append(el('p', 'note', x.note)); s.append(row);
-    x.items.forEach(n => { if (typeof n === 'string') return row.append(poster(idx(n), k)); const c = el('div', 'card soon'), p = el('span', 'poster'); p.style.backgroundImage = `url(img/p-${n.art}.jpg)`; p.append(el('b', '', n.title)); const sm = el('small', '', n.by || ''); sm.append(el('em', '', 'Coming soon')); c.append(p, sm); row.append(c); });
+    const s = el('section', 'shelf ' + x.tone), row = el('div', 'row' + (x.wide ? ' wide-row' : '')); s.append(el('h3', '', x.name), el('p', 'note', x.note), row);
+    x.items.forEach(n => { if (typeof n === 'string') return row.append(poster(idx(n), k, x.wide ? 30 : 11)); const c = el('div', 'card soon ' + x.tone); c.append(el('b', '', n.title), el('small', '', 'Coming soon')); row.append(c); });
     $('#shelves').append(s);
   });
   function subs() {
-    document.querySelectorAll('button.card').forEach(b => { const e = EP[b._i], at = mem.at[e.id] || 0, left = Math.ceil((e.dur - at) / 60), sm = b.querySelector('small'); sm.textContent = e.by; sm.append(el('em', '', b._i === want && !au.paused ? 'Playing now' : at > 15 ? `${left} min left` : mem.heard[e.id] ? 'Heard' : `${Math.round(e.dur / 60)} min`)); b._bar.style.width = at > 15 ? at / e.dur * 100 + '%' : 0; });
-    feature();
+    document.querySelectorAll('button.card').forEach(b => { const e = EP[b._i], at = mem.at[e.id] || 0, left = Math.ceil((e.dur - at) / 60), on = b._i === want && !au.paused, f = at > 15 ? at / e.dur : on ? 0 : 1, B = b.querySelector('.bars').children; b.querySelector('small').textContent = on ? 'Playing' : at > 15 ? `${left} min left` : mem.heard[e.id] ? 'Heard' : `${Math.round(e.dur / 60)} min`; b.querySelector('.go').innerHTML = on ? ICON.pause : ICON.play; for (let k = 0; k < B.length; k++) B[k].className = k < f * B.length ? '' : 'dim'; });
   }
-  // the big one: whatever you left halfway, or something you haven't heard
-  let star = 0; function feature() {
-    if (openTo || queued >= 0) return; const half = EP.findIndex(e => (mem.at[e.id] || 0) > 15), day = Math.floor(Date.now() / 864e5), order = ['artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx), fresh = order.filter(i => !mem.heard[EP[i].id]), pool = fresh.length ? fresh : order;
-    star = want >= 0 ? want : half >= 0 ? half : pool[day % pool.length]; const e = EP[star], at = mem.at[e.id] || 0; $('#hero-title').textContent = e.title; $('#hero-about').textContent = e.about.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.'); $('#heroplay').innerHTML = `${ICON.play}<span>${want === star && !au.paused ? 'Back to listening' : at > 15 ? `Keep listening, ${Math.ceil((e.dur - at) / 60)} min left` : `Play, ${Math.round(e.dur / 60)} min`}</span>`; $('#heroart').style.backgroundImage = `url(img/${e.id}.jpg)`; live[heroAt].i = star;
-  }
-  const heroAt = live.length; window_(0, $('#heroart'), $('#hero')); $('#heroplay').onclick = () => pick(star, undefined, $('#heroart')); $('#heroart').onclick = () => pick(star, undefined, $('#heroart'));
+  // the big ones: whatever you left halfway comes first, then what you haven't heard, starting somewhere new each day
+  const stars = $('#stars'); let front = null;
+  { const day = Math.floor(Date.now() / 864e5), all = ['artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 2 : 1; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
+  const center = (b, quick) => stars.scrollTo({ left: b.offsetLeft - (stars.clientWidth - b.offsetWidth) / 2, behavior: quick || calm.matches ? 'auto' : 'smooth' });
+  function lean() { const mid = stars.scrollLeft + stars.clientWidth / 2; let near = null, nd = 1e9; for (const b of stars.children) { const d = (b.offsetLeft + b.offsetWidth / 2 - mid) / b.offsetWidth, k = Math.min(1, Math.abs(d)); b.style.transform = calm.matches ? '' : `translateX(${-d * 3}%) scale(${1 - k * .13})`; if (Math.abs(d) < nd) { nd = Math.abs(d); near = b; } } if (near !== front) { if (front) buzz(4); front = near; const e = EP[near._i]; $('#hero-title').textContent = e.title; $('#hero-about').textContent = `${e.show}, with ${e.by}`; } }
+  stars.addEventListener('scroll', lean, { passive: true });
   // the poster an episode belongs to, on the shelf being played; scrolled to where it can be seen
   let shelfNow = null; const cardOf = i => live.filter(l => l.i === i && l.shelf !== undefined)[0];
   function reveal(i, j) { const a = cardOf(j === undefined ? i : j); if (!a) return; const top = homeEl.scrollTop + a.card.getBoundingClientRect().top; homeEl.scrollTop = top - (H - a.card.offsetHeight) / 2; const row = a.card.parentNode; row.scrollLeft = a.card.offsetLeft - row.offsetLeft - (row.clientWidth - a.card.offsetWidth) / 2; origin = cardOf(i).cv.parentNode; }
@@ -72,7 +75,7 @@
   function sizeWorld() { if (world) world.size(W, H, root.classList.contains('open') ? Math.min(quality, Math.sqrt(1500000 / (W * H))) : Math.min(dpr(), Math.sqrt(3600000 / (W * H)))); }
   function layout() {
     W = innerWidth; H = innerHeight; const short = H < 520 && W > H * 1.2; wide = W >= 760 && W > H * .95 || short; root.classList.toggle('wide', wide); root.classList.toggle('short', short);
-    sizeWorld(); live.forEach(l => { l.w = l.cv.clientWidth; l.h = l.cv.clientHeight; l.fresh = false; }); sizeWave();
+    sizeWorld(); live.forEach(l => { l.w = l.cv.clientWidth; l.h = l.cv.clientHeight; l.fresh = false; }); sizeWave(); center(front || stars.children[1], true); lean();
   }
 
   // ---------- listening
@@ -178,7 +181,7 @@
     if (world && !document.hidden) {
       const on = root.classList.contains('open');
       if (!on) { if ((odd ^= 1) || dt > .03) for (const l of live) { // live posters, painted one after another and copied into place
-        if (!l.seen || !l.w) continue; if (q && l.fresh) continue; const d = Math.min(dpr(), l.w > 500 ? 1.5 : l === live[heroAt] ? 1.6 : 2.6), qq = world.canvas.width / W, tw = Math.min(l.w * d / qq, W), s = tw / l.w, th = l.h * s; if (th > H) continue; const v = viewOf(l.w, l.h).map(n => n * s);
+        if (!l.seen || !l.w) continue; if (q && l.fresh) continue; const d = Math.min(dpr(), l.w > 500 ? 1.5 : l.shelf === undefined ? 2 : 2.6), qq = world.canvas.width / W, tw = Math.min(l.w * d / qq, W), s = tw / l.w, th = l.h * s; if (th > H) continue; const v = viewOf(l.w, l.h).map(n => n * s);
         const [pw, ph] = world.draw(tw, th, st(l.i, v)); if (l.cv.width !== pw || l.cv.height !== ph) { l.cv.width = pw; l.cv.height = ph; } l.cx.drawImage(world.canvas, 0, 0, pw, ph, 0, 0, pw, ph); l.fresh = true; } }
       else {
         const f = viewOf(W, H); let v = f;
