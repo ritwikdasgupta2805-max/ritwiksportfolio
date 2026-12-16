@@ -129,7 +129,7 @@ vec3 deep(vec2 u,float e,float p,float t){
 vec3 fire(vec2 u,float e,float p,float t){
   float R0=mix(.62,.2,S(.5,.8,p));vec2 ce=vec2(0.,mix(.1,.24,S(.5,.8,p)));vec2 q=u-ce;float r=length(q);vec2 dn=q/max(r,.001);vec3 c=vec3(.014,.004,.008)+stars(u+3.,16.,.22,t)*S(R0*1.3,R0*2.4,r)*.7;
   float x=max(r-R0,0.);float ray=fb(dn*3.+vec2(4.,t*.05))*.8+fb(dn*7.-vec2(t*.04,3.))*.5;c+=mix(vec3(1.,.36,.06),vec3(1.,.78,.5),S(.0,.35,ray-.4))*(.034*(1.+.5*e))/(x*x*3.+x*.5+.045)*(.35+ray);
-  for(int i=0;i<3;i++){float f=float(i),ca=.6+f*2.1+.1*sin(t*.07+f);vec2 w=ro(ca-1.5708)*(q-vec2(cos(ca),sin(ca))*R0*.985);float h=.085+.03*f+.012*sin(t*.4+f*2.);float a=length(w*vec2(1.25,1.))-h;c+=vec3(1.,.42,.1)*(S(.011,.0,abs(a+.005*(ns(w*22.+t*.6)-.5)))*(.5+.8*ns(w*30.-t*.8))+.0012/(a*a+.002)*.35)*step(0.,w.y)*step(R0-.004,r);}
+  for(int i=0;i<3;i++){float f=float(i),ca=.6+f*2.1+.1*sin(t*.07+f);vec2 w=ro(ca-1.5708)*(q-vec2(cos(ca),sin(ca))*R0*.985);float h=.085+.03*f+.012*sin(t*.4+f*2.);float a=length(w*vec2(1.25,1.))-h;c+=vec3(1.,.42,.1)*(S(.011,.0,abs(a+.005*(ns(w*22.+t*.6)-.5)))*(.5+.8*ns(w*30.-t*.8))+.0012/(a*a+.002)*.35*S(.3,.1,abs(a)))*step(R0-.004,r);}
   if(r<R0){float z=sqrt(R0*R0-r*r)/R0;vec2 s=q/(z*.6+.55)/R0*.31+vec2(t*.004,0.);float n=fb(s*14.+fb(s*9.+t*.05))*.6+fb(s*34.-t*.07)*.5;vec3 b=mix(vec3(.82,.17,.015),vec3(1.,.76,.24),S(.3,.8,n));b=mix(b,vec3(1.,.95,.72),S(.66,.9,n));b*=(.6+.55*z)*(1.+.15*e);float spt=S(.4,.2,fb(s*5.+11.))*S(.2,.6,z);b=mix(b,vec3(.28,.04,.01),spt*.75);b+=vec3(1.,.5,.15)*pow(1.-z,3.)*.5;c=mix(c,b,S(R0,R0-.005,r));}return c;}
 
 // What was Artemis II for: the Earth goes down behind the moon, and comes back
