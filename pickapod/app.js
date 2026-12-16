@@ -14,7 +14,8 @@
     { deep: '#030305', tints: ['#ffd9a0', '#c9d6ee'] },
     { deep: '#020d0a', tints: ['#ffd9a0', '#a4ecc9'] },
     { deep: '#020906', tints: ['#ffd9a0', '#b4eab0'] },
-    { deep: '#0a0408', tints: ['#ffd9a0', '#ffb3d2'] }];
+    { deep: '#0a0408', tints: ['#ffd9a0', '#ffb3d2'] },
+    { deep: '#060302', tints: ['#ffd9a0', '#f3c9a8'] }];
   const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.500 1.800 1l10-6.400c.7-.5.7-1.500 0-2l-10-6.400C9 4.100 8 4.700 8 5.600z"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.500" width="4.400" height="15" rx="1.600"/><rect x="13.600" y="4.500" width="4.400" height="15" rx="1.600"/></svg>' };
   const store = { get() { try { return JSON.parse(localStorage.getItem('pickapod.v1')) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem('pickapod.v1', JSON.stringify(o)); } catch {} } };
   const mem = Object.assign({ at: {}, heard: {}, mins: 20, rate: 1 }, store.get());
@@ -53,8 +54,8 @@
     document.querySelectorAll('button.card').forEach(b => { const e = EP[b._i], at = mem.at[e.id] || 0, left = Math.ceil((e.dur - at) / 60), on = b._i === want && !au.paused, f = at > 15 ? at / e.dur : on ? 0 : 1, B = b.querySelector('.bars').children; b.querySelector('small').textContent = on ? 'Playing' : at > 15 ? `${left} min left` : mem.heard[e.id] ? 'Heard' : `${Math.round(e.dur / 60)} min`; b.querySelector('.go').innerHTML = on ? ICON.pause : ICON.play; for (let k = 0; k < B.length; k++) B[k].className = k < f * B.length ? '' : 'dim'; });
   }
   // the big ones: whatever you left halfway comes first, then what you haven't heard, starting somewhere new each day
-  const NEWEST = 'glove', stars = $('#stars'); let front = null;
-  { const day = Math.floor(Date.now() / 864e5), all = ['glove', 'switch', 'ghost', 'artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 3 : EP[i].id === NEWEST ? 1 : 2; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
+  const NEWEST = 'ladder', stars = $('#stars'); let front = null;
+  { const day = Math.floor(Date.now() / 864e5), all = ['ladder', 'glove', 'switch', 'ghost', 'artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 3 : EP[i].id === NEWEST ? 1 : 2; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
   const center = (b, quick) => stars.scrollTo({ left: b.offsetLeft - (stars.clientWidth - b.offsetWidth) / 2, behavior: quick || calm.matches ? 'auto' : 'smooth' });
   function lean() { const mid = stars.scrollLeft + stars.clientWidth / 2; let near = null, nd = 1e9; for (const b of stars.children) { const d = (b.offsetLeft + b.offsetWidth / 2 - mid) / b.offsetWidth, k = Math.min(1, Math.abs(d)); b.style.transform = calm.matches ? '' : `translateX(${-d * 3}%) scale(${1 - k * .13})`; if (Math.abs(d) < nd) { nd = Math.abs(d); near = b; } } if (near !== front) { if (front) buzz(4); front = near; const e = EP[near._i]; $('#hero-title').textContent = e.title; $('#hero-about').textContent = `${e.show}, with ${e.by}`; } }
   stars.addEventListener('scroll', lean, { passive: true }); homeEl.addEventListener('scroll', () => $('header').classList.toggle('lift', homeEl.scrollTop > 12), { passive: true });
