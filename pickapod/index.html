@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PickaPod</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Pick a pod and step inside a story. AI-made podcasts with fictional hosts, real facts and every source listed.">
+<meta name="theme-color" content="#E2DDF6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PickaPod">
+<meta property="og:title" content="PickaPod">
+<meta property="og:description" content="Pick a pod and step inside a story.">
+<meta property="og:image" content="https://ritwiksportfolio.com/pickapod/img/share.jpg">
+<meta property="og:url" content="https://ritwiksportfolio.com/pickapod/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+
+<main id="home">
+  <header>
+    <h1>PickaPod</h1>
+    <p>Pick one. Step inside.</p>
+  </header>
+  <div id="peas"></div>
+  <div id="dock">
+    <div id="fit">
+      <label for="time">I have <output id="mins" for="time">20 minutes</output></label>
+      <div class="vine"><span id="fill"></span><input id="time" type="range" min="3" max="20" step="1" value="20"></div>
+    </div>
+    <button id="playall" class="pill" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.5 1.8 1l10-6.4c.7-.5.7-1.5 0-2l-10-6.4C9 4.100 8 4.700 8 5.600z"/></svg><span>Play all four</span></button>
+    <div id="now" hidden>
+      <button id="nowopen" type="button"><b></b><span></span></button>
+      <button id="nowplay" type="button" aria-label="Pause"></button>
+    </div>
+    <p id="truth">Voices by AI. The hosts are fictional. The facts are real, and every source is listed.</p>
+  </div>
+</main>
+
+<section id="player" aria-label="Player" inert>
+  <div class="scrim"></div>
+  <div class="top">
+    <button id="close" class="round" type="button" aria-label="Back to the pod"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button id="more" class="chip" type="button">Sources and words</button>
+  </div>
+  <div id="stage">
+    <div id="cap" aria-hidden="true"><p id="who"></p><p id="say"></p></div>
+    <a id="receipt" target="_blank" rel="noopener"></a>
+  </div>
+  <div class="deck">
+    <h2 id="title"></h2>
+    <p id="show"></p>
+    <div class="scrub"><canvas id="wave" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Position"></div>
+    <div class="times"><span id="cur">0:00</span><span id="left">0:00</span></div>
+    <div class="keys">
+      <button id="speed" type="button" aria-label="Speed, normal">1x</button>
+      <button id="back" type="button" aria-label="Back 15 seconds"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9.200 8.100A11 11 0 1 1 5 16.500"/><path d="M10.200 3.500L8.800 8.500l5 1.300"/><text x="16" y="20.600">15</text></svg></button>
+      <button id="play" type="button" aria-label="Play"></button>
+      <button id="fwd" type="button" aria-label="Forward 30 seconds"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M22.800 8.100A11 11 0 1 0 27 16.500"/><path d="M21.800 3.500l1.400 5-5 1.300"/><text x="16" y="20.600">30</text></svg></button>
+      <button id="next" type="button" aria-label="Next episode"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M5 6.200v11.600c0 .8.900 1.300 1.600.8l8.700-5.800c.6-.4.600-1.200 0-1.600L6.600 5.400C5.900 4.900 5 5.400 5 6.200z"/><path d="M18.500 5.500v13"/></svg></button>
+    </div>
+    <p id="upnext"></p>
+  </div>
+</section>
+
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="grab"><button type="button" id="sheetclose" aria-label="Close"></button></div><div id="sheetbody"></div></dialog>
+<div id="live" class="sr" role="status"></div>
+<audio id="audio" preload="metadata" playsinline></audio>
+<noscript>PickaPod needs JavaScript to open the pod.</noscript>
+<script src="episodes.js?v=1"></script>
+<script src="world.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

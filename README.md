@@ -39,3 +39,10 @@ and a 150-level Journey. It shares nothing with the other games (own storage key
 `studio/` (ritwiksportfolio.com/studio/) is Parul Sao's private studio app: projects, finance, inventory, gallery and
 clients, backed by Supabase. It is not linked from any page and needs a login. Setup and testing are in
 `studio/README.md`; the database schema is `studio/supabase/schema.sql`.
+
+## PickaPod
+
+`pickapod/` (ritwiksportfolio.com/pickapod/) is a standalone page for AI-made podcasts. It shares nothing with the rest
+of the site and is not linked from the home page. `world.js` draws the pod and the four worlds, `app.js` runs the player,
+and `episodes.js` is generated (captions, timings, loudness and sources). When you change a file, raise its `?v=` number
+in `pickapod/index.html`.
