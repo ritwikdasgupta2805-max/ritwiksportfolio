@@ -17,7 +17,7 @@ button, input { font: inherit; color: inherit; } button { border: 0; background:
 .inside #home, .inside #now { visibility: hidden; }
 /* each section owns one flat colour; everything else is black and white */
 /* c is the colour itself, wash is the card, deep is the writing on it */
-.blue { --c: #1c2bd6; --wash: #e7eaff; --deep: #151d74; } .violet { --c: #5428cf; --wash: #efe8ff; --deep: #341883; } .red { --c: #c4150e; --wash: #ffe8e4; --deep: #7a100b; } .orange { --c: #e46c08; --wash: #ffeedd; --deep: #703406; } .cream { --c: #bd8d0b; --wash: #fbf2d3; --deep: #57430a; }
+.rose { --c: #e5305a; --wash: #ffe8ed; --deep: #84122f; } .violet { --c: #5428cf; --wash: #efe8ff; --deep: #341883; } .red { --c: #9c1c10; --wash: #f8e4dc; --deep: #5e1209; } .orange { --c: #e46c08; --wash: #ffeedd; --deep: #703406; } .cream { --c: #bd8d0b; --wash: #fbf2d3; --deep: #57430a; }
 h1, .pitch h2, .shelf h3, #fit label, #title, #sheetbody h3 { font-weight: 700; }
 #film { position: fixed; width: 2px; height: 2px; left: 0; bottom: 0; opacity: .01; pointer-events: none; }
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--st) + 10px) var(--m) 10px; } header::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #fbfbfdd9; backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8); border-bottom: .5px solid #0000001f; opacity: 0; transition: opacity .25s; } header.lift::before { opacity: 1; }
