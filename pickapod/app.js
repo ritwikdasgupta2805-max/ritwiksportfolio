@@ -11,7 +11,8 @@
     { deep: '#02050b', tints: ['#ffc56b', '#8fd8ff'] },
     { deep: '#00060f', tints: ['#ffd98a', '#8fe6e0'] },
     { deep: '#0d0302', tints: ['#ffe2b0', '#ffa45c'] },
-    { deep: '#030305', tints: ['#ffd9a0', '#c9d6ee'] }];
+    { deep: '#030305', tints: ['#ffd9a0', '#c9d6ee'] },
+    { deep: '#020d0a', tints: ['#ffd9a0', '#a4ecc9'] }];
   const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8c0 .9 1 1.500 1.800 1l10-6.400c.7-.5.7-1.500 0-2l-10-6.400C9 4.100 8 4.700 8 5.600z"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.500" width="4.400" height="15" rx="1.600"/><rect x="13.600" y="4.500" width="4.400" height="15" rx="1.600"/></svg>' };
   const store = { get() { try { return JSON.parse(localStorage.getItem('pickapod.v1')) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem('pickapod.v1', JSON.stringify(o)); } catch {} } };
   const mem = Object.assign({ at: {}, heard: {}, mins: 20, rate: 1 }, store.get());
@@ -39,19 +40,19 @@
   function poster(i, shelf, bars) {
     const e = EP[i], b = el('button', 'card ' + toneOf(i)), p = el('span', 'poster'), cv = el('canvas'), s = el('span', 'strip'), go = el('i', 'go'), w = el('span', 'bars'); b.type = 'button'; p.style.backgroundImage = `url(img/${e.id}.jpg)`; p.append(cv); if (shelf === undefined) b.setAttribute('aria-label', 'Play ' + e.title); go.innerHTML = ICON.play;
     for (let k = 0; k < bars; k++) { const x = el('i'), at = Math.floor(k / bars * e.env.length), q = [...e.env.slice(at, at + 12)].reduce((m, c) => m + parseInt(c, 36), 0) / 420; x.style.height = 16 + Math.min(1, q * 1.5) * 84 + '%'; w.append(x); }
-    s.append(go, w, el('small')); b.append(p, ...(shelf === undefined ? [] : [el('b', '', e.title)]), s); b.onclick = () => { if (shelf === undefined && b !== front) return center(b); pick(i, shelf, p); }; b._i = i; window_(i, cv, b, shelf); return b;
+    s.append(go, w, el('small')); b.append(p, ...(shelf === undefined ? [] : [FILMS[e.id].tag ? el('em', '', FILMS[e.id].tag) : '', el('b', '', e.title)]), s); b.onclick = () => { if (shelf === undefined && b !== front) return center(b); pick(i, shelf, p); }; b._i = i; window_(i, cv, b, shelf); return b;
   }
   LIB.forEach((x, k) => {
     const s = el('section', 'shelf ' + x.tone), row = el('div', 'row' + (x.wide ? ' wide-row' : '')); s.append(el('h3', '', x.name), el('p', 'note', x.note), row);
-    x.items.forEach(n => { if (typeof n === 'string') return row.append(poster(idx(n), k, x.wide ? 30 : 11)); const c = el('div', 'card soon ' + x.tone); c.append(el('b', '', n.title), el('small', '', 'Coming soon')); row.append(c); });
+    x.items.forEach(n => { if (typeof n === 'string') return row.append(poster(idx(n), k, x.wide ? 30 : 11)); const c = el('div', 'card soon ' + x.tone); const t = el('span'); t.append(n.tag ? el('em', '', n.tag) : '', el('b', '', n.title)); c.append(t, el('small', '', 'Coming soon')); row.append(c); });
     $('#shelves').append(s);
   });
   function subs() {
     document.querySelectorAll('button.card').forEach(b => { const e = EP[b._i], at = mem.at[e.id] || 0, left = Math.ceil((e.dur - at) / 60), on = b._i === want && !au.paused, f = at > 15 ? at / e.dur : on ? 0 : 1, B = b.querySelector('.bars').children; b.querySelector('small').textContent = on ? 'Playing' : at > 15 ? `${left} min left` : mem.heard[e.id] ? 'Heard' : `${Math.round(e.dur / 60)} min`; b.querySelector('.go').innerHTML = on ? ICON.pause : ICON.play; for (let k = 0; k < B.length; k++) B[k].className = k < f * B.length ? '' : 'dim'; });
   }
   // the big ones: whatever you left halfway comes first, then what you haven't heard, starting somewhere new each day
-  const stars = $('#stars'); let front = null;
-  { const day = Math.floor(Date.now() / 864e5), all = ['artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 2 : 1; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
+  const NEWEST = 'ghost', stars = $('#stars'); let front = null;
+  { const day = Math.floor(Date.now() / 864e5), all = ['ghost', 'artemis', 'eclipse', 'mothman', 'sky', 'dark', 'ocean', 'butterfly', 'sun', 'warriors', 'bills'].map(idx).filter(i => i >= 0), turned = all.map((_, k) => all[(k + day) % all.length]), rank = i => (mem.at[EP[i].id] || 0) > 15 ? 0 : mem.heard[EP[i].id] ? 3 : EP[i].id === NEWEST ? 1 : 2; const top = turned.sort((p, q) => rank(p) - rank(q)).slice(0, 5); [top[3], top[0], top[1], top[2], top[4]].forEach(i => stars.append(poster(i, undefined, 34))); }
   const center = (b, quick) => stars.scrollTo({ left: b.offsetLeft - (stars.clientWidth - b.offsetWidth) / 2, behavior: quick || calm.matches ? 'auto' : 'smooth' });
   function lean() { const mid = stars.scrollLeft + stars.clientWidth / 2; let near = null, nd = 1e9; for (const b of stars.children) { const d = (b.offsetLeft + b.offsetWidth / 2 - mid) / b.offsetWidth, k = Math.min(1, Math.abs(d)); b.style.transform = calm.matches ? '' : `translateX(${-d * 3}%) scale(${1 - k * .13})`; if (Math.abs(d) < nd) { nd = Math.abs(d); near = b; } } if (near !== front) { if (front) buzz(4); front = near; const e = EP[near._i]; $('#hero-title').textContent = e.title; $('#hero-about').textContent = `${e.show}, with ${e.by}`; } }
   stars.addEventListener('scroll', lean, { passive: true }); homeEl.addEventListener('scroll', () => $('header').classList.toggle('lift', homeEl.scrollTop > 12), { passive: true });

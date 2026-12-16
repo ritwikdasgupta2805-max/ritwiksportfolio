@@ -1,13 +1,15 @@
 // What the home page shows. An item is either a recorded episode (its id in episodes.js) or one that is coming.
 window.LIBRARY = [
+  { id: 'nobel', name: 'Nobel Prize', note: 'Who won in 2026, and why it matters', tone: 'cream', items: ['ghost', { tag: 'Medicine', title: 'How did pond scum help a blind man see?' }, { tag: 'Chemistry', title: 'Why is life left-handed?' }, { tag: 'Peace', title: 'What did Navi Pillay stand up for?' }, { tag: 'Literature', title: 'Who is Anne Carson?' }, { tag: 'Economics', title: 'What keeps an economy steady?' }] },
   { id: 'science', name: 'Science', note: 'Questions people really asked Google in 2026', tone: 'rose', items: ['sky', 'eclipse', 'ocean', 'sun', 'artemis'] },
   { id: 'deep', name: 'Deep science', note: 'For when the simple answer is not enough', tone: 'berry', items: ['butterfly', 'dark', { title: 'What is quantum computing?', by: 'Nell and Dr. Hollis' }, { title: 'What happens inside a black hole?', by: 'Nell and Dr. Hollis' }, { title: 'Who sent the Wow signal?', by: 'Nell and Dr. Hollis' }] },
   { id: 'horror', name: 'Horror', note: 'Real legends, told in the dark', tone: 'red', items: ['mothman', { title: 'The Vanished Lighthouse Keepers', by: 'June and Theo' }, { title: 'The Last Camp at Dyatlov Pass', by: 'June and Theo' }] },
   { id: 'sports', name: 'Sports', note: 'Last night, argued over', tone: 'orange', wide: true, items: ['warriors', 'bills'] },
-  { id: 'thrillers', name: 'Thrillers', note: 'True crimes, too strange to invent', tone: 'cream', items: [{ title: 'D.B. Cooper Jumps' }, { title: 'The Empty Frames' }, { title: 'The Man Who Sold the Eiffel Tower' }] }
+  { id: 'thrillers', name: 'Thrillers', note: 'True crimes, too strange to invent', tone: 'ink', items: [{ title: 'D.B. Cooper Jumps' }, { title: 'The Empty Frames' }, { title: 'The Man Who Sold the Eiffel Tower' }] }
 ];
 // The real footage behind each episode. sync: the film runs alongside the story instead of looping. kind: 1 sinks into the dark, 2 has eyes. up: how far to lift the film so its subject sits above the words
 window.FILMS = {
+  ghost: { up: .08, tag: 'Physics', by: 'NASA', what: 'The southern lights, from the International Space Station, August 17, 2022', url: 'https://svs.gsfc.nasa.gov/31281' },
   sky: { up: 0.16, by: 'Caden Van Cleave on Pexels', what: 'Clouds crossing a blue sky', url: 'https://www.pexels.com/video/time-lapse-of-white-clouds-on-a-blue-sky-12945953/' },
   eclipse: { up: 0.17, sync: 1, by: 'NASA / Vanessa Thomas', what: 'The total solar eclipse of April 8, 2024, from Dallas', url: 'https://svs.gsfc.nasa.gov/14572' },
   ocean: { kind: 1, by: 'James Cheney on Pexels', what: 'Sunlight underwater. The glowing specks are drawn', url: 'https://www.pexels.com/video/underwater-footage-of-rising-bubbles-2632737/' },
