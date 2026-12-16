@@ -1,6 +1,6 @@
 // What the home page shows. An item is either a recorded episode (its id in episodes.js) or one that is coming.
 window.LIBRARY = [
-  { id: 'nobel', name: 'Nobel Prize', note: 'Who won in 2026, and why it matters', tone: 'cream', items: ['ghost', 'switch', { tag: 'Chemistry', title: 'Why is life left-handed?' }, { tag: 'Peace', title: 'What did Navi Pillay stand up for?' }, { tag: 'Literature', title: 'Who is Anne Carson?' }, { tag: 'Economics', title: 'What keeps an economy steady?' }] },
+  { id: 'nobel', name: 'Nobel Prize', note: 'Who won in 2026, and why it matters', tone: 'cream', items: ['ghost', 'switch', 'glove', { tag: 'Peace', title: 'What did Navi Pillay stand up for?' }, { tag: 'Literature', title: 'Who is Anne Carson?' }, { tag: 'Economics', title: 'What keeps an economy steady?' }] },
   { id: 'science', name: 'Science', note: 'Questions people really asked Google in 2026', tone: 'rose', items: ['sky', 'eclipse', 'ocean', 'sun', 'artemis'] },
   { id: 'deep', name: 'Deep science', note: 'For when the simple answer is not enough', tone: 'berry', items: ['butterfly', 'dark', { title: 'What is quantum computing?', by: 'Nell and Dr. Hollis' }, { title: 'What happens inside a black hole?', by: 'Nell and Dr. Hollis' }, { title: 'Who sent the Wow signal?', by: 'Nell and Dr. Hollis' }] },
   { id: 'horror', name: 'Horror', note: 'Real legends, told in the dark', tone: 'red', items: ['mothman', { title: 'The Vanished Lighthouse Keepers', by: 'June and Theo' }, { title: 'The Last Camp at Dyatlov Pass', by: 'June and Theo' }] },
@@ -9,6 +9,7 @@ window.LIBRARY = [
 ];
 // The real footage behind each episode. sync: the film runs alongside the story instead of looping. kind: 1 sinks into the dark, 2 has eyes. up: how far to lift the film so its subject sits above the words
 window.FILMS = {
+  glove: { sync: 1, at: 232, up: .08, tag: 'Chemistry', by: 'Pexels and Pixabay', what: 'Real ink, frost, lights and snow, some shown with their own mirror image, by cottonbro studio, Aaron Burden, ArtHouse Studio, James Cheney and others. It changes with the story', url: 'https://www.pexels.com/video/a-macro-footage-of-a-water-bubble-slowly-freezing-on-a-cold-winter-s-day-2478688/' },
   switch: { sync: 1, at: 70, up: .08, tag: 'Medicine', by: 'Pixabay and Pexels', what: 'Green ink in water, green water in sunlight, light on water, and sun through leaves (by James Cheney and Tetsuaki Baba, and others). It changes with the story', url: 'https://www.pexels.com/video/leaves-providing-shade-from-the-rays-of-the-sun-3132090/' },
   ghost: { up: .08, tag: 'Physics', by: 'NASA', what: 'The southern lights, from the International Space Station, August 17, 2022', url: 'https://svs.gsfc.nasa.gov/31281' },
   sky: { up: 0.16, by: 'Caden Van Cleave on Pexels', what: 'Clouds crossing a blue sky', url: 'https://www.pexels.com/video/time-lapse-of-white-clouds-on-a-blue-sky-12945953/' },
