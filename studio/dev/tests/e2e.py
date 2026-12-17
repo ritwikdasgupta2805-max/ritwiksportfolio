@@ -85,7 +85,7 @@ with sync_playwright() as p:
         figs = pg.locator('.pj-status').inner_text()
         assert '₹3,500 of ₹5,400 paid' in figs and '₹1,900 due' in figs, figs
         pg.goto(BASE+'#/'); pg.wait_for_selector('.upnext')
-        assert '₹1,900 from Café Rumi' in pg.locator('.upnext').inner_text()
+        assert '₹1,900 from' not in pg.locator('.upnext').inner_text(), 'money owed stays off Today'
         assert pg.locator('.dp-row', has_text='Café Rumi tableware').count()==1
         pg.goto(project_url); pg.wait_for_selector('.pj-status')
         ok('Q1','quoted ₹5,400 − paid ₹3,500 = ₹1,900 still due, also in Up next')

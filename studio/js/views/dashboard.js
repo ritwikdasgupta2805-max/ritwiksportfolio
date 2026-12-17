@@ -26,13 +26,11 @@ export async function render(page) {
   // ---------------------------------------------------------------- one list of things to do
   const tasks = [
     ...d.overdue.map((s) => ({ kind: 'stage', s, late: true, sort: '0' + s.planned_date })),
-    ...d.outstanding_orders.map((o) => ({ kind: 'pay', o, sort: '1' + String(1e12 - paise(o.outstanding)).padStart(13, '0') })),
     ...d.upcoming.map((s) => ({ kind: 'stage', s, late: false, sort: '2' + s.planned_date })),
   ].sort((a, b) => a.sort.localeCompare(b.sort));
 
   const summary = [];
   if (d.overdue.length) summary.push([h('b', null, `${plural(d.overdue.length, 'stage')} overdue`)]);
-  if (d.outstanding_count) summary.push([h('b', null, inr(paise(d.outstanding))), ' to collect']);
   if (d.upcoming.length) summary.push([h('b', null, plural(d.upcoming.length, 'deadline')), ' in the next two weeks']);
   clear(head,
     h('div', { class: 'today-top' },
