@@ -1943,12 +1943,13 @@ a.cb-row:active { opacity: .7; }
 .pr-order { margin-top: 4px; display: flex; gap: 8px; align-items: baseline; font-size: 14px; color: var(--ink-2, #424245); min-width: 0; }
 .pr-order span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pr-order b { flex: none; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.pr-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
-.pr-top .pr-title { min-width: 0; }
-.pr-amt { flex: none; font-size: 16px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.pr-sub { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.pr-top .pr-title { flex-wrap: wrap; row-gap: 4px; }
-.pr-top .pr-title > span:first-child { white-space: normal; overflow: visible; }
-.pr-row .s.pr-sub { white-space: normal; text-overflow: clip; }
 .pr-row .pr-cat { flex: none; align-self: center; display: flex; margin-right: -2px; }   /* row gap 14px − 2 = 12px to the chevron */
 .pr-row .pr-cat + .chev { margin-left: 0; }
+/* project row: name, client, then the agreed order with its price, then when */
+.pr-row .pr-title > span:first-child { white-space: normal; overflow: visible; }
+.pr-row .pr-client { margin-top: 2px; }
+.pr-ord { margin-top: 6px; font-size: 15px; line-height: 1.4; }
+.pr-ord .pr-pieces { color: var(--ink-2, #424245); overflow-wrap: anywhere; }
+.pr-ord .pr-amt { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-ord .pr-amt::before { content: '·'; margin: 0 7px; color: var(--ink-3); font-weight: 400; }
+.pr-row .pr-when { margin-top: 6px; }
