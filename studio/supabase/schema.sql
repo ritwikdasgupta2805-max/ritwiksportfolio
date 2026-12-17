@@ -139,6 +139,18 @@ create table if not exists public.projects (
 alter table public.projects add column if not exists quoted numeric(12,2) check (quoted is null or quoted >= 0);
 -- v19: what kind of project it is, so the list can be read and filtered at a glance. No start date = not started yet.
 alter table public.projects add column if not exists category text check (category in ('small','bulk','art'));
+-- v23: the final order agreed with the client: each piece, how many, and its price
+create table if not exists public.project_order_items (
+  id         uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  position   int not null default 0,
+  piece      text not null check (btrim(piece) <> ''),
+  quantity   numeric(10,2) not null default 1 check (quantity > 0),
+  unit_price numeric(12,2) check (unit_price is null or unit_price >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists project_order_items_project on public.project_order_items (project_id, position);
 
 create table if not exists public.project_stages (
   id            uuid primary key default gen_random_uuid(),
@@ -608,7 +620,7 @@ $$;
 create or replace function public.save_record(tbl text, rec jsonb) returns jsonb
 language plpgsql security invoker set search_path = public as $$
 declare
-  allowed text[] := array['clients','projects','project_stages','orders','order_items','products',
+  allowed text[] := array['clients','projects','project_stages','orders','order_items','project_order_items','products',
                           'media','transactions','product_types','categories','firings','invoices','todos'];
   protected text[] := array['id','code','created_at','updated_at','archived_at','deleted_at'];
   -- an invoice's money fields only change through invoice_status()
@@ -673,7 +685,7 @@ begin
     update public.invoices set deleted_at = now() where id::text = rid returning to_jsonb(invoices) into result;
   elsif tbl in ('clients','projects','products','orders') then
     execute format('update public.%I t set archived_at = now() where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
-  elsif tbl in ('media','order_items') then
+  elsif tbl in ('media','order_items','project_order_items') then
     execute format('delete from public.%I t where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
   elsif tbl in ('product_types','categories') then
     execute format('update public.%I t set archived = true where t.id::text = $1 returning to_jsonb(t)', tbl) into result using rid;
@@ -799,7 +811,9 @@ language plpgsql stable security invoker set search_path = public as $$
 begin
   perform public.assert_member();
   return (select coalesce(jsonb_agg(to_jsonb(p) || jsonb_build_object(
-            'cover', (select m.thumb_path from public.media m where m.project_id = p.id order by m.position, m.created_at limit 1))
+            'cover', (select m.thumb_path from public.media m where m.project_id = p.id order by m.position, m.created_at limit 1),
+          'final_order', (select coalesce(jsonb_agg(jsonb_build_object('piece', i.piece, 'quantity', i.quantity, 'unit_price', i.unit_price)
+                            order by i.position, i.created_at), '[]') from public.project_order_items i where i.project_id = p.id))
           order by (p.status in ('completed','cancelled')), p.deadline nulls last, p.created_at desc), '[]')
           from public.v_projects p where include_archived or p.archived_at is null);
 end $$;
@@ -820,6 +834,7 @@ begin
                             from public.media m where m.stage_id = s.id))
                 order by s.position), '[]') from public.project_stages s where s.project_id = pid),
     'references', (select coalesce(jsonb_agg(to_jsonb(m) order by m.position, m.created_at), '[]') from public.media m where m.project_id = pid and m.stage_id is null),
+    'final_order', (select coalesce(jsonb_agg(to_jsonb(i) order by i.position, i.created_at), '[]') from public.project_order_items i where i.project_id = pid),
     'pieces', (select coalesce(jsonb_agg(jsonb_build_object('id', vp.id, 'name', vp.name, 'status', vp.status, 'image_path', vp.image_path, 'image_thumb', vp.image_thumb)
                  order by vp.created_at), '[]') from public.v_products vp where vp.project_id = pid and vp.archived_at is null),
     'orders', (select coalesce(jsonb_agg(public.order_json(o) order by o.placed_on, o.created_at), '[]') from public.v_orders o where o.project_id = pid and o.archived_at is null),
@@ -1137,7 +1152,8 @@ begin
     'invoices', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.invoices x),
     'todos', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.todos x),
     'saved_tips', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_tips x),
-    'saved_pieces', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_pieces x)
+    'saved_pieces', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_pieces x),
+    'project_order_items', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.project_order_items x)
   );
 end $$;
 
@@ -1987,7 +2003,24 @@ begin
   end loop;
 end $$;
 
-insert into public.schema_info (id, version) values (1, 22)
+-- ---------------------------------------------------------------- v23: the project's final order sets what it's worth
+-- The agreed total becomes the project's quoted value, so "₹X of ₹Y paid" and what's still due follow the order.
+create or replace function public.project_order_total() returns trigger
+language plpgsql security invoker set search_path = public as $$
+declare pid uuid := coalesce(new.project_id, old.project_id); tot numeric;
+begin
+  select sum(quantity * coalesce(unit_price, 0)) into tot from public.project_order_items where project_id = pid;
+  update public.projects set quoted = case when tot is null then quoted else tot end where id = pid;
+  return null;
+end $$;
+drop trigger if exists project_order_total on public.project_order_items;
+create trigger project_order_total after insert or update or delete on public.project_order_items
+  for each row execute function public.project_order_total();
+drop trigger if exists touch_project_order_items on public.project_order_items;
+create trigger touch_project_order_items before update on public.project_order_items
+  for each row execute function public.touch_updated_at();
+
+insert into public.schema_info (id, version) values (1, 23)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
@@ -1999,7 +2032,7 @@ declare out jsonb := jsonb_build_object('exported_at', now(), 'schema_version', 
 begin
   foreach t in array array['members','product_types','categories','clients','projects','project_stages','products','orders',
                            'order_items','invoices','transactions','media','firings','todos','invoice_number_floor','saved_tips',
-                           'website_pieces','saved_pieces'] loop
+                           'website_pieces','saved_pieces','project_order_items'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into part;
     out := out || jsonb_build_object(t, part);
   end loop;
@@ -2014,7 +2047,7 @@ declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
                            'products','media','transactions','product_types','categories','firings','invoices','todos',
-                           'schema_info','invoice_number_floor','saved_tips','website_pieces','saved_pieces'] loop
+                           'schema_info','invoice_number_floor','saved_tips','website_pieces','saved_pieces','project_order_items'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then

@@ -69,7 +69,8 @@ with sync_playwright() as p:
 
         # 5/10/11. two payments recorded against the project
         for amt, meth in [('2000','UPI'),('1500','Cash')]:
-            pg.locator('.sec-row', has_text='Payments and costs').get_by_role('button', name='Add').click(); pg.wait_for_timeout(700); s=sheet(pg)
+            pg.locator('button[aria-label="More actions"]').first.click(); pg.wait_for_timeout(400)
+            pg.locator('.sheet.on button', has_text='Add a payment or cost').first.click(); pg.wait_for_timeout(700); s=sheet(pg)
             s.locator('.amount-input input').fill(amt); s.locator('.choice-row button', has_text=meth).first.click()
             if amt=='2000':
                 with pg.expect_file_chooser() as fc: s.locator('.add-tile', has_text='Attach').click()

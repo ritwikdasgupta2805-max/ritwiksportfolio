@@ -1,7 +1,7 @@
 // One project: a short status line, then the stages as a vertical timeline.
 // The stage in hand is open as a card (due line, note, photos, one button); every other stage is one line.
 import { api } from '../api.js';
-import { DELETE } from '../delete.js';
+import { DELETE, addDelete } from '../delete.js';
 import { store } from '../store.js';
 import { h, clear, skeleton, fmtDate, statusTag, PROJECT_STATUS, paise, inr, simg, toast, toastError,
   field, input, textarea, sheet, todayISO, isoOfTs, put, actionSheet, confirmSheet, plural } from '../ui.js';
@@ -9,7 +9,6 @@ import { icon } from '../icons.js';
 import { moreButton } from '../ui.js';
 import { stageIcon, dueLine, startedText } from './project-bits.js';
 import { imagePicker, lightbox, photoGrid } from '../images.js';
-import { txRows } from './shared.js';
 import { catTag } from './project-bits.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
@@ -387,14 +386,54 @@ export async function render(page, [id]) {
       catch (e) { toastError(e); btn.disabled = false; }
     };
   }
-  function addMoney() { forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })); }
 
   // ---------------------------------------------------------------- money, references, brief
+  function addMoney() { forms('transaction').then((m) => m.openTransactionForm(null, { project_id: p.id, client_id: p.client_id })); }
+
+  // The final order agreed with the client: each piece, how many and its price. Its total is the project's value.
+  const lines = d.final_order || [];
+  const orderTotal = lines.reduce((sum, i) => sum + Number(i.quantity) * Number(i.unit_price || 0), 0);
+  const qtyText = (q) => String(Number(q));
   const money = h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Payments and costs'),
-      h('button', { class: 'btn sm', onclick: addMoney }, icon('plus'), 'Add')),
-    d.transactions.length ? h('div', { class: 'panel list' }, txRows(d.transactions, { hideProject: true }))
-      : h('div', { class: 'panel pad muted' }, 'Nothing recorded on this project yet.'));
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Final order'),
+      lines.length ? h('button', { class: 'btn sm', onclick: () => lineSheet() }, icon('plus'), 'Add') : ''),
+    h('div', { class: 'panel fo' }, lines.length
+      ? [lines.map((i) => h('button', { class: 'fo-row', onclick: () => lineSheet(i) },
+          h('span', { class: 'fo-q' }, qtyText(i.quantity), h('span', { class: 'x' }, '×')),
+          h('span', { class: 'fo-p' }, i.piece, i.unit_price != null ? h('small', null, `${inr(paise(i.unit_price))} each`) : ''),
+          h('span', { class: 'fo-a' }, i.unit_price != null ? inr(paise(Number(i.quantity) * Number(i.unit_price))) : '—'))),
+        h('div', { class: 'fo-total' }, h('span', null, `${plural(lines.reduce((n, i) => n + Number(i.quantity), 0), 'piece')}`), h('b', null, inr(paise(orderTotal))))]
+      : h('div', { class: 'fo-empty' }, h('p', null, 'The pieces and prices agreed with the client.'),
+          h('button', { class: 'btn', onclick: () => lineSheet() }, icon('plus'), 'Add a piece'))));
+
+  function lineSheet(line = null) {
+    const piece = input({ value: line?.piece || '', placeholder: 'e.g. Cups', autocapitalize: 'sentences', autofocus: true });
+    const qty = input({ type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: line ? qtyText(line.quantity) : '', placeholder: '1' });
+    const price = input({ type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: line?.unit_price ?? '', placeholder: '0' });
+    const fPiece = field('Piece', piece, { full: true });
+    const save = h('button', { class: 'btn primary' }, line ? 'Save' : 'Add');
+    const more = line ? null : h('button', { class: 'btn' }, 'Add another');
+    const sh = sheet({ title: line ? 'Edit piece' : 'Add a piece', body: h('div', { class: 'form' }, h('div', { class: 'fields' }, fPiece,
+        field('How many', qty), field('Price per piece (₹)', price, { optional: true }))), foot: [more, save].filter(Boolean) });
+    if (line) addDelete(sh, 'Remove from the order', async (s2) => {
+      try { await api.remove('project_order_items', line.id); await s2.close(); toast(`${line.piece} removed`); store.changed(); } catch (e) { toastError(e); }
+    });
+    async function commit(again) {
+      if (!piece.value.trim()) { fPiece.setError('Name the piece.'); return; }
+      const q = Number(qty.value || 1);
+      if (!(q > 0)) { toast('How many should be more than zero.'); return; }
+      save.disabled = true; if (more) more.disabled = true;
+      try {
+        await api.save('project_order_items', { id: line?.id, project_id: p.id, piece: piece.value.trim(), quantity: q,
+          unit_price: price.value === '' ? null : Number(price.value), position: line ? line.position : lines.length + 1 });
+        store.changed();
+        if (again) { lines.push({ quantity: q }); piece.value = ''; qty.value = ''; price.value = ''; piece.focus(); toast('Added'); save.disabled = false; more.disabled = false; }
+        else await sh.close();
+      } catch (e) { toastError(e); save.disabled = false; if (more) more.disabled = false; }
+    }
+    save.onclick = () => commit(false);
+    if (more) more.onclick = () => commit(true);
+  }
 
   const made = d.pieces?.length ? h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'In the Gallery')),
     h('div', { class: 'panel pad' }, h('div', { class: 'pgrid' }, d.pieces.map((x) => h('a', { class: 'pg-tile pg-link', href: `#/inventory/${x.id}`, title: x.name },

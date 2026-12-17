@@ -1,6 +1,15 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar } from '../ui.js';
+import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar, inr, paise } from '../ui.js';
+
+// The agreed order at a glance: "13 Cups, 4 Plates · ₹12,400".
+function orderLine(p) {
+  const items = p.final_order || [];
+  if (!items.length) return '';
+  const total = items.reduce((t, i) => t + Number(i.quantity) * Number(i.unit_price || 0), 0);
+  return h('div', { class: 'pr-order' }, h('span', null, items.map((i) => `${Number(i.quantity)} ${i.piece}`).join(', ')),
+    total > 0 ? h('b', null, inr(paise(total))) : '');
+}
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { dueLine, startedText, catTag } from './project-bits.js';
@@ -60,7 +69,7 @@ export async function render(page, _p, query) {
       h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
         h('thead', null, h('tr', null, ['Project', 'Client', 'When', 'Status'].map((c) => h('th', null, c)))),
         h('tbody', null, rows.map((p) => h('tr', { onclick: () => (location.hash = `#/projects/${p.id}`) },
-          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), ' ', catTag(p.category), h('div', { class: 'ref' }, p.code)),
+          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), ' ', catTag(p.category), h('div', { class: 'ref' }, p.code), orderLine(p)),
           h('td', null, p.client_name || h('span', { class: 'muted' }, 'No client')),
           h('td', null, whenCell(p)),
           h('td', null, ['on_hold', 'cancelled', 'completed'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : h('span', { class: 'muted' }, `${p.done_stages} of ${p.total_stages} done`))))))),
@@ -68,6 +77,7 @@ export async function render(page, _p, query) {
         h('div', { class: 'grow' },
           h('div', { class: 't pr-title' }, h('span', null, p.name), catTag(p.category)),
           p.client_name && h('div', { class: 's' }, p.client_name),
+          orderLine(p),
           !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))),
         ['on_hold', 'cancelled'].includes(p.status) && h('div', { class: 'end' }, statusTag(PROJECT_STATUS, p.status)),
         icon('right', 'chev')))));
