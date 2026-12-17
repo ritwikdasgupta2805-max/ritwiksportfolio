@@ -2010,7 +2010,7 @@ language plpgsql security invoker set search_path = public as $$
 declare pid uuid := coalesce(new.project_id, old.project_id); tot numeric;
 begin
   select sum(quantity * coalesce(unit_price, 0)) into tot from public.project_order_items where project_id = pid;
-  update public.projects set quoted = case when tot is null then quoted else tot end where id = pid;
+  update public.projects set quoted = tot where id = pid;   -- v24: removing the last piece clears the value too
   return null;
 end $$;
 drop trigger if exists project_order_total on public.project_order_items;
@@ -2020,7 +2020,13 @@ drop trigger if exists touch_project_order_items on public.project_order_items;
 create trigger touch_project_order_items before update on public.project_order_items
   for each row execute function public.touch_updated_at();
 
-insert into public.schema_info (id, version) values (1, 23)
+-- ---------------------------------------------------------------- v24: an empty final order means nothing is owed
+-- Projects made since v19 only get a value from their final order, so one with no pieces left has none.
+update public.projects p set quoted = null
+where p.quoted is not null and p.created_at >= '2026-12-13'
+  and not exists (select 1 from public.project_order_items i where i.project_id = p.id);
+
+insert into public.schema_info (id, version) values (1, 24)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

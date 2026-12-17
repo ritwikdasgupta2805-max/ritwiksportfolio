@@ -26,9 +26,12 @@ with sync_playwright() as p:
     assert '₹9,750' in pg.locator('.fo-total').inner_text()
     pg.locator('.fo-row').nth(1).click(); sheet(pg).get_by_role('button', name='Remove from the order').click(); pg.wait_for_timeout(1200)
     assert pg.locator('.fo-row').count() == 1 and '₹5,850' in pg.locator('.fo-total').inner_text()
+    # removing the last piece clears what's owed
+    pid2 = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const pj = await api.save('projects', {name: 'Empty', category: 'small'}); const i = await api.save('project_order_items', {project_id: pj.id, piece: '1 mug', quantity: 1, unit_price: 350}); await api.remove('project_order_items', i.id); const d = await api.rpc('project_detail', {pid: pj.id}); return d.project.quoted; }")
+    assert pid2 is None, pid2
     # the Projects list shows the order
     pg.goto(BASE + '#/projects'); pg.wait_for_selector('.list.only-mob .pr-receipt')
-    o = pg.locator('.list.only-mob .pr-row').inner_text(); print(o); assert 'Abhay Sharma' in o and '13 cups' in o and '₹5,850' in o
+    o = pg.locator('.list.only-mob .pr-row', has_text='Solit cafe').inner_text(); print(o); assert 'Abhay Sharma' in o and '13 cups' in o and '₹5,850' in o
     pg.screenshot(path='/tmp/fo_list.png')
     assert not errs, errs
     print('FINAL ORDER TESTS PASSED')
