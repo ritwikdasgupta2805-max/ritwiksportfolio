@@ -1943,3 +1943,10 @@ a.cb-row:active { opacity: .7; }
 .pr-order { margin-top: 4px; display: flex; gap: 8px; align-items: baseline; font-size: 14px; color: var(--ink-2, #424245); min-width: 0; }
 .pr-order span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pr-order b { flex: none; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pr-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.pr-top .pr-title { min-width: 0; }
+.pr-amt { flex: none; font-size: 16px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pr-sub { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pr-top .pr-title { flex-wrap: wrap; row-gap: 4px; }
+.pr-top .pr-title > span:first-child { white-space: normal; overflow: visible; }
+.pr-row .s.pr-sub { white-space: normal; text-overflow: clip; }

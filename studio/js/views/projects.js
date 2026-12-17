@@ -2,13 +2,16 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar, inr, paise } from '../ui.js';
 
-// The agreed order at a glance: "13 cups, 4 plates ₹12,400".
-function orderLine(p) {
-  const items = p.final_order || [];
-  if (!items.length) return '';
-  const total = items.reduce((t, i) => t + Number(i.quantity) * Number(i.unit_price || 0), 0);
-  return h('div', { class: 'pr-order' }, h('span', null, items.map((i) => (Number(i.quantity) === 1 ? i.piece : `${Number(i.quantity)} ${i.piece}`)).join(', ')),
-    total > 0 ? h('b', null, inr(paise(total))) : '');
+// The agreed order at a glance: the pieces beside the client, the total on the right.
+const orderItems = (p) => p.final_order || [];
+const orderPieces = (p) => orderItems(p).map((i) => (Number(i.quantity) === 1 ? i.piece : `${Number(i.quantity)} ${i.piece}`)).join(', ');
+function orderTotal(p) {
+  const total = orderItems(p).reduce((t, i) => t + Number(i.quantity) * Number(i.unit_price || 0), 0);
+  return total > 0 ? h('b', { class: 'pr-amt' }, inr(paise(total))) : '';
+}
+function orderLine(p) {   // the wide table: pieces and total under the project name
+  if (!orderItems(p).length) return '';
+  return h('div', { class: 'pr-order' }, h('span', null, orderPieces(p)), orderTotal(p));
 }
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
@@ -75,9 +78,8 @@ export async function render(page, _p, query) {
           h('td', null, ['on_hold', 'cancelled', 'completed'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : h('span', { class: 'muted' }, `${p.done_stages} of ${p.total_stages} done`))))))),
       h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row pr-row', href: `#/projects/${p.id}` },
         h('div', { class: 'grow' },
-          h('div', { class: 't pr-title' }, h('span', null, p.name), catTag(p.category)),
-          p.client_name && h('div', { class: 's' }, p.client_name),
-          orderLine(p),
+          h('div', { class: 'pr-top' }, h('div', { class: 't pr-title' }, h('span', null, p.name), catTag(p.category)), orderTotal(p)),
+          (p.client_name || orderPieces(p)) && h('div', { class: 's pr-sub' }, [p.client_name, orderPieces(p)].filter(Boolean).join(' · ')),
           !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))),
         ['on_hold', 'cancelled'].includes(p.status) && h('div', { class: 'end' }, statusTag(PROJECT_STATUS, p.status)),
         icon('right', 'chev')))));

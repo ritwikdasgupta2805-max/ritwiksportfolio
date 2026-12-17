@@ -27,8 +27,8 @@ with sync_playwright() as p:
     pg.locator('.fo-row').nth(1).click(); sheet(pg).get_by_role('button', name='Remove from the order').click(); pg.wait_for_timeout(1200)
     assert pg.locator('.fo-row').count() == 1 and '₹5,850' in pg.locator('.fo-total').inner_text()
     # the Projects list shows the order
-    pg.goto(BASE + '#/projects'); pg.wait_for_selector('.list.only-mob .pr-order')
-    o = pg.locator('.list.only-mob .pr-order').inner_text(); print(o); assert '13 cups' in o and '₹5,850' in o
+    pg.goto(BASE + '#/projects'); pg.wait_for_selector('.list.only-mob .pr-amt')
+    o = pg.locator('.list.only-mob .pr-row').inner_text(); print(o); assert 'Abhay Sharma · 13 cups' in o and '₹5,850' in o
     pg.screenshot(path='/tmp/fo_list.png')
     assert not errs, errs
     print('FINAL ORDER TESTS PASSED')
