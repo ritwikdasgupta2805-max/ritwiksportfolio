@@ -2,12 +2,12 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar, inr, paise } from '../ui.js';
 
-// The agreed order at a glance: "13 Cups, 4 Plates · ₹12,400".
+// The agreed order at a glance: "13 cups, 4 plates ₹12,400".
 function orderLine(p) {
   const items = p.final_order || [];
   if (!items.length) return '';
   const total = items.reduce((t, i) => t + Number(i.quantity) * Number(i.unit_price || 0), 0);
-  return h('div', { class: 'pr-order' }, h('span', null, items.map((i) => `${Number(i.quantity)} ${i.piece}`).join(', ')),
+  return h('div', { class: 'pr-order' }, h('span', null, items.map((i) => (Number(i.quantity) === 1 ? i.piece : `${Number(i.quantity)} ${i.piece}`)).join(', ')),
     total > 0 ? h('b', null, inr(paise(total))) : '');
 }
 import { icon } from '../icons.js';

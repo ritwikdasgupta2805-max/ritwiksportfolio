@@ -400,34 +400,32 @@ export async function render(page, [id]) {
     h('div', { class: 'panel fo' }, lines.length
       ? [lines.map((i) => h('button', { class: 'fo-row', onclick: () => lineSheet(i) },
           h('span', { class: 'fo-p' }, h('b', null, i.piece),
-            h('small', null, i.unit_price != null ? `${qtyText(i.quantity)} × ${inr(paise(i.unit_price))}` : `${qtyText(i.quantity)} ${Number(i.quantity) === 1 ? 'piece' : 'pieces'}`)),
+            Number(i.quantity) !== 1 && h('small', null, i.unit_price != null ? `${qtyText(i.quantity)} × ${inr(paise(i.unit_price))}` : `${qtyText(i.quantity)} pieces`)),
           h('span', { class: 'fo-a' }, i.unit_price != null ? inr(paise(Number(i.quantity) * Number(i.unit_price))) : ''))),
         h('div', { class: 'fo-total' }, h('span', null, 'Total'), h('b', null, inr(paise(orderTotal))))]
       : h('div', { class: 'fo-empty' }, h('p', null, 'The pieces and prices agreed with the client.'),
           h('button', { class: 'btn', onclick: () => lineSheet() }, icon('plus'), 'Add a piece'))));
 
   function lineSheet(line = null) {
-    const piece = input({ value: line?.piece || '', placeholder: 'e.g. Cups', autocapitalize: 'sentences', autofocus: true });
-    const qty = input({ type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: line ? qtyText(line.quantity) : '', placeholder: '1' });
+    const piece = input({ value: line?.piece || '', placeholder: 'e.g. 13 cups', autocapitalize: 'sentences', autofocus: true });
     const price = input({ type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: line?.unit_price ?? '', placeholder: '0' });
     const fPiece = field('Piece', piece, { full: true });
     const save = h('button', { class: 'btn primary' }, line ? 'Save' : 'Add');
     const more = line ? null : h('button', { class: 'btn' }, 'Add another');
     const sh = sheet({ title: line ? 'Edit piece' : 'Add a piece', body: h('div', { class: 'form' }, h('div', { class: 'fields' }, fPiece,
-        field('How many', qty), field('Price per piece (₹)', price, { optional: true }))), foot: [more, save].filter(Boolean) });
+        field(line && Number(line.quantity) !== 1 ? 'Price per piece (₹)' : 'Price (₹)', price, { optional: true }))), foot: [more, save].filter(Boolean) });
     if (line) addDelete(sh, 'Remove from the order', async (s2) => {
       try { await api.remove('project_order_items', line.id); await s2.close(); toast(`${line.piece} removed`); store.changed(); } catch (e) { toastError(e); }
     });
     async function commit(again) {
       if (!piece.value.trim()) { fPiece.setError('Name the piece.'); return; }
-      const q = Number(qty.value || 1);
-      if (!(q > 0)) { toast('How many should be more than zero.'); return; }
+      const q = line ? Number(line.quantity) : 1;   // the piece name carries the count, e.g. "13 cups"
       save.disabled = true; if (more) more.disabled = true;
       try {
         await api.save('project_order_items', { id: line?.id, project_id: p.id, piece: piece.value.trim(), quantity: q,
           unit_price: price.value === '' ? null : Number(price.value), position: line ? line.position : lines.length + 1 });
         store.changed();
-        if (again) { lines.push({ quantity: q }); piece.value = ''; qty.value = ''; price.value = ''; piece.focus(); toast('Added'); save.disabled = false; more.disabled = false; }
+        if (again) { lines.push({ quantity: q }); piece.value = ''; price.value = ''; piece.focus(); toast('Added'); save.disabled = false; more.disabled = false; }
         else await sh.close();
       } catch (e) { toastError(e); save.disabled = false; if (more) more.disabled = false; }
     }
