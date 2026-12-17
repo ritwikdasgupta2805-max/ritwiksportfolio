@@ -1950,3 +1950,5 @@ a.cb-row:active { opacity: .7; }
 .pr-top .pr-title { flex-wrap: wrap; row-gap: 4px; }
 .pr-top .pr-title > span:first-child { white-space: normal; overflow: visible; }
 .pr-row .s.pr-sub { white-space: normal; text-overflow: clip; }
+.pr-row .pr-cat { flex: none; align-self: center; display: flex; margin-right: -2px; }   /* row gap 14px − 2 = 12px to the chevron */
+.pr-row .pr-cat + .chev { margin-left: 0; }

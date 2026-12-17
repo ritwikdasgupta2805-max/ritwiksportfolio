@@ -78,10 +78,11 @@ export async function render(page, _p, query) {
           h('td', null, ['on_hold', 'cancelled', 'completed'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : h('span', { class: 'muted' }, `${p.done_stages} of ${p.total_stages} done`))))))),
       h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row pr-row', href: `#/projects/${p.id}` },
         h('div', { class: 'grow' },
-          h('div', { class: 'pr-top' }, h('div', { class: 't pr-title' }, h('span', null, p.name), catTag(p.category)), orderTotal(p)),
+          h('div', { class: 'pr-top' }, h('div', { class: 't pr-title' }, h('span', null, p.name)), orderTotal(p)),
           (p.client_name || orderPieces(p)) && h('div', { class: 's pr-sub' }, [p.client_name, orderPieces(p)].filter(Boolean).join(' · ')),
           !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))),
         ['on_hold', 'cancelled'].includes(p.status) && h('div', { class: 'end' }, statusTag(PROJECT_STATUS, p.status)),
+        p.category && h('div', { class: 'pr-cat' }, catTag(p.category)),
         icon('right', 'chev')))));
   }
   draw();
