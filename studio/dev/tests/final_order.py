@@ -18,7 +18,7 @@ with sync_playwright() as p:
     s.get_by_role('button', name='Add', exact=True).click(); pg.wait_for_timeout(1500)
     rows = pg.locator('.fo-row'); assert rows.count() == 2, rows.count()
     t = pg.locator('.fo').inner_text(); print(t.replace('\n', ' | '))
-    assert '₹5,850' in t and '₹2,600' in t and '₹8,450' in t and '17 pieces' in t
+    assert '₹5,850' in t and '₹2,600' in t and '₹8,450' in t and 'Total' in t and 'pieces' not in t
     assert '₹8,450' in pg.locator('.pj-status').inner_text(), pg.locator('.pj-status').inner_text()   # becomes the project's value
     pg.locator('.fo').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/fo_page.png')
     # edit, then remove

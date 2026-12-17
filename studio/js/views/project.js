@@ -399,10 +399,10 @@ export async function render(page, [id]) {
       lines.length ? h('button', { class: 'btn sm', onclick: () => lineSheet() }, icon('plus'), 'Add') : ''),
     h('div', { class: 'panel fo' }, lines.length
       ? [lines.map((i) => h('button', { class: 'fo-row', onclick: () => lineSheet(i) },
-          h('span', { class: 'fo-q' }, qtyText(i.quantity), h('span', { class: 'x' }, '×')),
-          h('span', { class: 'fo-p' }, i.piece, i.unit_price != null ? h('small', null, `${inr(paise(i.unit_price))} each`) : ''),
-          h('span', { class: 'fo-a' }, i.unit_price != null ? inr(paise(Number(i.quantity) * Number(i.unit_price))) : '—'))),
-        h('div', { class: 'fo-total' }, h('span', null, `${plural(lines.reduce((n, i) => n + Number(i.quantity), 0), 'piece')}`), h('b', null, inr(paise(orderTotal))))]
+          h('span', { class: 'fo-p' }, h('b', null, i.piece),
+            h('small', null, i.unit_price != null ? `${qtyText(i.quantity)} × ${inr(paise(i.unit_price))}` : `${qtyText(i.quantity)} ${Number(i.quantity) === 1 ? 'piece' : 'pieces'}`)),
+          h('span', { class: 'fo-a' }, i.unit_price != null ? inr(paise(Number(i.quantity) * Number(i.unit_price))) : ''))),
+        h('div', { class: 'fo-total' }, h('span', null, 'Total'), h('b', null, inr(paise(orderTotal))))]
       : h('div', { class: 'fo-empty' }, h('p', null, 'The pieces and prices agreed with the client.'),
           h('button', { class: 'btn', onclick: () => lineSheet() }, icon('plus'), 'Add a piece'))));
 
