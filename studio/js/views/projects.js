@@ -1,30 +1,7 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar, inr, paise } from '../ui.js';
+import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar } from '../ui.js';
 
-// The agreed order at a glance, like a small receipt: each piece with its price, and a total when there are several.
-const orderItems = (p) => p.final_order || [];
-const pieceName = (i) => (Number(i.quantity) === 1 ? i.piece : `${Number(i.quantity)} ${i.piece}`);
-const orderPieces = (p) => orderItems(p).map(pieceName).join(', ');
-const lineAmount = (i) => (i.unit_price == null ? null : Number(i.quantity) * Number(i.unit_price));
-function orderTotal(p) {
-  const total = orderItems(p).reduce((t, i) => t + (lineAmount(i) || 0), 0);
-  return total > 0 ? h('b', { class: 'pr-amt' }, inr(paise(total))) : '';
-}
-function receipt(p) {
-  const items = orderItems(p);
-  if (!items.length) return '';
-  const shown = items.length > 3 ? items.slice(0, 2) : items;
-  const total = items.reduce((t, i) => t + (lineAmount(i) || 0), 0);
-  return h('div', { class: 'pr-receipt' },
-    shown.map((i) => h('div', { class: 'rc-line' }, h('span', null, pieceName(i)), lineAmount(i) != null ? h('b', null, inr(paise(lineAmount(i)))) : '')),
-    items.length > shown.length && h('div', { class: 'rc-line rc-more' }, h('span', null, `+ ${items.length - shown.length} more`)),
-    items.length > 1 && total > 0 && h('div', { class: 'rc-line rc-total' }, h('span', null, 'Total'), h('b', null, inr(paise(total)))));
-}
-function orderLine(p) {   // the wide table: pieces and total under the project name
-  if (!orderItems(p).length) return '';
-  return h('div', { class: 'pr-order' }, h('span', null, orderPieces(p)), orderTotal(p));
-}
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 import { dueLine, startedText, catTag } from './project-bits.js';
@@ -84,7 +61,7 @@ export async function render(page, _p, query) {
       h('div', { class: 'panel table-wrap only-desk' }, h('table', { class: 't' },
         h('thead', null, h('tr', null, ['Project', 'Client', 'When', 'Status'].map((c) => h('th', null, c)))),
         h('tbody', null, rows.map((p) => h('tr', { onclick: () => (location.hash = `#/projects/${p.id}`) },
-          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), ' ', catTag(p.category), h('div', { class: 'ref' }, p.code), orderLine(p)),
+          h('td', null, h('a', { href: `#/projects/${p.id}`, style: { color: 'var(--ink)', fontWeight: 600 } }, p.name), ' ', catTag(p.category), h('div', { class: 'ref' }, p.code)),
           h('td', null, p.client_name || h('span', { class: 'muted' }, 'No client')),
           h('td', null, whenCell(p)),
           h('td', null, ['on_hold', 'cancelled', 'completed'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : h('span', { class: 'muted' }, `${p.done_stages} of ${p.total_stages} done`))))))),
@@ -96,7 +73,6 @@ export async function render(page, _p, query) {
           ['on_hold', 'cancelled'].includes(p.status) && statusTag(PROJECT_STATUS, p.status),
           p.category && h('div', { class: 'pr-cat' }, catTag(p.category)),
           icon('right', 'chev')),
-        receipt(p),
         !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))))));
   }
   draw();
