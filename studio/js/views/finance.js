@@ -360,7 +360,7 @@ export async function render(page, _p, query) {
             h('td', null, METHODS[t.method]),
             h('td', { style: { whiteSpace: 'nowrap', textAlign: 'right' } }, attach(t), state.deleted ? restore(t) : del(t))))))),
         h('div', { class: 'panel only-mob' }, [...days].map(([day, list]) => [
-          h('div', { class: 'day-head' }, h('span', null, relDay(day)), h('span', null, inr(list.reduce((a, t) => a + (t.direction === 'in' ? t.p : -t.p), 0), { sign: true }))),
+          h('div', { class: 'day-head' }, h('span', null, relDay(day))),
           splitGroups(list).map((g) => g.parts ? splitCard(g) : card(g.t))])),
         toggle && (hidden > 0 || state.expanded) && all.length > 5 ? h('button', { type: 'button', class: 'tx-more', onclick: toggle },
           state.expanded ? 'Show less' : `See ${hidden} more`, icon(state.expanded ? 'up' : 'down')) : null]);
