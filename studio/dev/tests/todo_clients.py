@@ -73,3 +73,24 @@ with sync_playwright() as p:
     assert s.locator('.ctag-offer').inner_text() == '' and s.locator('.ctag').count() == 0
     assert not errs, errs
     print('todo names OK')
+
+# Mark done sits beside Save changes at the bottom; it keeps edits and ticks the to-do
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
+    pg.wait_for_selector('.grid2'); pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
+    pg.locator('.todo', has_text='Throw 5 vortex bowls').locator('.todo-body').click(); pg.wait_for_timeout(600); s = sheet(pg)
+    assert s.locator('.sheet-head button', has_text='Mark done').count() == 0
+    foot = s.locator('.sheet-foot .btn:visible')
+    assert [x.strip() for x in foot.all_inner_texts()] == ['Mark done', 'Save changes'], foot.all_inner_texts()
+    boxes = [foot.nth(i).bounding_box() for i in range(2)]
+    assert abs(boxes[0]['y'] - boxes[1]['y']) < 1 and abs(boxes[0]['width'] - boxes[1]['width']) < 2, boxes
+    s.screenshot(path='/tmp/todo_foot.png')
+    s.locator('input').first.fill('Throw 6 vortex bowls')
+    s.get_by_role('button', name='Mark done').click(); pg.wait_for_timeout(2500)
+    t = pg.evaluate("async () => { const {api} = await import('./js/api.js'); return (await api.rpc('todo_list')).find(x => x.title.includes('vortex')); }")
+    assert t['title'] == 'Throw 6 vortex bowls' and t['done'], t
+    assert not errs, errs
+    print('todo footer OK')

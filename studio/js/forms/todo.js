@@ -116,6 +116,7 @@ export async function openTodoForm(existing = null, preset = {}) {
   drawTarget(); drawSuggestions();
 
   const save = h('button', { class: 'btn primary', type: 'submit', form: 'todo-form' }, t.id ? 'Save changes' : 'Add to-do');
+  let thenToggle = false;      // "Mark done" saves any edits first, then ticks it
   const form = h('form', { id: 'todo-form', class: 'form', onsubmit: async (e) => {
     e.preventDefault();
     const title = titleI.value.trim();
@@ -127,18 +128,20 @@ export async function openTodoForm(existing = null, preset = {}) {
         link_kind: null, project_stage_id: null, invoice_id: null, firing_type: null, client_id: null,
       });
       s.clearDraft(); await s.close();
-      toast(t.id ? 'Saved' : 'Added');
+      if (thenToggle) setDone({ ...t, title }, !t.done);
+      else toast(t.id ? 'Saved' : 'Added');
       store.changed();
-    } catch (err) { toastError(err); save.disabled = false; }
+    } catch (err) { toastError(err); save.disabled = false; thenToggle = false; }
   } },
     fTitle,
     field('Clients', h('div', { class: 'ctag-field' }, offerBox, tags.el), { full: true, optional: true, group: true }),
     field('When', h('div', { class: 'choice-row' }, dueC, dateChip), { full: true }),
     field('Notes', notesI, { full: true, optional: true }));
 
-  const s = sheet({ draft: t.id || Object.keys(preset || {}).length ? null : 'todo', title: t.id ? 'To-do' : 'New to-do', body: form, foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => { s.clearDraft(); s.close(); } }, 'Cancel'), save] });
+  const doneBtn = t.id && h('button', { class: 'btn', type: 'button', onclick: () => { thenToggle = true; form.requestSubmit(); } }, icon(t.done ? 'undo' : 'check'), t.done ? 'Not done' : 'Mark done');
+  const s = sheet({ draft: t.id || Object.keys(preset || {}).length ? null : 'todo', title: t.id ? 'To-do' : 'New to-do', body: form,
+    foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => { s.clearDraft(); s.close(); } }, 'Cancel'), doneBtn, save].filter(Boolean) });
   if (t.id) {
-    s.headActions.append(h('button', { type: 'button', class: 'btn sm', onclick: async () => { await s.close(); setDone(t, !t.done); } }, t.done ? 'Not done' : 'Mark done'));
     addDelete(s, 'Delete to-do', (sh) => DELETE.todo(t, sh));
   }
   return s;
