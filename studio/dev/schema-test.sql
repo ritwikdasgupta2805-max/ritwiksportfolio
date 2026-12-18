@@ -384,3 +384,16 @@ do $$ declare pid uuid; sid uuid; m1 uuid; m2 uuid; m3 uuid; r jsonb; d jsonb; b
 end $$;
 reset role;
 select 'PIECES FROM PHOTOS TESTS PASSED' as result;
+
+-- v28: an open linked to-do loses its link and keeps its client as a tag
+do $$ declare c uuid; t uuid; r record; begin
+  insert into public.clients (name) values ('Link Tag Client') returning id into c;
+  insert into public.todos (title, link_kind, firing_type, client_id) values ('old linked', 'firing', 'glaze', c) returning id into t;
+  update public.schema_info set version = 27;
+  update public.todos x set tag_client_ids = case when x.client_id is null or x.client_id = any(x.tag_client_ids) then x.tag_client_ids else x.tag_client_ids || x.client_id end,
+         link_kind = null, project_stage_id = null, invoice_id = null, firing_type = null, client_id = null
+   where x.done_at is null and x.deleted_at is null and x.link_kind is not null and x.id = t;
+  select * into r from public.todos where id = t;
+  assert r.link_kind is null and r.client_id is null and r.tag_client_ids = array[c], 'link became a tag';
+  update public.schema_info set version = 28;
+end $$;

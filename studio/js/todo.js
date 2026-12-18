@@ -68,7 +68,6 @@ export function todoRow(t, { compact = false } = {}) {
     } }, icon('check'));
   const meta = [
     t.due_on && !t.done && !(compact && t.due_on === t0) ? h('span', { class: 'td-due' + (overdue ? ' is-late' : t.due_on === t0 ? ' is-today' : '') }, dueLabel(t.due_on)) : '',
-    linkText(t) ? h('span', { class: 'td-lnk' }, icon('link'), linkText(t)) : '',
     (t.tag_clients || []).length ? h('span', { class: 'td-clients' }, icon('clients'), t.tag_clients.map((c) => c.name).join(', ')) : '',
     !compact && t.notes ? h('span', { class: 'td-note' }, t.notes.split('\n')[0]) : '',
   ].filter(Boolean);
@@ -91,11 +90,10 @@ export function quickAddBar({ due = null, placeholder = 'Add a to-do' } = {}) {
     inp.disabled = true;
     try {
       const lk = await store.lookups();
-      const s = suggestLinks(title, lk)[0];      // a confident match links itself
       const tagged = clientsInTitle(title, store.peek()?.clients || lk.clients || []).found;
-      await api.save('todos', { title, due_on: due, tag_client_ids: tagged.map((c) => c.id), ...(s && s.strong ? s.rec : {}) });
+      await api.save('todos', { title, due_on: due, tag_client_ids: tagged.map((c) => c.id) });
       inp.value = '';
-      toast(s && s.strong ? `Added. ${s.label}` : 'Added');
+      toast('Added');
       store.changed();
     } catch (err) { toastError(err); } finally { inp.disabled = false; inp.focus(); }
   } }, h('span', { class: 'todo-plus' }, icon('plus')), inp, more);

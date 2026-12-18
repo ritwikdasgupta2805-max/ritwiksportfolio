@@ -122,14 +122,9 @@ export async function openTodoForm(existing = null, preset = {}) {
     if (!title) { fTitle.setError('Write what needs doing.'); titleI.focus(); return; }
     save.disabled = true;
     try {
-      const k = link.link_kind || null;
       await api.save('todos', {
         id: t.id, title, notes: notesI.value.trim() || null, due_on: due, tag_client_ids: tags.ids(),
-        link_kind: k,
-        project_stage_id: k === 'stage' ? link.project_stage_id : null,
-        invoice_id: k === 'invoice_sent' || k === 'invoice_paid' ? link.invoice_id : null,
-        firing_type: k === 'firing' ? link.firing_type : null,
-        client_id: k ? link.client_id || null : null,
+        link_kind: null, project_stage_id: null, invoice_id: null, firing_type: null, client_id: null,
       });
       s.clearDraft(); await s.close();
       toast(t.id ? 'Saved' : 'Added');

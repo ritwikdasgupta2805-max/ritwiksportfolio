@@ -2217,7 +2217,18 @@ begin
     where t.deleted_at is null and (t.done_at is null or t.done_at > now() - interval '30 days')) q);
 end $$;
 
-insert into public.schema_info (id, version) values (1, 27)
+-- ---------------------------------------------------------------- v28: to-dos no longer finish other things
+-- Older to-dos were linked to a project stage or invoice, so ticking them finished that too. That's gone:
+-- each open link's client becomes a tag, and the link is cleared.
+do $$ begin
+  if (select version from public.schema_info where id = 1) < 28 then
+    update public.todos t set tag_client_ids = case when t.client_id is null or t.client_id = any(t.tag_client_ids) then t.tag_client_ids else t.tag_client_ids || t.client_id end,
+                              link_kind = null, project_stage_id = null, invoice_id = null, firing_type = null, client_id = null
+    where t.done_at is null and t.deleted_at is null and t.link_kind is not null;
+  end if;
+end $$;
+
+insert into public.schema_info (id, version) values (1, 28)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

@@ -35,7 +35,7 @@ with sync_playwright() as p:
     assert pg.locator('.todo-page .todo-add').is_hidden(), 'phones add with the + button'
     add_todo(pg, 'Order more stoneware clay')
     add_todo(pg, 'Collect payment from Meera', {'link_kind': 'invoice_paid', 'invoice_id': seed['inv'], 'client_id': seed['c']})
-    pg.wait_for_selector('.td-lnk:has-text("Records payment for PS-2612-006")')
+    assert pg.locator('.td-lnk').count() == 0, 'to-dos no longer show what ticking them finishes'
     pg.goto(BASE + '#/'); pg.wait_for_selector('.today-todo .todo')
     assert pg.locator('.today-todo .todo-add').count() == 0
     # the + menu has To-do
