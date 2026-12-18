@@ -202,6 +202,27 @@ export function imagePicker({ existing = [], kind = 'product', links = null, pri
   };
 }
 
+// ------------------------------------------------------------------ saving a photo
+// iPhone: the share sheet, whose "Save Image" puts it in Photos. Android and computers: a normal download.
+// If the photo can't be fetched (another site may not allow it), it opens on its own so it can be saved from there.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export async function savePhoto(url, name = 'photo') {
+  const base = name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, ' ') || 'photo';
+  let blob;
+  try { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error(); blob = await r.blob(); }
+  catch { window.open(url, '_blank', 'noopener'); return; }
+  const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/[^a-z0-9].*$/, '');
+  const file = new File([blob], `${base}.${ext}`, { type: blob.type || 'image/jpeg' });
+  if (IOS && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) { if (e?.name !== 'AbortError') toastError(e); }
+    return;
+  }
+  const a = h('a', { href: URL.createObjectURL(file), download: file.name, style: { display: 'none' } });
+  document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  toast('Photo downloaded');
+}
+
 // ------------------------------------------------------------------ lightbox
 // photos: [{path, thumb_path, title, attrs:[...], link:{href,label}}]
 // Photo viewer. Photos sit on a native scroll track, so swiping follows the finger with real momentum;
@@ -231,9 +252,15 @@ export function lightbox(photos, start = 0) {
   const box = h('div', { class: 'lightbox' + (many ? ' many' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Photos' },
     bgs[0], bgs[1], h('div', { class: 'lb-shade' }),
     h('button', { class: 'lb-close', 'aria-label': 'Close', onclick: close }, icon('x')),
+    h('button', { class: 'lb-close lb-save', 'aria-label': 'Download this photo', onclick: () => saveCurrent() }, icon('download')),
     track, prev, next,
     h('div', { class: 'lb-foot' }, info, strip));
 
+  async function saveCurrent() {
+    const p = photos[i];
+    const url = srcs[i].full || await signedSrc(p.path);
+    if (url) savePhoto(url, `${p.title || 'photo'}${many ? ` ${i + 1}` : ''}`);
+  }
   async function load(k) {
     if (k < 0 || k >= photos.length) return;
     const p = photos[k], s = srcs[k], img = slides[k].img;
