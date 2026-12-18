@@ -961,8 +961,10 @@ begin
         where p.archived_at is null and p.status in ('active','on_hold') and s.status not in ('completed','skipped') and s.planned_date < today
         order by s.planned_date limit 8) x),
     'recent_transactions', (select coalesce(jsonb_agg(x), '[]') from (
-        select t.id, t.code, t.direction, t.amount, t.occurred_on, t.method, t.person_name, t.client_name, t.category_name, t.description, t.project_name, t.order_code
-        from public.v_transactions t where t.deleted_at is null order by t.occurred_on desc, t.created_at desc limit 6) x),
+        select t.id, t.code, t.direction, t.amount, t.occurred_on, t.method, t.person_name, t.client_name, t.category_name, t.description, t.project_name, t.order_code,
+               t.invoice_id, t.reverses_id, i.number as invoice_number   -- an invoice payment is a row per service; Today adds them back up
+        from public.v_transactions t left join public.invoices i on i.id = t.invoice_id
+        where t.deleted_at is null order by t.occurred_on desc, t.created_at desc limit 12) x),
     'recent_orders', (select coalesce(jsonb_agg(x), '[]') from (
         select o.id, o.code, o.name, o.client_id, o.client_name, o.status, o.total_value, o.outstanding, o.placed_on, o.expected_on, o.pieces
         from public.v_orders o where o.archived_at is null order by o.placed_on desc, o.created_at desc limit 5) x),
@@ -2228,7 +2230,8 @@ do $$ begin
   end if;
 end $$;
 
-insert into public.schema_info (id, version) values (1, 28)
+-- v29: Today's "Recent" shows a split invoice payment as one amount (dashboard() above now returns the invoice per row)
+insert into public.schema_info (id, version) values (1, 29)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

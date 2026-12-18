@@ -102,16 +102,26 @@ export async function render(page) {
           : p.current_stage_due ? dueLine(p.current_stage_due, today) : startedText(p.current_stage_started, today))),
       icon('right', 'chev')))));
 
-  const activity = d.recent_transactions.length > 0 && h('section', null,
+  // Latest money in or out. An invoice payment is stored as a row per service; add its parts back into one amount.
+  const recent = (() => {
+    const t = d.recent_transactions[0];
+    if (!t) return null;
+    const key = (x) => x.invoice_id && !x.reverses_id && x.direction === 'in' ? `${x.invoice_id}|${x.occurred_on}|${x.method}` : null;
+    const k = key(t);
+    const parts = k ? d.recent_transactions.filter((x) => key(x) === k) : [t];
+    return { t, parts, total: parts.reduce((a, x) => a + paise(x.amount), 0) };
+  })();
+  const activity = recent && h('section', null,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent'), h('a', { class: 'link', href: '#/finance?tab=ledger' }, 'See all')),
-    h('div', { class: 'panel list' }, d.recent_transactions.slice(0, 1).map((t) => h('div', { class: 'row', onclick: async () => {
+    h('div', { class: 'panel list' }, [recent].map(({ t, parts, total }) => h('div', { class: 'row', onclick: async () => {
+      if (parts.length > 1) { location.hash = '#/finance?tab=ledger'; return; }   // the Ledger shows the split
       const full = await api.rpc('transaction_get', { tid: t.id });
       if (full) forms('transaction').then((f) => f.openTransactionForm(full));
     } },
       h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
       h('div', { class: 'grow' }, h('div', { class: 't' }, t.person_name || t.client_name || t.description || (t.direction === 'in' ? 'Money earned' : 'Money spent')),
-        h('div', { class: 's' }, [t.category_name, relDay(t.occurred_on)].filter(Boolean).join(', '))),
-      h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, paise(t.amount)))))));
+        h('div', { class: 's' }, [parts.length > 1 ? `Invoice ${t.invoice_number}` : t.category_name, relDay(t.occurred_on)].filter(Boolean).join(', '))),
+      h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, total))))));
 
   // A suggestion when pieces on parulsao.com aren't in the inventory yet (loads on its own; never holds up Today).
   const webSlot = h('div', { class: 'web-slot' });
