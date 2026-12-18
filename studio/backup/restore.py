@@ -74,7 +74,7 @@ def sql(folder, which=None):
            "do $$ begin if exists (select 1 from public.clients) or exists (select 1 from public.transactions) then "
            "raise exception 'This project already has data. Restore only into an empty project.'; end if; end $$;"]
     # two links point "forward" (invoice → its latest payment, piece → its cover photo): load without them, then fill them in
-    later = {'invoices': 'transaction_id', 'products': 'primary_media_id'}
+    later = {'invoices': 'transaction_id', 'products': 'primary_media_id', 'projects': 'follows_project_id', 'project_stages': 'follows_stage_id'}   # links filled in once every row exists
     fixups = []
     for t in TABLES:
         rows = d.get(t, [])
