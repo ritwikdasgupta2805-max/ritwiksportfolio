@@ -120,8 +120,21 @@ export function openPiece(p, photos = []) {
       foot.push(edit, add);
     }
   } else {
-    foot.push(h('button', { class: 'btn primary', onclick: async () => { await s.close(); location.hash = `#/inventory/${p.id}`; } }, 'Open piece'));
+    foot.push(editBtn(p.id),
+      h('button', { class: 'btn primary', onclick: async () => { await s.close(); location.hash = `#/inventory/${p.id}`; } }, 'Open piece'));
   }
+  // Edit the studio piece right from here: name, price, client prices, details.
+  function editBtn(id) {
+    return h('button', { class: 'btn', onclick: async () => {
+      try {
+        const d = await api.rpc('product_detail', { pid: id });
+        await s.close();
+        const m = await import('./forms/product.js');
+        if (await m.openProductForm(d)) store.changed();
+      } catch (e) { toastError(e); }
+    } }, icon('edit'), 'Edit');
+  }
+  if (w?.in_studio && !foot.length) foot.push(editBtn(w.in_studio));
   const close = h('button', { class: 'pv-close', 'aria-label': 'Close', onclick: () => s.close() }, icon('down'));
   body.prepend(close);
   const s = sheet({ title: name, body, foot: foot.length ? foot : null });
