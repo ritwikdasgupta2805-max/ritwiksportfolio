@@ -2030,3 +2030,17 @@ a.cb-row:active { opacity: .7; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-part-name::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--line-2); }
 .tx-amt.sm { font-weight: 400; }
+/* to-do: clients it's for */
+.ctag-field { display: grid; gap: 8px; }
+.ctag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctag-row[hidden] { display: none; }
+.ctag { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 4px 0 12px; border-radius: 16px;
+  background: var(--cobalt-wash); color: var(--cobalt); font-size: 15px; font-weight: 550; }
+.ctag-x { display: grid; place-items: center; width: 26px; height: 26px; border: 0; background: none; color: inherit; border-radius: 50%; padding: 0; cursor: pointer; }
+.ctag-x svg { width: 14px; height: 14px; }
+.ctag-x:active { background: rgba(0,0,0,.06); }
+.td-clients { display: inline-flex; align-items: center; gap: 4px; }
+.td-clients svg { width: 13px; height: 13px; }
+.ctag-offer:empty { display: none; }
+.ctag-offer { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--card, #fff); border: 1px solid var(--line); font-size: 15px; }
+.ctag-offer > span { flex: 1; min-width: 0; color: var(--ink-2, #424245); }

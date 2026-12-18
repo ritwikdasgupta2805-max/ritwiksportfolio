@@ -2193,7 +2193,31 @@ left join public.orders o on o.id = t.order_id
 left join public.categories cat on cat.id = t.category_id;
 grant select on public.v_transactions to authenticated;
 
-insert into public.schema_info (id, version) values (1, 26)
+-- ---------------------------------------------------------------- v27: tag clients on a to-do
+-- Just a note of who the work is for ("5 mugs for Asha and Nidhi"); it doesn't touch projects or balances.
+alter table public.todos add column if not exists tag_client_ids uuid[] not null default '{}';
+create or replace function public.todo_list() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(q.x order by q.done, q.due_on nulls last, q.created_at), '[]') from (
+    select to_jsonb(t) || jsonb_build_object(
+             'done', t.done_at is not null,
+             'stage_name', st.name, 'stage_status', st.status, 'project_id', st.project_id, 'project_name', pr.name,
+             'invoice_number', i.number, 'invoice_status', i.status, 'invoice_total', i.total, 'invoice_bill_name', i.bill_name,
+             'client_name', c.name,
+             'tag_clients', coalesce((select jsonb_agg(jsonb_build_object('id', tc.id, 'name', tc.name) order by array_position(t.tag_client_ids, tc.id))
+                                      from public.clients tc where tc.id = any(t.tag_client_ids)), '[]'::jsonb)) as x,
+           t.done_at is not null as done, t.due_on, t.created_at
+    from public.todos t
+    left join public.project_stages st on st.id = t.project_stage_id
+    left join public.projects pr on pr.id = st.project_id
+    left join public.invoices i on i.id = t.invoice_id
+    left join public.clients c on c.id = t.client_id
+    where t.deleted_at is null and (t.done_at is null or t.done_at > now() - interval '30 days')) q);
+end $$;
+
+insert into public.schema_info (id, version) values (1, 27)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

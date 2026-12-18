@@ -69,6 +69,7 @@ export function todoRow(t, { compact = false } = {}) {
   const meta = [
     t.due_on && !t.done && !(compact && t.due_on === t0) ? h('span', { class: 'td-due' + (overdue ? ' is-late' : t.due_on === t0 ? ' is-today' : '') }, dueLabel(t.due_on)) : '',
     linkText(t) ? h('span', { class: 'td-lnk' }, icon('link'), linkText(t)) : '',
+    (t.tag_clients || []).length ? h('span', { class: 'td-clients' }, icon('clients'), t.tag_clients.map((c) => c.name).join(', ')) : '',
     !compact && t.notes ? h('span', { class: 'td-note' }, t.notes.split('\n')[0]) : '',
   ].filter(Boolean);
   const row = h('div', { class: 'todo' + (t.done ? ' done' : '') },
@@ -91,7 +92,8 @@ export function quickAddBar({ due = null, placeholder = 'Add a to-do' } = {}) {
     try {
       const lk = await store.lookups();
       const s = suggestLinks(title, lk)[0];      // a confident match links itself
-      await api.save('todos', { title, due_on: due, ...(s && s.strong ? s.rec : {}) });
+      const tagged = clientsInTitle(title, store.peek()?.clients || lk.clients || []).found;
+      await api.save('todos', { title, due_on: due, tag_client_ids: tagged.map((c) => c.id), ...(s && s.strong ? s.rec : {}) });
       inp.value = '';
       toast(s && s.strong ? `Added. ${s.label}` : 'Added');
       store.changed();
@@ -143,4 +145,34 @@ export function groupTodos(list) {
     someday: open.filter((t) => !t.due_on),
     done: list.filter((t) => t.done).sort((a, b) => String(b.done_at).localeCompare(String(a.done_at))),
   };
+}
+
+// Read client names out of a to-do ("200 mugs for Natalia"). Returns clients already on file, and a
+// name after "for" that isn't a client yet, so the form can offer to add it.
+const NOT_NAMES = new Set(['today', 'tomorrow', 'tonight', 'now', 'next', 'this', 'that', 'the', 'a', 'an', 'my', 'me', 'her', 'him', 'them', 'us', 'it',
+  'studio', 'sale', 'sales', 'website', 'kiln', 'firing', 'show', 'exhibition', 'market', 'order', 'orders', 'stock', 'week', 'weekend', 'monday',
+  'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'workshop', 'class', 'gallery', 'photos', 'photo', 'shoot', 'later', 'all', 'everyone', 'some', 'two', 'both', 'each', 'gift', 'gifts', 'diwali', 'christmas', 'cafe', 'restaurant', 'hotel', 'home', 'drying', 'glazing', 'bisque', 'sample', 'samples', 'testing', 'test']);
+export function clientsInTitle(title, clients = []) {
+  const text = ` ${String(title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  const firstCount = {};
+  for (const c of clients) { const f = (c.name || '').toLowerCase().split(/\s+/)[0]; if (f) firstCount[f] = (firstCount[f] || 0) + 1; }
+  const found = clients.filter((c) => {
+    const full = (c.name || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (full.length >= 3 && text.includes(` ${full} `)) return true;
+    const f = full.split(' ')[0];
+    return f.length >= 3 && firstCount[f] === 1 && !NOT_NAMES.has(f) && text.includes(` ${f} `);
+  });
+  // a name after "for", one or two words, when no client by that name exists
+  let newName = null;
+  const m = String(title || '').match(/\bfor\s+([\p{L}][\p{L}'.-]*)(?:\s+([\p{L}][\p{L}'.-]*))?/iu);
+  if (m && !NOT_NAMES.has(m[1].toLowerCase())) {
+    const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+    const words = [m[1]];
+    if (m[2] && /^\p{Lu}/u.test(m[2]) && !NOT_NAMES.has(m[2].toLowerCase())) words.push(m[2]);   // "for Natalia Rao"
+    const nm = words.map(cap).join(' ');
+    const known = found.some((c) => c.name.toLowerCase().startsWith(m[1].toLowerCase()))
+      || clients.some((c) => c.name.toLowerCase().split(/\s+/)[0] === m[1].toLowerCase());
+    if (!known && /\p{L}{2,}/u.test(m[1])) newName = nm;
+  }
+  return { found, newName };
 }

@@ -1,18 +1,15 @@
-// Add or edit a to-do: title, when, notes, and what ticking it also finishes.
+// Add or edit a to-do: title, clients it's for, when, notes. (Older to-dos may still carry a link.)
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { h, clear, sheet, field, input, textarea, select, chipChoice, toast, toastError, todayISO, inr, paise, moreButton, fmtDate } from '../ui.js';
-import { addDays, suggestLinks, FIRING_NAMES, setDone } from '../todo.js';
+import { addDays, suggestLinks, FIRING_NAMES, setDone, clientsInTitle } from '../todo.js';
+import { clientTags } from './pickers.js';
 
 const LINKS = [['', 'Nothing'], ['stage', 'Project stage'], ['invoice_sent', 'Send invoice'], ['invoice_paid', 'Invoice payment'], ['firing', 'Kiln firing']];
 const FIRINGS = [['bisque', 'Bisque'], ['glaze', 'Glaze'], ['on_glaze', 'On-glaze']];
 
-function nextWeekday(iso, dow) { // dow 1 = Monday … 6 = Saturday
-  const d = new Date(iso + 'T00:00:00Z'); const cur = d.getUTCDay();
-  return addDays(iso, ((dow - cur + 7) % 7) || 7);
-}
 
 export async function openTodoForm(existing = null, preset = {}) {
   const t = existing || {};
@@ -29,24 +26,54 @@ export async function openTodoForm(existing = null, preset = {}) {
   // ---- when
   // Quick choices are chips. "Pick a date" is the phone's own date picker under a chip, so a tap opens it
   // directly and nothing redraws while it is open.
-  const DUE = [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This weekend'], ['next', 'Next week']];
-  const dueKey = (d) => !d ? null : d === t0 ? 'today' : d === addDays(t0, 1) ? 'tomorrow' : d === nextWeekday(t0, 6) ? 'week' : d === nextWeekday(t0, 1) ? 'next' : 'pick';
-  const dateI = h('input', { type: 'date', value: due || '', 'aria-label': 'Pick a date' });
+  const DUE = [['today', 'Today'], ['tomorrow', 'Tomorrow']];
+  const dueKey = (d) => !d ? null : d === t0 ? 'today' : d === addDays(t0, 1) ? 'tomorrow' : 'pick';
+  const dateI = h('input', { type: 'date', value: due || '', 'aria-label': 'Choose date' });
   const dateText = h('span');
   const dateChip = h('label', { class: 'chip date-chip' }, icon('calendar'), dateText, dateI);
   const showDate = () => {
     const custom = dueKey(due) === 'pick';
     dateChip.classList.toggle('on', custom);
-    dateText.textContent = custom ? fmtDate(due, { year: due.slice(0, 4) !== t0.slice(0, 4) }) : 'Pick a date';
+    dateText.textContent = custom ? fmtDate(due) : 'Choose date';
   };
   const dueC = chipChoice(DUE, dueKey(due), (k) => {
-    due = k === 'today' ? t0 : k === 'tomorrow' ? addDays(t0, 1) : k === 'week' ? nextWeekday(t0, 6) : k === 'next' ? nextWeekday(t0, 1) : null;
+    due = k === 'today' ? t0 : k === 'tomorrow' ? addDays(t0, 1) : null;
     dateI.value = due || '';
     showDate();
   });
   dateI.addEventListener('change', () => { due = dateI.value || null; const k = dueKey(due); dueC.set(k === 'pick' ? null : k); showDate(); });
   dueC.style.display = 'contents';   // its chips and the date chip share one row
   showDate();
+
+  // ---- clients this is for (a note only; projects and balances are untouched)
+  const tags = clientTags(t.tag_clients || preset.tag_clients || []);
+  // Names in the to-do tag themselves ("200 mugs for Natalia"). A name that isn't a client yet gets an offer to add it.
+  const offerBox = h('div', { class: 'ctag-offer' });
+  const skipped = new Set();
+  const auto = new Set();               // tags that came from the text, not picked by hand             // tags she removed or offers she dismissed don't come back
+  let offerTimer;
+  function readNames() {
+    const { found, newName } = clientsInTitle(titleI.value, store.peek()?.clients || lk.clients || []);
+    const ids = new Set(found.map((c) => c.id));
+    for (const id of [...auto]) if (!ids.has(id)) { tags.remove(id); auto.delete(id); }   // name edited out of the text
+    for (const c of found) if (!skipped.has(c.id) && !tags.ids().includes(c.id)) { tags.add(c); auto.add(c.id); }
+    clearTimeout(offerTimer);
+    offerBox.replaceChildren();
+    if (!newName || skipped.has('new:' + newName.toLowerCase())) return;
+    offerTimer = setTimeout(() => {     // wait for her to finish the word
+      offerBox.replaceChildren(h('span', null, `${newName} isn’t a client yet.`),
+        h('button', { type: 'button', class: 'btn sm', onclick: async (e) => {
+          const btn = e.currentTarget; btn.disabled = true;
+          try {
+            const c = await api.save('clients', { name: newName });
+            tags.add(c); store.changed(); toast(`${c.name} added as a client`); offerBox.replaceChildren();
+          } catch (err) { toastError(err); btn.disabled = false; }
+        } }, 'Add as client'),
+        h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Not a client', onclick: () => { skipped.add('new:' + newName.toLowerCase()); offerBox.replaceChildren(); } }, icon('x')));
+    }, 700);
+  }
+  tags.onRemove = (c) => { skipped.add(c.id); auto.delete(c.id); };
+  titleI.addEventListener('input', readNames);
 
   // ---- link
   const targetBox = h('div');
@@ -97,7 +124,7 @@ export async function openTodoForm(existing = null, preset = {}) {
     try {
       const k = link.link_kind || null;
       await api.save('todos', {
-        id: t.id, title, notes: notesI.value.trim() || null, due_on: due,
+        id: t.id, title, notes: notesI.value.trim() || null, due_on: due, tag_client_ids: tags.ids(),
         link_kind: k,
         project_stage_id: k === 'stage' ? link.project_stage_id : null,
         invoice_id: k === 'invoice_sent' || k === 'invoice_paid' ? link.invoice_id : null,
@@ -110,6 +137,7 @@ export async function openTodoForm(existing = null, preset = {}) {
     } catch (err) { toastError(err); save.disabled = false; }
   } },
     fTitle,
+    field('Clients', h('div', { class: 'ctag-field' }, offerBox, tags.el), { full: true, optional: true, group: true }),
     field('When', h('div', { class: 'choice-row' }, dueC, dateChip), { full: true }),
     field('Notes', notesI, { full: true, optional: true }));
 

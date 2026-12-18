@@ -44,3 +44,32 @@ export function clientPicker({ clientId = null, name = '', allowFreeText = false
   const el = h('div', null, wrap, status);
   return { el, input: inp, get: () => ({ client, name: inp.value.trim() }) };
 }
+
+// Tag several clients: picked names show as removable chips, the search box below adds more.
+export function clientTags(initial = []) {
+  let picked = initial.filter((c) => c && c.id).map((c) => ({ id: c.id, name: c.name }));
+  const chips = h('div', { class: 'ctag-row' });
+  const inp = input({ placeholder: 'Search clients', autocapitalize: 'words', autocomplete: 'off', 'aria-label': 'Tag a client' });
+  const draw = () => {
+    chips.replaceChildren(...picked.map((c) => h('span', { class: 'ctag' }, c.name,
+      h('button', { type: 'button', class: 'ctag-x', 'aria-label': `Remove ${c.name}`, onclick: () => { picked = picked.filter((x) => x.id !== c.id); draw(); self.onRemove?.(c); } }, icon('x')))));
+    chips.hidden = !picked.length;
+    inp.placeholder = picked.length ? 'Add another client' : 'Search clients';
+  };
+  const add = (c) => { if (c && !picked.some((x) => x.id === c.id)) picked.push({ id: c.id, name: c.name }); inp.value = ''; draw(); };
+  const wrap = autocomplete(inp, {
+    source: (q) => (store.peek()?.clients || []).filter((c) => !picked.some((x) => x.id === c.id) && textMatch(q, c.name, c.phone, c.code))
+      .map((c) => ({ label: c.name, sub: fmtPhone(c.phone) || c.code, value: c })),
+    onPick: async (it, text) => {
+      if (it) { add(it.value); return; }
+      try {
+        const r = await resolveClient(text);
+        if (r?.client) { add(r.client); if (r.created) { toast(`${r.client.name} added as a client`); store.changed(); } }
+      } catch (e) { toastError(e); }
+    },
+    newLabel: (q) => `Add “${q}” as a new client`,
+  });
+  draw();
+  const self = { el: h('div', { class: 'ctag-field' }, chips, wrap), ids: () => picked.map((c) => c.id), add, remove: (id) => { picked = picked.filter((x) => x.id !== id); draw(); }, onRemove: null };
+  return self;
+}
