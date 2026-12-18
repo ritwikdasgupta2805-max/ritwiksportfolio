@@ -1990,3 +1990,19 @@ a.cb-row:active { opacity: .7; }
 .due-sum b.in { color: var(--jade, #1E7A4C); }
 .due-sum .due-total span { color: var(--ink); font-weight: 600; }
 .due-sum .due-total b { font-size: 19px; }
+/* Today: this month's money, net first */
+.month-card { display: block; padding: 18px 20px 16px; color: inherit; text-decoration: none; }
+.mc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mc-top .k, .mc-split .k { font-size: 14px; color: var(--ink-3); }
+.mc-net { margin-top: 2px; font-size: 28px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mc-net.neg { color: #C0392B; }
+.mc-top .chev { color: var(--line-2); flex: none; }
+.mc-bar { display: flex; gap: 3px; height: 6px; margin: 14px 0 12px; }
+.mc-bar span { border-radius: 3px; min-width: 3px; }
+.mc-bar .in { background: #2E9E5B; }
+.mc-bar .out { flex: 1; background: #D9534F; }
+.mc-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mc-split > div { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; }
+.mc-split .dot { width: 8px; height: 8px; border-radius: 50%; }
+.mc-split .dot.in { background: #2E9E5B; } .mc-split .dot.out { background: #D9534F; }
+.mc-split b { grid-column: 1 / -1; font-size: 17px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 2px; }

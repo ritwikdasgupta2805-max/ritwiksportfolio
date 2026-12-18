@@ -78,11 +78,17 @@ export async function render(page) {
   const m = d.month;
   const inc = paise(m.income), exp = paise(m.expense), pinc = paise(m.prev_income);
   const change = pinc > 0 ? Math.round(((inc - pinc) / pinc) * 100) : null;
-  const month = h('a', { class: 'panel month-line', href: '#/finance' },
-    h('div', null, h('div', { class: 'k' }, 'Earned'), h('div', { class: 'v in' }, inr(inc))),
-    h('div', null, h('div', { class: 'k' }, 'Spent'), h('div', { class: 'v out' }, inr(exp))),
-    h('div', null, h('div', { class: 'k' }, 'Net'), h('div', { class: 'v' }, inr(inc - exp, { sign: true }))),
-    icon('right', 'chev'));
+  // Net is the headline; earned and spent sit under it, with a bar showing how they compare. Whole rupees only.
+  const whole = (v) => Math.round(v / 100) * 100;
+  const share = inc + exp > 0 ? Math.round((inc / (inc + exp)) * 100) : 50;
+  const month = h('a', { class: 'panel month-card', href: '#/finance' },
+    h('div', { class: 'mc-top' },
+      h('div', null, h('div', { class: 'k' }, 'Net this month'), h('div', { class: 'mc-net' + (inc - exp < 0 ? ' neg' : '') }, inr(whole(inc - exp), { sign: true }))),
+      icon('right', 'chev')),
+    h('div', { class: 'mc-bar', 'aria-hidden': 'true' }, h('span', { class: 'in', style: { width: share + '%' } }), h('span', { class: 'out' })),
+    h('div', { class: 'mc-split' },
+      h('div', null, h('span', { class: 'dot in' }), h('span', { class: 'k' }, 'Earned'), h('b', null, inr(whole(inc)))),
+      h('div', null, h('span', { class: 'dot out' }), h('span', { class: 'k' }, 'Spent'), h('b', null, inr(whole(exp))))));
 
   // ---------------------------------------------------------------- projects and activity
   const projects = d.active_projects.length > 0 && h('section', null,
