@@ -342,8 +342,8 @@ export async function render(page, _p, query) {
           splitGroups(list).map((g) => g.parts ? splitCard(g) : card(g.t))]))]);
     function card(t, part = false) {
       return h('div', { class: 'tx-card' + (part ? ' tx-part' : ''), onclick: () => open(t) },
-        part ? h('span', { class: 'tx-part-dot' }) : h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
-        h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: part ? 550 : 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+        h('span', { class: 'dir-dot ' + t.direction + (part ? ' tx-spacer' : '') }, part ? null : icon(t.direction)),
+        h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: part ? 'tx-part-name' : '', style: part ? {} : { fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
             part ? (t.category_name || 'Other') : (t.person_name || t.description || t.category_name || 'Transaction')),
           !part && h('div', { class: 'muted', style: { fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, [t.category_name, t.description !== (t.person_name || t.description) ? t.description : null, METHODS[t.method], t.project_name].filter(Boolean).join(', '))),
         state.deleted ? restore(t) : h('div', { class: 'tx-amt ' + t.direction + (part ? ' sm' : '') }, txSigned(t.direction, t.p)));
