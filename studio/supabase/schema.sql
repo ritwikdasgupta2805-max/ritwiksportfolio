@@ -766,8 +766,7 @@ begin
   return (
     select coalesce(jsonb_agg(to_jsonb(c) || jsonb_build_object(
       'active_orders', (select count(*) from public.orders o where o.client_id = c.id and o.archived_at is null and o.status not in ('delivered','cancelled')),
-      'outstanding',   (select coalesce(sum(greatest(o.outstanding, 0)), 0) from public.v_orders o where o.client_id = c.id and o.archived_at is null and o.status <> 'cancelled')
-                       + (select coalesce(sum(p.due), 0) from public.v_projects p where p.client_id = c.id and p.archived_at is null),
+      'outstanding',   public.client_due(c.id),
       'received',      (select coalesce(sum(t.amount), 0) from public.transactions t where t.client_id = c.id and t.direction = 'in' and t.deleted_at is null),
       'project_names', (select coalesce(jsonb_agg(p.name || ' ' || p.code), '[]') from public.projects p where p.client_id = c.id and p.archived_at is null),
       'order_codes',   (select coalesce(jsonb_agg(o.code || ' ' || o.name), '[]') from public.orders o where o.client_id = c.id and o.archived_at is null),
@@ -799,8 +798,9 @@ begin
       'received', (select coalesce(sum(amount), 0) from public.transactions where client_id = cid and direction = 'in' and deleted_at is null),
       'sent',     (select coalesce(sum(amount), 0) from public.transactions where client_id = cid and direction = 'out' and deleted_at is null),
       'order_value', (select coalesce(sum(total_value), 0) from public.orders where client_id = cid and archived_at is null and status <> 'cancelled'),
-      'outstanding', (select coalesce(sum(greatest(outstanding, 0)), 0) from public.v_orders where client_id = cid and archived_at is null and status <> 'cancelled')
-                     + (select coalesce(sum(due), 0) from public.v_projects where client_id = cid and archived_at is null),
+      'outstanding', public.client_due(cid),
+      'billed', public.client_billed(cid),
+      'paid_toward', public.client_paid_toward(cid),
       'services', (select coalesce(sum(amount), 0) from public.v_transactions where client_id = cid and is_service and direction = 'in' and deleted_at is null)
     )
   );
@@ -835,6 +835,8 @@ begin
                 order by s.position), '[]') from public.project_stages s where s.project_id = pid),
     'references', (select coalesce(jsonb_agg(to_jsonb(m) order by m.position, m.created_at), '[]') from public.media m where m.project_id = pid and m.stage_id is null),
     'final_order', (select coalesce(jsonb_agg(to_jsonb(i) order by i.position, i.created_at), '[]') from public.project_order_items i where i.project_id = pid),
+    'invoices', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'number', i.number, 'status', i.status, 'total', i.total, 'issued_on', i.issued_on)
+                   order by i.issued_on desc, i.created_at desc), '[]') from public.invoices i where i.project_id = pid and i.deleted_at is null),
     'pieces', (select coalesce(jsonb_agg(jsonb_build_object('id', vp.id, 'name', vp.name, 'status', vp.status, 'image_path', vp.image_path, 'image_thumb', vp.image_thumb)
                  order by vp.created_at), '[]') from public.v_products vp where vp.project_id = pid and vp.archived_at is null),
     'orders', (select coalesce(jsonb_agg(public.order_json(o) order by o.placed_on, o.created_at), '[]') from public.v_orders o where o.project_id = pid and o.archived_at is null),
@@ -1918,16 +1920,16 @@ begin
   left_ := round(amount, 2);
   select sum(share), count(*) into whole, n from public.invoice_category_shares(iid);
   if coalesce(whole, 0) <= 0 then
-    insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id)
-    values ('in', left_, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, iid);
+    insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id, project_id)
+    values ('in', left_, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, iid, inv.project_id);
   else
     for r in select * from public.invoice_category_shares(iid) loop
       k := k + 1;
       part := case when k = n then left_ else round(round(amount, 2) * r.share / whole, 2) end;
       left_ := left_ - part;
       if part > 0 then
-        insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id, category_id)
-        values ('in', part, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, iid, r.category_id);
+        insert into public.transactions (direction, amount, occurred_on, method, client_id, person_name, description, invoice_id, category_id, project_id)
+        values ('in', part, d, coalesce(pay_method, 'upi'), inv.client_id, inv.bill_name, 'Invoice ' || inv.number, iid, r.category_id, inv.project_id);
       end if;
     end loop;
   end if;
@@ -2138,7 +2140,43 @@ begin
   end loop;
 end $$;
 
-insert into public.schema_info (id, version) values (1, 25)
+-- ---------------------------------------------------------------- v26: invoices from a project; one running balance per client
+alter table public.invoices add column if not exists project_id uuid references public.projects(id) on delete set null;
+
+-- What a client has been billed: orders, invoices, and projects not invoiced yet (an invoiced project counts once, by its invoice).
+create or replace function public.client_billed(cid uuid) returns jsonb
+language sql stable security invoker set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x->>'on' desc), '[]') from (
+    select jsonb_build_object('kind', 'order', 'id', o.id, 'name', o.name, 'amount', o.total_value, 'on', o.placed_on) x
+    from public.orders o where o.client_id = cid and o.archived_at is null and o.status <> 'cancelled' and o.total_value > 0
+    union all
+    select jsonb_build_object('kind', 'project', 'id', p.id, 'name', p.name, 'amount', p.quoted, 'on', p.start_date)
+    from public.projects p where p.client_id = cid and p.archived_at is null and p.status <> 'cancelled' and p.quoted > 0
+      and not exists (select 1 from public.invoices i where i.project_id = p.id and i.deleted_at is null)
+    union all
+    select jsonb_build_object('kind', 'invoice', 'id', i.id, 'name', 'Invoice ' || i.number, 'amount', i.total, 'on', i.issued_on, 'project_id', i.project_id)
+    from public.invoices i where i.client_id = cid and i.deleted_at is null and i.total > 0) b(x)
+$$;
+
+-- Money from a client that goes toward what they owe: anything tied to an invoice, order or project, and any
+-- other payment from them, except a studio service or a piece sold and paid for on the spot.
+create or replace function public.client_paid_toward(cid uuid) returns numeric
+language sql stable security invoker set search_path = public as $$
+  select coalesce(sum(t.amount), 0) from public.transactions t left join public.categories k on k.id = t.category_id
+  where t.client_id = cid and t.direction = 'in' and t.deleted_at is null
+    and (t.invoice_id is not null or t.order_id is not null or t.project_id is not null
+         or (t.product_id is null and coalesce(k.is_service, false) = false))
+$$;
+
+-- Still due from a client: everything billed, less what they've paid toward it, however it was recorded.
+create or replace function public.client_due(cid uuid) returns numeric
+language sql stable security invoker set search_path = public as $$
+  select greatest(
+    coalesce((select sum((x->>'amount')::numeric) from jsonb_array_elements(public.client_billed(cid)) x), 0)
+    - public.client_paid_toward(cid), 0)::numeric(12,2)
+$$;
+
+insert into public.schema_info (id, version) values (1, 26)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

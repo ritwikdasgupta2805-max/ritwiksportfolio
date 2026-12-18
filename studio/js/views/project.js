@@ -10,6 +10,7 @@ import { moreButton } from '../ui.js';
 import { stageIcon, dueLine, startedText } from './project-bits.js';
 import { imagePicker, lightbox, photoGrid } from '../images.js';
 import { catTag } from './project-bits.js';
+import { STATUS as INV_STATUS } from '../invoice/model.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 const OPEN = (s) => !['completed', 'skipped'].includes(s.status);
@@ -404,7 +405,29 @@ export async function render(page, [id]) {
           h('span', { class: 'fo-a' }, i.unit_price != null ? inr(paise(Number(i.quantity) * Number(i.unit_price))) : ''))),
         h('div', { class: 'fo-total' }, h('span', null, 'Total'), h('b', null, inr(paise(orderTotal))))]
       : h('div', { class: 'fo-empty' }, h('p', null, 'The pieces and prices agreed with the client.'),
-          h('button', { class: 'btn', onclick: () => lineSheet() }, icon('plus'), 'Add a piece'))));
+          h('button', { class: 'btn', onclick: () => lineSheet() }, icon('plus'), 'Add a piece'))),
+    (d.invoices || []).length > 0 && h('div', { class: 'panel list fo-inv' }, d.invoices.map((iv) => h('a', { class: 'row', href: `#/me/invoices/${iv.id}` },
+      h('span', { class: 'fo-inv-ic' }, icon('file')),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, `Invoice ${iv.number}`), h('div', { class: 's' }, `${INV_STATUS[iv.status] || iv.status} · ${fmtDate(iv.issued_on)}`)),
+      h('div', { class: 'end' }, inr(paise(iv.total))), icon('right', 'chev')))),
+    lines.length > 0 && h('button', { class: 'btn block fo-gen', onclick: generateInvoice }, icon('file'), (d.invoices || []).length ? 'Generate another invoice' : 'Generate invoice'));
+
+  // An invoice that starts from the final order; other services and charges get added in the same sheet.
+  async function generateInvoice() {
+    try {
+      const lk = await store.lookups();
+      const c = (lk.clients || []).find((x) => x.id === p.client_id);
+      const { openInvoiceForm } = await forms('invoice');
+      const { SECTION_TYPES } = await import('../invoice/model.js');
+      const preset = {
+        project_id: p.id, client_id: p.client_id || null, bill_name: c?.name || p.client_name || '',
+        bill_lines: c ? [c.address, c.phone].filter(Boolean).join('\n') : '',
+        sections: [{ type: 'products', ...SECTION_TYPES.products, title: 'Final order', qty_label: 'Qty', rate_label: 'Price each',
+          items: lines.map((i) => ({ description: i.piece, qty: Number(i.quantity), rate: i.unit_price == null ? '' : Number(i.unit_price) })) }],
+      };
+      if (await openInvoiceForm(null, { preset })) store.changed();
+    } catch (e) { toastError(e); }
+  }
 
   function lineSheet(line = null) {
     const piece = input({ value: line?.piece || '', placeholder: 'e.g. Black 180 ml cup', autocapitalize: 'sentences', autofocus: true });

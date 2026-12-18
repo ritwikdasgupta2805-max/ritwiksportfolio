@@ -99,15 +99,21 @@ export async function render(page, [id], query) {
   }
 
   // Still due: each order or project with money outstanding
+  // Everything billed to the client, less everything they've paid, however it was recorded.
   function dueSheet() {
-    const items = [
-      ...d.orders.filter((o) => o.status !== 'cancelled' && paise(o.outstanding) > 0).map((o) => ({ label: o.name, sub: `Order · ${inr(paise(o.total_value))} in total`, v: paise(o.outstanding), href: `#/orders/${o.id}` })),
-      ...d.projects.filter((p) => p.status !== 'cancelled' && paise(p.due) > 0).map((p) => ({ label: p.name, sub: `Project · ${inr(paise(p.quoted))} quoted`, v: paise(p.due), href: `#/projects/${p.id}` })),
-    ].sort((a, b) => b.v - a.v);
-    const s = sheet({ title: `Still due: ${inr(paise(t.outstanding))}`, body: h('div', { class: 'panel list' }, items.map((x) => h('a', { class: 'row', href: x.href, onclick: () => s.close() },
-      h('div', { class: 'grow' }, h('div', { class: 't' }, x.label), h('div', { class: 's' }, x.sub)),
-      h('div', { class: 'end' }, h('div', { class: 'tx-amt out' }, inr(x.v)), h('div', { class: 's' }, 'due')), icon('right', 'chev')))) });
+    const billed = (t.billed || []).map((x) => ({ label: x.name, sub: { order: 'Order', project: 'Project', invoice: 'Invoice' }[x.kind] + (x.on ? ` · ${fmtDate(x.on)}` : ''),
+      v: paise(x.amount), href: x.kind === 'order' ? `#/orders/${x.id}` : x.kind === 'project' ? `#/projects/${x.id}` : `#/me/invoices/${x.id}` }));
+    const billedTotal = billed.reduce((n, x) => n + x.v, 0);
+    const s = sheet({ title: `Still due: ${inr(paise(t.outstanding))}`, body: h('div', null,
+      h('div', { class: 'panel list' }, billed.map((x) => h('a', { class: 'row', href: x.href, onclick: () => s.close() },
+        h('div', { class: 'grow' }, h('div', { class: 't' }, x.label), h('div', { class: 's' }, x.sub)),
+        h('div', { class: 'end' }, inr(x.v)), icon('right', 'chev')))),
+      h('div', { class: 'panel due-sum' },
+        h('div', null, h('span', null, 'Billed'), h('b', null, inr(billedTotal))),
+        h('div', null, h('span', null, 'Received'), h('b', { class: 'in' }, '− ' + inr(paise(t.paid_toward ?? t.received)))),
+        h('div', { class: 'due-total' }, h('span', null, 'Still due'), h('b', null, inr(paise(t.outstanding)))))) });
   }
+
 
 
   // ---------------------------------------------------------------- tabs

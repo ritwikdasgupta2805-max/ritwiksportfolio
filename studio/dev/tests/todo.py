@@ -7,8 +7,11 @@ def toast_wait(pg, t): pg.locator('.toast', has_text=t).first.wait_for(timeout=8
 def add_todo(pg, title, link=None):
     pg.locator('.fab').click(); pg.wait_for_timeout(500); s = sheet(pg)
     lab(s, 'To-do').fill(title); pg.wait_for_timeout(200)
-    if link: s.locator('.todo-sugg .chip', has_text=link).click()
     s.get_by_role('button', name='Add to-do').click(); toast_wait(pg, 'Added'); pg.wait_for_timeout(600)
+    if link:   # the form no longer links to-dos; older linked ones still work, so link it the way they were stored
+        pg.evaluate('''async ([title, rec]) => { const {api} = await import('./js/api.js'); const t = (await api.rpc('todo_list')).find(x => x.title === title);
+          await api.save('todos', {id: t.id, ...rec}); }''', [title, link])
+        pg.reload(); pg.wait_for_selector('.grid2, .todo-page')
 def q(pg, sql): return pg.evaluate("async (a) => { const {api} = await import('./js/api.js'); return api.rpc(a[0], a[1]); }", sql)
 
 with sync_playwright() as p:
@@ -31,7 +34,7 @@ with sync_playwright() as p:
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
     assert pg.locator('.todo-page .todo-add').is_hidden(), 'phones add with the + button'
     add_todo(pg, 'Order more stoneware clay')
-    add_todo(pg, 'Collect payment from Meera', 'Records payment for PS-2612-006')
+    add_todo(pg, 'Collect payment from Meera', {'link_kind': 'invoice_paid', 'invoice_id': seed['inv'], 'client_id': seed['c']})
     pg.wait_for_selector('.td-lnk:has-text("Records payment for PS-2612-006")')
     pg.goto(BASE + '#/'); pg.wait_for_selector('.today-todo .todo')
     assert pg.locator('.today-todo .todo-add').count() == 0
@@ -39,20 +42,19 @@ with sync_playwright() as p:
     pg.locator('.fab').click(); pg.wait_for_timeout(400); assert pg.locator('.quick button', has_text='To-do').count() == 1
     pg.locator('.sheet.on').last.get_by_role('button', name='Close').click(); pg.wait_for_timeout(400)
 
-    # full form from the Me tab: link a stage through a suggestion
+    # full form from the Me tab: just the to-do, when and notes (no "Ticking it also")
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
     assert pg.locator('.seg-row .seg button.on').inner_text() == 'To do'
     pg.locator('.fab').click(); pg.wait_for_timeout(500); s = sheet(pg)
+    assert 'Ticking it also' not in s.inner_text() and s.locator('.todo-sugg').count() == 0
     lab(s, 'To-do').fill('Finish the project brief for Lotus vases'); pg.wait_for_timeout(200)
-    sug = s.locator('.todo-sugg .chip', has_text='Completes Project Brief in Lotus vases'); assert sug.count() == 1, s.locator('.todo-sugg').inner_text()
-    sug.click(); assert s.locator('.choice-row .chip.on', has_text='Project stage').count() == 1
-    assert s.locator('label .chip').count() == 0, 'chips must not sit inside a <label> (Safari re-sends taps to the first chip)'
-    s.locator('.choice-row .chip', has_text='Send invoice').click(); assert s.locator('.field', has=pg.locator('> span', has_text='Invoice')).count() == 1
-    s.locator('.choice-row .chip', has_text='Project stage').click(); assert s.locator('.field', has=pg.locator('> span', has_text='Stage')).count() == 1
     s.locator('.choice-row .chip', has_text='Tomorrow').click()
     s.get_by_role('button', name='Add to-do').click(); toast_wait(pg, 'Added'); pg.wait_for_timeout(600)
     assert pg.locator('.todo-group h3', has_text='Upcoming').count() == 1
     pg.screenshot(path='/tmp/todo_me.png', full_page=True)
+    pg.evaluate('''async (pid) => { const {api} = await import('./js/api.js'); const l = await api.rpc('todo_list'); const t = l.find(x => x.title.startsWith('Finish the project brief'));
+      const d = await api.rpc('project_detail', {pid}); await api.save('todos', {id: t.id, link_kind: 'stage', project_stage_id: d.stages.find(s => s.name === 'Project Brief').id}); }''', seed['pj'])
+    pg.reload(); pg.wait_for_selector('.todo-page'); pg.wait_for_timeout(600)
 
     # tick the stage to-do → project stage completes and the next starts
     row = pg.locator('.todo', has_text='Finish the project brief')
@@ -84,7 +86,7 @@ with sync_playwright() as p:
     print('invoice payment link OK')
 
     # firing to-do opens the firing log prefilled
-    add_todo(pg, 'Load the bisque firing', 'Logs a bisque firing')
+    add_todo(pg, 'Load the bisque firing', {'link_kind': 'firing', 'firing_type': 'bisque'})
     pg.locator('.todo', has_text='Load the bisque firing').locator('.todo-check').click(); pg.wait_for_timeout(900)
     s = sheet(pg); pg.screenshot(path='/tmp/todo_fire.png'); assert s.locator('.choice-row .chip.on', has_text='Bisque').count() == 1, (pg.locator('.sheet.on').count(), s.inner_text()[:300])
     s.get_by_role('button', name='Close').click(); pg.wait_for_timeout(500)
@@ -93,7 +95,7 @@ with sync_playwright() as p:
     pg.locator('.todo-body', has_text='Order more stoneware clay').click(); pg.wait_for_timeout(500); s = sheet(pg)
     s.locator('.date-chip input').fill('2026-12-25'); s.locator('.date-chip input').dispatch_event('change'); pg.wait_for_timeout(200)
     assert '25 Dec' in s.locator('.date-chip').inner_text() and 'on' in s.locator('.date-chip').get_attribute('class')
-    assert s.locator('.choice-row .chip.on').count() == 2, 'only the date chip (and the link chip) are on'
+    assert s.locator('.choice-row .chip.on').count() == 1, 'only the date chip is on'
     lab(s, 'Notes').fill('25 kg, from Ashok'); s.get_by_role('button', name='Save changes').click(); toast_wait(pg, 'Saved'); pg.wait_for_timeout(600)
     assert pg.locator('.todo', has_text='Order more stoneware clay').locator('.td-note', has_text='25 kg').count() == 1
     assert pg.locator('.todo', has_text='Order more stoneware clay').locator('.td-due', has_text='25 Dec').count() == 1

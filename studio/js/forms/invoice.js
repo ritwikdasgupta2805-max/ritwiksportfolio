@@ -13,12 +13,12 @@ const copy = (o) => JSON.parse(JSON.stringify(o));
 // "Bisque firing – full kiln" → "Bisque, full kiln" for the quick-add chips
 const shortName = (d) => d.replace(/^Open studio - /, '').replace(/^Glaze usage – /, 'Glaze ').replace(/^(Bisque|Glaze) firing – /, '$1, ').replace(/^Preheat \(per hour\)$/, 'Preheat / hr');
 
-export async function openInvoiceForm(existing = null, { numbers } = {}) {
+export async function openInvoiceForm(existing = null, { numbers, preset = null } = {}) {
   numbers ||= (await api.rpc('me_data')).numbers;
   const lk = await store.lookups();
   return new Promise((resolve) => {
     let saved = null;
-    const inv = existing ? copy(existing) : { ...blankInvoice('services'), issued_on: todayISO(), bill_name: '', bill_lines: '' };
+    const inv = existing ? copy(existing) : { ...blankInvoice('services'), issued_on: todayISO(), bill_name: '', bill_lines: '', ...(preset || {}) };
     let autoNumber = !existing;
     if (!existing) inv.number = nextNumber(numbers, inv.issued_on);
 
@@ -174,7 +174,7 @@ export async function openInvoiceForm(existing = null, { numbers } = {}) {
         saved = await api.save('invoices', {
           // a new invoice keeping the suggested number asks the database for the next one, so two saves can't collide
           id: inv.id, number: !existing && autoNumber ? 'AUTO' : num, kind: clean.kind, client_id: inv.client_id, bill_name: inv.bill_name.trim(), bill_lines: inv.bill_lines,
-          issued_on: inv.issued_on, sections: clean.sections, charges: clean.charges, note: inv.note,
+          issued_on: inv.issued_on, sections: clean.sections, charges: clean.charges, note: inv.note, project_id: inv.project_id || null,
           ...(existing ? {} : { created_on: todayISO() }),
         });
         toast(`${existing ? 'Saved' : 'Created'} ${saved.number}${added ? `; ${added.name} added to Clients` : ''}`);

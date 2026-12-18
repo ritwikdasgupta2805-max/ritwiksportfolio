@@ -18,8 +18,8 @@ with sync_playwright() as p:
     pg.locator('.cl-stats button', has_text='Paid in total').click(); pg.wait_for_selector('.sheet.on .cb'); s = pg.locator('.sheet.on').last
     t = s.inner_text(); assert '₹2,500' in t and 'Mugs' in t and 'Other payments' in t and 'UPI' in t and 'Cash' in t, t
     pg.screenshot(path='/tmp/cb_paid.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
-    pg.locator('.cl-stats button', has_text='Still due').click(); pg.wait_for_selector('.sheet.on .row'); s = pg.locator('.sheet.on').last
-    assert 'Mugs' in s.inner_text() and '₹3,400' in s.inner_text(), s.inner_text()
+    pg.locator('.cl-stats button', has_text='Still due').click(); pg.wait_for_selector('.sheet.on .due-sum'); s = pg.locator('.sheet.on').last
+    t = s.inner_text(); assert 'Mugs' in t and '₹5,400' in t and '₹2,500' in t and 'Still due: ₹2,900' in t, t   # every payment from them counts
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     pg.locator('.cl-stats button', has_text='Projects').click(); pg.wait_for_timeout(600)
     assert 'Rumi tiles' in pg.locator('.dp-row').first.inner_text()

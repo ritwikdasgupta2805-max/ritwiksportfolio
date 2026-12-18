@@ -1977,3 +1977,16 @@ a.cb-row:active { opacity: .7; }
 .pv-cp { margin-top: 14px; }
 .pv-cp .pv-cp-h dt { font-weight: 600; color: var(--ink); }
 .pj-imgs-hint { margin: -2px 0 10px; font-size: 13px; color: var(--ink-3); }
+/* invoices from a project; the client's running balance */
+.fo-inv { margin-top: 12px; }
+.fo-inv-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #F5F5F7; color: var(--ink-2, #424245); flex: none; }
+.fo-inv-ic svg { width: 18px; height: 18px; }
+.fo-gen { margin-top: 12px; width: 100%; justify-content: center; gap: 8px; }
+.due-sum { margin-top: 14px; padding: 6px 18px; }
+.due-sum > div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; font-size: 15px; }
+.due-sum > div + div { border-top: 1px solid var(--line); }
+.due-sum span { color: var(--ink-2, #424245); }
+.due-sum b { font-variant-numeric: tabular-nums; }
+.due-sum b.in { color: var(--jade, #1E7A4C); }
+.due-sum .due-total span { color: var(--ink); font-weight: 600; }
+.due-sum .due-total b { font-size: 19px; }

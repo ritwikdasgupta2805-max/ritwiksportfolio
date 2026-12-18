@@ -109,9 +109,8 @@ export async function openTodoForm(existing = null, preset = {}) {
       store.changed();
     } catch (err) { toastError(err); save.disabled = false; }
   } },
-    fTitle, suggBox,
+    fTitle,
     field('When', h('div', { class: 'choice-row' }, dueC, dateChip), { full: true }),
-    field('Ticking it also', h('div', null, kindC, targetBox), { full: true }),
     field('Notes', notesI, { full: true, optional: true }));
 
   const s = sheet({ draft: t.id || Object.keys(preset || {}).length ? null : 'todo', title: t.id ? 'To-do' : 'New to-do', body: form, foot: [h('button', { class: 'btn ghost', type: 'button', onclick: () => { s.clearDraft(); s.close(); } }, 'Cancel'), save] });
