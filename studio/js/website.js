@@ -68,9 +68,10 @@ function typeIdFor(name, types) {
 }
 // Only the piece's own fields: nothing else from the product page is copied.
 export function recordFor(w, types = []) {
-  const qty = w.stock_qty > 0 ? w.stock_qty : 1;
+  const sold = w.availability === 'sold_out';         // sold out: kept as a sold piece, none in the studio
+  const qty = sold ? 0 : w.stock_qty > 0 ? w.stock_qty : 1;
   return {
-    name: w.name, product_type_id: typeIdFor(w.product_type, types), status: 'for_sale', in_stock: qty, pieces: qty,
+    name: w.name, product_type_id: typeIdFor(w.product_type, types), status: sold ? 'sold' : 'for_sale', in_stock: qty, pieces: Math.max(qty, 1),
     price: num(w.price) != null ? toRupeeString(paise(w.price)) : null, made_on: null,
     width_cm: num(w.width_cm), height_cm: num(w.height_cm), length_cm: num(w.length_cm), volume_ml: num(w.volume_ml),
     colour: w.colour || null, clay_type: w.clay_type || null,
@@ -160,7 +161,8 @@ export async function openReview(w, { onAdded } = {}) {
   try { lk = await store.lookups(); } catch (e) { return toastError(e); }
   const types = lk.product_types || [];
   const rec = recordFor(w, types);
-  const canAdd = !w.in_studio && w.availability !== 'sold_out';
+  const canAdd = !w.in_studio;
+  const soldOut = w.availability === 'sold_out';
   const nameI = input({ value: rec.name });
   const typeSel = select([['', w.product_type && !rec.product_type_id ? `${w.product_type} (new type)` : 'Choose a type'], ...types.filter((t) => !t.archived).map((t) => [t.id, t.name])], rec.product_type_id || '');
   const priceI = input({ inputmode: 'decimal', value: rec.price ? String(rec.price).replace(/\.00$/, '') : '', placeholder: 'e.g. 450' });
@@ -172,14 +174,15 @@ export async function openReview(w, { onAdded } = {}) {
   const hI = input({ inputmode: 'decimal', value: numStr(rec.height_cm) });
   const lI = input({ inputmode: 'decimal', value: numStr(rec.length_cm) });
   const pics = (w.images || []).map((m, i) => h('button', { class: 'wp-thumb', onclick: () => showPhotos(w, i) }, simg(m.thumb_path || m.path, { alt: `${w.name}, photo ${i + 1}` })));
-  const addBtn = h('button', { class: 'btn primary', type: 'button' }, 'Add to Inventory');
+  const addLabel = soldOut ? 'Save' : 'Add to Inventory';
+  const addBtn = h('button', { class: 'btn primary', type: 'button' }, addLabel);
   const body = h('div', { class: 'wp-review' },
     pics.length ? h('div', { class: 'wp-thumbs' }, pics) : null,
     h('div', { class: 'wp-stock' }, availabilityText(w)),
     h('div', { class: 'form' }, h('div', { class: 'fields' },
       field('Name', nameI, { full: true }), field('Type', typeSel),
       field('Price each (₹)', priceI, { optional: true, hint: num(w.sale_price) != null ? `On sale for ${inr(paise(w.sale_price))} on the website.` : null }),
-      h('div', { class: 'field' }, h('span', null, 'In the studio'), qty), field('Colour', colourI, { optional: true }), field('Clay type', clayI, { optional: true }),
+      soldOut ? null : h('div', { class: 'field' }, h('span', null, 'In the studio'), qty), field('Colour', colourI, { optional: true }), field('Clay type', clayI, { optional: true }),
       field('Width (cm)', wI, { optional: true }), field('Height (cm)', hI, { optional: true }), field('Length (cm)', lI, { optional: true }))));
   const { clientPricesField } = await import('./forms/product.js');
   const cpField = clientPricesField(lk);
@@ -193,15 +196,15 @@ export async function openReview(w, { onAdded } = {}) {
     addBtn.disabled = true; addBtn.textContent = 'Adding…';
     try {
       const n = (i) => (i.value.trim() && /^\d*\.?\d+$/.test(i.value.trim()) ? i.value.trim() : null);
-      const over = { name: nameI.value, price: price != null ? toRupeeString(price) : null, in_stock: qty.get(), pieces: Math.max(qty.get(), 1),
+      const over = { name: nameI.value, price: price != null ? toRupeeString(price) : null, in_stock: soldOut ? 0 : qty.get(), pieces: soldOut ? rec.pieces : Math.max(qty.get(), 1),
         colour: colourI.value, clay_type: clayI.value, width_cm: n(wI), height_cm: n(hI), length_cm: n(lI) };
       if (typeSel.value) over.product_type_id = +typeSel.value;
       const p = await addToInventory(w, over);
       await cpField.save(p.id);
-      toast(`${p.name} added to Inventory`, { undo: undoAdd(w, p) });
+      toast(soldOut ? `${p.name} saved` : `${p.name} added to Inventory`, { undo: undoAdd(w, p) });
       await s.close();
       onAdded ? onAdded(p) : store.changed();
-    } catch (e) { toastError(e); addBtn.disabled = false; addBtn.textContent = 'Add to Inventory'; }
+    } catch (e) { toastError(e); addBtn.disabled = false; addBtn.textContent = addLabel; }
   };
   const s = sheet({
     title: w.name, body,

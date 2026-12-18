@@ -118,6 +118,9 @@ export function openPiece(p, photos = []) {
       };
       edit.onclick = async () => { await s.close(); (await import('./website.js')).openReview(w); };
       foot.push(edit, add);
+    } else if (!w.in_studio) {
+      // sold out on the website: Edit keeps a studio copy (as sold) so its name, price and client prices can change
+      foot.push(h('button', { class: 'btn', onclick: async () => { await s.close(); (await import('./website.js')).openReview(w); } }, icon('edit'), 'Edit'));
     }
   } else {
     foot.push(editBtn(p.id),
