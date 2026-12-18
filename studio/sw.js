@@ -1,32 +1,94 @@
-// Keeps the app's own files on the device so it opens without a connection.
-// Tries the network first (so updates arrive at once). Falls back to the stored copy when the network
-// is down, slow, or answers with an error — e.g. for the minute GitHub Pages is publishing an update.
+// Keeps the app's own files on the device, one complete set per release, so the app opens without
+// asking GitHub for each of its ~50 files. A new release (a new VERSION) downloads its whole set in
+// the background, then takes over and the app reloads into it once nothing is open.
 // Never caches database calls or photos – those stay private and live.
-const VERSION = 'v157';           // bump on every release so phones pick up the new worker
-const CACHE = 'studio-shell';    // one lasting store: an update never throws away the last good copy first
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(
-  caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+const VERSION = 'v158';           // bump on every release (dev/bump.sh) so phones pick up the new set
+const CACHE = 'studio-' + VERSION;
+// FILES-START (written by dev/bump.sh)
+const FILES = [
+  'index.html',
+  'config.js',
+  'manifest.webmanifest',
+  'css/studio.css',
+  'assets/fonts/inter-latin-wght-normal.woff2',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/icon.svg',
+  'js/api.js',
+  'js/app.js',
+  'js/backdrop.js',
+  'js/ceramics.js',
+  'js/charts.js',
+  'js/confetti.js',
+  'js/delete.js',
+  'js/forms/client.js',
+  'js/forms/firing.js',
+  'js/forms/invoice.js',
+  'js/forms/order.js',
+  'js/forms/pickers.js',
+  'js/forms/piece-status.js',
+  'js/forms/product.js',
+  'js/forms/project.js',
+  'js/forms/same-person.js',
+  'js/forms/todo.js',
+  'js/forms/transaction.js',
+  'js/icons.js',
+  'js/ideas.js',
+  'js/images.js',
+  'js/invoice/model.js',
+  'js/invoice/render.js',
+  'js/piece-of-day.js',
+  'js/piece-view.js',
+  'js/quotes.js',
+  'js/saved-tips.js',
+  'js/search.js',
+  'js/store.js',
+  'js/tips.js',
+  'js/to-gallery.js',
+  'js/todo.js',
+  'js/ui.js',
+  'js/views/client.js',
+  'js/views/clients.js',
+  'js/views/dashboard.js',
+  'js/views/finance.js',
+  'js/views/invoice.js',
+  'js/views/me.js',
+  'js/views/order.js',
+  'js/views/pieces.js',
+  'js/views/product.js',
+  'js/views/project-bits.js',
+  'js/views/project.js',
+  'js/views/projects.js',
+  'js/views/settings.js',
+  'js/views/shared.js',
+  'js/website.js',
+];
+// FILES-END
+const SCOPE = new URL('./', self.location).href;
 
-const stored = (req) => caches.open(CACHE).then((c) => c.match(req).then((r) => r || c.match(req, { ignoreSearch: true })));
+self.addEventListener('install', (e) => e.waitUntil((async () => {
+  const c = await caches.open(CACHE);
+  await c.addAll(FILES.map((f) => new Request(SCOPE + f, { cache: 'reload' })));   // all or nothing
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith('studio')).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.includes('/studio/')) return;
   if (url.pathname.includes('/studio/dev/') || url.pathname.includes('/storage/') || url.pathname.includes('/rest/')) return;
-  const isPage = e.request.mode === 'navigate';
   e.respondWith((async () => {
-    const net = fetch(e.request, { cache: 'no-cache' }).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; }
-      throw new Error(String(res.status));
-    });
-    // a slow network shouldn't hold the app hostage: after 5 s use the stored copy if there is one
-    const slow = new Promise((resolve) => setTimeout(async () => resolve(await stored(e.request)), 5000));
+    const c = await caches.open(CACHE);
+    const key = e.request.mode === 'navigate' ? SCOPE + 'index.html' : e.request;
+    const hit = await c.match(key, { ignoreSearch: true });
+    if (hit) return hit;
     try {
-      const r = await Promise.race([net, slow.then((r) => r || net)]);
-      return r;
+      const res = await fetch(e.request);
+      if (res.ok && e.request.mode !== 'navigate') c.put(e.request, res.clone());   // e.g. the invoice fonts, kept once fetched
+      return res;
     } catch {
-      return (await stored(e.request)) || (isPage && (await stored(new Request('./index.html')))) || Response.error();
+      return (await c.match(SCOPE + 'index.html')) || Response.error();
     }
   })());
 });
-void VERSION;

@@ -50,6 +50,7 @@ with sync_playwright() as p:
     import subprocess
     subprocess.run(['psql', '-h', '/tmp', '-p', '54322', '-U', 'postgres', '-d', 'studio_test', '-qc',
       "insert into website_pieces(slug,url,name,product_type,price,availability) values ('akan','https://x/akan','Akan Platter','Plates & Platters',1550,'in_stock')"], check=True)
+    pg.evaluate("async () => { const {api} = await import('./js/api.js'); api.forgetReads(); }")
     pg.evaluate("async () => { const {loadWebsite, openReview} = await import('./js/website.js'); const l = await loadWebsite(); openReview(l.find(w => w.name === 'Akan Platter')); }")
     pg.wait_for_selector('.sheet.on .cp-add'); s = sheet(pg)
     s.locator('.cp-add').click(); s.locator('.cp-row select').select_option(ids['n']); s.locator('.cp-row input').fill('1400')

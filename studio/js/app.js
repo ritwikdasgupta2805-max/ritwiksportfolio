@@ -103,13 +103,16 @@ function copyUpdateButton() {
   };
   return b;
 }
-async function schemaOk() {
-  if (skipSchemaCheck) return true;
-  try { const v = await api.rpc('schema_version'); if ((v || 0) >= NEEDS_SCHEMA) return true; updateScreen(v); return false; }
-  catch (e) {
-    if (/PGRST202|42883/.test(e.code || '') || /schema_version/.test(e.message || '')) { updateScreen(0); return false; }
-    return true;   // offline or a passing error: don't block the app over the check itself
-  }
+// The database's version: a number, 0 when it has no version yet, or null when it couldn't be checked.
+async function schemaVersion() {
+  if (skipSchemaCheck) return NEEDS_SCHEMA;
+  try { return (await api.rpc('schema_version')) || 0; }
+  catch (e) { return /PGRST202|42883/.test(e.code || '') || /schema_version/.test(e.message || '') ? 0 : null; }   // offline: don't block
+}
+async function schemaOk(v) {
+  if (v === undefined) v = await schemaVersion();
+  if (v == null || v >= NEEDS_SCHEMA) return true;
+  updateScreen(v); return false;
 }
 
 // ------------------------------------------------------------------ layout
@@ -213,9 +216,10 @@ async function start() {
   if (!api.configured()) return setupScreen();
   if (!api.session) return loginScreen();
   try {
-    const r = await api.rpc('claim_studio');
+    let [r, v] = await Promise.all([api.rpc('claim_studio'), schemaVersion()]);   // both at once
     if (!r?.member) return notMemberScreen();
-    if (!(await schemaOk())) return;
+    if (v != null && v < NEEDS_SCHEMA) v = await schemaVersion();   // a brand-new member's first check can run before they're in
+    if (!(await schemaOk(v))) return;
   } catch (e) {
     if (!api.session) return loginScreen(e.message);
     clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, brandMark(), h('h1', null, 'Can’t open the studio'),
@@ -224,6 +228,7 @@ async function start() {
   }
   layout();
   store.rerender = () => route({ animate: false });
+  api.onStale = () => store.rerender?.();
   store.lookups().catch(() => {});
   await route();
 }
@@ -232,5 +237,17 @@ window.addEventListener('hashchange', () => { if (main) { closeAllSheets(); rout
 api.onAuth((s) => { if (!s && main) { main = null; closeAllSheets(); loginScreen('Your session has ended. Please log in again.'); } });
 window.addEventListener('unhandledrejection', (e) => { if (e.reason?.message) toastError(e.reason); });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const hadWorker = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    // look for a new release whenever the app comes back to the front
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  // a new release has taken over: reload into it when nothing is open (never mid-form)
+  let pending = false;
+  const reloadIfIdle = () => { if (pending && !document.querySelector('.sheet.on')) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadWorker) return; pending = true; reloadIfIdle(); });
+  window.addEventListener('hashchange', reloadIfIdle);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reloadIfIdle(); });
+}
 start();

@@ -13,6 +13,7 @@ function readSession() {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
 }
 function writeSession(s) {
+  if (!s) forgetReads();
   session = s;
   try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch {}
   listeners.forEach((fn) => fn(s));
@@ -124,7 +125,58 @@ function noticeMoney(fn, args, r) {
   import('./confetti.js').then((m) => m.celebrate(text)).catch(() => {});
 }
 
+// ------------------------------------------------------------------ instant pages
+// A page seen before opens at once from its last copy, while a fresh copy loads; if anything changed the
+// page quietly redraws. Any save, delete or other change clears every copy, so nothing stale shows after it.
+// Copies are kept on this device (like the login) so the app opens straight to Today; logging out clears them.
+const READS = new Set(['dashboard', 'todo_list', 'project_list', 'project_detail', 'client_list', 'client_detail', 'transaction_list',
+  'product_list', 'product_detail', 'gallery', 'me_data', 'saved_tip_list', 'saved_piece_list', 'website_list', 'order_detail', 'lookups']);
+const NEUTRAL = new Set(['claim_studio', 'schema_version', 'paths_in_use', 'export_all', 'transaction_get']);   // neither kept nor clearing
+// stamped with the release, so an update never draws a page from data shaped for the old code
+const READS_KEY = 'studio.reads.' + ((typeof document !== 'undefined' && document.querySelector('link[href*="studio.css"]')?.href.match(/v=(\d+)/)?.[1]) || '0');
+const reads = new Map();          // key -> { json, at }
+let readsGen = 0;                 // bumped by every change, so a copy fetched before it is thrown away
+let persistTimer;
+try {
+  for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(READS_KEY) || '{}'))) reads.set(k, { json: v.json, at: 0 });   // always refreshed on open
+  for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k?.startsWith('studio.reads.') && k !== READS_KEY) localStorage.removeItem(k); }
+} catch {}
+function persistReads() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    try {
+      const o = {};
+      for (const [k, v] of reads) if (v.json.length < 400_000) o[k] = { json: v.json };
+      localStorage.setItem(READS_KEY, JSON.stringify(o));
+    } catch { try { localStorage.removeItem(READS_KEY); } catch {} }
+  }, 400);
+}
+function forgetReads() { readsGen++; reads.clear(); clearTimeout(persistTimer); try { localStorage.removeItem(READS_KEY); } catch {} }
+let staleTimer;
+function pageChanged() { clearTimeout(staleTimer); staleTimer = setTimeout(() => api.onStale?.(), 50); }
+
+async function readRpc(fn, args) {
+  const key = fn + ':' + JSON.stringify(args);
+  const have = reads.get(key);
+  const fetchFresh = async () => {
+    const gen = readsGen;
+    const r = await request(`/rest/v1/rpc/${fn}`, { body: args });
+    const json = JSON.stringify(r ?? null);
+    if (gen === readsGen) { reads.set(key, { json, at: Date.now() }); persistReads(); }
+    return { r, json };
+  };
+  if (!have) return (await fetchFresh()).r;
+  // shown from the copy; refresh it (at most every 3 s per page) and redraw only if something differs
+  if (Date.now() - have.at > 3000 && !have.loading) {
+    have.loading = true;
+    fetchFresh().then(({ json }) => { if (json !== have.json) pageChanged(); }).catch(() => {}).finally(() => { have.loading = false; });
+  }
+  return JSON.parse(have.json);
+}
+
 export const api = {
+  onStale: null,
+  forgetReads,
   configured: () => Boolean(CONFIG.url && CONFIG.key),
   get session() { return session; },
   onAuth(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -145,7 +197,16 @@ export const api = {
     writeSession(null);
   },
 
-  rpc: async (fn, args = {}) => { const r = await request(`/rest/v1/rpc/${fn}`, { body: args }); noticeMoney(fn, args, r); return r; },
+  rpc: async (fn, args = {}) => {
+    if (READS.has(fn)) return readRpc(fn, args);
+    const change = !NEUTRAL.has(fn);
+    if (change) forgetReads();
+    try {
+      const r = await request(`/rest/v1/rpc/${fn}`, { body: args });
+      noticeMoney(fn, args, r);
+      return r;
+    } finally { if (change) forgetReads(); }   // again after: a page that loaded meanwhile may hold the old data
+  },
   save: (tbl, rec) => api.rpc('save_record', { tbl, rec }),
   remove: (tbl, id) => api.rpc('delete_record', { tbl, rid: String(id) }),
   restore: (tbl, id) => api.rpc('restore_record', { tbl, rid: String(id) }),

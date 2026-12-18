@@ -15,8 +15,7 @@ export const store = {
   // Called after any save: refresh lookups and re-render the current page.
   async changed() {
     cache = null;
-    await store.lookups(true).catch(() => {});
-    store.rerender?.();
+    await Promise.all([store.lookups(true).catch(() => {}), store.rerender?.()]);   // page and pickers load together
   },
   rerender: null,
 };
