@@ -11,18 +11,18 @@ with sync_playwright() as p:
     pg.goto(BASE + '#/projects/' + pid); pg.wait_for_selector('.fo')
     assert pg.locator('h2', has_text='Payments and costs').count() == 0
     pg.get_by_role('button', name='Add a piece').click(); s = sheet(pg)
-    assert 'How many' not in s.inner_text(), s.inner_text(); s.locator('input').nth(0).fill('13 cups'); s.locator('input').nth(1).fill('5850')
+    assert 'Quantity' in s.inner_text() and 'Price per piece' in s.inner_text(); s.locator('input').nth(0).fill('Cups'); s.locator('input').nth(1).fill('13'); s.locator('input').nth(2).fill('450')
     s.get_by_role('button', name='Add another').click(); pg.wait_for_timeout(900)
     assert s.locator('input').nth(0).input_value() == ''
-    s.locator('input').nth(0).fill('4 plates'); s.locator('input').nth(1).fill('2600')
+    s.locator('input').nth(0).fill('Plates'); s.locator('input').nth(1).fill('4'); s.locator('input').nth(2).fill('650')
     s.get_by_role('button', name='Add', exact=True).click(); pg.wait_for_timeout(1500)
     rows = pg.locator('.fo-row'); assert rows.count() == 2, rows.count()
     t = pg.locator('.fo').inner_text(); print(t.replace('\n', ' | '))
-    assert '₹5,850' in t and '₹2,600' in t and '₹8,450' in t and '×' not in t and 'Total' in t and 'pieces' not in t
+    assert '₹5,850' in t and '₹2,600' in t and '₹8,450' in t and 'Total' in t and '13 × ₹450 each' in t, t
     assert '₹8,450' in pg.locator('.pj-status').inner_text(), pg.locator('.pj-status').inner_text()   # becomes the project's value
     pg.locator('.fo').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/fo_page.png')
     # edit, then remove
-    rows.nth(1).click(); s = sheet(pg); s.locator('input').nth(1).fill('3900'); s.get_by_role('button', name='Save').click(); pg.wait_for_timeout(1200)
+    rows.nth(1).click(); s = sheet(pg); s.locator('input').nth(1).fill('6'); s.get_by_role('button', name='Save').click(); pg.wait_for_timeout(1200)
     assert '₹9,750' in pg.locator('.fo-total').inner_text()
     pg.locator('.fo-row').nth(1).click(); sheet(pg).get_by_role('button', name='Remove from the order').click(); pg.wait_for_timeout(1200)
     assert pg.locator('.fo-row').count() == 1 and '₹5,850' in pg.locator('.fo-total').inner_text()
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     assert pid2 is None, pid2
     # the Projects list keeps to name, client and when: no pieces or amounts
     pg.goto(BASE + '#/projects'); pg.wait_for_selector('.list.only-mob .pr-row')
-    o = pg.locator('.list.only-mob .pr-row', has_text='Solit cafe').inner_text(); print(o); assert 'Abhay Sharma' in o and '13 cups' not in o and '₹' not in o
+    o = pg.locator('.list.only-mob .pr-row', has_text='Solit cafe').inner_text(); print(o); assert 'Abhay Sharma' in o and 'Cups' not in o and '₹' not in o
     pg.screenshot(path='/tmp/fo_list.png')
     assert not errs, errs
     print('FINAL ORDER TESTS PASSED')
