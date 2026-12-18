@@ -284,6 +284,15 @@ export async function render(page, [id]) {
 
   function stageMenu(s) {
     const i = stages.indexOf(s);
+    if (d.synced_with) {          // names, order and deadlines come from the other project
+      return actionSheet(s.name, [
+        s !== current && { label: 'Notes and photos', icon: 'camera', onClick: () => notesSheet(s) },
+        s.status === 'completed' ? { label: 'Not done yet', icon: 'undo', onClick: () => setStatus(s, 'in_progress', `${s.name} reopened`) }
+          : s.status === 'skipped' ? { label: 'Don’t skip', icon: 'undo', onClick: () => setStatus(s, 'not_started', `${s.name} is back`) }
+          : { label: 'Skip', icon: 'skip', onClick: () => setStatus(s, 'skipped', `${s.name} skipped`, s.status) },
+        { label: `Change stages in ${d.synced_with.name}`, icon: 'right', onClick: () => { location.hash = `#/projects/${d.synced_with.id}`; } },
+      ]);
+    }
     actionSheet(s.name, [
       { label: 'Add a stage before', icon: 'plus', onClick: () => addSheet(s, true) },
       { label: 'Add a stage after', icon: 'plus', onClick: () => addSheet(s) },
@@ -472,6 +481,60 @@ export async function render(page, [id]) {
       k === 'final' && h('p', { class: 'pj-imgs-hint' }, 'These also go to the Gallery, with the client’s price.'),
       photoGrid({ media: byKind[k], kind: k, links: { project_id: p.id }, title: `${p.name} · ${label}`, onChange: () => store.changed() }).el))));
 
-  page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', tl), h('div', null, money, made || '', refs)));
+  // ---------------------------------------------------------------- sync stages with another project
+  // A small project usually rides along with a bulk one so they fire together. Syncing copies the bulk
+  // project's stages and deadlines and keeps them the same from then on.
+  const syncBox = (() => {
+    if (d.synced_with) {
+      const w = d.synced_with;
+      return h('div', { class: 'sync-card on' },
+        h('span', { class: 'sync-ic' }, icon('link')),
+        h('div', { class: 'grow' },
+          h('div', { class: 'sync-t' }, 'Synced with ', h('a', { href: `#/projects/${w.id}` }, w.name)),
+          h('div', { class: 'sync-s' }, 'Stages, deadlines and ticks come from there.')),
+        h('button', { class: 'link-btn', onclick: stopSync }, 'Stop'));
+    }
+    if (d.synced_here.length) {
+      return h('div', { class: 'sync-card' },
+        h('span', { class: 'sync-ic' }, icon('link')),
+        h('div', { class: 'grow' },
+          h('div', { class: 'sync-t' }, 'Synced here: ', d.synced_here.map((f, i) => [i ? ', ' : '', h('a', { href: `#/projects/${f.id}` }, f.name)])),
+          h('div', { class: 'sync-s' }, `Changes here update ${d.synced_here.length === 1 ? 'it' : 'them'} too.`)));
+    }
+    if (p.status === 'completed' || p.archived_at) return '';
+    return h('button', { type: 'button', class: 'sync-card sync-cta', onclick: pickLeader },
+      h('span', { class: 'sync-ic' }, icon('link')),
+      h('div', { class: 'grow' },
+        h('div', { class: 'sync-t' }, 'Sync stages with a bulk project'),
+        h('div', { class: 'sync-s' }, 'Use its stages and deadlines, so both go in the kiln together.')),
+      icon('right', 'chev'));
+  })();
+  async function pickLeader() {
+    const list = (await api.rpc('project_list')).filter((x) => x.id !== p.id && !x.archived_at && ['active', 'on_hold'].includes(x.status) && !x.follows_project_id);
+    const bulk = list.filter((x) => x.category === 'bulk'), other = list.filter((x) => x.category !== 'bulk');
+    const row = (x) => h('button', { type: 'button', class: 'sync-pick', onclick: () => confirmSync(x) },
+      h('div', { class: 'grow' }, h('div', { class: 'sync-t' }, x.name),
+        h('div', { class: 'sync-s' }, [x.client_name, x.current_stage && (x.current_stage_due ? `${x.current_stage} by ${fmtDate(x.current_stage_due)}` : x.current_stage)].filter(Boolean).join(', '))),
+      icon('right', 'chev'));
+    const body = h('div', { class: 'sync-list' },
+      !list.length && h('p', { class: 'muted' }, 'No other ongoing projects to sync with.'),
+      bulk.length > 0 && [h('h3', null, 'Bulk projects'), h('div', { class: 'panel list' }, bulk.map(row))],
+      other.length > 0 && [h('h3', null, bulk.length ? 'Other projects' : 'Ongoing projects'), h('div', { class: 'panel list' }, other.map(row))]);
+    const sh = sheet({ title: 'Sync stages with', body });
+    async function confirmSync(x) {
+      const ok = await confirmSheet(`Sync with ${x.name}?`,
+        `${p.name} will use the stages and deadlines of ${x.name}, and keep them the same from now on. Its photos and notes stay.`, { confirm: 'Sync stages', danger: false });
+      if (!ok) return;
+      try { await api.rpc('project_sync', { pid: p.id, leader: x.id }); await sh.close(); toast(`Synced with ${x.name}`); store.changed(); }
+      catch (e) { toastError(e); }
+    }
+  }
+  async function stopSync() {
+    const ok = await confirmSheet('Stop syncing?', `The stages stay as they are now, and ${p.name} won’t follow ${d.synced_with.name} any more.`, { confirm: 'Stop syncing', danger: false });
+    if (!ok) return;
+    try { await api.rpc('project_sync', { pid: p.id, leader: null }); toast('Stopped syncing'); store.changed(); } catch (e) { toastError(e); }
+  }
+
+  page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', syncBox, tl), h('div', null, money, made || '', refs)));
   void clear;
 }

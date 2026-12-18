@@ -5,7 +5,7 @@ import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, 
 import { quoteOfTheDay } from '../quotes.js';
 import { tipsOfTheDay } from '../tips.js';
 import { pieceOfTheDay } from '../piece-of-day.js';
-import { mountBackdrop } from '../backdrop.js';
+import { mountBackdrop, parallax } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { catTag, dueLine, startedText } from './project-bits.js';
 import { todoRow, groupTodos } from '../todo.js';
@@ -142,6 +142,7 @@ export async function render(page) {
   const q = quoteOfTheDay(today);
   page.append(dailyPiece(today), tipsCard(tipsOfTheDay(today)),
     h('figure', { class: 'daily-quote' }, h('blockquote', null, `“${q.text}”`), h('figcaption', null, q.by)));   // the quote closes the page
+  parallax(page);
 }
 
 // Joins phrases (arrays of text and <b> nodes) into one sentence: "a, b and c".

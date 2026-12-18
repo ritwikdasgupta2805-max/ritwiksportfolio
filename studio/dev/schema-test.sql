@@ -397,3 +397,46 @@ do $$ declare c uuid; t uuid; r record; begin
   assert r.link_kind is null and r.client_id is null and r.tag_client_ids = array[c], 'link became a tag';
   update public.schema_info set version = 28;
 end $$;
+
+-- v31: a small project syncs its stages with a bulk one
+do $$ declare b uuid; sm uuid; s1 uuid; s2 uuid; r record; n int; m uuid; begin
+  insert into public.projects (name, category) values ('Bulk mugs', 'bulk') returning id into b;
+  insert into public.projects (name, category) values ('Two plates', 'small') returning id into sm;
+  select id into s2 from public.project_stages where project_id = b;                           -- Ready to dispatch
+  perform public.stage_add(s2, 'Throwing', '2026-12-20'); perform public.stage_move((select id from public.project_stages where project_id = b and name = 'Throwing'), -1);
+  select id into s1 from public.project_stages where project_id = b and name = 'Throwing';
+  perform public.stage_add(s1, 'Glaze firing', '2026-12-28');
+  update public.project_stages set planned_date = '2027-01-02' where id = s2;
+  -- a photo on the small project's own stage moves across
+  insert into public.media (project_id, stage_id, path, kind) values (sm, (select id from public.project_stages where project_id = sm), 'x/p.jpg', 'wip') returning id into m;
+  perform public.project_sync(sm, b);
+  assert (select string_agg(name || '@' || coalesce(planned_date::text, '-'), ',' order by position) from public.project_stages where project_id = sm)
+       = 'Throwing@2026-12-20,Glaze firing@2026-12-28,Ready to dispatch@2027-01-02', 'copied in order with dates';
+  assert (select stage_id from public.media where id = m) = (select id from public.project_stages where project_id = sm and name = 'Ready to dispatch'), 'photo moved by name';
+  -- changes on the bulk project follow
+  update public.project_stages set planned_date = '2026-12-22' where id = s1;
+  update public.project_stages set status = 'completed' where id = s1;
+  perform public.stage_add(s1, 'Bisque firing', '2026-12-24');
+  update public.project_stages set name = 'Glaze firing (full kiln)' where project_id = b and name = 'Glaze firing';
+  perform public.stage_move((select id from public.project_stages where project_id = b and name = 'Bisque firing'), 1);
+  perform public.stage_remove((select id from public.project_stages where project_id = b and name = 'Ready to dispatch'));
+  assert (select string_agg(name || '@' || coalesce(planned_date::text, '-') || '@' || status, ',' order by position) from public.project_stages where project_id = sm)
+       = (select string_agg(name || '@' || coalesce(planned_date::text, '-') || '@' || status, ',' order by position) from public.project_stages where project_id = b), 'kept the same';
+  assert (select count(*) from public.project_stages where project_id = sm and name = 'Throwing' and status = 'completed') = 1, 'done follows';
+  assert (select count(*) from public.media where id = m and stage_id is not null) = 1, 'photo kept when its stage went';
+  -- the small project's own tick doesn't touch the bulk one
+  update public.project_stages set status = 'completed' where project_id = sm and name like 'Glaze firing%';
+  assert (select status from public.project_stages where project_id = b and name like 'Glaze firing%') <> 'completed', 'one-way';
+  -- no chains, no self
+  begin perform public.project_sync(b, sm); raise exception 'FAIL chain allowed'; exception when sqlstate '22023' then null; end;
+  -- stop: stages stay, links go
+  perform public.project_sync(sm, null);
+  select count(*) into n from public.project_stages where project_id = sm and follows_stage_id is not null;
+  assert n = 0 and (select follows_project_id from public.projects where id = sm) is null, 'unsynced';
+  update public.project_stages set planned_date = '2027-02-01' where id = s1;
+  assert (select planned_date from public.project_stages where project_id = sm and name = 'Throwing') = '2026-12-22', 'no longer follows';
+  -- deleting the bulk project leaves a synced one's stages alone
+  perform public.project_sync(sm, b);
+  delete from public.projects where id = b;
+  assert (select count(*) from public.project_stages where project_id = sm) >= 1 and (select follows_project_id from public.projects where id = sm) is null, 'survives the other going';
+end $$;

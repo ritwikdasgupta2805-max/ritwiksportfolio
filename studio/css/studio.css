@@ -2103,3 +2103,31 @@ a.cb-row:active { opacity: .7; }
 .tx-list .tx-card.tx-part::before { content: none !important; }
 .tx-list .tx-more { margin: 0; border-radius: 0; border-top: 1px solid var(--line); background: none; min-height: 52px; }
 @media (max-width: 959px) { .tx-more-desk { display: none !important; } }
+/* Project: syncing stages with another project */
+.sync-card { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; margin: 0 0 14px;
+  padding: 14px 16px; border-radius: var(--r-l); background: var(--slip); border: 0; font: inherit; color: inherit; }
+.sync-card.sync-cta { cursor: pointer; }
+.sync-card.sync-cta:active { opacity: .7; }
+.sync-card.on { background: var(--cobalt-wash); }
+.sync-ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--cobalt-wash); color: var(--cobalt); }
+.sync-card.on .sync-ic { background: var(--slip); }
+.sync-ic svg { width: 17px; height: 17px; }
+.sync-t { font-weight: 600; font-size: 15.5px; }
+.sync-t a { color: var(--cobalt); text-decoration: none; }
+.sync-s { font-size: 13.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.35; }
+.sync-card .chev { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
+.sync-card .link-btn { flex: none; padding: 6px 2px; }
+.sync-list h3 { font-size: 13px; font-weight: 600; color: var(--ink-3); margin: 6px 0 8px; }
+.sync-list .panel + h3 { margin-top: 18px; }
+.sync-pick { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; cursor: pointer; }
+.sync-pick + .sync-pick { border-top: 1px solid var(--line); }
+.sync-pick .chev { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
+/* Today: parallax. Two pools of light in the day's colour sit at different depths behind the page. */
+.bd-orb { position: absolute; border-radius: 50%; pointer-events: none; will-change: transform; filter: blur(40px); }
+.bd-orb.a { width: 120vmax; height: 120vmax; left: -45vmax; top: -30vmax; background: radial-gradient(closest-side, rgba(255,255,255,.26), transparent);
+  transform: translate3d(0, var(--px-a, 0px), 0); }
+.bd-orb.b { width: 90vmax; height: 90vmax; right: -40vmax; top: 55vh; background: radial-gradient(closest-side, rgba(0,0,0,.14), transparent);
+  transform: translate3d(0, var(--px-b, 0px), 0); }
+.today h1 { transform-origin: 0 100%; will-change: transform, opacity; }
+.dp-frame img { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .bd-orb { transform: none !important; } }

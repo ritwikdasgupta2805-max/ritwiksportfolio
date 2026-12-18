@@ -91,7 +91,11 @@ function paint(rgb) {
 
 // piece: { id, image } from pieceOfTheDay
 export function mountBackdrop(piece) {
-  if (!el) { el = h('div', { class: 'backdrop', 'aria-hidden': 'true' }); document.body.prepend(el); }
+  if (!el) {
+    // two soft pools of light at different depths; they drift at different speeds as Today scrolls
+    el = h('div', { class: 'backdrop', 'aria-hidden': 'true' }, h('i', { class: 'bd-orb a' }), h('i', { class: 'bd-orb b' }));
+    document.body.prepend(el);
+  }
   document.body.classList.add('has-sky');
   const known = remembered(piece.id);
   if (known) { paint(known); return; }
@@ -105,7 +109,51 @@ export function mountBackdrop(piece) {
 }
 
 export function unmountBackdrop() {
+  detach?.();
   document.body.classList.remove('has-sky');
   delete document.body.dataset.skyTone;
   if (originalTheme !== undefined) setThemeColour(null);
+}
+
+// ---------------------------------------------------------------- parallax on Today
+// Layers move at different speeds as the page scrolls: the light behind slowest, the greeting
+// sinking and fading as the cards pass over it, the day's piece shifting inside its frame.
+let detach = null;
+export function parallax(page) {
+  detach?.();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const greet = page.querySelector('.today h1');
+  let ticking = false;
+  const frame = () => {
+    ticking = false;
+    if (!page.isConnected) { detach?.(); return; }
+    const y = Math.max(0, window.scrollY), vh = innerHeight;
+    if (el) {
+      el.style.setProperty('--px-a', `${(-y * 0.12).toFixed(1)}px`);
+      el.style.setProperty('--px-b', `${(-y * 0.32).toFixed(1)}px`);
+    }
+    if (greet) {
+      const k = Math.min(1, y / 120);                     // gone before the cards reach it
+      greet.style.transform = `translate3d(0, ${(Math.min(y, 160) * 0.22).toFixed(1)}px, 0) scale(${(1 - k * 0.05).toFixed(3)})`;
+      greet.style.opacity = (1 - k).toFixed(3);
+    }
+    const img = page.querySelector('.dp-frame img');
+    if (img) {
+      const r = img.parentElement.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < vh) {
+        const t = ((r.top + r.height / 2) - vh / 2) / vh;        // -1 … 1 across the screen
+        img.style.transform = `translate3d(0, ${(t * -7).toFixed(2)}%, 0) scale(1.16)`;
+      }
+    }
+  };
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll, { passive: true });
+  detach = () => {
+    removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); detach = null;
+    if (el) { el.style.removeProperty('--px-a'); el.style.removeProperty('--px-b'); }
+  };
+  frame();
+  // the piece's photo arrives a moment later
+  setTimeout(onScroll, 400);
 }

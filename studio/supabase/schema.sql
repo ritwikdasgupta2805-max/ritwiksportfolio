@@ -169,6 +169,12 @@ alter table public.project_stages drop constraint if exists project_stages_statu
 alter table public.project_stages add constraint project_stages_status_check
   check (status in ('not_started','in_progress','completed','on_hold','skipped'));
 
+-- v31: a project can sync its stages with another (a small project riding along with a bulk one, to fill the kiln).
+alter table public.projects add column if not exists follows_project_id uuid references public.projects(id) on delete set null;
+alter table public.project_stages add column if not exists follows_stage_id uuid references public.project_stages(id) on delete set null;
+create index if not exists projects_follows_idx on public.projects (follows_project_id) where follows_project_id is not null;
+create index if not exists stages_follows_idx on public.project_stages (follows_stage_id) where follows_stage_id is not null;
+
 create or replace function public.create_project_stages() returns trigger
 language plpgsql set search_path = public as $$
 begin
@@ -829,6 +835,10 @@ begin
   if p.id is null then raise exception 'Project not found.' using errcode = 'P0002'; end if;
   return jsonb_build_object(
     'project', to_jsonb(p),
+    'synced_with', (select jsonb_build_object('id', l.id, 'name', l.name, 'code', l.code, 'client_name', lc.name)
+                      from public.projects l left join public.clients lc on lc.id = l.client_id where l.id = p.follows_project_id),
+    'synced_here', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name) order by f.created_at), '[]')
+                      from public.projects f where f.follows_project_id = pid and f.archived_at is null),
     'stages', (select coalesce(jsonb_agg(to_jsonb(s) || jsonb_build_object(
                   'media', (select coalesce(jsonb_agg(to_jsonb(m) || jsonb_build_object('in_gallery',
                               exists (select 1 from public.media x join public.products xp on xp.id = x.product_id
@@ -2234,7 +2244,107 @@ end $$;
 
 -- v29: Today's "Recent" shows a split invoice payment as one amount (dashboard() above now returns the invoice per row)
 -- v30: a client's active orders include their running projects (client_list above)
-insert into public.schema_info (id, version) values (1, 30)
+
+-- ---------------------------------------------------------------- v31: sync a project's stages with another
+-- The synced project's stages are copies of the other project's, kept the same: names, order and deadlines
+-- always; and when a stage there is marked done (or reopened, skipped), the same happens here.
+-- Its own notes and photos stay its own. Stopping the sync keeps the stages as they are.
+create or replace function public.resync_followers(leader uuid) returns void
+language plpgsql security invoker set search_path = public as $$
+declare f record; ls record; keep uuid; fs public.project_stages;
+begin
+  if not exists (select 1 from public.projects where id = leader) then return; end if;   -- being deleted
+  for f in select id from public.projects where follows_project_id = leader loop
+    -- stages whose original is gone: photos and notes move to a neighbour, then the stage goes
+    for fs in select x.* from public.project_stages x where x.project_id = f.id
+               and (x.follows_stage_id is null or not exists (select 1 from public.project_stages l where l.id = x.follows_stage_id and l.project_id = leader)) loop
+      if (select count(*) from public.project_stages where project_id = f.id) <= 1 then exit; end if;
+      select id into keep from public.project_stages where project_id = f.id and id <> fs.id
+        order by abs(position - fs.position), position limit 1;
+      update public.media set stage_id = keep where stage_id = fs.id;
+      if nullif(btrim(coalesce(fs.notes, '')), '') is not null then
+        update public.project_stages set notes = concat_ws(E'\n\n', nullif(btrim(coalesce(notes, '')), ''), fs.name || ': ' || fs.notes) where id = keep;
+      end if;
+      delete from public.project_stages where id = fs.id;
+    end loop;
+    -- add any new stages, then match names, deadlines and order
+    update public.project_stages set position = position + 20000 where project_id = f.id;   -- out of the way (the other project may sit at +10000 mid-move)
+    for ls in select * from public.project_stages where project_id = leader order by position loop
+      if exists (select 1 from public.project_stages where project_id = f.id and follows_stage_id = ls.id) then
+        update public.project_stages set name = ls.name, planned_date = ls.planned_date, position = ls.position
+        where project_id = f.id and follows_stage_id = ls.id;
+      else
+        insert into public.project_stages (project_id, position, name, planned_date, status, completed_at, follows_stage_id)
+        values (f.id, ls.position, ls.name, ls.planned_date, ls.status, ls.completed_at, ls.id);
+      end if;
+    end loop;
+    -- a leftover first stage (the only one, kept above) takes the next free place
+    update public.project_stages set position = (select coalesce(max(position), 0) + 1 from public.project_stages where project_id = f.id and position < 20000)
+    where project_id = f.id and position >= 20000;
+  end loop;
+end $$;
+
+create or replace function public.stages_sync_followers() returns trigger
+language plpgsql security invoker set search_path = public as $$
+declare pid uuid := coalesce(new.project_id, old.project_id);
+begin
+  if pg_trigger_depth() > 1 then return null; end if;          -- our own copies changing
+  if not exists (select 1 from public.projects where follows_project_id = pid) then return null; end if;
+  if tg_op = 'UPDATE' and new.status is distinct from old.status then
+    update public.project_stages set status = new.status, completed_at = new.completed_at where follows_stage_id = new.id;
+  end if;
+  perform public.resync_followers(pid);
+  return null;
+end $$;
+drop trigger if exists stages_sync_followers on public.project_stages;
+create trigger stages_sync_followers after insert or update or delete on public.project_stages
+  for each row execute function public.stages_sync_followers();
+
+-- Start or stop syncing. Starting replaces this project's stages with copies of the other's
+-- (its photos and notes move onto the matching stage, by name, or the first one).
+create or replace function public.project_sync(pid uuid, leader uuid default null) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+declare me public.projects; l public.projects; fs public.project_stages; ls record; target uuid;
+begin
+  perform public.assert_member();
+  select * into me from public.projects where id = pid for update;
+  if not found then raise exception 'Project not found.' using errcode = 'P0002'; end if;
+  if leader is null then
+    update public.projects set follows_project_id = null, updated_at = now() where id = pid;
+    update public.project_stages set follows_stage_id = null where project_id = pid;
+    return jsonb_build_object('synced', false);
+  end if;
+  select * into l from public.projects where id = leader;
+  if not found or l.archived_at is not null then raise exception 'That project is no longer available.' using errcode = 'P0002'; end if;
+  if leader = pid then raise exception 'A project can’t sync with itself.' using errcode = '22023'; end if;
+  if l.follows_project_id is not null then raise exception '% is itself synced with another project. Pick that one instead.', l.name using errcode = '22023'; end if;
+  if exists (select 1 from public.projects where follows_project_id = pid) then
+    raise exception 'Other projects sync with this one, so it can’t follow another.' using errcode = '22023';
+  end if;
+  -- the copies go in first, after the existing stages
+  update public.project_stages set position = position + 10000 where project_id = pid;
+  for ls in select * from public.project_stages where project_id = leader order by position loop
+    insert into public.project_stages (project_id, position, name, planned_date, status, completed_at, follows_stage_id)
+    values (pid, ls.position, ls.name, ls.planned_date, ls.status, ls.completed_at, ls.id);
+  end loop;
+  -- the old stages hand their photos and notes over, then go
+  for fs in select * from public.project_stages where project_id = pid and follows_stage_id is null loop
+    select id into target from public.project_stages where project_id = pid and follows_stage_id is not null
+      order by (lower(name) = lower(fs.name)) desc, position limit 1;
+    update public.media set stage_id = target where stage_id = fs.id;
+    if nullif(btrim(coalesce(fs.notes, '')), '') is not null then
+      update public.project_stages set notes = concat_ws(E'\n\n', nullif(btrim(coalesce(notes, '')), ''), fs.notes) where id = target;
+    end if;
+    update public.todos set project_stage_id = target where project_stage_id = fs.id;
+    delete from public.project_stages where id = fs.id;
+  end loop;
+  update public.projects set follows_project_id = leader, updated_at = now(),
+         start_date = coalesce(start_date, l.start_date) where id = pid;
+  return jsonb_build_object('synced', true, 'with', l.name);
+end $$;
+grant execute on function public.project_sync(uuid, uuid) to authenticated;
+
+insert into public.schema_info (id, version) values (1, 31)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
