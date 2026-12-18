@@ -45,5 +45,16 @@ with sync_playwright() as p:
     pg.goto(BASE + '#/pieces?tab=gallery'); pg.wait_for_timeout(2000)
     assert 'Solit cafe' in pg.locator('main').inner_text()
     pg.goto(BASE + '#/projects/' + ids['pj']); pg.wait_for_selector('.pj-imgs-hint')
+    # 3. a website piece: client prices on its review sheet, saved when it's added to Inventory
+    wid = pg.evaluate("async () => { const {api} = await import('./js/api.js'); return null; }")
+    import subprocess
+    subprocess.run(['psql', '-h', '/tmp', '-p', '54322', '-U', 'postgres', '-d', 'studio_test', '-qc',
+      "insert into website_pieces(slug,url,name,product_type,price,availability) values ('akan','https://x/akan','Akan Platter','Plates & Platters',1550,'in_stock')"], check=True)
+    pg.evaluate("async () => { const {loadWebsite, openReview} = await import('./js/website.js'); const l = await loadWebsite(); openReview(l.find(w => w.name === 'Akan Platter')); }")
+    pg.wait_for_selector('.sheet.on .cp-add'); s = sheet(pg)
+    s.locator('.cp-add').click(); s.locator('.cp-row select').select_option(ids['n']); s.locator('.cp-row input').fill('1400')
+    s.get_by_role('button', name='Add to Inventory').click(); pg.wait_for_timeout(1800)
+    cp = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const l = await api.rpc('product_list'); const x = l.find(p => p.name === 'Akan Platter'); return (await api.rpc('product_detail', {pid: x.id})).client_prices; }")
+    print(cp); assert cp and cp[0]['client_name'] == 'Natalia' and float(cp[0]['price']) == 1400
     assert not errs, errs
     print('CLIENT PRICES TESTS PASSED')

@@ -181,11 +181,15 @@ export async function openReview(w, { onAdded } = {}) {
       field('Price each (₹)', priceI, { optional: true, hint: num(w.sale_price) != null ? `On sale for ${inr(paise(w.sale_price))} on the website.` : null }),
       h('div', { class: 'field' }, h('span', null, 'In the studio'), qty), field('Colour', colourI, { optional: true }), field('Clay type', clayI, { optional: true }),
       field('Width (cm)', wI, { optional: true }), field('Height (cm)', hI, { optional: true }), field('Length (cm)', lI, { optional: true }))));
+  const { clientPricesField } = await import('./forms/product.js');
+  const cpField = clientPricesField(lk);
+  if (canAdd) body.querySelector('.form').append(cpField.el);
   if (!canAdd) body.querySelectorAll('input, select, button:not(.wp-thumb)').forEach((el) => { el.disabled = true; });
   addBtn.onclick = async () => {
     if (!nameI.value.trim()) return toast('Give the piece a name.', { error: true });
     const price = priceI.value.trim() ? paise(priceI.value) : null;
     if (price != null && !(price >= 0)) return toast('Enter the price in rupees, like 450.', { error: true });
+    if (!cpField.valid()) return toast('Client prices are numbers only, like 450.', { error: true });
     addBtn.disabled = true; addBtn.textContent = 'Adding…';
     try {
       const n = (i) => (i.value.trim() && /^\d*\.?\d+$/.test(i.value.trim()) ? i.value.trim() : null);
@@ -193,6 +197,7 @@ export async function openReview(w, { onAdded } = {}) {
         colour: colourI.value, clay_type: clayI.value, width_cm: n(wI), height_cm: n(hI), length_cm: n(lI) };
       if (typeSel.value) over.product_type_id = +typeSel.value;
       const p = await addToInventory(w, over);
+      await cpField.save(p.id);
       toast(`${p.name} added to Inventory`, { undo: undoAdd(w, p) });
       await s.close();
       onAdded ? onAdded(p) : store.changed();
