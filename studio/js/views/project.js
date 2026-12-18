@@ -442,6 +442,7 @@ export async function render(page, [id]) {
   const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Images')),
     h('div', { class: 'panel pad pj-images' }, IMG_KINDS.map(([k, label]) => h('div', { class: 'pj-imgs' },
       h('h3', null, label, byKind[k].length ? h('span', { class: 'n' }, byKind[k].length) : ''),
+      k === 'final' && h('p', { class: 'pj-imgs-hint' }, 'These also go to the Gallery, with the client’s price.'),
       photoGrid({ media: byKind[k], kind: k, links: { project_id: p.id }, title: `${p.name} · ${label}`, onChange: () => store.changed() }).el))));
 
   page.append(h('div', { class: 'grid2 pj-grid' }, h('div', null, briefCard || '', tl), h('div', null, money, made || '', refs)));

@@ -93,6 +93,13 @@ export function openPiece(p, photos = []) {
         } catch (e) { toastError(e); }
       } }, icon('trash'), 'Delete from Gallery') : null));
 
+  // a studio piece's prices for particular clients, fetched with its details
+  if (!w && p?.id) api.rpc('product_detail', { pid: p.id }).then((d) => {
+    if (!d.client_prices?.length) return;
+    body.querySelector('.pv-specs, .pv-price')?.after(h('dl', { class: 'pv-specs pv-cp' }, h('div', { class: 'pv-cp-h' }, h('dt', null, 'Client prices')),
+      d.client_prices.map((c) => h('div', null, h('dt', null, c.client_name), h('dd', null, inr(paise(c.price)))))));
+  }).catch(() => {});
+
   // ---------------------------------------------------------------- one clear action
   const foot = [];
   if (w) {

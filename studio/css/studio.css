@@ -1967,3 +1967,13 @@ a.cb-row:active { opacity: .7; }
 .sheet-body select { width: 100%; text-overflow: ellipsis; }
 .lb-close.lb-save { right: auto; left: 14px; }
 .lb-close.lb-save svg { width: 19px; height: 19px; }
+/* client prices on a piece */
+.cp-list { display: grid; gap: 8px; }
+.cp-list:empty { display: none; }
+.cp-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px 36px; gap: 8px; align-items: center; }
+.cp-row select, .cp-row input { width: 100%; min-width: 0; }
+.cp-add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+.cp-add svg { width: 16px; height: 16px; }
+.pv-cp { margin-top: 14px; }
+.pv-cp .pv-cp-h dt { font-weight: 600; color: var(--ink); }
+.pj-imgs-hint { margin: -2px 0 10px; font-size: 13px; color: var(--ink-3); }

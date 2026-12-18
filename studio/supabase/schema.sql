@@ -883,7 +883,9 @@ begin
              from public.order_items i join public.orders o on o.id = i.order_id join public.clients c on c.id = o.client_id
              left join public.projects pj on pj.id = o.project_id
              where i.product_id = pid and o.archived_at is null),
-    'sales', (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on desc, t.created_at desc), '[]') from public.v_transactions t where t.product_id = pid and t.deleted_at is null)
+    'sales', (select coalesce(jsonb_agg(to_jsonb(t) order by t.occurred_on desc, t.created_at desc), '[]') from public.v_transactions t where t.product_id = pid and t.deleted_at is null),
+    'client_prices', (select coalesce(jsonb_agg(jsonb_build_object('client_id', c.id, 'client_name', c.name, 'price', x.price) order by c.name), '[]')
+                      from public.product_client_prices x join public.clients c on c.id = x.client_id where x.product_id = pid)
   );
 end $$;
 
@@ -1153,7 +1155,8 @@ begin
     'todos', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.todos x),
     'saved_tips', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_tips x),
     'saved_pieces', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.saved_pieces x),
-    'project_order_items', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.project_order_items x)
+    'project_order_items', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.project_order_items x),
+    'product_client_prices', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.product_client_prices x)
   );
 end $$;
 
@@ -2026,7 +2029,116 @@ update public.projects p set quoted = null
 where p.quoted is not null and p.created_at >= '2026-12-13'
   and not exists (select 1 from public.project_order_items i where i.project_id = p.id);
 
-insert into public.schema_info (id, version) values (1, 24)
+-- ---------------------------------------------------------------- v25: client prices, and final photos straight to the Gallery
+alter table public.products add column if not exists from_final boolean not null default false;   -- the project's Gallery piece
+-- v25: a piece can have its own price for each client
+create table if not exists public.product_client_prices (
+  id         uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  client_id  uuid not null references public.clients(id) on delete cascade,
+  price      numeric(12,2) not null check (price >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (product_id, client_id)
+);
+
+-- Replace a piece's client prices with the list given: [{client_id, price}].
+create or replace function public.save_client_prices(pid uuid, rows jsonb) returns jsonb
+language plpgsql security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  delete from public.product_client_prices where product_id = pid
+    and client_id not in (select (r->>'client_id')::uuid from jsonb_array_elements(coalesce(rows, '[]')) r where r->>'client_id' is not null);
+  insert into public.product_client_prices (product_id, client_id, price)
+  select pid, (r->>'client_id')::uuid, (r->>'price')::numeric from jsonb_array_elements(coalesce(rows, '[]')) r
+  where r->>'client_id' is not null and nullif(r->>'price', '') is not null
+  on conflict (product_id, client_id) do update set price = excluded.price, updated_at = now();
+  return public.product_detail(pid);
+end $$;
+
+-- The project's client pays the agreed total; keep that as the Gallery piece's price for them.
+create or replace function public.sync_final_piece_price(pid uuid) returns void
+language plpgsql security invoker set search_path = public as $$
+declare pj public.projects; prod uuid;
+begin
+  select * into pj from public.projects where id = pid;
+  select id into prod from public.products where project_id = pid and from_final limit 1;
+  if prod is null or pj.client_id is null then return; end if;
+  if pj.quoted is null then delete from public.product_client_prices where product_id = prod and client_id = pj.client_id;
+  else
+    insert into public.product_client_prices (product_id, client_id, price) values (prod, pj.client_id, pj.quoted)
+    on conflict (product_id, client_id) do update set price = excluded.price, updated_at = now();
+  end if;
+end $$;
+
+-- A final-piece photo on a project shows in the Gallery at once: one Gallery piece per project collects them.
+create or replace function public.final_photo_to_gallery() returns trigger
+language plpgsql security invoker set search_path = public as $$
+declare pj public.projects; prod uuid; mid uuid;
+begin
+  if tg_op = 'INSERT' then
+    if new.kind <> 'final' or new.project_id is null or new.stage_id is not null then return null; end if;
+    select * into pj from public.projects where id = new.project_id;
+    select id into prod from public.products where project_id = pj.id and from_final limit 1;
+    if prod is null then
+      insert into public.products (name, status, in_stock, pieces, project_id, made_on, from_final)
+      values (pj.name, 'commission', 0, 1, pj.id, public.studio_today(), true) returning id into prod;
+    end if;
+    insert into public.media (kind, path, thumb_path, width, height, mime, product_id, position)
+    values ('product', new.path, new.thumb_path, new.width, new.height, new.mime, prod, (select count(*) from public.media where product_id = prod))
+    returning id into mid;
+    update public.products set primary_media_id = coalesce(primary_media_id, mid) where id = prod;
+    perform public.sync_final_piece_price(pj.id);
+  else
+    if old.kind <> 'final' or old.project_id is null then return null; end if;
+    select id into prod from public.products where project_id = old.project_id and from_final limit 1;
+    if prod is null then return null; end if;
+    delete from public.media where product_id = prod and path = old.path;
+    if not exists (select 1 from public.media where product_id = prod)
+       and not exists (select 1 from public.transactions where product_id = prod) then
+      delete from public.products where id = prod;
+    end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists final_photo_to_gallery on public.media;
+create trigger final_photo_to_gallery after insert or delete on public.media
+  for each row execute function public.final_photo_to_gallery();
+
+-- The final order total also updates the Gallery piece's price for the client.
+create or replace function public.project_order_total() returns trigger
+language plpgsql security invoker set search_path = public as $$
+declare pid uuid := coalesce(new.project_id, old.project_id); tot numeric;
+begin
+  select sum(quantity * coalesce(unit_price, 0)) into tot from public.project_order_items where project_id = pid;
+  update public.projects set quoted = tot where id = pid;   -- removing the last piece clears the value too
+  perform public.sync_final_piece_price(pid);
+  return null;
+end $$;
+
+-- Final photos already on projects go to the Gallery now.
+do $$
+declare m record; prod uuid; pj public.projects; mid uuid;
+begin
+  for m in select x.* from public.media x where x.kind = 'final' and x.project_id is not null and x.stage_id is null
+           and not exists (select 1 from public.products pr join public.media y on y.product_id = pr.id
+                           where pr.project_id = x.project_id and pr.from_final and y.path = x.path)
+           order by x.created_at loop
+    select * into pj from public.projects where id = m.project_id;
+    select id into prod from public.products where project_id = pj.id and from_final limit 1;
+    if prod is null then
+      insert into public.products (name, status, in_stock, pieces, project_id, made_on, from_final)
+      values (pj.name, 'commission', 0, 1, pj.id, public.studio_today(), true) returning id into prod;
+    end if;
+    insert into public.media (kind, path, thumb_path, width, height, mime, product_id, position)
+    values ('product', m.path, m.thumb_path, m.width, m.height, m.mime, prod, (select count(*) from public.media where product_id = prod))
+    returning id into mid;
+    update public.products set primary_media_id = coalesce(primary_media_id, mid) where id = prod;
+    perform public.sync_final_piece_price(pj.id);
+  end loop;
+end $$;
+
+insert into public.schema_info (id, version) values (1, 25)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
@@ -2038,7 +2150,7 @@ declare out jsonb := jsonb_build_object('exported_at', now(), 'schema_version', 
 begin
   foreach t in array array['members','product_types','categories','clients','projects','project_stages','products','orders',
                            'order_items','invoices','transactions','media','firings','todos','invoice_number_floor','saved_tips',
-                           'website_pieces','saved_pieces','project_order_items'] loop
+                           'website_pieces','saved_pieces','project_order_items','product_client_prices'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into part;
     out := out || jsonb_build_object(t, part);
   end loop;
@@ -2053,7 +2165,7 @@ declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
                            'products','media','transactions','product_types','categories','firings','invoices','todos',
-                           'schema_info','invoice_number_floor','saved_tips','website_pieces','saved_pieces','project_order_items'] loop
+                           'schema_info','invoice_number_floor','saved_tips','website_pieces','saved_pieces','project_order_items','product_client_prices'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then

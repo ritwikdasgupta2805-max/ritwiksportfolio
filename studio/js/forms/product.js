@@ -108,6 +108,23 @@ export async function openProductForm(detail = null) {
           numField(wI, 'Width', 'cm'), numField(hI, 'Height', 'cm'), numField(lI, 'Length', 'cm'), numField(vI, 'Volume', 'ml'),
           field('Notes', notesI, { optional: true, full: true })))));
 
+    // Prices for particular clients, each optional: a client and what they pay for this piece.
+    const cp = (detail?.client_prices || []).map((x) => ({ client_id: x.client_id, price: numStr(x.price) }));
+    const cpList = h('div', { class: 'cp-list' });
+    const cpAdd = h('button', { type: 'button', class: 'link-btn cp-add' }, icon('plus'), 'Add a client price');
+    function drawCp() {
+      clear(cpList, cp.map((row, k) => {
+        const sel = select([['', 'Choose a client'], ...lk.clients.map((c) => [c.id, c.name])], row.client_id || '', { 'aria-label': 'Client', onchange: () => { row.client_id = sel.value || null; } });
+        const pr = input({ inputmode: 'decimal', value: row.price || '', placeholder: '₹', 'aria-label': 'Price for this client', oninput: () => { row.price = pr.value; } });
+        return h('div', { class: 'cp-row' }, sel, pr,
+          h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove this client price', onclick: () => { cp.splice(k, 1); drawCp(); } }, icon('x')));
+      }));
+    }
+    cpAdd.onclick = () => { cp.push({ client_id: null, price: '' }); drawCp(); cpList.lastElementChild?.querySelector('select')?.focus(); };
+    drawCp();
+    form.insertBefore(h('div', { class: 'fgroup cp' }, h('div', { class: 'field' }, h('span', null, 'Client prices', h('em', null, ' optional')), cpList, cpAdd)),
+      form.querySelector('details.more'));
+
     const saveBtn = h('button', { class: 'btn primary', type: 'submit', form: 'product-form' }, detail ? 'Save changes' : 'Add piece');
     async function submit() {
       fName.setError(nameI.value.trim() ? '' : 'Give the piece a name.');
@@ -125,6 +142,8 @@ export async function openProductForm(detail = null) {
       if (photos.busy()) { toast('Wait for the photos to finish uploading.'); return; }
       saveBtn.disabled = true;
       try {
+        const rows = cp.filter((r) => r.client_id && String(r.price).trim() !== '');
+        if (rows.some((r) => !/^\d*\.?\d+$/.test(String(r.price).trim()))) { toast('Client prices are numbers only, like 450.', { error: true }); saveBtn.disabled = false; return; }
         const price = priceI.value.trim() ? paise(priceI.value) : null;
         if (price != null && !(price >= 0)) { fPrice.setError('Enter the price in rupees, like 450.'); saveBtn.disabled = false; return; }
         const rec = { id: p.id, name: nameI.value, product_type_id: typeId, pieces, made_on: madeI.value || null,
@@ -133,6 +152,7 @@ export async function openProductForm(detail = null) {
           width_cm: wI.value || null, height_cm: hI.value || null, length_cm: lI.value || null, volume_ml: vI.value || null,
           glaze: glazeI.value, colour: colourI.value, finish: finishI.value, notes: notesI.value };
         saved = await api.save('products', rec);
+        if (rows.length || detail?.client_prices?.length) await api.rpc('save_client_prices', { pid: saved.id, rows: rows.map((r) => ({ client_id: r.client_id, price: String(r.price).trim() })) });
         if (photos.pending()) {
           const cover = await photos.flush({ product_id: saved.id });
           if (cover && cover !== saved.primary_media_id) saved = await api.save('products', { id: saved.id, primary_media_id: cover });

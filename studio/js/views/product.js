@@ -80,6 +80,7 @@ export async function render(page, [id]) {
         group('Clay', [row('Clay', p.clay_type), row('Clay used', p.clay_amount && `${+p.clay_amount} ${p.clay_unit || 'kg'}`)]),
         group('Measurements', [row('Before firing', p.size_before), row('After firing', p.size_after), row('Shrinkage', shrinkageText(p.size_before, p.size_after)), row('Width', p.width_cm && `${+p.width_cm} cm`),
           row('Height', p.height_cm && `${+p.height_cm} cm`), row('Length', p.length_cm && `${+p.length_cm} cm`), row('Volume', p.volume_ml && `${+p.volume_ml} ml`)]),
+        group('Client prices', (d.client_prices || []).map((c) => row(c.client_name, inr(paise(c.price))))),
         p.notes && h('div', { class: 'spec-group' }, h('h3', null, 'Notes'), h('div', { style: { whiteSpace: 'pre-wrap', color: 'var(--ink-2)' } }, p.notes)))),
     d.sales.length > 0 ? h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Sales')) : '',
     d.sales.length > 0 ? h('div', { class: 'panel list' }, d.sales.map((t) => h('div', { class: 'row', onclick: () => forms('transaction').then((m) => m.openTransactionForm(t)) },
