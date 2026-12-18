@@ -112,9 +112,9 @@ export async function render(page) {
     return { t, parts, total: parts.reduce((a, x) => a + paise(x.amount), 0) };
   })();
   const activity = recent && h('section', null,
-    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent'), h('a', { class: 'link', href: '#/finance?tab=ledger' }, 'See all')),
+    h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Recent'), h('a', { class: 'link', href: '#/finance?tx=all' }, 'See all')),
     h('div', { class: 'panel list' }, [recent].map(({ t, parts, total }) => h('div', { class: 'row', onclick: async () => {
-      if (parts.length > 1) { location.hash = '#/finance?tab=ledger'; return; }   // the Ledger shows the split
+      if (parts.length > 1) { location.hash = '#/finance?tx=all'; return; }   // the Ledger shows the split
       const full = await api.rpc('transaction_get', { tid: t.id });
       if (full) forms('transaction').then((f) => f.openTransactionForm(full));
     } },

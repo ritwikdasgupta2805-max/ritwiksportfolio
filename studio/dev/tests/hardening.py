@@ -47,7 +47,7 @@ with sync_playwright() as p:
     assert sql("select count(*) from transactions where deleted_at is not null") == '0', 'nothing deleted'
     assert sql("select count(*) from transactions where reverses_id is not null") == '2'
     assert sql("select sum(amount) from transactions") == '0.00'
-    pg.goto(BASE + '#/finance'); pg.wait_for_timeout(1500); pg.get_by_role('tab', name='Ledger').or_(pg.locator('button', has_text='Ledger')).first.click(); pg.wait_for_timeout(1200)
+    pg.goto(BASE + '#/finance?tx=all'); pg.wait_for_timeout(1500)
     txt = pg.locator('main').inner_text()
     assert 'Reversal of' in txt and '−₹1,300' in txt, txt[:600]
     print('reversals OK')
@@ -79,12 +79,12 @@ with sync_playwright() as p:
     print('firing stays out of Finance OK')
 
     # ---- 5. an older database shows the update screen, and the app still opens with Continue anyway
-    sql("update schema_info set version = 28")
+    sql("update schema_info set version = 29")
     pg.reload(); pg.wait_for_timeout(1500)
     assert pg.locator('h1', has_text='One database update needed').count() == 1
     pg.screenshot(path='/tmp/update_screen.png')
     pg.get_by_role('button', name='Continue anyway').click(); pg.wait_for_selector('.fab')
-    sql("update schema_info set version = 29")
+    sql("update schema_info set version = 30")
     pg.reload(); pg.wait_for_selector('.fab'); assert pg.locator('h1', has_text='update needed').count() == 0
     print('version check OK')
 

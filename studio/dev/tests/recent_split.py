@@ -19,6 +19,6 @@ with sync_playwright() as p:
     txt = sec.locator('.row').first.inner_text()
     assert '₹1,082.50' in txt and 'Invoice PS-2612-011' in txt, txt
     sec.locator('.row').first.click(); pg.wait_for_timeout(800)
-    assert 'tab=ledger' in pg.url, pg.url
+    assert 'tx=all' in pg.url, pg.url
     assert not errs, errs
     print('recent split OK')

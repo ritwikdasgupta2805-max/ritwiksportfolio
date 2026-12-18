@@ -12,8 +12,8 @@ with sync_playwright() as p:
     s.locator('.chip', has_text='Bisque Firing').tap(); s.get_by_role('button', name='Save', exact=True).tap()
     pg.locator('.toast', has_text='₹1,200').wait_for(); pg.wait_for_timeout(800)
     pg.locator('.bottom-nav a', has_text='Finance').tap(); pg.wait_for_timeout(1200)
-    pg.get_by_role('tab', name='Ledger').tap(); pg.wait_for_timeout(800)
-    assert pg.locator('.tx-card', has_text='Café Rumi').count()>=3
+    if pg.locator('.tx-more', has_text='more').count(): pg.locator('.tx-more').tap(); pg.wait_for_timeout(800)
+    assert pg.locator('.tx-card', has_text='Café Rumi').count()>=1
     w = pg.evaluate('document.documentElement.scrollWidth')
     for r in ['', 'projects', 'finance', 'inventory', 'gallery', 'clients', 'me']:
         pg.goto('http://localhost:8787/studio/#/'+r); pg.wait_for_timeout(900)

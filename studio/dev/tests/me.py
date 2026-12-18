@@ -85,7 +85,7 @@ with sync_playwright() as p:
     pg.locator('.status-track .st', has_text='Sent').click(); pg.wait_for_timeout(400); sheet(pg).get_by_role('button', name='Mark as sent').click(); toast_wait(pg,'marked as sent'); pg.wait_for_timeout(1200)
     pg.locator('.status-track .st', has_text='Payment received').click(); pg.wait_for_timeout(400); s=sheet(pg)
     s.locator('.chip', has_text='Cash').click(); s.get_by_role('button', name='Payment received').click(); toast_wait(pg,'added to Finance'); pg.wait_for_timeout(1500)
-    pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_timeout(1500)
+    pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_timeout(1500)
     assert 'Invoice PS-' in pg.locator('main').inner_text()
     # the payment is split by what was billed: firings, open studio, glazing, clay
     rows = pg.evaluate('''async () => { const {api} = await import('./js/api.js'); const r = await api.rpc('transaction_list', {include_deleted: false});

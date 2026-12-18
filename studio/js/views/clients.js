@@ -29,9 +29,11 @@ export async function render(page) {
   function draw() {
     const rows = list.filter((c) => (state.filter !== 'owing' || paise(c.outstanding) > 0) && (state.filter !== 'active' || c.active_orders > 0)
       && textMatch(state.q, c.name, c.phone, c.code, c.email, c.order_codes, c.project_names));
-    rows.sort(state.filter === 'owing' ? (a, b) => paise(b.outstanding) - paise(a.outstanding)
-      : state.filter === 'active' ? (a, b) => String(b.last_activity).localeCompare(String(a.last_activity))
-      : (a, b) => a.name.localeCompare(b.name));
+    // Anyone with money due always comes first, largest amount at the top; everyone else follows in the usual order.
+    const due = (c) => Math.max(0, paise(c.outstanding));
+    const rest = state.filter === 'active' ? (a, b) => String(b.last_activity).localeCompare(String(a.last_activity))
+      : (a, b) => a.name.localeCompare(b.name);
+    rows.sort((a, b) => (due(b) > 0) - (due(a) > 0) || due(b) - due(a) || rest(a, b));
     if (!list.length) return clear(out, empty('No clients yet', 'Add clients here, or straight from a transaction, order or project.', null, 'clients'));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('No matching clients', 'Search works on names, phone numbers, order IDs and project names.', null, 'search')));
     clear(out,

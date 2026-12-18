@@ -188,10 +188,10 @@ with sync_playwright() as p:
         pg.locator('.view-pick').click(); pg.wait_for_timeout(400); sheet(pg).get_by_role('button', name='Last 12 months').click(); pg.wait_for_timeout(600)
         pg.locator('.view-pick').click(); pg.wait_for_timeout(400); sheet(pg).get_by_role('button', name='Year', exact=True).click(); pg.wait_for_timeout(600)
         assert 'by year' in pg.locator('.view-pick').inner_text() and pg.locator('.toolbar .seg').count()==0, 'one quiet line, no second tab row'
-        pg.get_by_role('tab', name='Ledger').click(); pg.wait_for_timeout(600)
-        assert pg.locator('table.t tbody tr').count()==7
+        if pg.locator('.tx-more', has_text='more').count(): pg.locator('.tx-more').click(); pg.wait_for_timeout(600)
+        assert pg.locator('.tx-sec table.t tbody tr').count()==7
         pg.locator('.filter-btn').click(); pg.wait_for_timeout(500); sheet(pg).locator('.chip', has_text='Money spent').click(); sheet(pg).get_by_role('button', name='Done').click(); pg.wait_for_timeout(600)
-        assert pg.locator('table.t tbody tr').count()==1
+        assert pg.locator('.tx-sec table.t tbody tr').count()==1
         ok(9,'expense in finance totals (₹850.50 spent)'); ok(14,'monthly/yearly views and ledger filters work; received ₹6,550')
         pg.screenshot(path='/home/claude/shots/finance_ledger.png', full_page=True)
 

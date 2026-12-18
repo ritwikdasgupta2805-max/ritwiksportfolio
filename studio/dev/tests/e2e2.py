@@ -16,7 +16,7 @@ with sync_playwright() as p:
         pg.wait_for_selector('text=That email and password don’t match'); ok('S2','wrong password message')
         login(pg)
         # ledger: edit amount, delete + undo
-        pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_selector('table.t tbody tr')
+        pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_selector('table.t tbody tr')
         pg.locator('table.t tbody tr', has_text='Walk-in visitor').click(); pg.wait_for_timeout(700); s=sheet(pg)
         s.locator('.amount-input input').fill('650'); s.get_by_role('button', name='Save changes').click(); toast_wait(pg,'₹650'); pg.wait_for_timeout(1000)
         assert pg.locator('table.t tbody tr', has_text='Walk-in visitor').locator('.tx-amt.in').inner_text()=='₹650'
@@ -77,7 +77,7 @@ with sync_playwright() as p:
         pg.locator('table.t tr', has_text='Celadon bud vase').get_by_role('button', name='Sell').click(); pg.wait_for_timeout(700); s=sheet(pg)
         s.locator('.qty input').fill('2'); s.locator('.ac input').fill('Gallery visitor'); s.get_by_role('button', name='Record sale of ₹4,800').click(); toast_wait(pg,'3 left'); pg.wait_for_timeout(900)
         assert pg.locator('table.t tr', has_text='Celadon bud vase').locator('td').nth(3).inner_text()=='3'
-        pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='2 × Celadon bud vase').count()==1
+        pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='2 × Celadon bud vase').count()==1
         pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); pg.locator('.search input').fill('celadon vase'); pg.wait_for_timeout(400)
         pg.locator('.pin .status-pill').click(); pg.wait_for_timeout(600); sheet(pg).locator('.chip', has_text='Sold').click(); sheet(pg).get_by_role('button', name='Save').click(); toast_wait(pg,'sold'); pg.wait_for_timeout(900)
         pg.goto(BASE+'#/pieces?tab=inventory'); pg.wait_for_timeout(1200)
@@ -100,7 +100,7 @@ with sync_playwright() as p:
         pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500); sheet(pg).get_by_role('button', name='Delete client').click(); pg.wait_for_timeout(600); sheet(pg).get_by_role('button', name='Delete', exact=True).click()
         pg.wait_for_url(re.compile('#/clients$')); pg.wait_for_timeout(1000)
         assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==0
-        pg.goto(BASE+'#/finance?tab=ledger'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==1
+        pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='Parul Sharma').count()==1
         ok('X3','deleting a client keeps their transactions')
         # direct URL without login
         ctx3=b.new_context(); p3=ctx3.new_page(); p3.goto(BASE+'#/finance'); p3.wait_for_selector('input[type=email]'); assert p3.locator('table').count()==0

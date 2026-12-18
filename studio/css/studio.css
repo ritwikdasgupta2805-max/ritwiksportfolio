@@ -2044,3 +2044,42 @@ a.cb-row:active { opacity: .7; }
 .ctag-offer:empty { display: none; }
 .ctag-offer { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--card, #fff); border: 1px solid var(--line); font-size: 15px; }
 .ctag-offer > span { flex: 1; min-width: 0; color: var(--ink-2, #424245); }
+/* Finance: highlights as small facts, one number each */
+.hl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 960px) { .hl-grid { grid-template-columns: repeat(3, 1fr); } }
+.hl { background: var(--slip); border-radius: var(--r-l); padding: 14px 16px 16px; min-width: 0; display: flex; flex-direction: column; }
+.hl-k { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.hl-v { font: 650 20px/1.2 var(--display); letter-spacing: -0.015em; margin-top: 6px; font-variant-numeric: tabular-nums;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.hl-d { font-size: 13px; line-height: 1.35; color: var(--ink-2, #424245); margin-top: 4px; }
+.hl-bar { margin-top: auto; padding-top: 12px; }
+.hl-bar { background: linear-gradient(var(--line), var(--line)) left bottom / 100% 4px no-repeat; }
+.hl-bar i { display: block; height: 4px; border-radius: 2px; background: var(--ink-3); }
+.hl.hl-in .hl-bar i { background: var(--celadon); }
+.hl.hl-out .hl-bar i { background: var(--iron); }
+.hl.hl-up .hl-v { color: var(--celadon); }
+.hl.hl-down .hl-v { color: var(--iron); }
+.hl.hl-due .hl-v { color: var(--ink); }
+/* Finance: see more / show less under the latest transactions */
+.tx-sec { margin-top: 26px; }
+.tx-sec .sec-row .more-btn, .tx-sec .sec-row button { margin-left: auto; }
+.tx-more { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; margin-top: 8px;
+  border-radius: var(--r-l); background: var(--slip); color: var(--cobalt); font-weight: 600; font-size: 15px; cursor: pointer; }
+.tx-more svg { width: 16px; height: 16px; }
+.tx-more:active { opacity: .7; }
+/* Finance highlights: the headline comparison */
+.hh { background: var(--slip); border-radius: var(--r-l); padding: 18px 18px 16px; margin-bottom: 10px; }
+.hh-k { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.hh-v { font: 650 30px/1.15 var(--display); letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.hh-v span { font-family: inherit; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); margin-left: 8px; }
+.hh-v.up { color: var(--celadon); } .hh-v.down { color: var(--iron); }
+.hh-bars { display: grid; gap: 10px; margin-top: 16px; }
+.hh-row { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; font-size: 13.5px; }
+.hh-l { color: var(--ink-3); white-space: nowrap; }
+.hh-row b { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.hh-track { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.hh-track i { display: block; height: 100%; border-radius: 5px; }
+.hh-track i.now { background: var(--celadon); }
+.hh-track i.then { background: var(--ink-3); opacity: .45; }
+.hh-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2, #424245); }
+.hh-foot b { color: var(--ink); font-weight: 650; }

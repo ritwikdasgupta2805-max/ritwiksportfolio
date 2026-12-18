@@ -765,7 +765,9 @@ begin
   perform public.assert_member();
   return (
     select coalesce(jsonb_agg(to_jsonb(c) || jsonb_build_object(
-      'active_orders', (select count(*) from public.orders o where o.client_id = c.id and o.archived_at is null and o.status not in ('delivered','cancelled')),
+      -- open work for the client: orders not yet delivered, plus projects still running (projects are where orders live now)
+      'active_orders', (select count(*) from public.orders o where o.client_id = c.id and o.archived_at is null and o.status not in ('delivered','cancelled'))
+                     + (select count(*) from public.projects p where p.client_id = c.id and p.archived_at is null and p.status in ('active','on_hold')),
       'outstanding',   public.client_due(c.id),
       'received',      (select coalesce(sum(t.amount), 0) from public.transactions t where t.client_id = c.id and t.direction = 'in' and t.deleted_at is null),
       'project_names', (select coalesce(jsonb_agg(p.name || ' ' || p.code), '[]') from public.projects p where p.client_id = c.id and p.archived_at is null),
@@ -2231,7 +2233,8 @@ do $$ begin
 end $$;
 
 -- v29: Today's "Recent" shows a split invoice payment as one amount (dashboard() above now returns the invoice per row)
-insert into public.schema_info (id, version) values (1, 29)
+-- v30: a client's active orders include their running projects (client_list above)
+insert into public.schema_info (id, version) values (1, 30)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
