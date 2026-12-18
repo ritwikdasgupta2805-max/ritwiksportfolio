@@ -12,6 +12,8 @@ const forms = (m) => import(`../forms/${m}.js`);
 let shown = { id: null, tab: null };
 export function forgetTab() { shown = { id: null, tab: null }; }
 
+const rupees = (v) => Math.round(paise(v) / 100) * 100;
+
 export async function render(page, [id], query) {
   page.append(skeleton(6));
   const d = await api.rpc('client_detail', { cid: id });
@@ -45,13 +47,14 @@ export async function render(page, [id], query) {
       c.email && h('a', { class: 'cl-pill', href: `mailto:${c.email}` }, icon('mail'), c.email),
       c.address && h('span', { class: 'cl-pill plain' }, icon('pin'), c.address)),
     // the figures in one strip; each one opens its detail
-    h('div', { class: 'cl-stats' },
-      h('button', { type: 'button', onclick: () => paidSheet() }, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(paise(t.received)))),
-      paise(t.outstanding) > 0 && h('button', { type: 'button', onclick: () => dueSheet() }, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v out' }, inr(paise(t.outstanding)))),
+    h('div', { class: 'cl-stats cl-grid' },
+      h('button', { type: 'button', onclick: () => paidSheet() }, h('div', { class: 'k' }, 'Paid in total'), h('div', { class: 'v in' }, inr(rupees(t.received)))),
+      paise(t.outstanding) > 0 && h('button', { type: 'button', onclick: () => dueSheet() }, h('div', { class: 'k' }, 'Still due'), h('div', { class: 'v out' }, inr(rupees(t.outstanding)))),
       h('button', { type: 'button', onclick: () => goTab('projects') }, h('div', { class: 'k' }, 'Projects'), h('div', { class: 'v' }, d.projects.length,
         h('span', { class: 'd' }, `${d.projects.filter((p) => ['active', 'on_hold'].includes(p.status)).length} active`))),
-      services.length > 0 && h('button', { type: 'button', onclick: () => goTab('services') }, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(paise(t.services)),
+      services.length > 0 && h('button', { type: 'button', onclick: () => goTab('services') }, h('div', { class: 'k' }, 'Studio services'), h('div', { class: 'v' }, inr(rupees(t.services)),
         h('span', { class: 'd' }, plural(services.length, 'visit'))))),
+    // whole rupees in the summary; exact amounts live in the breakdowns
     // tap the note to edit it; no note yet → a quiet "Add a note"
     c.notes ? h('button', { type: 'button', class: 'cl-notes', onclick: () => editNote() }, h('div', { class: 'k' }, icon('edit'), 'Notes'), h('div', { class: 'txt' }, c.notes))
       : h('button', { type: 'button', class: 'rv-link cl-addnote', onclick: () => editNote() }, icon('plus'), 'Add a note'));

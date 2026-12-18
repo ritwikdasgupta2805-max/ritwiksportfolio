@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.locator('.tl-fold').click()
     pg.locator('li.tl-old .tl-body', has_text='Project Brief').click()
     card = pg.locator('li.tl-open', has_text='Project Brief'); card.wait_for()
-    t = card.inner_text(); assert 'Done' in t and 'Client wants six vases' in t and 'was due 1 Dec' in t, t
+    t = card.inner_text(); assert 'Done' in t and 'Client wants six vases' in t and 'was due 01/12/26' in t, t
     pg.wait_for_timeout(400); pg.screenshot(path='/tmp/stage_open.png')
     # edit the note
     card.locator('.nc-note').click(); pg.wait_for_timeout(500); s = pg.locator('.sheet.on').last
@@ -23,7 +23,7 @@ with sync_playwright() as p:
     # change when it was done
     card.locator('.nc-due').click(); pg.wait_for_timeout(500); s = pg.locator('.sheet.on').last
     s.locator('input[type=date]').fill('2026-12-03'); s.get_by_role('button', name='Save').click(); pg.wait_for_timeout(1500)
-    assert 'Done 3 Dec' in pg.locator('li.tl-open', has_text='Project Brief').inner_text()
+    assert 'Done 03/12/26' in pg.locator('li.tl-open', has_text='Project Brief').inner_text()
     # open an upcoming stage; the first one closes
     pg.locator('li .tl-body', has_text='Sample').click(); pg.wait_for_timeout(300)
     assert pg.locator('li.tl-open').count() == 1 and 'Sample' in pg.locator('li.tl-open').inner_text()

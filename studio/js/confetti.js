@@ -28,7 +28,7 @@ function shade(c, light) {
 let running = null;
 
 // celebrate('+ ₹2,400') for money; celebrate('Delivered', 'Lotus vases') for a delivery.
-export function celebrate(big = '', caption = 'received') {
+export function celebrate(big = '', caption = 'earned') {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (big) showMoment(big, caption, reduce);
   if (reduce) return;

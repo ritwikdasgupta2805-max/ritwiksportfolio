@@ -172,7 +172,7 @@ function firingsView(all, redraw) {
 function firingLog(list) {
   const rows = [...list].sort((a, b) => b.fired_on.localeCompare(a.fired_on) || String(b.created_at).localeCompare(String(a.created_at)));
   const total = rows.reduce((a, f) => a + (f.earned != null ? paise(f.earned) : 0), 0);
-  const d = (iso) => { const dt = new Date(iso + 'T00:00:00'); return h('span', null, h('b', null, dt.getDate() + ' ' + MONTHS[dt.getMonth()].slice(0, 3)), h('small', null, dt.toLocaleDateString('en-IN', { weekday: 'short' }))); };
+  const d = (iso) => { const dt = new Date(iso + 'T00:00:00'); return h('span', null, h('b', null, fmtDate(iso)), h('small', null, dt.toLocaleDateString('en-IN', { weekday: 'short' }))); };
   const open = (f) => import('../forms/firing.js').then((m) => m.openFiringForm(f));
   return h('div', { class: 'log-wrap' }, h('table', { class: 'log' },
     h('thead', null, h('tr', null, ['Date', 'No.', 'Firing', 'Cone', 'Speed', 'Preheat', 'Hold', 'Firing time', 'Cost of firing'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 8 ? 'num' : '' }, t)))),
@@ -206,7 +206,7 @@ function invoicesView(all, numbers, redraw) {
 
 // Every invoice in one table: the number stays put while the rest scrolls sideways.
 function invoiceLog(rows) {
-  const short = (iso) => { if (!iso) return '–'; const dt = new Date(iso + 'T00:00:00'); return `${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}${iso.slice(0, 4) !== today.slice(0, 4) ? ' ' + iso.slice(0, 4) : ''}`; };
+  const short = (iso) => (iso ? fmtDate(iso) : '–');
   const open = (i) => { location.hash = `#/me/invoices/${i.id}`; };
   const total = rows.reduce((a, i) => a + paise(i.total), 0);
   return h('div', { class: 'log-wrap inv-log' }, h('table', { class: 'log' },

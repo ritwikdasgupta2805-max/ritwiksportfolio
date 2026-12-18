@@ -92,8 +92,9 @@ export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'Jun
 export function fmtDate(iso, { year } = {}) {
   if (!iso) return '';
   const d = dOnly(iso);
-  const showYear = year ?? d.getUTCFullYear() !== +todayISO().slice(0, 4);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${showYear ? ' ' + d.getUTCFullYear() : ''}`;
+  // Indian style, everywhere: dd/mm/yy
+  const two = (n) => String(n).padStart(2, '0');
+  return `${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)}/${two(d.getUTCFullYear() % 100)}`;
 }
 export function fmtDateTime(ts) {
   if (!ts) return '';

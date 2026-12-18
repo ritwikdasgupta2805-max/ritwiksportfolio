@@ -2006,3 +2006,21 @@ a.cb-row:active { opacity: .7; }
 .mc-split .dot { width: 8px; height: 8px; border-radius: 50%; }
 .mc-split .dot.in { background: #2E9E5B; } .mc-split .dot.out { background: #D9534F; }
 .mc-split b { grid-column: 1 / -1; font-size: 17px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+/* client summary: a 2 × 2 grid so amounts never get cut off */
+.cl-stats.cl-grid { grid-auto-flow: row; grid-template-columns: 1fr 1fr; padding: 0; overflow: hidden; }
+.cl-stats.cl-grid > * { padding: 16px 18px; border-left: 0 !important; text-align: left; }
+.cl-stats.cl-grid > *:nth-child(2n) { box-shadow: inset 1px 0 0 var(--line); }
+.cl-stats.cl-grid > *:nth-child(n+3) { border-top: 1px solid var(--line); }
+.cl-stats.cl-grid .v { font-size: 22px; overflow: visible; text-overflow: clip; }
+.cl-stats.cl-grid .k { font-size: 13px; }
+/* one payment split across services: shown whole, opens to the parts */
+.tx-split-head { cursor: pointer; }
+.tx-split-chev { width: 16px; height: 16px; color: var(--ink-3); flex: none; transition: transform .2s var(--ease); }
+.tx-split.open .tx-split-chev { transform: rotate(180deg); }
+.tx-split-parts { display: none; padding: 0 0 6px 54px; }
+.tx-split.open .tx-split-parts { display: block; }
+.tx-card.tx-part { padding-top: 8px; padding-bottom: 8px; min-height: 0; border-top: 0; }
+.tx-part-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); flex: none; }
+.tx-amt.sm { font-size: 14px; font-weight: 500; color: var(--ink-2, #424245); }
+.tx-part-row { min-height: 0; padding-top: 8px; padding-bottom: 8px; padding-left: 56px; }
+.tx-split .tx-split-parts .tx-part-row + .tx-part-row { border-top: 0; }

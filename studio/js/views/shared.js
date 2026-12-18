@@ -33,12 +33,31 @@ export function orderBlock(o, { showClient = true, repeat = false } = {}) {
 }
 
 export function txRows(list, { hideProject = false, hideClient = false } = {}) {
-  return list.map((t) => h('div', { class: 'row', onclick: () => forms('transaction').then((m) => m.openTransactionForm(t)) },
-    h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
+  const row = (t, part = false) => h('div', { class: 'row' + (part ? ' tx-part-row' : ''), onclick: () => forms('transaction').then((m) => m.openTransactionForm(t)) },
+    part ? h('span', { class: 'tx-part-dot' }) : h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
     h('div', { class: 'grow' },
-      h('div', { class: 't' }, t.description || t.category_name || (hideClient ? null : t.person_name) || (t.direction === 'in' ? 'Money earned' : 'Money spent')),
-      h('div', { class: 's' }, [relDay(t.occurred_on), METHODS[t.method], t.category_name !== (t.description || t.category_name) ? t.category_name : null,
+      h('div', { class: 't' }, part ? (t.category_name || 'Other') : (t.description || t.category_name || (hideClient ? null : t.person_name) || (t.direction === 'in' ? 'Money earned' : 'Money spent'))),
+      !part && h('div', { class: 's' }, [relDay(t.occurred_on), METHODS[t.method], t.category_name !== (t.description || t.category_name) ? t.category_name : null,
         !hideClient && t.person_name, !hideProject && t.project_name, t.order_code].filter(Boolean).join(', '))),
     t.attachments?.length > 0 && h('span', { class: 'muted', title: 'Has attachment' }, icon('file')),
-    h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, paise(t.amount)))));
+    h('div', { class: 'end tx-amt ' + t.direction + (part ? ' sm' : '') }, txSigned(t.direction, paise(t.amount))));
+  // lines of one invoice payment (same invoice, day and method) show as one payment that opens to the split
+  const groups = [], seen = new Map();
+  for (const t of list) {
+    const key = t.invoice_id && !t.reverses_id && t.direction === 'in' ? `${t.invoice_id}|${t.occurred_on}|${t.method}` : null;
+    if (key && seen.has(key)) { seen.get(key).push(t); continue; }
+    const g = [t]; groups.push(g); if (key) seen.set(key, g);
+  }
+  return groups.map((g) => {
+    if (g.length === 1) return row(g[0]);
+    const t = g[0], total = g.reduce((n, x) => n + paise(x.amount), 0);
+    const box = h('div', { class: 'tx-split' });
+    const head = h('div', { class: 'row tx-split-head', role: 'button', onclick: () => box.classList.toggle('open') },
+      h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, t.description || 'Payment'),
+        h('div', { class: 's' }, [relDay(t.occurred_on), METHODS[t.method], `${g.length} services`, !hideProject && t.project_name].filter(Boolean).join(', '))),
+      h('div', { class: 'end tx-amt ' + t.direction }, txSigned(t.direction, total)), icon('down', 'tx-split-chev'));
+    box.append(head, h('div', { class: 'tx-split-parts' }, g.sort((a, b) => b.amount - a.amount).map((x) => row(x, true))));
+    return box;
+  });
 }

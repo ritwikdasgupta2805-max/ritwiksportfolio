@@ -2176,6 +2176,23 @@ language sql stable security invoker set search_path = public as $$
     - public.client_paid_toward(cid), 0)::numeric(12,2)
 $$;
 
+-- The transactions view again, now that every column exists (on a first install some are added after the views).
+drop view if exists public.v_transactions;
+create or replace view public.v_transactions with (security_invoker = true) as
+select t.*,
+       c.name as client_name,
+       p.name as project_name, p.code as project_code,
+       o.name as order_name, o.code as order_code,
+       cat.name as category_name, coalesce(cat.is_service, false) as is_service,
+       coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'path', m.path, 'thumb_path', m.thumb_path, 'mime', m.mime) order by m.position, m.created_at)
+                 from public.media m where m.transaction_id = t.id), '[]'::jsonb) as attachments
+from public.transactions t
+left join public.clients c on c.id = t.client_id
+left join public.projects p on p.id = t.project_id
+left join public.orders o on o.id = t.order_id
+left join public.categories cat on cat.id = t.category_id;
+grant select on public.v_transactions to authenticated;
+
 insert into public.schema_info (id, version) values (1, 26)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 

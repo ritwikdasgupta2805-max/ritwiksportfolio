@@ -4,6 +4,18 @@ import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONT
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 
+// An invoice payment is stored as a line per category. Lines of one payment (same invoice, day and method) go together.
+function splitGroups(list) {
+  const out = [], seen = new Map();
+  for (const t of list) {
+    const key = t.invoice_id && !t.reverses_id && t.direction === 'in' ? `${t.invoice_id}|${t.occurred_on}|${t.method}` : null;
+    if (key && seen.has(key)) { const g = seen.get(key); g.parts = g.parts || [g.t]; g.parts.push(t); g.total += t.p; continue; }
+    const g = { t, total: t.p };
+    out.push(g); if (key) seen.set(key, g);
+  }
+  for (const g of out) if (g.parts) g.parts.sort((a, b) => b.p - a.p);
+  return out;
+}
 // One invoice payment is stored as a line per category; count it once.
 const payments = (rows) => [...new Map(rows.map((t) => [t.invoice_id && !t.reverses_id ? `${t.invoice_id}|${t.occurred_on}|${t.method}` : t.id, t])).values()];
 import { incomeExpenseChart, trendChart, rankBars, fit, C } from '../charts.js';
@@ -327,11 +339,29 @@ export async function render(page, _p, query) {
             h('td', { style: { whiteSpace: 'nowrap', textAlign: 'right' } }, attach(t), state.deleted ? restore(t) : del(t))))))),
         h('div', { class: 'panel only-mob' }, [...days].map(([day, list]) => [
           h('div', { class: 'day-head' }, h('span', null, relDay(day)), h('span', null, inr(list.reduce((a, t) => a + (t.direction === 'in' ? t.p : -t.p), 0), { sign: true }))),
-          list.map((t) => h('div', { class: 'tx-card', onclick: () => open(t) },
-            h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
-            h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, t.person_name || t.description || t.category_name || 'Transaction'),
-              h('div', { class: 'muted', style: { fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, [t.category_name, t.description !== (t.person_name || t.description) ? t.description : null, METHODS[t.method], t.project_name].filter(Boolean).join(', '))),
-            state.deleted ? restore(t) : h('div', { class: 'tx-amt ' + t.direction }, txSigned(t.direction, t.p))))]))]);
+          splitGroups(list).map((g) => g.parts ? splitCard(g) : card(g.t))]))]);
+    function card(t, part = false) {
+      return h('div', { class: 'tx-card' + (part ? ' tx-part' : ''), onclick: () => open(t) },
+        part ? h('span', { class: 'tx-part-dot' }) : h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
+        h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: part ? 550 : 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+            part ? (t.category_name || 'Other') : (t.person_name || t.description || t.category_name || 'Transaction')),
+          !part && h('div', { class: 'muted', style: { fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, [t.category_name, t.description !== (t.person_name || t.description) ? t.description : null, METHODS[t.method], t.project_name].filter(Boolean).join(', '))),
+        state.deleted ? restore(t) : h('div', { class: 'tx-amt ' + t.direction + (part ? ' sm' : '') }, txSigned(t.direction, t.p)));
+    }
+    // One payment shared across an invoice's services: one line with the whole amount; tap to see the split.
+    function splitCard(g) {
+      const t = g.parts[0];
+      const box = h('div', { class: 'tx-split' });
+      const head = h('div', { class: 'tx-card tx-split-head', role: 'button', 'aria-expanded': 'false', onclick: () => {
+        const on = box.classList.toggle('open'); head.setAttribute('aria-expanded', String(on));
+      } },
+        h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
+        h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, t.person_name || t.description || 'Payment'),
+          h('div', { class: 'muted', style: { fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, [t.description, METHODS[t.method], `${g.parts.length} services`].filter(Boolean).join(', '))),
+        h('div', { class: 'tx-amt ' + t.direction }, txSigned(t.direction, g.total)), icon('down', 'tx-split-chev'));
+      box.append(head, h('div', { class: 'tx-split-parts' }, g.parts.map((x) => card(x, true))));
+      return box;
+    }
   }
 
   draw(false);
