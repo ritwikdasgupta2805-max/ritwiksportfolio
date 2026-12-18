@@ -359,10 +359,12 @@ export async function render(page, _p, query) {
             h('td', { class: 'r tx-amt out' }, t.direction === 'out' ? inr(t.p) : ''),
             h('td', null, METHODS[t.method]),
             h('td', { style: { whiteSpace: 'nowrap', textAlign: 'right' } }, attach(t), state.deleted ? restore(t) : del(t))))))),
-        h('div', { class: 'panel only-mob' }, [...days].map(([day, list]) => [
-          h('div', { class: 'day-head' }, h('span', null, relDay(day))),
-          splitGroups(list).map((g) => g.parts ? splitCard(g) : card(g.t))])),
-        toggle && (hidden > 0 || state.expanded) && all.length > 5 ? h('button', { type: 'button', class: 'tx-more', onclick: toggle },
+        h('div', { class: 'panel only-mob tx-list' }, [...days].map(([day, list]) => h('div', { class: 'tx-day' },
+          h('div', { class: 'day-head' }, relDay(day)),
+          splitGroups(list).map((g) => g.parts ? splitCard(g) : card(g.t)))),
+          toggle && (hidden > 0 || state.expanded) && all.length > 5 ? h('button', { type: 'button', class: 'tx-more', onclick: toggle },
+            state.expanded ? 'Show less' : `See ${hidden} more`, icon(state.expanded ? 'up' : 'down')) : null),
+        toggle && (hidden > 0 || state.expanded) && all.length > 5 ? h('button', { type: 'button', class: 'tx-more tx-more-desk', onclick: toggle },
           state.expanded ? 'Show less' : `See ${hidden} more`, icon(state.expanded ? 'up' : 'down')) : null]);
     function card(t, part = false) {
       return h('div', { class: 'tx-card' + (part ? ' tx-part' : ''), onclick: () => open(t) },
@@ -381,8 +383,9 @@ export async function render(page, _p, query) {
       } },
         h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
         h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, t.person_name || t.client_name || t.description || 'Payment'),
-          h('div', { class: 'muted', style: { fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, [t.description, METHODS[t.method], `${g.parts.length} services`].filter(Boolean).join(', '))),
-        h('div', { class: 'tx-amt ' + t.direction }, txSigned(t.direction, g.total)), icon('down', 'tx-split-chev'));
+          h('div', { class: 'tx-sub' }, h('span', null, ((t.description || '').replace(/^Invoice\s+/, '').split(',')[0] || METHODS[t.method]) + ','),
+            h('span', { class: 'tx-split-n' }, `${g.parts.length} services`, icon('down', 'tx-split-chev')))),
+        h('div', { class: 'tx-amt ' + t.direction }, txSigned(t.direction, g.total)));
       box.append(head, h('div', { class: 'tx-split-parts' }, g.parts.map((x) => card(x, true))));
       return box;
     }
