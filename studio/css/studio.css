@@ -2055,11 +2055,19 @@ a.cb-row:active { opacity: .7; }
 .hl-bar { margin-top: auto; padding-top: 12px; }
 .hl-bar { background: linear-gradient(var(--line), var(--line)) left bottom / 100% 4px no-repeat; }
 .hl-bar i { display: block; height: 4px; border-radius: 2px; background: var(--ink-3); }
-.hl.hl-in .hl-bar i { background: var(--celadon); }
-.hl.hl-out .hl-bar i { background: var(--iron); }
 .hl.hl-up .hl-v { color: var(--celadon); }
 .hl.hl-down .hl-v { color: var(--iron); }
 .hl.hl-due .hl-v { color: var(--ink); }
+/* Finance highlights in solid colour: green for money in, blue for people, red for money out */
+.hl.hl-in, .hl.hl-people, .hl.hl-out { --hl: var(--celadon); color: #fff; position: relative; overflow: hidden; isolation: isolate;
+  background: radial-gradient(130% 90% at 100% 0%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%), var(--hl); }
+.hl.hl-people { --hl: #1F5FB8; }
+.hl.hl-out { --hl: #B8322C; }
+.hl.hl-in .hl-k, .hl.hl-people .hl-k, .hl.hl-out .hl-k { color: rgba(255,255,255,.78); }
+.hl.hl-in .hl-v, .hl.hl-people .hl-v, .hl.hl-out .hl-v { color: #fff; }
+.hl.hl-in .hl-d, .hl.hl-people .hl-d, .hl.hl-out .hl-d { color: rgba(255,255,255,.88); }
+.hl.hl-in .hl-bar, .hl.hl-people .hl-bar, .hl.hl-out .hl-bar { background-image: linear-gradient(rgba(255,255,255,.26), rgba(255,255,255,.26)); }
+.hl.hl-in .hl-bar i, .hl.hl-people .hl-bar i, .hl.hl-out .hl-bar i { background: #fff; }
 /* Finance: see more / show less under the latest transactions */
 .tx-sec { margin-top: 26px; }
 .tx-sec .sec-row .more-btn, .tx-sec .sec-row button { margin-left: auto; }

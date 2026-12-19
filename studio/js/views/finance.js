@@ -218,14 +218,14 @@ export async function render(page, _p, query) {
     const days = top(incomeTx, (t) => t.occurred_on);
     if (days.length >= 2) {
       const names = [...new Set(incomeTx.filter((t) => t.occurred_on === days[0].name).map((t) => t.client_name || t.person_name).filter(Boolean))];
-      tile('Best day', short(days[0].name), `${R(days[0].v)}${names.length ? ' from ' + (names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(' and ')) : ''}`);
+      tile('Best day', short(days[0].name), `${R(days[0].v)}${names.length ? ' from ' + (names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(' and ')) : ''}`, null, 'in');
     }
     // clients whose first ever payment falls in this period
     const firstPaid = new Map();
     for (const t of txs) { const k = t.client_id || t.person_name; if (t.direction === 'in' && k && (!firstPaid.has(k) || t.occurred_on < firstPaid.get(k).d)) firstPaid.set(k, { d: t.occurred_on, name: t.client_name || t.person_name }); }
     const fresh = [...firstPaid.values()].filter((x) => x.d.slice(0, 7) >= from && x.d.slice(0, 7) <= to);
     if (fresh.length) tile(fresh.length === 1 ? 'New client' : 'New clients', fresh.length === 1 ? fresh[0].name : String(fresh.length),
-      fresh.length === 1 ? `First payment on ${short(fresh[0].d)}` : fresh.slice(0, 2).map((x) => x.name).join(', ') + (fresh.length > 2 ? ` and ${fresh.length - 2} more` : ''));
+      fresh.length === 1 ? `First payment on ${short(fresh[0].d)}` : fresh.slice(0, 2).map((x) => x.name).join(', ') + (fresh.length > 2 ? ` and ${fresh.length - 2} more` : ''), null, 'people');
     const cost = top(expTx, (t) => t.category_name || 'Not categorised');
     if (cost.length) tile('Biggest cost', cost[0].name, `${R(cost[0].v)}, ${pct(cost[0].v, totOut)}% of spending`, pct(cost[0].v, totOut), 'out');
     const pays = payments(incomeTx);
