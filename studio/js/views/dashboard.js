@@ -78,7 +78,7 @@ export async function render(page) {
   const m = d.month;
   const inc = paise(m.income), exp = paise(m.expense), pinc = paise(m.prev_income);
   const change = pinc > 0 ? Math.round(((inc - pinc) / pinc) * 100) : null;
-  // Net is the headline, with earned and spent under it; a pie on the right shows how they compare. Whole rupees only.
+  // Net is the headline, with earned and spent under it. Whole rupees only.
   const whole = (v) => Math.round(v / 100) * 100;
   const month = h('a', { class: 'panel month-card', href: '#/finance', 'aria-label': `This month: earned ${inr(whole(inc))}, spent ${inr(whole(exp))}` },
     h('div', { class: 'mc-left' },
@@ -87,7 +87,7 @@ export async function render(page) {
       h('div', { class: 'mc-split' },
         h('div', null, h('span', { class: 'dot in' }), h('span', { class: 'k' }, 'Earned'), h('b', null, inr(whole(inc)))),
         h('div', null, h('span', { class: 'dot out' }), h('span', { class: 'k' }, 'Spent'), h('b', null, inr(whole(exp)))))),
-    pie(inc, exp));
+    icon('right', 'chev'));
 
   // ---------------------------------------------------------------- projects and activity
   const projects = d.active_projects.length > 0 && h('section', null,
@@ -228,30 +228,4 @@ function tipsCard(tips) {
     [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
   }); });
   return h('section', { class: 'daily-tips' }, h('p', { class: 'dp-head' }, 'Five tips for today'), track, dots);
-}
-
-// Earned against spent as a ring, like a progress tracker: green for earned, red for spent, rounded ends with a
-// small gap between.
-function pie(a, b) {
-  const NS = 'http://www.w3.org/2000/svg', C = 60, R = 48, W = 20;
-  const L = 2 * Math.PI * R;
-  const wrap = h('div', { class: 'mc-ring', 'aria-hidden': 'true' });
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 120 120');
-  const ring = (cls, len, offset) => {
-    const c = document.createElementNS(NS, 'circle');
-    for (const [k, v] of Object.entries({ cx: C, cy: C, r: R, class: cls, 'stroke-width': W, fill: 'none' })) c.setAttribute(k, v);
-    if (len != null) { c.setAttribute('stroke-dasharray', `${len.toFixed(2)} ${L.toFixed(2)}`); c.setAttribute('stroke-dashoffset', (-offset).toFixed(2)); c.setAttribute('stroke-linecap', 'round'); }
-    svg.append(c);
-  };
-  ring('track');
-  const total = a + b;
-  if (total > 0) {
-    const gap = a && b ? W + 6 : 0;                      // room for the two round ends plus a hair of space
-    const la = a ? Math.max(0.001, (a / total) * L - gap) : 0, lb = b ? Math.max(0.001, (b / total) * L - gap) : 0;
-    if (a) ring('in', a && !b ? L : la, gap / 2);
-    if (b) ring('out', b && !a ? L : lb, (a / total) * L + gap / 2);
-  }
-  wrap.append(svg);
-  return wrap;
 }
