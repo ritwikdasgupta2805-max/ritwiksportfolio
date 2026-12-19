@@ -27,9 +27,14 @@ export async function render(page, _params, query = {}) {
   }, { cls: 'big' });
   const summary = h('p', { class: 'me-sum' });
   put(page,
-    h('header', { class: 'head me-head' },
-      h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul'), summary),
-      h('a', { class: 'me-avatar', href: '#/settings', 'aria-label': 'Settings' }, h('img', { src: 'assets/parul.jpg', alt: '' }), h('i', null, icon('settings')))),
+    // Parul's photo, sharp at the top and melting into a blur at the bottom; the same photo,
+    // fully blurred, is the colour of the whole screen behind the tabs and cards
+    h('header', { class: 'me-hero' },
+      h('div', { class: 'mh-photo' },
+        h('img', { class: 'mh-sharp', src: 'assets/parul-hero.jpg', alt: '' }),
+        h('img', { class: 'mh-blur', src: 'assets/parul-hero-blur.jpg', alt: '' })),
+      h('a', { class: 'mh-gear', href: '#/settings', 'aria-label': 'Settings' }, icon('settings')),
+      h('div', { class: 'mh-text' }, h('h1', null, 'Hi Parul'), summary)),
     h('div', { class: 'seg-row' }, tabs));
   const body = h('div', null, skeleton(5));
   page.append(body);
