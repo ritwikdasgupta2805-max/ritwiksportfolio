@@ -2425,3 +2425,5 @@ body[data-section="me"] .main::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .mh-photo, .mh-text { transform: none; opacity: 1; } }
 @media (min-width: 960px) { body[data-section="me"] .mh-photo img { object-position: 50% 18%; } }
+/* no colour wash at the top of pages (Dec 2026): plain page background everywhere */
+.main::before { display: none !important; }
