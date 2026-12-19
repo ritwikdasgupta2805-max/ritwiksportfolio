@@ -200,7 +200,7 @@ with sync_playwright() as p:
         ctx2=b.new_context(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True, device_scale_factor=2)
         pg2=ctx2.new_page(); pg2.goto(BASE); pg2.fill('input[type=email]','owner@studio.test'); pg2.fill('input[type=password]','studio123'); pg2.click('button[type=submit]')
         pg2.wait_for_selector('.bottom-nav'); pg2.goto(BASE+'#/clients'); pg2.wait_for_timeout(1200)
-        assert pg2.locator('.panel.list.only-mob .row').count()==4
+        assert pg2.locator('.cl-row').count()==4
         ok(16,'data present after reload and on a second (phone) login')
         print('\n'.join(errs) or 'no browser errors')
         b.close()

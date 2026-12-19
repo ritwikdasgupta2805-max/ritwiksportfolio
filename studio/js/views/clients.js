@@ -47,10 +47,30 @@ export async function render(page) {
           h('td', { class: 'r' }, paise(c.outstanding) > 0 ? h('b', { class: 'out num' }, inr(paise(c.outstanding))) : h('span', { class: 'muted' }, '–')),
           h('td', { class: 'r num' }, inr(paise(c.received))),
           h('td', { class: 'muted' }, relDay(c.last_activity))))))),
-      h('div', { class: 'panel list only-mob' }, rows.map((c) => h('a', { class: 'row', href: `#/clients/${c.id}` },
-        h('span', { class: 'avatar', style: { '--ac': glazeFor(c.name) } }, initials(c.name)),
-        h('div', { class: 'grow' }, h('div', { class: 't' }, c.name), h('div', { class: 's' }, [fmtPhone(c.phone), c.active_orders ? `${c.active_orders} active order${c.active_orders > 1 ? 's' : ''}` : null].filter(Boolean).join(', ') || c.code)),
-        paise(c.outstanding) > 0 && h('div', { class: 'end' }, h('div', { class: 'tx-amt out' }, inr(paise(c.outstanding))), h('div', { class: 's' }, 'due'))))));
+      mobileList(rows));
   }
   draw();
 }
+
+// Phones: who owes money first, in its own group with the total, then everyone else A to Z.
+// One line of detail each (active orders, else the phone), the amount on the right, hairlines from the text.
+function mobileList(rows) {
+  const owe = rows.filter((c) => paise(c.outstanding) > 0), rest = rows.filter((c) => !(paise(c.outstanding) > 0));
+  const row = (c) => {
+    const due = paise(c.outstanding);
+    const sub = c.active_orders ? `${c.active_orders} active order${c.active_orders > 1 ? 's' : ''}` : fmtPhone(c.phone) || '';
+    return h('a', { class: 'cl-row', href: `#/clients/${c.id}` },
+      h('span', { class: 'cl-av', style: { '--ac': glazeFor(c.name) } }, initials(c.name)),
+      h('div', { class: 'cl-main' }, h('div', { class: 'cl-name' }, c.name), sub ? h('div', { class: 'cl-sub' }, sub) : null),
+      due > 0 ? h('div', { class: 'cl-due' }, inr(Math.round(due / 100) * 100)) : null,
+      icon('right', 'cl-chev'));
+  };
+  const group = (title, note, list) => list.length ? h('section', { class: 'cl-group' },
+    h('div', { class: 'cl-head' }, h('span', null, title), note ? h('span', { class: 'cl-note' }, note) : null),
+    h('div', { class: 'panel cl-list' }, list.map(row))) : null;
+  const total = owe.reduce((a, c) => a + paise(c.outstanding), 0);
+  return h('div', { class: 'only-mob' },
+    group('Money due', owe.length ? `${inr(Math.round(total / 100) * 100)} from ${owe.length}` : '', owe),
+    group(owe.length ? 'Everyone else' : '', '', rest));
+}
+

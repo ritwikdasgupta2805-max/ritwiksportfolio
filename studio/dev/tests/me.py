@@ -135,7 +135,7 @@ with sync_playwright() as p:
     delete_from_form('Delete project', 'Delete Delete me project?', 'Project deleted'); pg.wait_for_timeout(600)
     assert pg.url.endswith('#/projects'), pg.url; assert 'Delete me project' not in pg.locator('main').inner_text()
     # client: from the page menu
-    pg.goto(BASE + '#/clients'); pg.wait_for_timeout(1000); pg.locator('main a.row', has_text='Bharthi').first.click(); pg.wait_for_timeout(1000)
+    pg.goto(BASE + '#/clients'); pg.wait_for_timeout(1000); pg.locator('main a.cl-row, main a.row', has_text='Bharthi').first.click(); pg.wait_for_timeout(1000)
     pg.get_by_role('button', name='More actions').first.click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='Delete client').click(); pg.wait_for_timeout(500)
     sheet(pg).get_by_role('button', name='Delete').click(); toast_wait(pg, 'Bharthi deleted'); pg.wait_for_timeout(900)
     assert pg.url.endswith('#/clients'); assert 'Bharthi' not in pg.locator('main').inner_text()
