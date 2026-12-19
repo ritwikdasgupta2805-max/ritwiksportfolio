@@ -68,7 +68,7 @@ export function todoRow(t, { compact = false } = {}) {
     } }, icon('check'));
   const meta = [
     t.due_on && !t.done && !(compact && t.due_on === t0) ? h('span', { class: 'td-due' + (overdue ? ' is-late' : t.due_on === t0 ? ' is-today' : '') }, dueLabel(t.due_on)) : '',
-    (t.tag_clients || []).length ? h('span', { class: 'td-clients' }, icon('clients'), t.tag_clients.map((c) => c.name).join(', ')) : '',
+    (t.tag_clients || []).length ? h('span', { class: 'td-clients' }, icon('clients'), h('span', { class: 'td-ini', 'aria-hidden': 'true' }, t.tag_clients[0].name.trim().charAt(0).toUpperCase()), t.tag_clients.map((c) => c.name).join(', ')) : '',
     !compact && t.notes ? h('span', { class: 'td-note' }, t.notes.split('\n')[0]) : '',
   ].filter(Boolean);
   const row = h('div', { class: 'todo' + (t.done ? ' done' : '') },
