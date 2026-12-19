@@ -2131,3 +2131,11 @@ a.cb-row:active { opacity: .7; }
 .today h1 { transform-origin: 0 100%; will-change: transform, opacity; }
 .dp-frame img { will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .bd-orb { transform: none !important; } }
+/* Today: month card with the pie on the right */
+.month-card { display: flex; align-items: center; gap: 16px; }
+.mc-left { flex: 1; min-width: 0; }
+.mc-left > .k { font-size: 14px; color: var(--ink-3); }
+.month-card .mc-split { margin-top: 14px; grid-template-columns: 1fr 1fr; }
+.mc-pie { width: 96px; height: 96px; flex: none; }
+.mc-pie .in { fill: #2E9E5B; } .mc-pie .out { fill: #D9534F; } .mc-pie .none { fill: var(--line); }
+@media (min-width: 960px) { .mc-pie { width: 112px; height: 112px; } }

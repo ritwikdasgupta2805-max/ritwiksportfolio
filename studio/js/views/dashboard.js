@@ -78,17 +78,16 @@ export async function render(page) {
   const m = d.month;
   const inc = paise(m.income), exp = paise(m.expense), pinc = paise(m.prev_income);
   const change = pinc > 0 ? Math.round(((inc - pinc) / pinc) * 100) : null;
-  // Net is the headline; earned and spent sit under it, with a bar showing how they compare. Whole rupees only.
+  // Net is the headline, with earned and spent under it; a pie on the right shows how they compare. Whole rupees only.
   const whole = (v) => Math.round(v / 100) * 100;
-  const share = inc + exp > 0 ? Math.round((inc / (inc + exp)) * 100) : 50;
-  const month = h('a', { class: 'panel month-card', href: '#/finance' },
-    h('div', { class: 'mc-top' },
-      h('div', null, h('div', { class: 'k' }, 'Net this month'), h('div', { class: 'mc-net' + (inc - exp < 0 ? ' neg' : '') }, inr(whole(inc - exp), { sign: true }))),
-      icon('right', 'chev')),
-    h('div', { class: 'mc-bar', 'aria-hidden': 'true' }, h('span', { class: 'in', style: { width: share + '%' } }), h('span', { class: 'out' })),
-    h('div', { class: 'mc-split' },
-      h('div', null, h('span', { class: 'dot in' }), h('span', { class: 'k' }, 'Earned'), h('b', null, inr(whole(inc)))),
-      h('div', null, h('span', { class: 'dot out' }), h('span', { class: 'k' }, 'Spent'), h('b', null, inr(whole(exp))))));
+  const month = h('a', { class: 'panel month-card', href: '#/finance', 'aria-label': `This month: earned ${inr(whole(inc))}, spent ${inr(whole(exp))}` },
+    h('div', { class: 'mc-left' },
+      h('div', { class: 'k' }, 'Net this month'),
+      h('div', { class: 'mc-net' + (inc - exp < 0 ? ' neg' : '') }, inr(whole(inc - exp), { sign: true })),
+      h('div', { class: 'mc-split' },
+        h('div', null, h('span', { class: 'dot in' }), h('span', { class: 'k' }, 'Earned'), h('b', null, inr(whole(inc)))),
+        h('div', null, h('span', { class: 'dot out' }), h('span', { class: 'k' }, 'Spent'), h('b', null, inr(whole(exp)))))),
+    pie(inc, exp));
 
   // ---------------------------------------------------------------- projects and activity
   const projects = d.active_projects.length > 0 && h('section', null,
@@ -230,3 +229,23 @@ function tipsCard(tips) {
   }); });
   return h('section', { class: 'daily-tips' }, h('p', { class: 'dp-head' }, 'Five tips for today'), track, dots);
 }
+
+// Earned against spent as a pie: two slices, nudged apart a hair so they read as two.
+function pie(a, b) {
+  const NS = 'http://www.w3.org/2000/svg', R = 50, C = 54, GAP = 1.6;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 108 108'); svg.setAttribute('class', 'mc-pie'); svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); svg.append(e); };
+  const total = a + b;
+  if (total <= 0) { add('circle', { cx: C, cy: C, r: R, class: 'none' }); return svg; }
+  if (!b || !a) { add('circle', { cx: C, cy: C, r: R, class: a ? 'in' : 'out' }); return svg; }
+  const slice = (from, to, cls) => {
+    const mid = (from + to) / 2, dx = Math.cos(mid) * GAP, dy = Math.sin(mid) * GAP;
+    const p = (t) => `${(C + dx + R * Math.cos(t)).toFixed(2)} ${(C + dy + R * Math.sin(t)).toFixed(2)}`;
+    add('path', { class: cls, d: `M ${(C + dx).toFixed(2)} ${(C + dy).toFixed(2)} L ${p(from)} A ${R} ${R} 0 ${to - from > Math.PI ? 1 : 0} 1 ${p(to)} Z` });
+  };
+  const start = -Math.PI / 2, split = start + (a / total) * Math.PI * 2;
+  slice(start, split, 'in'); slice(split, start + Math.PI * 2, 'out');
+  return svg;
+}
+
