@@ -271,14 +271,6 @@ export async function render(page, _p, query) {
         { key: 'from', label: 'From', type: 'date' },
         { key: 'to', label: 'To', type: 'date' },
       ], state, () => redraw());
-      const more = moreButton('Transactions', [
-        { label: 'Download as CSV', icon: 'download', onClick: () => exportCsv(filtered(source)) },
-        state.deleted ? { label: 'Back to transactions', icon: 'finance', onClick: () => { state.deleted = false; redraw(); } }
-          : { label: `Deleted transactions (${deleted.length})`, icon: 'trash', onClick: () => { state.deleted = true; state.expanded = true; redraw(); } },
-      ]);
-      // CSV and Deleted live by the Finance title, so the tabs below can span the full width
-      const acts = page.querySelector('.head .actions');
-      if (acts) { acts.querySelector('.fin-more')?.remove(); more.classList.add('fin-more'); acts.prepend(more); }
       setAdd(state.list === 'inv' && !state.deleted ? 'inv' : 'tx');
       if (state.list === 'inv' && !state.deleted) return drawInvoices();
       clear(sec,
@@ -288,6 +280,11 @@ export async function render(page, _p, query) {
         state.expanded ? [h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), filters.button), filters.pills] : filters.pills,
         out);
       drawRows(out, source, () => { state.expanded = !state.expanded; redraw(); });
+      // under the list, where you'd look for them: download what's shown, or see what was deleted
+      sec.append(h('div', { class: 'tx-tools' },
+        h('button', { type: 'button', class: 'link-btn', onclick: () => exportCsv(filtered(source)) }, icon('download'), 'Download as CSV'),
+        state.deleted ? h('button', { type: 'button', class: 'link-btn', onclick: () => { state.deleted = false; redraw(); } }, icon('finance'), 'Back to transactions')
+          : deleted.length ? h('button', { type: 'button', class: 'link-btn', onclick: () => { state.deleted = true; state.expanded = true; redraw(); } }, icon('trash'), `Deleted (${deleted.length})`) : null));
     };
     // Transactions or Invoices: one switch above the list
     function listSwitch() {
@@ -302,7 +299,7 @@ export async function render(page, _p, query) {
         if (state.list !== 'inv') return;
       }
       const { invoicesView } = await import('./invoice-list.js');
-      clear(sec, h('div', { class: 'sec-row tx-switch-row' }, listSwitch()), invoicesView(invData.all, invData.numbers, state, () => drawInvoices()));
+      clear(sec, h('div', { class: 'sec-row tx-switch-row' }, listSwitch()), invoicesView(invData.all));
     }
     redraw();
     transactions.show = (f) => { Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '', deleted: false }, f, { expanded: true, list: 'tx' }); redraw(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };

@@ -26,8 +26,7 @@ with sync_playwright() as p:
         assert pg.locator('table.t tbody tr', has_text='Walk-in visitor').count()==1
         ok('F1','edit transaction, delete with confirmation-free undo, restore')
         # CSV export
-        pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(500)
-        with pg.expect_download() as dl: sheet(pg).get_by_role('button', name='Download as CSV').click()
+        with pg.expect_download() as dl: pg.locator('.tx-tools button', has_text='Download as CSV').first.click()
         path = dl.value.path(); txt=open(path, encoding='utf-8-sig').read(); assert txt.count('\n')==7, txt
         ok('F2','CSV export of ledger')
         # stage notes and photos, from the stage's menu

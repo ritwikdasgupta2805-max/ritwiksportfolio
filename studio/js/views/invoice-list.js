@@ -3,29 +3,31 @@
 import { h, paise, inr, fmtDate, METHODS, plural } from '../ui.js';
 import { STATUS } from '../invoice/model.js';
 
-export function invoicesView(all, numbers, st, redraw) {
-  const unpaid = all.filter((i) => i.status !== 'paid');
+export function invoicesView(all) {
+  // Unpaid first, with what's still due in the heading; then everything paid. No filters needed.
+  const unpaid = all.filter((i) => i.status !== 'paid'), paid = all.filter((i) => i.status === 'paid');
   const due = unpaid.reduce((a, i) => a + Math.max(0, paise(i.total) - paise(i.received || 0)), 0);
-  const F = [['all', 'All', all.length], ['unpaid', 'Unpaid', unpaid.length], ['paid', 'Paid', all.length - unpaid.length]];
-  const list = all.filter((i) => st.inv === 'all' || (st.inv === 'paid') === (i.status === 'paid'));
+  if (!all.length) return h('div', { class: 'me-invoices' }, h('p', { class: 'lede muted inv-empty' }, 'No invoices yet. Tap + to make one.'));
+  const group = (title, note, list, isPaid) => list.length ? h('section', { class: 'inv-group' },
+    h('div', { class: 'cl-head' }, h('span', null, title), note ? h('span', { class: 'cl-note' }, note) : null),
+    invoiceCards(list, isPaid), invoiceLog(list)) : null;
   return h('div', { class: 'me-invoices' },
-    h('div', { class: 'inv-top' },
-      unpaid.length ? h('p', { class: 'lede' }, h('b', null, inr(due)), ` waiting on ${unpaid.length === 1 ? 'one invoice' : `${unpaid.length} invoices`}.`) : h('p', { class: 'lede muted' }, all.length ? 'Every invoice is paid.' : 'No invoices yet. Tap + to make one.')),
-    all.length ? h('div', { class: 'toolbar chips' }, F.map(([k, l, n]) => h('button', { class: 'chip' + (st.inv === k ? ' on' : ''), onclick: () => { st.inv = k; redraw(); } }, l, h('span', { class: 'n' }, n)))) : '',
-    list.length ? [invoiceCards(list), invoiceLog(list)] : '');
+    group('Unpaid', `${inr(due)} due`, unpaid, false),
+    group('Paid', plural(paid.length, 'invoice'), paid, true));
 }
 
 const open = (i) => { location.hash = `#/me/invoices/${i.id}`; };
 
-function invoiceCards(rows) {
+function invoiceCards(rows, isPaid) {
   return h('div', { class: 'panel inv-cards only-mob' }, rows.map((i) => {
-    const owed = Math.max(0, paise(i.total) - paise(i.received || 0));
+    const total = paise(i.total), owed = Math.max(0, total - paise(i.received || 0));
     return h('a', { class: 'inv-card', href: `#/me/invoices/${i.id}` },
       h('div', { class: 'grow' },
         h('div', { class: 'inv-c-t' }, i.bill_name || 'Invoice'),
-        h('div', { class: 'inv-c-s' }, h('span', null, `${i.number}, ${fmtDate(i.issued_on)}`), h('span', { class: `status-pill st-${i.status}` }, i.status === 'paid' ? 'Paid' : STATUS[i.status]))),
-      h('div', { class: 'inv-c-amt' }, h('b', null, inr(paise(i.total))),
-        i.status !== 'paid' && owed > 0 && owed !== paise(i.total) ? h('span', null, `${inr(owed)} due`) : null));
+        h('div', { class: 'inv-c-s' }, h('span', null, `${i.number}, ${fmtDate(i.issued_on)}`),
+          !isPaid && i.status !== 'created' ? h('span', { class: `status-pill st-${i.status}` }, STATUS[i.status]) : null)),
+      isPaid ? h('div', { class: 'inv-c-amt paid' }, h('b', null, inr(total)))
+        : h('div', { class: 'inv-c-amt' }, h('b', { class: 'due' }, inr(owed)), owed !== total ? h('span', null, `of ${inr(total)}`) : null));
   }));
 }
 

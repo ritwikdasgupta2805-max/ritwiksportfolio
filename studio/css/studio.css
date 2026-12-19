@@ -2300,3 +2300,14 @@ a.cb-row:active { opacity: .7; }
 .tx-switch-row .tx-switch > button { flex: 1 1 0; justify-content: center; text-align: center; }
 body[data-section="finance"] .head { flex-wrap: nowrap; align-items: center; }
 body[data-section="finance"] .head .actions { width: auto !important; }
+.tx-tools { display: flex; justify-content: center; gap: 22px; margin: 12px 0 0; }
+.tx-tools .link-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2, #424245); padding: 8px 2px; }
+.tx-tools .link-btn svg { width: 16px; height: 16px; }
+/* Invoices in Finance: Unpaid group first, then Paid */
+.inv-group + .inv-group { margin-top: 22px; }
+.inv-group .cl-head { padding-top: 4px; }
+.inv-c-amt b.due { color: var(--iron); }
+.inv-c-amt span { color: var(--ink-3) !important; }
+.inv-c-amt.paid b { font-weight: 500; color: var(--ink-2, #424245); }
+.inv-empty { margin: 8px 2px; }
+.inv-group .inv-log { margin-top: 0; }
