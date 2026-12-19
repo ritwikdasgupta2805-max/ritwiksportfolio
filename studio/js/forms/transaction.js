@@ -42,7 +42,7 @@ export async function openTransactionForm(existing = null, preset = {}) {
     const method = chipChoice(Object.entries(METHODS), t.method, null, { allowClear: false });
 
     let person = { client: t.client_id ? { id: t.client_id, name: clientName } : null, name: clientName };
-    const picker = clientPicker({ clientId: t.client_id, name: clientName, allowFreeText: true, onChange: (v) => { person = v; renderLinks(); } });
+    const picker = clientPicker({ clientId: t.client_id, name: clientName, allowFreeText: true, canAddClient: () => dir === 'in', onChange: (v) => { person = v; renderLinks(); } });
 
     const catBox = h('div');
     let cat = t.category_id;

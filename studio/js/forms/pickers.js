@@ -6,7 +6,8 @@ import { h, input, autocomplete, fmtPhone, toast, toastError } from '../ui.js';
 import { textMatch } from '../search.js';
 import { icon } from '../icons.js';
 
-export function clientPicker({ clientId = null, name = '', allowFreeText = false, onChange, autofocus = false } = {}) {
+// canAddClient: when it says no (money spent, say), a typed name stays a plain name and nobody is added as a client.
+export function clientPicker({ clientId = null, name = '', allowFreeText = false, onChange, autofocus = false, canAddClient = () => true } = {}) {
   let client = clientId ? (store.peek()?.clients || []).find((c) => c.id === clientId) || { id: clientId, name } : null;
   const inp = input({ value: client?.name || name || '', placeholder: allowFreeText ? 'Type a name' : 'Search clients', autofocus, autocapitalize: 'words', autocomplete: 'off' });
   const status = h('div');
@@ -18,9 +19,10 @@ export function clientPicker({ clientId = null, name = '', allowFreeText = false
   };
   const emit = () => onChange?.({ client, name: inp.value.trim() });
   const wrap = autocomplete(inp, {
-    source: (q) => (store.peek()?.clients || []).filter((c) => textMatch(q, c.name, c.phone, c.code)).map((c) => ({ label: c.name, sub: fmtPhone(c.phone) || c.code, value: c })),
+    source: (q) => (store.peek()?.clients || []).filter((c) => !c.archived_at && textMatch(q, c.name, c.phone, c.code)).map((c) => ({ label: c.name, sub: fmtPhone(c.phone) || c.code, value: c })),
     onPick: async (it, text) => {
       if (it) { client = it.value; inp.value = client.name; }
+      else if (!canAddClient()) { client = null; inp.value = text; }
       else {
         try {
           const r = await resolveClient(text);
@@ -34,7 +36,7 @@ export function clientPicker({ clientId = null, name = '', allowFreeText = false
       }
       showStatus(); emit();
     },
-    newLabel: (q) => `Add “${q}” as a new client`,
+    newLabel: (q) => (canAddClient() ? `Add “${q}” as a new client` : null),
   });
   inp.addEventListener('input', () => {
     if (client && inp.value.trim() !== client.name) client = null;

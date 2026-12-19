@@ -2354,7 +2354,25 @@ do $$ begin
   end if;
 end $$;
 
-insert into public.schema_info (id, version) values (1, 32)
+-- ---------------------------------------------------------------- v33: people the studio only pays aren't clients
+-- A payee (Razorpay's fee, a clay supplier) picked up as a client by mistake: if the studio has only ever paid
+-- them, with no payment from them and no project, order or invoice, keep the name on their payments and
+-- archive the client so it leaves the Clients list.
+do $$ declare c record; begin
+  if (select version from public.schema_info where id = 1) < 33 then
+    for c in select cl.* from public.clients cl where cl.archived_at is null
+      and exists (select 1 from public.transactions t where t.client_id = cl.id and t.direction = 'out')
+      and not exists (select 1 from public.transactions t where t.client_id = cl.id and t.direction = 'in')
+      and not exists (select 1 from public.projects p where p.client_id = cl.id)
+      and not exists (select 1 from public.orders o where o.client_id = cl.id)
+      and not exists (select 1 from public.invoices i where i.client_id = cl.id) loop
+      update public.transactions set person_name = coalesce(nullif(btrim(person_name), ''), c.name), client_id = null where client_id = c.id;
+      update public.clients set archived_at = now() where id = c.id;
+    end loop;
+  end if;
+end $$;
+
+insert into public.schema_info (id, version) values (1, 33)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

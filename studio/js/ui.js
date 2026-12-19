@@ -384,7 +384,7 @@ export function autocomplete(inp, { source, onPick, newLabel }) {
     list = h('div', { class: 'ac-list', role: 'listbox' },
       items.map((it, i) => h('div', { class: 'ac-item' + (i === active ? ' on' : ''), role: 'option', onmousedown: (e) => { e.preventDefault(); pick(it); } },
         h('span', null, it.label), it.sub && h('small', null, it.sub))),
-      q && newLabel && !items.some((it) => it.label.toLowerCase() === q.toLowerCase()) &&
+      q && newLabel && newLabel(q) && !items.some((it) => it.label.toLowerCase() === q.toLowerCase()) &&
         h('div', { class: 'ac-item new', onmousedown: (e) => { e.preventDefault(); close(); onPick(null, q); } }, newLabel(q)));
     if (!list.children.length) { close(); return; }
     wrap.append(list);

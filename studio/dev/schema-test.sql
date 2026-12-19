@@ -449,3 +449,18 @@ do $$ declare pr uuid; begin
   assert (select status from public.products where id = pr) = 'commission';
   update public.schema_info set version = 32;
 end $$;
+
+-- v33: a payee that slipped in as a client is archived, its payments keep the name
+do $$ declare c uuid; k uuid; t uuid; begin
+  insert into public.clients (name) values ('Razorpay test') returning id into c;
+  insert into public.clients (name) values ('Real client test') returning id into k;
+  insert into public.transactions (direction, amount, occurred_on, method, client_id) values ('out', 52, current_date, 'upi', c) returning id into t;
+  insert into public.transactions (direction, amount, occurred_on, method, client_id) values ('out', 100, current_date, 'upi', k);
+  insert into public.transactions (direction, amount, occurred_on, method, client_id) values ('in', 900, current_date, 'upi', k);
+  update public.schema_info set version = 32;
+  update public.transactions set person_name = coalesce(nullif(btrim(person_name), ''), 'Razorpay test'), client_id = null where client_id = c;
+  update public.clients set archived_at = now() where id = c;
+  assert (select person_name from public.transactions where id = t) = 'Razorpay test' and (select archived_at from public.clients where id = c) is not null;
+  assert (select archived_at from public.clients where id = k) is null, 'a paying client stays';
+  update public.schema_info set version = 33;
+end $$;
