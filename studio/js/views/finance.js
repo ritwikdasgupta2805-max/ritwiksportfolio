@@ -206,19 +206,19 @@ export async function render(page, _p, query) {
     // ---- facts
     const tiles = [];
     const tile = (label, value, note, bar, tone) => tiles.push(h('div', { class: 'hl' + (tone ? ' hl-' + tone : '') },
-      h('div', { class: 'hl-k' }, label), h('div', { class: 'hl-v' }, value), h('div', { class: 'hl-d' }, note),
+      h('div', { class: 'hl-k' }, label), h('div', { class: 'hl-v' + (String(value).length <= 7 ? ' hl-big' : '') }, value), h('div', { class: 'hl-d' }, note),
       bar != null ? h('div', { class: 'hl-bar' }, h('i', { style: { width: `${Math.min(100, Math.max(2, bar))}%` } })) : null));
     const svc = top(incomeTx, (t) => t.category_name || null);
-    if (svc.length) tile('Top service', svc[0].name, `${R(svc[0].v)}, ${pct(svc[0].v, totIn)}% of earnings`, pct(svc[0].v, totIn), 'in');
+    if (svc.length) tile('Top service', svc[0].name, `${R(svc[0].v)}, ${pct(svc[0].v, totIn)}% of earnings`, pct(svc[0].v, totIn), 'svc');
     const who = top(incomeTx, (t) => t.client_name || t.person_name || null);
     if (who.length) {
       const n = payments(incomeTx.filter((t) => (t.client_name || t.person_name) === who[0].name)).length;
-      tile('Top client', who[0].name, `${R(who[0].v)} from ${plural(n, 'payment')}`, pct(who[0].v, totIn), 'in');
+      tile('Top client', who[0].name, `${R(who[0].v)} from ${plural(n, 'payment')}`, pct(who[0].v, totIn), 'client');
     }
     const days = top(incomeTx, (t) => t.occurred_on);
     if (days.length >= 2) {
       const names = [...new Set(incomeTx.filter((t) => t.occurred_on === days[0].name).map((t) => t.client_name || t.person_name).filter(Boolean))];
-      tile('Best day', short(days[0].name), `${R(days[0].v)}${names.length ? ' from ' + (names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(' and ')) : ''}`, null, 'in');
+      tile('Best day', short(days[0].name), `${R(days[0].v)}${names.length ? ' from ' + (names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(' and ')) : ''}`, null, 'day');
     }
     // clients whose first ever payment falls in this period
     const firstPaid = new Map();
@@ -231,7 +231,7 @@ export async function render(page, _p, query) {
     const pays = payments(incomeTx);
     if (pays.length >= 2) {
       const m = top(pays.map((t) => ({ ...t, p: 1 })), (t) => METHODS[t.method] || null)[0];
-      if (m) tile(`Paid by ${m.name}`, `${pct(m.v, pays.length)}%`, `${m.v} of ${plural(pays.length, 'payment')}`, pct(m.v, pays.length));
+      if (m) tile(`Paid by ${m.name}`, `${pct(m.v, pays.length)}%`, `${m.v} of ${plural(pays.length, 'payment')}`, pct(m.v, pays.length), 'pay');
     }
     if (tiles.length % 2 && outstanding > 0) tile('Still due to you', R(outstanding), `On ${plural(dash.outstanding_count, 'order or project', 'orders and projects')}, any month`, null, 'due');
     if (!hero && !tiles.length) return null;
