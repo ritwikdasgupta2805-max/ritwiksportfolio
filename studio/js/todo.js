@@ -3,7 +3,7 @@
 import { api } from './api.js';
 import { store } from './store.js';
 import { icon } from './icons.js';
-import { h, toast, toastError, todayISO, inr, paise, fmtDate } from './ui.js';
+import { h, toast, toastError, todayISO, inr, paise, fmtDate, dueText, relDay } from './ui.js';
 
 export const FIRING_NAMES = { bisque: 'bisque', glaze: 'glaze', on_glaze: 'on-glaze' };
 
@@ -55,6 +55,7 @@ export async function setDone(t, done) {
   } catch (e) { toastError(e); return false; }
 }
 
+const lateText = (iso, t0) => { const n = Math.round((Date.parse(t0) - Date.parse(iso)) / 864e5); return n === 1 ? '1 day late' : `${n} days late`; };
 export function todoRow(t, { compact = false } = {}) {
   const t0 = todayISO();
   const overdue = !t.done && t.due_on && t.due_on < t0;
@@ -66,16 +67,19 @@ export function todoRow(t, { compact = false } = {}) {
       const ok = await setDone(t, !t.done);
       if (!ok) { row.classList.remove('ticking'); box.classList.toggle('on', t.done); }
     } }, icon('check'));
-  const meta = [
-    t.due_on && !t.done && !(compact && t.due_on === t0) ? h('span', { class: 'td-due' + (overdue ? ' is-late' : t.due_on === t0 ? ' is-today' : '') }, dueLabel(t.due_on)) : '',
-    (t.tag_clients || []).length ? h('span', { class: 'td-clients' }, icon('clients'), h('span', { class: 'td-ini', 'aria-hidden': 'true' }, t.tag_clients[0].name.trim().charAt(0).toUpperCase()), t.tag_clients.map((c) => c.name).join(', ')) : '',
-    !compact && t.notes ? h('span', { class: 'td-note' }, t.notes.split('\n')[0]) : '',
-  ].filter(Boolean);
+  // One quiet line: who it's for, then (in the full list) the first line of the notes. When it's due sits on the right.
+  const who = (t.tag_clients || []).map((c) => c.name).join(', ');
+  const sub = [who && h('span', { class: 'td-clients' }, who), !compact && t.notes ? h('span', { class: 'td-note' }, t.notes.split('\n')[0]) : null].filter(Boolean);
+  const when = t.due_on && !t.done
+    ? h('span', { class: 'td-due' + (overdue ? ' is-late' : t.due_on === t0 ? ' is-today' : '') }, overdue ? lateText(t.due_on, t0) : relDay(t.due_on))
+    : null;
   const row = h('div', { class: 'todo' + (t.done ? ' done' : '') },
     box,
     h('button', { type: 'button', class: 'todo-body', onclick: () => import('./forms/todo.js').then((m) => m.openTodoForm(t)) },
-      h('span', { class: 'todo-title' }, t.title),
-      meta.length ? h('span', { class: 'todo-meta' }, meta) : ''));
+      h('span', { class: 'todo-main' },
+        h('span', { class: 'todo-title' }, t.title),
+        sub.length ? h('span', { class: 'todo-meta' }, sub.flatMap((x, i) => (i ? [h('span', { class: 'td-sep' }, ', '), x] : [x]))) : ''),
+      when));
   return row;
 }
 

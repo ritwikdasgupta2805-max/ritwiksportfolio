@@ -107,7 +107,7 @@ with sync_playwright() as p:
     assert pg.locator('.todo', has_text='Order more stoneware clay').count() == 1
     print('edit/delete OK')
 
-    pg.goto(BASE + '#/'); pg.wait_for_selector('.today-todo .todo'); pg.wait_for_timeout(800)
+    pg.goto(BASE + '#/'); pg.wait_for_selector('.upnext .row.task, .today-todo .todo'); pg.wait_for_timeout(800)
     pg.screenshot(path='/tmp/todo_today.png')
     assert not errs, errs
     print('ALL TODO TESTS PASSED')

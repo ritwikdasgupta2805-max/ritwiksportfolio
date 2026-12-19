@@ -8,7 +8,7 @@ import { pieceOfTheDay } from '../piece-of-day.js';
 import { mountBackdrop, parallax } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { catTag, dueLine, startedText } from './project-bits.js';
-import { todoRow, groupTodos } from '../todo.js';
+import { todoRow, groupTodos, setDone, addDays } from '../todo.js';
 
 const forms = (m) => import(`../forms/${m}.js`);
 const SHOW = 4;
@@ -24,9 +24,14 @@ export async function render(page) {
   mountBackdrop(pieceOfTheDay(today));
 
   // ---------------------------------------------------------------- one list of things to do
+  // Up next: everything waiting to be done, project stages and dated to-dos together. Late first, then by date,
+  // for the next two weeks (the same window as the stages).
+  const t0 = todayISO(), horizon = addDays(t0, 14);
+  const dueTodos = (todos || []).filter((t) => !t.done && t.due_on && t.due_on <= horizon);
   const tasks = [
     ...d.overdue.map((s) => ({ kind: 'stage', s, late: true, sort: '0' + s.planned_date })),
     ...d.upcoming.map((s) => ({ kind: 'stage', s, late: false, sort: '2' + s.planned_date })),
+    ...dueTodos.map((t) => ({ kind: 'todo', t, late: t.due_on < t0, sort: (t.due_on < t0 ? '0' : '2') + t.due_on })),
   ].sort((a, b) => a.sort.localeCompare(b.sort));
 
   const summary = [];
@@ -46,6 +51,22 @@ export async function render(page) {
       expanded ? 'Show less' : `Show ${tasks.length - SHOW} more`));
   }
   function taskRow(t) {
+    if (t.kind === 'todo') {
+      const td = t.t;
+      const done = h('button', { class: 'check', 'aria-label': `Mark ${td.title} done` }, icon('check'));
+      const who = (td.tag_clients || []).map((c) => c.name).join(', ');
+      const row = h('div', { class: 'row task' },
+        done,
+        h('button', { type: 'button', class: 'grow task-open', onclick: () => import('../forms/todo.js').then((m) => m.openTodoForm(td)) },
+          h('div', { class: 't' }, td.title), h('div', { class: 's' }, who || 'To-do')),
+        h('div', { class: 'end when ' + (t.late ? 'out' : 'ink2') }, t.late ? dueText(td.due_on) : relDay(td.due_on)));
+      done.onclick = async () => {
+        done.classList.add('on'); done.disabled = true;
+        const ok = await setDone(td, true);
+        if (ok) row.classList.add('leaving'); else { done.classList.remove('on'); done.disabled = false; }
+      };
+      return row;
+    }
     if (t.kind === 'stage') {
       const s = t.s;
       const done = h('button', { class: 'check', 'aria-label': `Mark ${s.name} done` }, icon('check'));
@@ -188,10 +209,11 @@ function pieceHeart(p) {
   return b;
 }
 
-// To do on Today: what's late and due today first, then the next few; quick add lands on today.
+// To do on Today: what isn't in Up next (no date, or later than two weeks out).
 function todoCard(list) {
   const g = groupTodos(list);
-  const open = [...g.overdue, ...g.today, ...g.upcoming, ...g.someday];
+  const horizon = addDays(todayISO(), 14);   // anything due before this is in Up next already
+  const open = [...g.upcoming.filter((t) => t.due_on > horizon), ...g.someday];
   if (!open.length) return '';
   const shown = open.slice(0, 5);
   return h('section', { class: 'today-todo' },
