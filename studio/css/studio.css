@@ -2196,36 +2196,15 @@ a.cb-row:active { opacity: .7; }
 .figure-btn[class*='fig-'] .d { color: rgba(255,255,255,.85); }
 .figure-btn.fig-net.neg { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207l6%206%204-4%208%208M15%2017h6v-6%22/%3E%3C/svg%3E"); }
 
-/* To do: each to-do its own card, tinted by when it's due: coral late, honey today, cobalt soon, violet someday */
+/* To do: the client on a to-do as a pill with its initial, coloured by when the to-do is due */
 .td-ini { display: none; }
-.todo-page .todo-list.panel { background: none; box-shadow: none; border: 0; overflow: visible; display: grid; gap: 10px; padding: 0; }
-.todo-page .todo-group { --c: #5B6B8C; --w: #EEF0F5; }
-.todo-page .todo-group.late { --c: #D2414B; --w: #FDECEC; }
-.todo-page .todo-group.today { --c: #D98A0B; --w: #FDF2DF; }
-.todo-page .todo-group.soon { --c: #2F5BD3; --w: #E9EFFD; }
-.todo-page .todo-group.someday { --c: #6E5BD6; --w: #F0EDFC; }
-.todo-page .todo-group.done-group { --c: #1D7A46; --w: #EAF4EE; }
-.todo-page .todo-list .todo { border: 0; border-radius: 22px; padding: 8px 14px 10px 8px; overflow: hidden; isolation: isolate;
-  background: radial-gradient(140% 120% at 0% 0%, var(--w), #fff 62%); box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 10px 24px -18px var(--c); }
-.todo-page .todo-list .todo::after { content: ''; position: absolute; right: -26px; top: -26px; width: 84px; height: 84px; border-radius: 50%; z-index: -1;
-  background: var(--c); opacity: .05; }
-.todo-page .todo-list .todo + .todo { border-top: 0; }
-.todo-page .todo-group h3 { color: var(--ink); }
-.todo-page .todo-group h3::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--c); align-self: center; box-shadow: 0 0 0 4px var(--w); margin-right: 2px; }
-.todo-page .todo-group h3 .n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--c); color: #fff; font-size: 13px; font-weight: 700; display: inline-grid; place-items: center; align-self: center; }
-.todo-page .todo-check::before { width: 24px; height: 24px; border: 2.5px solid var(--c); background: #fff; }
-.todo-page .todo-check:hover::before { background: var(--w); border-color: var(--c); }
-.todo-page .todo-check.on::before { background: var(--c); border-color: var(--c); }
-.todo-page .todo-title { font-size: 17px; font-weight: 600; letter-spacing: -0.012em; color: var(--ink); }
-.todo-page .todo.done .todo-title { font-weight: 500; color: var(--ink-3); }
-.todo-page .todo-meta { gap: 6px; margin-top: 4px; align-items: center; }
-.todo-page .todo-meta .td-due { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: var(--w); color: var(--c); font-weight: 650; font-size: 12.5px; }
-.todo-page .todo-meta .td-due.is-late, .todo-page .todo-meta .td-due.is-today { background: var(--c); color: #fff; }
+.todo-page .todo-group { --c: #5B6B8C; }
+.todo-page .todo-group.late { --c: #D2414B; } .todo-page .todo-group.today { --c: #D98A0B; } .todo-page .todo-group.soon { --c: #2F5BD3; }
+.todo-page .todo-group.someday { --c: #6E5BD6; } .todo-page .todo-group.done-group { --c: #1D7A46; }
+.todo-page .todo-meta { align-items: center; row-gap: 6px; }
 .todo-page .todo-meta .td-clients { height: 24px; padding: 0 10px 0 3px; border-radius: 12px; background: rgba(0,0,0,.045); color: var(--ink-2, #424245); font-size: 12.5px; font-weight: 550; gap: 6px; }
 .todo-page .todo-meta .td-clients > svg { display: none; }
 .todo-page .todo-meta .td-ini { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--c); color: #fff; font-size: 10.5px; font-weight: 700; }
-.todo-page .todo-meta .td-note { flex-basis: 100%; }
-
 /* Kiln firings: the summary as a glowing kiln, ember orange down to deep brick */
 .panel.fire-sum { position: relative; overflow: hidden; isolation: isolate; color: #fff; padding: 22px 20px 20px; border: 0;
   background: radial-gradient(90% 70% at 100% 0%, rgba(255,214,130,.45), rgba(255,214,130,0) 60%), linear-gradient(160deg, #E8752E 0%, #B8402A 48%, #5E1C1C 100%);
