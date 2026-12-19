@@ -212,7 +212,8 @@ async function notesView() {
   if (!list.length) return h('div', { class: 'panel pad notes-empty' }, h('div', { class: 'et-heart' }, icon('edit')),
     h('p', null, 'Glaze recipes, ideas, sketches, measurements. Tap + to write your first note.'));
   const open = (n) => import('../forms/note.js').then((m) => m.openNoteForm(n));
-  return h('div', { class: 'notes-grid' }, list.map((n) => {
+  // the grid grows with the notes: one note spans the width, then two columns (up to four on a computer)
+  return h('div', { class: 'notes-grid', dataset: { n: String(Math.min(list.length, 4)) } }, list.map((n) => {
     const photo = (n.media || []).find((m) => m.mime !== 'application/pdf');
     const more = (n.media || []).length - 1;
     return h('button', { type: 'button', class: 'note-card' + (photo ? ' has-photo' : ''), onclick: () => open(n) },

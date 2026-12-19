@@ -2339,3 +2339,10 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .note-title-in::placeholder, .note-body-in::placeholder { color: var(--ink-3); }
 .note-photos { margin-top: 10px; }
 .note-pin.on { color: var(--g-honey, #E19A1C); }
+/* Notes grid follows the count: never more columns than notes */
+.notes-grid[data-n="1"] { columns: 1; }
+@media (min-width: 720px) { .notes-grid[data-n="2"] { columns: 2; } }
+.notes-grid[data-n="1"] .nc-img { max-height: 460px; }
+.notes-grid[data-n="1"] .nc-body { -webkit-line-clamp: 14; }
+.notes-grid[data-n="1"] .nc-body.short { -webkit-line-clamp: 5; }
+@media (min-width: 720px) { .notes-grid[data-n="1"] { max-width: 560px; } }
