@@ -109,12 +109,12 @@ function gptSheet({ title, steps, photos: refs, prompt, empty, more }) {
       try {
         await navigator.share(files.length ? { files, text: prompt } : { text: prompt });
         await s.close();
-        toast((await copied) ? 'Prompt copied. In ChatGPT, paste it if it isn’t there and send.' : 'Shared');
+        toast((await copied) ? 'Prompt copied. In ChatGPT, paste it if it isn’t there and send.' : 'Shared', { show: !!(await copied) });
       } catch (e) { if (e?.name !== 'AbortError') toastError(e); }
       return;
     }
     // Computers: copy the prompt, open ChatGPT, and leave the photos here to drag in.
-    if (await copied) toast('Prompt copied. Paste it in ChatGPT, then drag the photos in.');
+    if (await copied) toast('Prompt copied. Paste it in ChatGPT, then drag the photos in.', { show: true });
     window.open('https://chatgpt.com/', '_blank', 'noopener');
   };
 

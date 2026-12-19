@@ -98,7 +98,7 @@ function copyUpdateButton() {
         await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text().then((t) => new Blob([t], { type: 'text/plain' })) })]);
       } else await navigator.clipboard.writeText(await text());
       b.textContent = 'Copied. Now paste it in Supabase';
-      toast('Copied. Paste it into a new query in the Supabase SQL Editor and tap Run.');
+      toast('Copied. Paste it into a new query in the Supabase SQL Editor and tap Run.', { show: true });
     } catch (e) { toastError(e); }
   };
   return b;

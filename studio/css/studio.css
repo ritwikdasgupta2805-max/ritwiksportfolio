@@ -2137,3 +2137,13 @@ a.cb-row:active { opacity: .7; }
 .mc-left > .k { font-size: 14px; color: var(--ink-3); }
 .month-card .mc-split { margin-top: 14px; grid-template-columns: 1fr 1fr; }
 .month-card > .chev { color: var(--line-2); flex: none; align-self: center; }
+/* Quiet confirmations: kept for screen readers, not drawn. Shown messages sit at the top, clear of the + button. */
+.toast.quiet { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+  overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+@media (max-width: 959px) {
+  .toasts { top: calc(env(safe-area-inset-top, 0px) + 12px); bottom: auto; }
+}
+@media (max-width: 959px) {
+  .toast { animation-name: toastInTop; }
+  @keyframes toastInTop { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
+}

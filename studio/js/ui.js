@@ -142,9 +142,13 @@ export function simg(path, { alt = '', cls = '', onclick, fallback } = {}) {
 
 // ------------------------------------------------------------------ toasts
 let toastBox;
-export function toast(msg, { undo, error, ms = 3800 } = {}) {
+// Only messages that need you show on screen: errors, an Undo, or instructions (show: true).
+// Plain "Saved" or "Added" confirmations stay quiet: the screen already shows the change, and a
+// screen reader still hears them.
+export function toast(msg, { undo, error, show, ms = 3800 } = {}) {
   toastBox ||= document.body.appendChild(h('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }));
-  const t = h('div', { class: 'toast' + (error ? ' error' : '') },
+  const quiet = !undo && !error && !show;
+  const t = h('div', { class: 'toast' + (error ? ' error' : '') + (quiet ? ' quiet' : '') },
     h('span', { class: 'tick' }, icon(error ? 'x' : 'check')),
     h('span', { class: 'grow' }, msg),
     undo && h('button', { onclick: async () => { dismiss(); await undo(); } }, 'Undo'));
