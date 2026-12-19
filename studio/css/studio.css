@@ -2179,3 +2179,19 @@ a.cb-row:active { opacity: .7; }
 .hh .hh-track i.then { background: rgba(255,255,255,.55); opacity: 1; }
 .hh .hh-foot { border-top-color: rgba(255,255,255,.14); color: rgba(255,255,255,.82); }
 .hh .hh-foot b { color: #fff; }
+
+/* Finance: the three big figures in solid glaze, to match the highlights */
+.figures > .figure-btn.fig-in, .figures > .figure-btn.fig-out, .figures > .figure-btn.fig-net { --a: #2BA57A; --b: #0E6E4F; color: #fff; position: relative; overflow: hidden; isolation: isolate;
+  background: linear-gradient(150deg, var(--a), var(--b)); box-shadow: 0 10px 22px -14px var(--b); }
+.figures > .figure-btn.fig-out { --a: #E0505A; --b: #A8242F; }
+.figures > .figure-btn.fig-net { --a: #2A3D78; --b: #121C3E; background: radial-gradient(120% 90% at 100% 0%, rgba(91,227,166,.22), rgba(91,227,166,0) 55%), linear-gradient(155deg, var(--a), var(--b)); }
+.figures > .figure-btn[class*='fig-']::after { content: ''; position: absolute; right: -12px; bottom: -14px; width: 92px; height: 92px; z-index: -1; background: #fff; opacity: .13;
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.figure-btn.fig-in { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M17%207L7%2017M16%2017H7V8%22/%3E%3C/svg%3E"); }
+.figure-btn.fig-out { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2017L17%207M8%207h9v9%22/%3E%3C/svg%3E"); }
+.figure-btn.fig-net { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2017l6-6%204%204%208-8M15%207h6v6%22/%3E%3C/svg%3E"); }
+.figure-btn[class*='fig-'] .k, .figure-btn[class*='fig-'] .k svg { color: rgba(255,255,255,.8); }
+.figure-btn[class*='fig-'] .v, .figure-btn[class*='fig-'] .v.in, .figure-btn[class*='fig-'] .v.out { color: #fff; font-weight: 750; }
+.figure-btn.fig-net .v { color: #5BE3A6; font-size: 34px; } .figure-btn.fig-net.neg .v { color: #FF8F8F; }
+.figure-btn[class*='fig-'] .d { color: rgba(255,255,255,.85); }
+.figure-btn.fig-net.neg { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207l6%206%204-4%208%208M15%2017h6v-6%22/%3E%3C/svg%3E"); }

@@ -126,7 +126,7 @@ export async function render(page, _p, query) {
     const rangeName = oneMonth ? `in ${rangeLabel}` : rangeLabel.replace(/ \(.*\)/, '').toLowerCase();
 
     // Each big figure opens its breakdown for the same period.
-    const figure = (kind, label, value, note) => h('button', { type: 'button', class: 'figure-btn', 'aria-label': `${label}: see the breakdown`,
+    const figure = (kind, label, value, note) => h('button', { type: 'button', class: `figure-btn fig-${kind}${kind === 'net' && totIn - totOut < 0 ? ' neg' : ''}`, 'aria-label': `${label}: see the breakdown`,
       onclick: () => breakdown(kind, { incomeTx, expTx, totIn, totOut, rangeName, from, to }) },
       h('div', { class: 'k' }, label, icon('right')), value, h('div', { class: 'd' }, note));
     const chartPanel = (title, cap, chart, wide) => h('div', { class: 'panel chart-panel' + (wide ? ' wide' : '') }, h('h3', null, title), cap && h('p', { class: 'cap' }, cap), chart);
