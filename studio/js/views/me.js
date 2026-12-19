@@ -22,7 +22,7 @@ export async function render(page, _params, query = {}) {
   if (query.tab === 'invoices') { location.replace('#/finance?view=invoices'); return; }   // invoices live in Finance now
   if (['todo', 'firings', 'notes', 'tips'].includes(query.tab)) state.tab = query.tab;
   if (state.tab === 'invoices') state.tab = 'todo';
-  const tabs = seg([['todo', 'To do'], ['notes', 'Notes'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t) => {
+  const tabs = seg([['todo', 'To do'], ['notes', 'Ideas'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
   const summary = h('p', { class: 'me-sum' });
@@ -223,9 +223,9 @@ async function notesView() {
           ghost('photo', [h('div', { class: 'ng-img b' }), h('div', { class: 'ng-lines' }, lines(2))]))),
       h('div', { class: 'nz-msg' },
         h('div', { class: 'nz-ic' }, icon('edit')),
-        h('h3', null, 'Your studio notebook'),
+        h('h3', null, 'Your ideas'),
         h('p', null, 'Glaze recipes, sketches, kiln notes, ideas to try. Photos welcome.'),
-        h('p', { class: 'nz-hint' }, 'Tap ', h('span', { class: 'nz-plus' }, icon('plus')), ' to write the first one.')));
+        h('p', { class: 'nz-hint' }, 'Tap ', h('span', { class: 'nz-plus' }, icon('plus')), ' to add the first one.')));
   }
   const open = (n) => import('../forms/note.js').then((m) => m.openNoteForm(n));
   // the grid grows with the notes: one note spans the width, then two columns (up to four on a computer)
