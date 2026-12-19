@@ -230,22 +230,30 @@ function tipsCard(tips) {
   return h('section', { class: 'daily-tips' }, h('p', { class: 'dp-head' }, 'Five tips for today'), track, dots);
 }
 
-// Earned against spent as a pie: two slices, nudged apart a hair so they read as two.
+// Earned against spent as a ring, like a progress tracker: green for earned, red for spent, rounded ends with a
+// small gap between. The middle says how much of what came in went back out.
 function pie(a, b) {
-  const NS = 'http://www.w3.org/2000/svg', R = 50, C = 54, GAP = 1.6;
+  const NS = 'http://www.w3.org/2000/svg', C = 60, R = 50, W = 11;
+  const L = 2 * Math.PI * R;
+  const wrap = h('div', { class: 'mc-ring', 'aria-hidden': 'true' });
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 108 108'); svg.setAttribute('class', 'mc-pie'); svg.setAttribute('aria-hidden', 'true');
-  const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); svg.append(e); };
-  const total = a + b;
-  if (total <= 0) { add('circle', { cx: C, cy: C, r: R, class: 'none' }); return svg; }
-  if (!b || !a) { add('circle', { cx: C, cy: C, r: R, class: a ? 'in' : 'out' }); return svg; }
-  const slice = (from, to, cls) => {
-    const mid = (from + to) / 2, dx = Math.cos(mid) * GAP, dy = Math.sin(mid) * GAP;
-    const p = (t) => `${(C + dx + R * Math.cos(t)).toFixed(2)} ${(C + dy + R * Math.sin(t)).toFixed(2)}`;
-    add('path', { class: cls, d: `M ${(C + dx).toFixed(2)} ${(C + dy).toFixed(2)} L ${p(from)} A ${R} ${R} 0 ${to - from > Math.PI ? 1 : 0} 1 ${p(to)} Z` });
+  svg.setAttribute('viewBox', '0 0 120 120');
+  const ring = (cls, len, offset) => {
+    const c = document.createElementNS(NS, 'circle');
+    for (const [k, v] of Object.entries({ cx: C, cy: C, r: R, class: cls, 'stroke-width': W, fill: 'none' })) c.setAttribute(k, v);
+    if (len != null) { c.setAttribute('stroke-dasharray', `${len.toFixed(2)} ${L.toFixed(2)}`); c.setAttribute('stroke-dashoffset', (-offset).toFixed(2)); c.setAttribute('stroke-linecap', 'round'); }
+    svg.append(c);
   };
-  const start = -Math.PI / 2, split = start + (a / total) * Math.PI * 2;
-  slice(start, split, 'in'); slice(split, start + Math.PI * 2, 'out');
-  return svg;
+  ring('track');
+  const total = a + b;
+  if (total > 0) {
+    const gap = a && b ? W + 5 : 0;                      // room for the two round ends plus a hair of space
+    const la = a ? Math.max(0.001, (a / total) * L - gap) : 0, lb = b ? Math.max(0.001, (b / total) * L - gap) : 0;
+    if (a) ring('in', a && !b ? L : la, gap / 2);
+    if (b) ring('out', b && !a ? L : lb, (a / total) * L + gap / 2);
+  }
+  const spentPct = a > 0 ? Math.round((b / a) * 100) : null;
+  wrap.append(svg, h('div', { class: 'mc-ring-c' },
+    h('b', null, spentPct == null ? '–' : `${spentPct}%`), h('span', null, spentPct == null ? 'no income' : 'spent')));
+  return wrap;
 }
-
