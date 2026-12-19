@@ -2371,3 +2371,25 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .nz-msg .nz-hint { margin-top: 12px; color: var(--ink-3); font-size: 13.5px; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .nz-plus { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--g-honey, #E19A1C); color: #fff; }
 .nz-plus svg { width: 14px; height: 14px; }
+
+/* ------------------------------------------------------------ glaze glow + depth (Dec 2026)
+   Every page outside Today opens under one soft pool of its section's glaze, fading to white.
+   It sits deeper than the page: as you scroll it drifts up at a fraction of the speed, and the
+   title sinks and fades as the content slides over it. --sy is the scroll position (set by depth.js). */
+.main::before {
+  left: -16px; right: -16px; height: 600px;
+  background:
+    radial-gradient(62% 42% at 80% 4%, color-mix(in srgb, var(--glaze) 50%, transparent) 0%, color-mix(in srgb, var(--glaze) 34%, transparent) 26%, color-mix(in srgb, var(--glaze) 12%, transparent) 56%, transparent 80%),
+    radial-gradient(85% 48% at 55% 0%, color-mix(in srgb, var(--glaze) 12%, transparent), transparent 78%);
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  transform: translate3d(0, calc(var(--sy, 0) * 0.55px), 0) scale(calc(1 + var(--sy, 0) * 0.0004));
+  transform-origin: 70% 0; will-change: transform;
+}
+.page > .head { transform: translate3d(0, calc(min(var(--sy, 0), 200) * 0.28px), 0); opacity: calc(1 - min(var(--sy, 0), 150) / 190); will-change: transform; }
+.head .sub { color: var(--ink-2); }
+@media (min-width: 960px) {
+  .main::before { height: 640px; background:
+    radial-gradient(36% 42% at 82% 0%, color-mix(in srgb, var(--glaze) 55%, transparent) 0%, color-mix(in srgb, var(--glaze) 18%, transparent) 48%, transparent 76%),
+    radial-gradient(70% 55% at 55% 0%, color-mix(in srgb, var(--glaze) 10%, transparent), transparent 78%); }
+}
+@media (prefers-reduced-motion: reduce) { .main::before, .page > .head { transform: none; opacity: 1; } }

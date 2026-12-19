@@ -4,6 +4,7 @@ import { store } from './store.js';
 import { h, clear, field, input, toast, toastError, sheet, closeAllSheets, errorBox } from './ui.js';
 import { icon, brandMark } from './icons.js';
 import { unmountBackdrop } from './backdrop.js';
+import { startDepth } from './depth.js';
 
 const root = document.getElementById('root');
 
@@ -141,6 +142,7 @@ function layout() {
   sideLinks = NAV.map(sideLink);
   bottomLinks = NAV.filter((n) => MOBILE_NAV.includes(n.path)).map((n) => link(n));
   main = h('main', { class: 'main', id: 'main' });
+  startDepth();
   fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (pageFab || FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
   clear(root, h('div', { class: 'app' },
     h('aside', { class: 'side' },
