@@ -2294,3 +2294,9 @@ a.cb-row:active { opacity: .7; }
 .inv-new { flex: none; }
 .tx-sec .me-invoices .toolbar.chips { margin: 0 0 12px; }
 .tx-sec .me-invoices .toolbar.chips { padding-left: 0; padding-right: 0; margin-left: 0; }
+/* Finance list switch: tabs stretch across the row, equal halves */
+.tx-switch-row { display: flex; gap: 10px; }
+.tx-switch-row > .seg, .tx-switch-row .tx-switch { flex: 1; display: flex; width: auto; }
+.tx-switch-row .tx-switch > button { flex: 1 1 0; justify-content: center; text-align: center; }
+body[data-section="finance"] .head { flex-wrap: nowrap; align-items: center; }
+body[data-section="finance"] .head .actions { width: auto !important; }

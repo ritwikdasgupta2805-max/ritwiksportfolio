@@ -48,7 +48,7 @@ with sync_playwright() as p:
     assert s.locator('h2', has_text='Edit firing').count()==1; s.get_by_role('button', name='Close').click(); pg.wait_for_timeout(400)
     print('firings OK')
     # invoices: new client
-    pg.goto(BASE+'#/finance?view=invoices'); pg.wait_for_selector('.inv-new'); pg.locator('.inv-new').click(); pg.wait_for_timeout(900); s=sheet(pg)
+    pg.goto(BASE+'#/finance?view=invoices'); pg.wait_for_selector('.inv-top'); pg.wait_for_timeout(300); pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)
     num=lab(s,'Invoice no.').input_value(); print('auto number', num); assert re.match(r'PS-\d{4}-006', num), num
     lab(s,'Bill to').fill('Bharthi')
     s.locator('.inv-sec .presets .chip', has_text='Bisque, full kiln').click(); pg.wait_for_timeout(200)
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     assert abs(got.get('Open Studio', 0) - 650) < .01 and abs(got.get('Glazing', 0) - 75) < .01 and abs(got.get('Clay sale', 0) - 130) < .01, got
     print('finance OK')
     # same-person check: Bharati ~ Bharthi
-    pg.goto(BASE+'#/finance?view=invoices'); pg.wait_for_selector('.inv-top'); pg.locator('.inv-new').click(); pg.wait_for_timeout(900); s=sheet(pg)
+    pg.goto(BASE+'#/finance?view=invoices'); pg.wait_for_selector('.inv-top'); pg.wait_for_timeout(300); pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)
     lab(s,'Bill to').fill('Bha'); pg.wait_for_timeout(300); assert s.locator('.ac-item', has_text='Bharthi').is_visible(), 'bill to suggests clients'
     lab(s,'Bill to').fill('Bharati'); s.locator('.inv-sec .presets .chip', has_text='Preheat').click()
     s.get_by_role('button', name='Create invoice').click(); pg.wait_for_timeout(800)

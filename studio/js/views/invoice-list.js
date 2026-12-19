@@ -1,6 +1,5 @@
 // Invoices list, shown in Finance beside Transactions. Phones get one card per invoice
 // (number and client, date and status, amount on the right); computers keep the full table.
-import { icon } from '../icons.js';
 import { h, paise, inr, fmtDate, METHODS, plural } from '../ui.js';
 import { STATUS } from '../invoice/model.js';
 
@@ -9,11 +8,9 @@ export function invoicesView(all, numbers, st, redraw) {
   const due = unpaid.reduce((a, i) => a + Math.max(0, paise(i.total) - paise(i.received || 0)), 0);
   const F = [['all', 'All', all.length], ['unpaid', 'Unpaid', unpaid.length], ['paid', 'Paid', all.length - unpaid.length]];
   const list = all.filter((i) => st.inv === 'all' || (st.inv === 'paid') === (i.status === 'paid'));
-  const newBtn = h('button', { class: 'btn sm inv-new', onclick: () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers })) }, icon('plus'), 'New');
   return h('div', { class: 'me-invoices' },
     h('div', { class: 'inv-top' },
-      unpaid.length ? h('p', { class: 'lede' }, h('b', null, inr(due)), ` waiting on ${unpaid.length === 1 ? 'one invoice' : `${unpaid.length} invoices`}.`) : h('p', { class: 'lede muted' }, all.length ? 'Every invoice is paid.' : 'No invoices yet.'),
-      newBtn),
+      unpaid.length ? h('p', { class: 'lede' }, h('b', null, inr(due)), ` waiting on ${unpaid.length === 1 ? 'one invoice' : `${unpaid.length} invoices`}.`) : h('p', { class: 'lede muted' }, all.length ? 'Every invoice is paid.' : 'No invoices yet. Tap + to make one.')),
     all.length ? h('div', { class: 'toolbar chips' }, F.map(([k, l, n]) => h('button', { class: 'chip' + (st.inv === k ? ' on' : ''), onclick: () => { st.inv = k; redraw(); } }, l, h('span', { class: 'n' }, n)))) : '',
     list.length ? [invoiceCards(list), invoiceLog(list)] : '');
 }

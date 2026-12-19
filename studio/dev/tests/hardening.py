@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.fab')
 
     # ---- 1. new invoice: the database hands out the number
-    pg.goto(BASE + '#/finance?view=invoices'); pg.wait_for_selector('.inv-new'); pg.locator('.inv-new').click(); pg.wait_for_timeout(900); s = sheet(pg)
+    pg.goto(BASE + '#/finance?view=invoices'); pg.wait_for_selector('.inv-top'); pg.wait_for_timeout(300); pg.locator('.fab').click(); pg.wait_for_timeout(900); s = sheet(pg)
     assert lab(s, 'Invoice no').input_value() == 'PS-2612-006', lab(s, 'Invoice no').input_value()
     lab(s, 'Bill to').fill('Meera K')
     s.locator('.inv-sec .presets .chip', has_text='Glaze, full kiln').filter(has_not_text='slow').first.click(); pg.wait_for_timeout(200)

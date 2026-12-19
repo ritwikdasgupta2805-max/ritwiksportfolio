@@ -63,10 +63,21 @@ function bucketLabel(key, view, multiYear) {
 export async function render(page, _p, query) {
   state.range = `m:${todayISO().slice(0, 7)}`;   // every visit opens on this month
   Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '', deleted: false, expanded: query.tx === 'all', list: query.view === 'invoices' ? 'inv' : 'tx', inv: 'all' });
+  // One add button, and it follows the tab: a transaction, or an invoice. (The + on phones, this on computers.)
+  const deskAdd = h('button', { class: 'btn primary desk-only' }, icon('plus'), h('span'));
+  let invNumbers = null;
+  const addFor = (list) => (list === 'inv'
+    ? () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers: invNumbers }))
+    : () => forms('transaction').then((m) => m.openTransactionForm()));
+  const setAdd = (list) => {
+    deskAdd.lastChild.textContent = list === 'inv' ? 'New invoice' : 'Add transaction';
+    deskAdd.onclick = addFor(list);
+    import('../app.js').then((m) => m.setPageFab(addFor(list)));
+  };
   page.append(h('header', { class: 'head' },
     h('div', null, h('h1', null, 'Finance'), ),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn primary desk-only', onclick: () => forms('transaction').then((m) => m.openTransactionForm()) }, icon('plus'), 'Add transaction'))));
+      deskAdd)));
   const body = h('div', null, skeleton(5));
   page.append(body);
   const [all, dash, lk] = await Promise.all([api.rpc('transaction_list', { include_deleted: true }), api.rpc('dashboard'), store.lookups()]);
@@ -265,9 +276,13 @@ export async function render(page, _p, query) {
         state.deleted ? { label: 'Back to transactions', icon: 'finance', onClick: () => { state.deleted = false; redraw(); } }
           : { label: `Deleted transactions (${deleted.length})`, icon: 'trash', onClick: () => { state.deleted = true; state.expanded = true; redraw(); } },
       ]);
+      // CSV and Deleted live by the Finance title, so the tabs below can span the full width
+      const acts = page.querySelector('.head .actions');
+      if (acts) { acts.querySelector('.fin-more')?.remove(); more.classList.add('fin-more'); acts.prepend(more); }
+      setAdd(state.list === 'inv' && !state.deleted ? 'inv' : 'tx');
       if (state.list === 'inv' && !state.deleted) return drawInvoices();
       clear(sec,
-        state.deleted ? h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Deleted transactions'), more) : h('div', { class: 'sec-row tx-switch-row' }, listSwitch(), more),
+        state.deleted ? h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Deleted transactions')) : h('div', { class: 'sec-row tx-switch-row' }, listSwitch()),
         state.deleted ? h('p', { class: 'muted', style: { margin: '-4px 0 12px' } }, 'Restore any to put it back in all totals. ',
           h('button', { class: 'link-btn', onclick: () => { state.deleted = false; redraw(); } }, 'Done')) : '',
         state.expanded ? [h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), filters.button), filters.pills] : filters.pills,
@@ -282,7 +297,7 @@ export async function render(page, _p, query) {
     async function drawInvoices() {
       clear(sec, h('div', { class: 'sec-row tx-switch-row' }, listSwitch()), invData ? '' : skeleton(3));
       if (!invData) {
-        try { const md = await api.rpc('me_data'); invData = { all: md.invoices || [], numbers: md.numbers }; }
+        try { const md = await api.rpc('me_data'); invData = { all: md.invoices || [], numbers: md.numbers }; invNumbers = md.numbers; }
         catch (e) { toastError(e); return; }
         if (state.list !== 'inv') return;
       }
