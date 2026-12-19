@@ -27,7 +27,7 @@ export async function render(page, _params, query = {}) {
   put(page,
     h('header', { class: 'head me-head' },
       h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul'), summary),
-      h('a', { class: 'me-avatar', href: '#/settings', 'aria-label': 'Settings' }, h('span', null, 'P'), h('i', null, icon('settings')))),
+      h('a', { class: 'me-avatar', href: '#/settings', 'aria-label': 'Settings' }, h('img', { src: 'assets/parul.jpg', alt: '' }), h('i', null, icon('settings')))),
     h('div', { class: 'seg-row' }, tabs));
   const body = h('div', null, skeleton(5));
   page.append(body);
