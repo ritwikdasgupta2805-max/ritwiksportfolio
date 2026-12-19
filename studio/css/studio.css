@@ -2398,33 +2398,6 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 }
 @media (prefers-reduced-motion: reduce) { .main::before, .page > .head { transform: none; opacity: 1; } }
 
-/* ------------------------------------------------------------ Me: Parul's photo as the whole screen
-   The photo sits at the top, sharp, and melts into a blurred copy of itself towards the bottom.
-   Behind everything, a tiny pre-blurred copy fills the screen, so the page takes its colour from
-   the photo. Tabs and cards are frosted glass above it. */
-body[data-section="me"] .main::before { display: none; }
-.me-hero { position: relative; margin: -18px -16px 18px; height: min(78vw, 320px); color: #fff; overflow: hidden; border-radius: 0 0 26px 26px; }
-.mh-photo { position: absolute; inset: 0; transform: translate3d(0, calc(min(var(--sy, 0), 600) * 0.38px), 0) scale(calc(1 + min(var(--sy, 0), 600) * 0.0003)); transform-origin: 50% 0; will-change: transform; }
-.mh-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; display: block; }
-.mh-blur { -webkit-mask-image: linear-gradient(180deg, transparent 42%, #000 78%); mask-image: linear-gradient(180deg, transparent 38%, #000 80%); }
-/* the bottom edge dissolves into the blurred page behind */
-.me-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none;
-  background: linear-gradient(180deg, rgba(30,24,20,0), rgba(30,24,20,.28)); }
-.mh-photo { overflow: hidden; }
-.mh-text { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 14px;
-  opacity: calc(1 - min(var(--sy, 0), 140) / 140); transform: translate3d(0, calc(min(var(--sy, 0), 220) * 0.18px), 0); }
-.mh-text h1 { margin: 0; font: 700 34px/1.05 var(--display); letter-spacing: -0.03em; color: #fff; text-shadow: 0 2px 22px rgba(0,0,0,.28); }
-.mh-text .me-sum { margin: 4px 0 0; font-size: 15px; color: rgba(255,255,255,.92); text-shadow: 0 1px 12px rgba(0,0,0,.3); }
-.mh-gear { position: absolute; z-index: 1; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff;
-  background: rgba(255,255,255,.22); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.5); }
-.mh-gear svg { width: 20px; height: 20px; }
-@media (min-width: 960px) {
-  .me-hero { margin: -18px 0 22px; height: 300px; border-radius: 0 0 28px 28px; }
-  .mh-photo img { object-position: 50% 26%; }
-  .mh-text { left: 32px; bottom: 24px; } .mh-text h1 { font-size: 44px; }
-}
-@media (prefers-reduced-motion: reduce) { .mh-photo, .mh-text { transform: none; opacity: 1; } }
-@media (min-width: 960px) { body[data-section="me"] .mh-photo img { object-position: 50% 18%; } }
 /* no colour wash at the top of pages (Dec 2026): plain page background everywhere */
 .main::before { display: none !important; }
 
@@ -2445,3 +2418,9 @@ body[data-section="me"] .main::before { display: none; }
 .figures > .figure-btn.fig-in, .figures > .figure-btn.fig-out, .figures > .figure-btn.fig-net {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 4px -1px rgba(0,0,0,.08), 0 14px 26px -12px color-mix(in srgb, var(--b) 55%, transparent), 0 32px 52px -24px color-mix(in srgb, var(--b) 60%, transparent); }
 @media (hover: hover) { .figure-btn:hover { box-shadow: var(--lift); } }
+
+/* Me header: greeting and what's waiting, with a plain round Settings button (no photo) */
+.me-gear { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2, #424245);
+  background: var(--white); box-shadow: var(--lift); margin-top: 2px; }
+.me-gear svg { width: 20px; height: 20px; }
+.me-gear:active { transform: scale(.95); }
