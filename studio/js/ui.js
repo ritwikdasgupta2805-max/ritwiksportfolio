@@ -152,7 +152,10 @@ export function toast(msg, { undo, error, show, ms = 3800 } = {}) {
     h('span', { class: 'tick' }, icon(error ? 'x' : 'check')),
     h('span', { class: 'grow' }, msg),
     undo && h('button', { onclick: async () => { dismiss(); await undo(); } }, 'Undo'));
-  const dismiss = () => { t.classList.add('out-anim'); setTimeout(() => t.remove(), 260); };
+  const dismiss = () => { if (t.classList.contains('out-anim')) return; t.classList.add('out-anim'); setTimeout(() => t.remove(), 260); };
+  t._dismiss = dismiss;
+  // one message on screen at a time: a new one replaces whatever is showing
+  if (!quiet) for (const old of toastBox.querySelectorAll('.toast:not(.quiet)')) (old._dismiss ? old._dismiss() : old.remove());
   toastBox.append(t);
   setTimeout(dismiss, undo ? 6500 : ms);
 }
