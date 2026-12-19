@@ -1,7 +1,7 @@
 // Me: the studio's own work – to-dos, kiln firings and saved things. (Invoices are in Finance.)
 import { api } from '../api.js';
 import { icon } from '../icons.js';
-import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS, viewPicker, toast, toastError } from '../ui.js';
+import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS, viewPicker, toast, toastError, simg } from '../ui.js';
 import { FIRING_TYPES, CONES, SPEEDS, label, fmtDur } from '../forms/firing.js';
 import { STATUS, money } from '../invoice/model.js';
 import { todoRow, quickAddBar, groupTodos } from '../todo.js';
@@ -14,14 +14,15 @@ let last = null;   // data from the last render, for the + button
 
 export function fab() {
   if (state.tab === 'todo') return import('../forms/todo.js').then((m) => m.openTodoForm());
+  if (state.tab === 'notes') return import('../forms/note.js').then((m) => m.openNoteForm());
   return import('../forms/firing.js').then((m) => m.openFiringForm());
 }
 
 export async function render(page, _params, query = {}) {
   if (query.tab === 'invoices') { location.replace('#/finance?view=invoices'); return; }   // invoices live in Finance now
-  if (['todo', 'firings', 'tips'].includes(query.tab)) state.tab = query.tab;
+  if (['todo', 'firings', 'notes', 'tips'].includes(query.tab)) state.tab = query.tab;
   if (state.tab === 'invoices') state.tab = 'todo';
-  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t) => {
+  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['notes', 'Notes'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
   const summary = h('p', { class: 'me-sum' });
@@ -55,6 +56,7 @@ export async function render(page, _params, query = {}) {
     // nothing to add on Tips (tips are saved from Today), so the + steps aside there
     import('../app.js').then((m) => m.setPageFab(state.tab === 'tips' ? null : fab));
     if (state.tab === 'tips') { clear(body, skeleton(3)); tipsView().then((el) => { if (state.tab === 'tips') clear(body, el); }); return; }
+    if (state.tab === 'notes') { clear(body, skeleton(3)); notesView().then((el) => { if (state.tab === 'notes') clear(body, el); }); return; }
     clear(body, state.tab === 'todo' ? todoView(data.todos, draw) : firingsView(data.firings, draw));
   }
   draw();
@@ -198,6 +200,32 @@ function firingLog(list) {
 }
 
 // ================================================================ invoices
+// ---------------------------------------------------------------- notes: a Pinterest-style grid
+// Cards keep their photo's shape, so the columns stagger; text-only notes are paper-coloured cards.
+async function notesView() {
+  let list;
+  try { list = await api.rpc('note_list'); }
+  catch (e) {
+    if (/note_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) return h('div', { class: 'err-box' }, 'Notes need a one-time database update. Open the app’s update screen and run it.');
+    throw e;
+  }
+  if (!list.length) return h('div', { class: 'panel pad notes-empty' }, h('div', { class: 'et-heart' }, icon('edit')),
+    h('p', null, 'Glaze recipes, ideas, sketches, measurements. Tap + to write your first note.'));
+  const open = (n) => import('../forms/note.js').then((m) => m.openNoteForm(n));
+  return h('div', { class: 'notes-grid' }, list.map((n) => {
+    const photo = (n.media || []).find((m) => m.mime !== 'application/pdf');
+    const more = (n.media || []).length - 1;
+    return h('button', { type: 'button', class: 'note-card' + (photo ? ' has-photo' : ''), onclick: () => open(n) },
+      photo ? h('div', { class: 'nc-img', style: photo.width && photo.height ? { aspectRatio: `${photo.width} / ${photo.height}` } : {} },
+        simg(photo.thumb_path || photo.path), more > 0 ? h('span', { class: 'nc-more' }, `+${more}`) : null) : null,
+      (n.title || n.body || n.pinned) ? h('div', { class: 'nc-text' },
+        n.pinned ? h('span', { class: 'nc-pin' }, icon('pushpin')) : null,
+        n.title ? h('div', { class: 'nc-title' }, n.title) : null,
+        n.body ? h('div', { class: 'nc-body' + (photo ? ' short' : '') }, n.body) : null) : null,
+      h('div', { class: 'nc-date' }, relDay(n.updated_at.slice(0, 10))));
+  }));
+}
+
 // ---------------------------------------------------------------- saved tips (hearted on Today)
 async function tipsView() {
   const sm = await import('../saved-tips.js');

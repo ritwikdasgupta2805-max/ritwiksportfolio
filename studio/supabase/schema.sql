@@ -348,9 +348,23 @@ create table if not exists public.media (
   created_at      timestamptz not null default now()
 );
 
--- v19: project photos are sorted as reference, work in progress or final piece.
+-- v19: project photos are sorted as reference, work in progress or final piece.  v34: and photos in notes.
 alter table public.media drop constraint if exists media_kind_check;
-alter table public.media add constraint media_kind_check check (kind in ('product','reference','proof','stage','gallery','wip','final'));
+alter table public.media add constraint media_kind_check check (kind in ('product','reference','proof','stage','gallery','wip','final','note'));
+
+-- v34: notes on Me – a title, free text and photos, shown as a Pinterest-style grid.
+create table if not exists public.notes (
+  id          uuid primary key default gen_random_uuid(),
+  title       text,
+  body        text,
+  pinned      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  deleted_at  timestamptz
+);
+alter table public.media add column if not exists note_id uuid references public.notes(id) on delete cascade;
+create index if not exists media_note_idx on public.media (note_id) where note_id is not null;
+drop trigger if exists notes_touch on public.notes;
 
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'products_primary_media_fk') then
@@ -627,7 +641,7 @@ create or replace function public.save_record(tbl text, rec jsonb) returns jsonb
 language plpgsql security invoker set search_path = public as $$
 declare
   allowed text[] := array['clients','projects','project_stages','orders','order_items','project_order_items','products',
-                          'media','transactions','product_types','categories','firings','invoices','todos'];
+                          'media','transactions','product_types','categories','firings','invoices','todos','notes'];
   protected text[] := array['id','code','created_at','updated_at','archived_at','deleted_at'];
   -- an invoice's money fields only change through invoice_status()
   inv_protected text[] := array['total','transaction_id','status','paid_on','paid_method'];
@@ -686,6 +700,8 @@ begin
     update public.firings set deleted_at = now() where id::text = rid returning to_jsonb(firings) into result;
   elsif tbl = 'todos' then
     update public.todos set deleted_at = now() where id::text = rid returning to_jsonb(todos) into result;
+  elsif tbl = 'notes' then
+    update public.notes set deleted_at = now() where id::text = rid returning to_jsonb(notes) into result;
   elsif tbl = 'invoices' then
     -- money received stays in Finance: deleting the bill doesn't undo the payment
     update public.invoices set deleted_at = now() where id::text = rid returning to_jsonb(invoices) into result;
@@ -713,6 +729,8 @@ begin
     update public.firings set deleted_at = null where id::text = rid returning to_jsonb(firings) into result;
   elsif tbl = 'todos' then
     update public.todos set deleted_at = null where id::text = rid returning to_jsonb(todos) into result;
+  elsif tbl = 'notes' then
+    update public.notes set deleted_at = null where id::text = rid returning to_jsonb(notes) into result;
   elsif tbl = 'invoices' then
     update public.invoices set deleted_at = null where id::text = rid returning to_jsonb(invoices) into result;
   elsif tbl in ('clients','projects','products','orders') then
@@ -2372,7 +2390,34 @@ do $$ declare c record; begin
   end if;
 end $$;
 
-insert into public.schema_info (id, version) values (1, 33)
+-- ---------------------------------------------------------------- v34: notes
+create or replace function public.notes_touch() returns trigger language plpgsql as $$
+begin new.updated_at := now(); return new; end $$;
+create trigger notes_touch before update on public.notes for each row execute function public.notes_touch();
+
+-- Every note with its photos, pinned first, then the most recently changed.
+create or replace function public.note_list() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(to_jsonb(n) || jsonb_build_object('media',
+            coalesce((select jsonb_agg(to_jsonb(m) order by m.position, m.created_at) from public.media m where m.note_id = n.id), '[]'::jsonb))
+          order by n.pinned desc, n.updated_at desc), '[]')
+          from public.notes n where n.deleted_at is null);
+end $$;
+grant execute on function public.note_list() to authenticated;
+-- a note's photo changing counts as the note changing (so it moves up the grid)
+create or replace function public.note_media_touch() returns trigger language plpgsql security invoker set search_path = public as $$
+declare nid uuid;
+begin
+  if tg_op = 'INSERT' then nid := new.note_id; else nid := old.note_id; end if;
+  if nid is not null then update public.notes set updated_at = now() where id = nid; end if;
+  return null;
+end $$;
+drop trigger if exists note_media_touch on public.media;
+create trigger note_media_touch after insert or delete on public.media for each row execute function public.note_media_touch();
+
+insert into public.schema_info (id, version) values (1, 34)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
@@ -2384,7 +2429,7 @@ declare out jsonb := jsonb_build_object('exported_at', now(), 'schema_version', 
 begin
   foreach t in array array['members','product_types','categories','clients','projects','project_stages','products','orders',
                            'order_items','invoices','transactions','media','firings','todos','invoice_number_floor','saved_tips',
-                           'website_pieces','saved_pieces','project_order_items','product_client_prices'] loop
+                           'website_pieces','saved_pieces','project_order_items','product_client_prices','notes'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x', t) into part;
     out := out || jsonb_build_object(t, part);
   end loop;
@@ -2399,7 +2444,7 @@ declare t text;
 begin
   foreach t in array array['members','clients','projects','project_stages','orders','order_items',
                            'products','media','transactions','product_types','categories','firings','invoices','todos',
-                           'schema_info','invoice_number_floor','saved_tips','website_pieces','saved_pieces','project_order_items','product_client_prices'] loop
+                           'schema_info','invoice_number_floor','saved_tips','website_pieces','saved_pieces','project_order_items','product_client_prices','notes'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists studio_members on public.%I', t);
     if t = 'members' then

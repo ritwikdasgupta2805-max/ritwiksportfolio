@@ -464,3 +464,13 @@ do $$ declare c uuid; k uuid; t uuid; begin
   assert (select archived_at from public.clients where id = k) is null, 'a paying client stays';
   update public.schema_info set version = 33;
 end $$;
+
+-- v34: notes with photos
+do $$ declare n uuid; r jsonb; begin
+  n := (public.save_record('notes', jsonb_build_object('title', 'Glaze idea', 'body', 'Celadon over iron wash')) ->> 'id')::uuid;
+  perform public.save_record('media', jsonb_build_object('kind', 'note', 'path', 'note/2026/a.webp', 'note_id', n));
+  r := public.note_list();
+  assert r -> 0 ->> 'title' = 'Glaze idea' and jsonb_array_length(r -> 0 -> 'media') = 1, 'listed with photo';
+  perform public.delete_record('notes', n::text);
+  assert jsonb_array_length(public.note_list()) = 0, 'deleted notes are hidden';
+end $$;

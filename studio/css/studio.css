@@ -2311,3 +2311,31 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .inv-c-amt.paid b { font-weight: 500; color: var(--ink-2, #424245); }
 .inv-empty { margin: 8px 2px; }
 .inv-group .inv-log { margin-top: 0; }
+/* Me → Notes: a masonry grid. Photo cards keep their shape; text notes sit on warm paper. */
+.notes-grid { columns: 2; column-gap: 10px; }
+@media (min-width: 720px) { .notes-grid { columns: 3; } }
+@media (min-width: 1100px) { .notes-grid { columns: 4; } }
+.note-card { all: unset; box-sizing: border-box; display: block; width: 100%; break-inside: avoid; margin: 0 0 10px; cursor: pointer;
+  background: var(--card, #fff); border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.04); }
+.note-card:not(.has-photo) { background: #FBF6EC; }
+.note-card:active { transform: scale(.985); }
+.note-card:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+.nc-img { position: relative; background: var(--slip); }
+.nc-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nc-more { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 10px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 600; }
+.nc-text { position: relative; padding: 12px 14px 0; }
+.nc-pin { position: absolute; top: 10px; right: 10px; color: var(--ink-3); }
+.nc-pin svg { width: 15px; height: 15px; }
+.nc-title { font-size: 15.5px; font-weight: 650; line-height: 1.3; padding-right: 18px; overflow-wrap: anywhere; }
+.nc-body { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--ink-2, #424245); white-space: pre-line; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
+.nc-body.short { -webkit-line-clamp: 3; }
+.nc-date { padding: 8px 14px 12px; font-size: 12px; color: var(--ink-3); }
+.notes-empty { text-align: center; }
+/* note editor */
+.note-form { display: grid; gap: 4px; }
+.note-title-in { all: unset; box-sizing: border-box; width: 100%; font: 650 22px/1.25 var(--display); letter-spacing: -0.01em; padding: 4px 0 6px; }
+.note-body-in { all: unset; box-sizing: border-box; width: 100%; min-height: 140px; font-size: 16px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; }
+.note-title-in::placeholder, .note-body-in::placeholder { color: var(--ink-3); }
+.note-photos { margin-top: 10px; }
+.note-pin.on { color: var(--g-honey, #E19A1C); }

@@ -17,6 +17,7 @@ async function run({ tbl, id, title, text, done, back, reopen }, sheet) {
 }
 
 export const DELETE = {
+  note: (n, sheet) => run({ tbl: 'notes', id: n.id, title: 'Delete this note?', text: `${n.title ? `“${n.title}”` : 'This note'} and its photos will be removed.`, done: 'Note deleted' }, sheet),
   todo: (t, sheet) => run({ tbl: 'todos', id: t.id, title: 'Delete this to-do?', text: `“${t.title}” will be removed.`, done: 'To-do deleted' }, sheet),
   firing: (f, sheet) => run({ tbl: 'firings', id: f.id, title: 'Delete this firing?', text: `The firing on ${f.fired_on}${f.earned ? ` (${inr(paise(f.earned))})` : ''} will be removed from the log.`, done: 'Firing deleted' }, sheet),
   invoice: (inv, sheet) => run({ tbl: 'invoices', id: inv.id, title: `Delete ${inv.number}?`,

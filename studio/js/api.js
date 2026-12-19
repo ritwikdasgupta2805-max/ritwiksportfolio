@@ -130,7 +130,7 @@ function noticeMoney(fn, args, r) {
 // page quietly redraws. Any save, delete or other change clears every copy, so nothing stale shows after it.
 // Copies are kept on this device (like the login) so the app opens straight to Today; logging out clears them.
 const READS = new Set(['dashboard', 'todo_list', 'project_list', 'project_detail', 'client_list', 'client_detail', 'transaction_list',
-  'product_list', 'product_detail', 'gallery', 'me_data', 'saved_tip_list', 'saved_piece_list', 'website_list', 'order_detail', 'lookups']);
+  'product_list', 'product_detail', 'gallery', 'me_data', 'saved_tip_list', 'saved_piece_list', 'website_list', 'order_detail', 'lookups', 'note_list']);
 const NEUTRAL = new Set(['claim_studio', 'schema_version', 'paths_in_use', 'export_all', 'transaction_get']);   // neither kept nor clearing
 // stamped with the release, so an update never draws a page from data shaped for the old code
 const READS_KEY = 'studio.reads.' + ((typeof document !== 'undefined' && document.querySelector('link[href*="studio.css"]')?.href.match(/v=(\d+)/)?.[1]) || '0');
