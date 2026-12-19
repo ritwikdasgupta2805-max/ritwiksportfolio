@@ -231,9 +231,9 @@ function tipsCard(tips) {
 }
 
 // Earned against spent as a ring, like a progress tracker: green for earned, red for spent, rounded ends with a
-// small gap between. The middle says how much of what came in went back out.
+// small gap between.
 function pie(a, b) {
-  const NS = 'http://www.w3.org/2000/svg', C = 60, R = 50, W = 11;
+  const NS = 'http://www.w3.org/2000/svg', C = 60, R = 48, W = 20;
   const L = 2 * Math.PI * R;
   const wrap = h('div', { class: 'mc-ring', 'aria-hidden': 'true' });
   const svg = document.createElementNS(NS, 'svg');
@@ -247,13 +247,11 @@ function pie(a, b) {
   ring('track');
   const total = a + b;
   if (total > 0) {
-    const gap = a && b ? W + 5 : 0;                      // room for the two round ends plus a hair of space
+    const gap = a && b ? W + 6 : 0;                      // room for the two round ends plus a hair of space
     const la = a ? Math.max(0.001, (a / total) * L - gap) : 0, lb = b ? Math.max(0.001, (b / total) * L - gap) : 0;
     if (a) ring('in', a && !b ? L : la, gap / 2);
     if (b) ring('out', b && !a ? L : lb, (a / total) * L + gap / 2);
   }
-  const spentPct = a > 0 ? Math.round((b / a) * 100) : null;
-  wrap.append(svg, h('div', { class: 'mc-ring-c' },
-    h('b', null, spentPct == null ? '–' : `${spentPct}%`), h('span', null, spentPct == null ? 'no income' : 'spent')));
+  wrap.append(svg);
   return wrap;
 }
