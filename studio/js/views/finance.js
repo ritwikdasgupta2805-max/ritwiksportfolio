@@ -84,6 +84,11 @@ export async function render(page, _p, query) {
   const txs = all.filter((t) => !t.deleted_at).map((t) => ({ ...t, p: paise(t.amount) }));
   const deleted = all.filter((t) => t.deleted_at).map((t) => ({ ...t, p: paise(t.amount) }));
   const outstanding = paise(dash.outstanding);
+  let invCache = null, showHighlights = () => {};
+  const invoices = async () => {
+    if (!invCache) { const md = await api.rpc('me_data'); invCache = { all: md.invoices || [], numbers: md.numbers }; invNumbers = md.numbers; }
+    return invCache;
+  };
 
   function draw(anim) {
     const wrap = h('div', { class: anim ? 'page-enter' : '' });
@@ -145,6 +150,17 @@ export async function render(page, _p, query) {
     const chartPanel = (title, cap, chart, wide) => h('div', { class: 'panel chart-panel' + (wide ? ' wide' : '') }, h('h3', null, title), cap && h('p', { class: 'cap' }, cap), chart);
     const noData = (txt) => h('div', { class: 'muted', style: { padding: '18px 0' } }, txt);
 
+    // Highlights follow the tab: money on Transactions, invoices on Invoices
+    const hlSlot = h('div', { class: 'hl-slot' });
+    showHighlights = async () => {
+      if (state.list === 'inv') {
+        const d = await invoices();
+        if (state.list !== 'inv') return;
+        clear(hlSlot, invoiceHighlights(d.all, { from, to, oneMonth, rangeName }) || '');
+      } else clear(hlSlot, highlights({ incomeTx, expTx, totIn, totOut, oneMonth, from, to, rangeName }) || '');
+    };
+    showHighlights();
+
     put(wrap,
       h('div', { class: 'toolbar' }, picker),
       h('div', { class: 'figures' },
@@ -152,7 +168,7 @@ export async function render(page, _p, query) {
         figure('out', 'Total spent', h('div', { class: 'v out' }, inr(totOut)), cap1(rangeName)),
         figure('net', 'Net cash flow', h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), 'Earned minus spent')),
       transactions({ from, to, rangeName }),
-      highlights({ incomeTx, expTx, totIn, totOut, oneMonth, from, to, rangeName }),
+      hlSlot,
       !oneMonth && h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
       !oneMonth && chartPanel('Income and expenses', 'Columns are money earned and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
       h('div', { class: 'charts', style: { marginTop: '18px' } },
@@ -251,6 +267,57 @@ export async function render(page, _p, query) {
     return [h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Highlights')), hero, h('div', { class: 'hl-grid' }, tiles)];
   }
 
+  // ---------------------------------------------------------------- invoice highlights (Invoices tab)
+  function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
+    if (!all.length) return null;
+    const R = (v) => inr(Math.round(v / 100) * 100);
+    const pct = (v, of) => (of > 0 ? Math.round((v / of) * 100) : 0);
+    const now = todayISO();
+    const days = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
+    const inP = all.filter((i) => i.issued_on && i.issued_on.slice(0, 7) >= from && i.issued_on.slice(0, 7) <= to);
+    const total = (i) => paise(i.total), got = (i) => Math.min(paise(i.received || 0), paise(i.total));
+    const billed = inP.reduce((a, i) => a + total(i), 0), collected = inP.reduce((a, i) => a + got(i), 0);
+    const unpaid = all.filter((i) => i.status !== 'paid');
+    const dueAll = unpaid.reduce((a, i) => a + Math.max(0, total(i) - got(i)), 0);
+    const oldest = unpaid.filter((i) => i.issued_on).sort((a, b) => a.issued_on.localeCompare(b.issued_on))[0];
+
+    // ---- headline: what was invoiced in the period, and how much of it has come in
+    let hero = null;
+    if (billed > 0) {
+      const max = Math.max(billed, 1);
+      const bar = (label, v, cls) => h('div', { class: 'hh-row' }, h('span', { class: 'hh-l' }, label),
+        h('span', { class: 'hh-track' }, h('i', { class: cls, style: { width: `${Math.max(1.5, (v / max) * 100)}%` } })), h('b', null, R(v)));
+      hero = h('div', { class: 'hh' },
+        h('div', { class: 'hh-k' }, `Collected on invoices, ${rangeName}`),
+        h('div', { class: 'hh-v' + (collected >= billed ? ' up' : '') }, `${pct(collected, billed)}%`, h('span', null, `${R(collected)} of ${R(billed)}`)),
+        h('div', { class: 'hh-bars' }, bar('Invoiced', billed, 'then'), bar('Collected', collected, 'now')),
+        dueAll > 0 ? h('div', { class: 'hh-foot' }, h('b', null, R(dueAll)), ` still due on ${plural(unpaid.length, 'invoice')}` + (oldest ? `, the oldest from ${oldest.bill_name || oldest.number}, ${days(oldest.issued_on, now)} days ago.` : '.'))
+          : h('div', { class: 'hh-foot' }, 'Every invoice is paid.'));
+    }
+
+    // ---- facts
+    const tiles = [];
+    const tile = (label, value, note, bar, tone) => tiles.push(h('div', { class: 'hl' + (tone ? ' hl-' + tone : '') },
+      h('div', { class: 'hl-k' }, label), h('div', { class: 'hl-v' + (String(value).length <= 7 ? ' hl-big' : '') }, value), h('div', { class: 'hl-d' }, note),
+      bar != null ? h('div', { class: 'hl-bar' }, h('i', { style: { width: `${Math.min(100, Math.max(2, bar))}%` } })) : null));
+    if (inP.length) tile('Invoices made', String(inP.length), `${R(billed)} billed ${rangeName}`, null, 'pay');
+    const paidWithDates = all.filter((i) => i.status === 'paid' && i.paid_on && i.issued_on);
+    if (paidWithDates.length) {
+      const avg = Math.round(paidWithDates.reduce((a, i) => a + days(i.issued_on, i.paid_on), 0) / paidWithDates.length);
+      tile('Time to get paid', avg === 0 ? 'Same day' : `${avg} ${avg === 1 ? 'day' : 'days'}`, `on average, over ${plural(paidWithDates.length, 'paid invoice')}`, null, 'day');
+    }
+    if (oldest) tile('Oldest unpaid', oldest.bill_name || oldest.number, `${R(Math.max(0, total(oldest) - got(oldest)))} due, ${days(oldest.issued_on, now)} days`, null, 'out');
+    const byClient = new Map();
+    for (const i of inP) { const k = i.bill_name || '—'; const r = byClient.get(k) || { name: k, v: 0, n: 0 }; r.v += total(i); r.n++; byClient.set(k, r); }
+    const topC = [...byClient.values()].sort((a, b) => b.v - a.v)[0];
+    if (topC && inP.length > 1) tile('Top client', topC.name, `${R(topC.v)} over ${plural(topC.n, 'invoice')}`, pct(topC.v, billed), 'client');
+    const biggest = [...inP].sort((a, b) => total(b) - total(a))[0];
+    if (biggest && inP.length > 1 && !(topC && topC.n === 1 && topC.name === (biggest.bill_name || '—'))) tile('Biggest invoice', R(total(biggest)), `${biggest.bill_name || ''}, ${biggest.number}`, null, 'svc');
+    if (inP.length > 1) { const full = inP.filter((i) => i.status === 'paid').length; tile('Paid in full', `${pct(full, inP.length)}%`, `${full} of ${plural(inP.length, 'invoice')}`, pct(full, inP.length), 'people'); }
+    if (!hero && !tiles.length) return null;
+    return [h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Invoice highlights')), hero, tiles.length ? h('div', { class: 'hl-grid' }, tiles) : null];
+  }
+
   // ---------------------------------------------------------------- transactions
   // The latest five for the period on screen; See all opens the rest right here, with search and filters.
   function transactions({ from, to, rangeName }) {
@@ -288,13 +355,13 @@ export async function render(page, _p, query) {
     };
     // Transactions or Invoices: one switch above the list
     function listSwitch() {
-      return seg([['tx', 'Transactions'], ['inv', 'Invoices']], state.list, (v) => { state.list = v; history.replaceState(null, '', v === 'inv' ? '#/finance?view=invoices' : '#/finance'); redraw(); }, { cls: 'tx-switch' });
+      return seg([['tx', 'Transactions'], ['inv', 'Invoices']], state.list, (v) => { state.list = v; history.replaceState(null, '', v === 'inv' ? '#/finance?view=invoices' : '#/finance'); redraw(); showHighlights(); }, { cls: 'tx-switch' });
     }
     let invData = null;
     async function drawInvoices() {
       clear(sec, h('div', { class: 'sec-row tx-switch-row' }, listSwitch()), invData ? '' : skeleton(3));
       if (!invData) {
-        try { const md = await api.rpc('me_data'); invData = { all: md.invoices || [], numbers: md.numbers }; invNumbers = md.numbers; }
+        try { invData = await invoices(); }
         catch (e) { toastError(e); return; }
         if (state.list !== 'inv') return;
       }
