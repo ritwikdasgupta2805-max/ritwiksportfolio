@@ -2273,24 +2273,3 @@ a.cb-row:active { opacity: .7; }
 .me-avatar:active { transform: scale(.96); }
 .me-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .me-avatar:has(img) { background: none; width: 48px; height: 48px; margin-top: 0; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.12); }
-/* Me: photo card at the top. The photo fades into deep indigo; white type and pill buttons sit on the fade. */
-.me-hero { position: relative; margin: 4px 0 18px; border-radius: 28px; overflow: hidden; aspect-ratio: 4 / 5; max-height: 520px; width: 100%;
-  background: #2c3150; box-shadow: 0 18px 40px -18px rgba(30, 32, 60, .45); isolation: isolate; }
-.me-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; z-index: -2; }
-.me-hero::after { content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(180deg, rgba(44,49,80,0) 34%, rgba(44,49,80,.55) 58%, rgba(40,44,74,.92) 78%, #282c4a 100%); }
-.me-hero-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 22px 22px; color: #fff; }
-.me-hero h1 { color: #fff; font-size: 40px; line-height: 1.05; letter-spacing: -0.03em; margin: 0; text-shadow: 0 1px 12px rgba(0,0,0,.15); }
-.me-hero .me-sum { margin: 8px 0 0; font-size: 15.5px; line-height: 1.35; color: rgba(255,255,255,.78); }
-.me-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
-.me-pill { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 25px;
-  font-size: 16px; font-weight: 600; cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
-.me-pill.solid { background: #fff; color: #1d1d1f; }
-.me-pill.ghost { color: #fff; border: 1.5px solid rgba(255,255,255,.7); background: rgba(255,255,255,.06); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.me-pill:active { transform: scale(.98); opacity: .9; }
-.me-pill:focus-visible { outline: 3px solid rgba(255,255,255,.6); outline-offset: 2px; }
-@media (min-width: 960px) {
-  .me-hero { aspect-ratio: auto; height: 360px; max-height: none; }
-  .me-hero-img { object-position: 50% 18%; }
-  .me-hero-body { max-width: 520px; }
-}

@@ -14,7 +14,7 @@ const FILES = [
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/icon.svg',
-  'assets/parul-hero.jpg',
+  'assets/parul.jpg',
   'js/api.js',
   'js/app.js',
   'js/backdrop.js',
