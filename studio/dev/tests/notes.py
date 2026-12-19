@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
     pg.goto(BASE + '#/me?tab=notes'); pg.wait_for_selector('.notes-empty')
     tabs = [x.strip() for x in pg.locator('.seg-row .seg button').all_inner_texts()]
-    assert tabs == ['To do', 'Kiln firings', 'Notes', 'Saved'], tabs
+    assert tabs == ['To do', 'Notes', 'Kiln firings', 'Saved'], tabs
     # a photo note
     pg.locator('.fab').click(); pg.wait_for_timeout(600); s = sheet(pg)
     s.get_by_label('Title', exact=True).fill('Celadon test tiles')

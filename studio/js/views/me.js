@@ -22,7 +22,7 @@ export async function render(page, _params, query = {}) {
   if (query.tab === 'invoices') { location.replace('#/finance?view=invoices'); return; }   // invoices live in Finance now
   if (['todo', 'firings', 'notes', 'tips'].includes(query.tab)) state.tab = query.tab;
   if (state.tab === 'invoices') state.tab = 'todo';
-  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['notes', 'Notes'], ['tips', 'Saved']], state.tab, (t) => {
+  const tabs = seg([['todo', 'To do'], ['notes', 'Notes'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
   const summary = h('p', { class: 'me-sum' });
