@@ -264,7 +264,8 @@ function savedPieces(sm, pieces) {
   const grid = h('div', { class: 'saved-pieces' });
   const tile = (p) => {
     const heart = h('button', { type: 'button', class: 'dp-heart on small', 'aria-pressed': 'true', 'aria-label': 'Remove from saved' }, icon('heart'));
-    const img = h('img', { src: p.image, alt: `${p.title} by ${p.artist}`, loading: 'lazy', decoding: 'async' });
+    const img = h('img', { alt: `${p.title} by ${p.artist}`, decoding: 'async' });
+    import('../images.js').then((m) => m.loadWhole(img, p.image.replace('/full/!900,900/', '/full/!600,600/')));
     const el = h('figure', { class: 'sp-tile' },
       h('div', { class: 'dp-wrap' }, h('a', { class: 'sp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img), heart),
       h('figcaption', null, h('i', null, p.title), h('span', null, [p.artist, p.year].filter(Boolean).join(', '))));

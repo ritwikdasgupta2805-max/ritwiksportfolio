@@ -158,9 +158,13 @@ function sentence(parts) {
 function dailyPiece(today) {
   const p = pieceOfTheDay(today);
   const fig = h('figure', { class: 'daily-piece' });
-  const img = h('img', { src: p.image, alt: `${p.title} by ${p.artist}`, loading: 'eager', decoding: 'async' });
-  img.onload = () => fig.classList.add('shown');
-  img.onerror = () => fig.remove();
+  const img = h('img', { alt: `${p.title} by ${p.artist}`, decoding: 'async' });
+  import('../images.js').then((m) => m.loadWhole(img, p.image)).then((whole) => {
+    if (whole) { fig.classList.add('shown'); return; }
+    img.onload = () => fig.classList.add('shown');            // last try: the plain link
+    img.onerror = () => fig.remove();
+    if (img.complete && img.naturalWidth) fig.classList.add('shown');
+  });
   fig.append(
     h('p', { class: 'dp-head' }, 'Inspiration for the day'),
     h('div', { class: 'dp-wrap' }, h('a', { class: 'dp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img), pieceHeart(p)),
