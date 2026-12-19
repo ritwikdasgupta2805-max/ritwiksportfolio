@@ -2424,3 +2424,7 @@ body[data-section="finance"] .head .actions { width: auto !important; }
   background: var(--white); box-shadow: var(--lift); margin-top: 2px; }
 .me-gear svg { width: 20px; height: 20px; }
 .me-gear:active { transform: scale(.95); }
+/* ideas grid: real columns so card shadows are never clipped */
+.notes-grid, .notes-grid[data-n] { columns: auto; display: flex; align-items: flex-start; gap: 12px; }
+.idea-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.idea-col .note-card { margin: 0; }

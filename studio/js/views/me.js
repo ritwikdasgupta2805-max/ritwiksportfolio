@@ -228,8 +228,10 @@ async function notesView() {
         h('p', { class: 'nz-hint' }, 'Tap ', h('span', { class: 'nz-plus' }, icon('plus')), ' to add the first one.')));
   }
   const open = (n) => import('../forms/note.js').then((m) => m.openNoteForm(n));
-  // the grid grows with the notes: one note spans the width, then two columns (up to four on a computer)
-  return h('div', { class: 'notes-grid', dataset: { n: String(Math.min(list.length, 4)) } }, list.map((n) => {
+  // the grid grows with the ideas: one spans the width, then two columns (up to four on a computer).
+  // Real columns (not CSS multi-column, which clips the cards' shadows in Safari): each card goes
+  // into the shortest column so far, keeping the order top to bottom.
+  const cards = list.map((n) => {
     const photo = (n.media || []).find((m) => m.mime !== 'application/pdf');
     const more = (n.media || []).length - 1;
     return h('button', { type: 'button', class: 'note-card' + (photo ? ' has-photo' : ''), onclick: () => open(n) },
@@ -240,7 +242,29 @@ async function notesView() {
         n.title ? h('div', { class: 'nc-title' }, n.title) : null,
         n.body ? h('div', { class: 'nc-body' + (photo ? ' short' : '') }, n.body) : null) : null,
       h('div', { class: 'nc-date' }, relDay(n.updated_at.slice(0, 10))));
-  }));
+  });
+  // rough height of each card in column widths, to balance the columns
+  const est = list.map((n) => {
+    const photo = (n.media || []).find((m) => m.mime !== 'application/pdf');
+    const img = photo ? (photo.width && photo.height ? photo.height / photo.width : 1) : 0;
+    const text = ((n.title ? 1 : 0) + Math.min(photo ? 3 : 8, Math.ceil((n.body || '').length / 22))) * 0.12 + 0.22;
+    return img + text;
+  });
+  const grid = h('div', { class: 'notes-grid', dataset: { n: String(Math.min(list.length, 4)) } });
+  const colsFor = () => list.length === 1 ? 1 : Math.min(list.length, innerWidth >= 1100 ? 4 : innerWidth >= 720 ? 3 : 2);
+  let laid = 0;
+  const lay = () => {
+    const n = colsFor();
+    if (n === laid) return;
+    laid = n;
+    const cols = Array.from({ length: n }, () => h('div', { class: 'idea-col' })), heights = cols.map(() => 0);
+    cards.forEach((c, i) => { const k = heights.indexOf(Math.min(...heights)); cols[k].append(c); heights[k] += est[i]; });
+    clear(grid, ...cols);
+  };
+  lay();
+  const onResize = () => { if (!grid.isConnected) { removeEventListener('resize', onResize); return; } lay(); };
+  addEventListener('resize', onResize, { passive: true });
+  return grid;
 }
 
 // ---------------------------------------------------------------- saved tips (hearted on Today)
