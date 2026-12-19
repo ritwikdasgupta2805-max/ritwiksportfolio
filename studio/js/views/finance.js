@@ -313,7 +313,6 @@ export async function render(page, _p, query) {
     if (topC && inP.length > 1) tile('Top client', topC.name, `${R(topC.v)} over ${plural(topC.n, 'invoice')}`, pct(topC.v, billed), 'client');
     const biggest = [...inP].sort((a, b) => total(b) - total(a))[0];
     if (biggest && inP.length > 1 && !(topC && topC.n === 1 && topC.name === (biggest.bill_name || '—'))) tile('Biggest invoice', R(total(biggest)), `${biggest.bill_name || ''}, ${biggest.number}`, null, 'svc');
-    if (inP.length > 1) { const full = inP.filter((i) => i.status === 'paid').length; tile('Paid in full', `${pct(full, inP.length)}%`, `${full} of ${plural(inP.length, 'invoice')}`, pct(full, inP.length), 'people'); }
     if (!hero && !tiles.length) return null;
     return [h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Invoice highlights')), hero, tiles.length ? h('div', { class: 'hl-grid' }, tiles) : null];
   }
