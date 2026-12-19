@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
-    pg.goto(BASE + '#/me?tab=notes'); pg.wait_for_selector('.notes-empty')
+    pg.goto(BASE + '#/me?tab=notes'); pg.wait_for_selector('.notes-zero')
     tabs = [x.strip() for x in pg.locator('.seg-row .seg button').all_inner_texts()]
     assert tabs == ['To do', 'Notes', 'Kiln firings', 'Saved'], tabs
     # a photo note

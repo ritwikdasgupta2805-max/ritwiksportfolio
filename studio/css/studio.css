@@ -2346,3 +2346,28 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .notes-grid[data-n="1"] .nc-body { -webkit-line-clamp: 14; }
 .notes-grid[data-n="1"] .nc-body.short { -webkit-line-clamp: 5; }
 @media (min-width: 720px) { .notes-grid[data-n="1"] { max-width: 560px; } }
+/* Notes: empty state. A faint masonry preview, fading out, with the invitation over it. */
+.notes-zero { position: relative; padding-top: 4px; }
+.ng-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; opacity: .55;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 45%, transparent 92%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 45%, transparent 92%); }
+.ng-col { display: grid; gap: 10px; align-content: start; }
+.ng-col:nth-child(2) { padding-top: 26px; }
+.ng-card { border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.04); }
+.ng-card.paper { background: #FBF6EC; }
+.ng-img { height: 150px; }
+.ng-img.a { background: linear-gradient(160deg, #E8C9AE, #C98B62); }
+.ng-img.b { height: 120px; background: linear-gradient(160deg, #C9DCD8, #7FA9A2); }
+.ng-lines { display: grid; gap: 7px; padding: 14px; }
+.ng-lines i { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.08); }
+.ng-lines i:first-child { height: 10px; background: rgba(0,0,0,.13); }
+.nz-msg { position: absolute; left: 0; right: 0; top: 38%; margin: 0 auto; max-width: 300px; text-align: center; padding: 20px 20px 18px;
+  background: color-mix(in srgb, var(--card, #fff) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-radius: 22px; box-shadow: 0 12px 30px -12px rgba(60, 40, 20, .25), 0 0 0 1px rgba(0,0,0,.04); }
+.nz-ic { width: 46px; height: 46px; margin: 0 auto 10px; border-radius: 14px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--g-honey, #E19A1C) 16%, #fff); color: color-mix(in srgb, var(--g-honey, #E19A1C) 85%, #000); }
+.nz-ic svg { width: 22px; height: 22px; }
+.nz-msg h3 { margin: 0; font: 650 19px/1.25 var(--display); letter-spacing: -0.01em; }
+.nz-msg p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2, #424245); }
+.nz-msg .nz-hint { margin-top: 12px; color: var(--ink-3); font-size: 13.5px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.nz-plus { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--g-honey, #E19A1C); color: #fff; }
+.nz-plus svg { width: 14px; height: 14px; }

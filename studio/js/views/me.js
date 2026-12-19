@@ -209,8 +209,24 @@ async function notesView() {
     if (/note_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) return h('div', { class: 'err-box' }, 'Notes need a one-time database update. Open the app’s update screen and run it.');
     throw e;
   }
-  if (!list.length) return h('div', { class: 'panel pad notes-empty' }, h('div', { class: 'et-heart' }, icon('edit')),
-    h('p', null, 'Glaze recipes, ideas, sketches, measurements. Tap + to write your first note.'));
+  if (!list.length) {
+    // a faint preview of the grid it will become, with the invitation on top
+    const ghost = (cls, inner) => h('div', { class: 'ng-card ' + cls }, inner);
+    const lines = (n) => Array.from({ length: n }, (_, i) => h('i', { style: { width: `${[92, 78, 86, 60, 70][i % 5]}%` } }));
+    return h('div', { class: 'notes-zero' },
+      h('div', { class: 'ng-grid', 'aria-hidden': 'true' },
+        h('div', { class: 'ng-col' },
+          ghost('photo', [h('div', { class: 'ng-img a' }), h('div', { class: 'ng-lines' }, lines(2))]),
+          ghost('paper', h('div', { class: 'ng-lines' }, lines(4)))),
+        h('div', { class: 'ng-col' },
+          ghost('paper', h('div', { class: 'ng-lines' }, lines(3))),
+          ghost('photo', [h('div', { class: 'ng-img b' }), h('div', { class: 'ng-lines' }, lines(2))]))),
+      h('div', { class: 'nz-msg' },
+        h('div', { class: 'nz-ic' }, icon('edit')),
+        h('h3', null, 'Your studio notebook'),
+        h('p', null, 'Glaze recipes, sketches, kiln notes, ideas to try. Photos welcome.'),
+        h('p', { class: 'nz-hint' }, 'Tap ', h('span', { class: 'nz-plus' }, icon('plus')), ' to write the first one.')));
+  }
   const open = (n) => import('../forms/note.js').then((m) => m.openNoteForm(n));
   // the grid grows with the notes: one note spans the width, then two columns (up to four on a computer)
   return h('div', { class: 'notes-grid', dataset: { n: String(Math.min(list.length, 4)) } }, list.map((n) => {
