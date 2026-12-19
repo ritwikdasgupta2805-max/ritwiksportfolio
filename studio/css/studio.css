@@ -2373,14 +2373,17 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .nz-plus svg { width: 14px; height: 14px; }
 
 /* ------------------------------------------------------------ glaze glow + depth (Dec 2026)
-   Every page outside Today opens under one soft pool of its section's glaze, fading to white.
+   Every page outside Today opens under a misty wash: its section's glaze softened towards clay and stone, fading out.
    It sits deeper than the page: as you scroll it drifts up at a fraction of the speed, and the
    title sinks and fades as the content slides over it. --sy is the scroll position (set by depth.js). */
 .main::before {
   left: -16px; right: -16px; height: 600px;
+  --mist: color-mix(in oklab, var(--glaze) 38%, #B4A398);
+  --stone: #C9C5BE;
   background:
-    radial-gradient(62% 42% at 80% 4%, color-mix(in srgb, var(--glaze) 50%, transparent) 0%, color-mix(in srgb, var(--glaze) 34%, transparent) 26%, color-mix(in srgb, var(--glaze) 12%, transparent) 56%, transparent 80%),
-    radial-gradient(85% 48% at 55% 0%, color-mix(in srgb, var(--glaze) 12%, transparent), transparent 78%);
+    radial-gradient(75% 46% at 18% 0%, color-mix(in srgb, var(--mist) 85%, transparent) 0%, color-mix(in srgb, var(--mist) 45%, transparent) 40%, transparent 78%),
+    radial-gradient(60% 40% at 92% 6%, color-mix(in srgb, var(--stone) 70%, transparent) 0%, transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--mist) 30%, transparent), transparent 70%);
   -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
   transform: translate3d(0, calc(var(--sy, 0) * 0.55px), 0) scale(calc(1 + var(--sy, 0) * 0.0004));
   transform-origin: 70% 0; will-change: transform;
@@ -2389,7 +2392,8 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .head .sub { color: var(--ink-2); }
 @media (min-width: 960px) {
   .main::before { height: 640px; background:
-    radial-gradient(36% 42% at 82% 0%, color-mix(in srgb, var(--glaze) 55%, transparent) 0%, color-mix(in srgb, var(--glaze) 18%, transparent) 48%, transparent 76%),
-    radial-gradient(70% 55% at 55% 0%, color-mix(in srgb, var(--glaze) 10%, transparent), transparent 78%); }
+    radial-gradient(55% 52% at 20% 0%, color-mix(in srgb, var(--mist) 80%, transparent) 0%, color-mix(in srgb, var(--mist) 40%, transparent) 40%, transparent 78%),
+    radial-gradient(42% 44% at 92% 4%, color-mix(in srgb, var(--stone) 65%, transparent) 0%, transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--mist) 26%, transparent), transparent 70%); }
 }
 @media (prefers-reduced-motion: reduce) { .main::before, .page > .head { transform: none; opacity: 1; } }
