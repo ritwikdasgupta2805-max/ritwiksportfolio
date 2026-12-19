@@ -2344,7 +2344,17 @@ begin
 end $$;
 grant execute on function public.project_sync(uuid, uuid) to authenticated;
 
-insert into public.schema_info (id, version) values (1, 31)
+-- ---------------------------------------------------------------- v32: final pieces from projects are commissions
+-- A Gallery piece made from a project's Final piece photos is a commission, not stock: put back any that
+-- were switched to For sale or Not for sale (sold ones stay sold).
+do $$ begin
+  if (select version from public.schema_info where id = 1) < 32 then
+    update public.products set status = 'commission', in_stock = 0, updated_at = now()
+    where from_final and status in ('for_sale', 'not_for_sale');
+  end if;
+end $$;
+
+insert into public.schema_info (id, version) values (1, 32)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

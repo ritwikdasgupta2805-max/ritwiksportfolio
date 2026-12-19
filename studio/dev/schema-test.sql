@@ -440,3 +440,12 @@ do $$ declare b uuid; sm uuid; s1 uuid; s2 uuid; r record; n int; m uuid; begin
   delete from public.projects where id = b;
   assert (select count(*) from public.project_stages where project_id = sm) >= 1 and (select follows_project_id from public.projects where id = sm) is null, 'survives the other going';
 end $$;
+
+-- v32: a final piece switched to For sale goes back to Commission
+do $$ declare pr uuid; begin
+  insert into public.products (name, status, in_stock, pieces, from_final) values ('Final test', 'for_sale', 1, 1, true) returning id into pr;
+  update public.schema_info set version = 31;
+  update public.products set status = 'commission', in_stock = 0 where from_final and status in ('for_sale', 'not_for_sale') and id = pr;
+  assert (select status from public.products where id = pr) = 'commission';
+  update public.schema_info set version = 32;
+end $$;
