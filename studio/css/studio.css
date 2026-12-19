@@ -2163,3 +2163,19 @@ a.cb-row:active { opacity: .7; }
   .toast { animation-name: toastInTop; }
   @keyframes toastInTop { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
 }
+/* Finance highlights: the headline card, deep midnight glaze with bright figures */
+.hh { position: relative; overflow: hidden; isolation: isolate; color: #fff; padding: 20px 20px 18px;
+  background: radial-gradient(120% 80% at 100% 0%, rgba(91,227,166,.22), rgba(91,227,166,0) 55%), linear-gradient(155deg, #2A3D78, #121C3E);
+  box-shadow: 0 14px 28px -18px #121C3E; }
+.hh::after { content: '₹'; position: absolute; right: -6px; bottom: -46px; z-index: -1; font: 800 190px/1 var(--display); color: #fff; opacity: .07; }
+.hh .hh-k { color: rgba(255,255,255,.72); }
+.hh .hh-v { color: #fff; font-size: 44px; font-weight: 750; letter-spacing: -0.035em; line-height: 1.05; margin-top: 6px; }
+.hh .hh-v.up { color: #5BE3A6; } .hh .hh-v.down { color: #FF8F8F; }
+.hh .hh-v span { color: rgba(255,255,255,.7); }
+.hh .hh-l { color: rgba(255,255,255,.7); }
+.hh .hh-row b { color: #fff; }
+.hh .hh-track { background: rgba(255,255,255,.14); }
+.hh .hh-track i.now { background: linear-gradient(90deg, #2FBF85, #5BE3A6); }
+.hh .hh-track i.then { background: rgba(255,255,255,.55); opacity: 1; }
+.hh .hh-foot { border-top-color: rgba(255,255,255,.14); color: rgba(255,255,255,.82); }
+.hh .hh-foot b { color: #fff; }
