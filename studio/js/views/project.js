@@ -501,7 +501,7 @@ export async function render(page, [id]) {
           h('div', { class: 'sync-t' }, 'Synced here: ', d.synced_here.map((f, i) => [i ? ', ' : '', h('a', { href: `#/projects/${f.id}` }, f.name)])),
           h('div', { class: 'sync-s' }, `Changes here update ${d.synced_here.length === 1 ? 'it' : 'them'} too.`)));
     }
-    if (p.status === 'completed' || p.archived_at) return '';
+    if (p.status === 'completed' || p.archived_at || p.category !== 'small') return '';   // only small projects ride along
     return h('button', { type: 'button', class: 'sync-card sync-cta', onclick: pickLeader },
       h('span', { class: 'sync-ic' }, icon('link')),
       h('div', { class: 'grow' },

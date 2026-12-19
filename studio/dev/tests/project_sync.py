@@ -15,6 +15,8 @@ with sync_playwright() as p:
       const t = await api.rpc('stage_add', {after_id: rtd.id, stage_name: 'Throwing', planned: '2026-12-22'}); await api.rpc('stage_move', {sid: t.id, step: -1});
       await api.rpc('stage_add', {after_id: t.id, stage_name: 'Glaze firing', planned: '2026-12-30'});
       return {b: b.id, sm: sm.id, t: t.id}; }""")
+    pg.goto(BASE + '#/projects/' + ids['b']); pg.wait_for_selector('.pj-grid'); pg.wait_for_timeout(600)
+    assert pg.locator('.sync-cta').count() == 0, 'only small projects offer to sync'
     pg.goto(BASE + '#/projects/' + ids['sm']); pg.wait_for_selector('.sync-cta'); pg.wait_for_timeout(400)
     pg.locator('.sync-cta').click(); pg.wait_for_timeout(600); s = sheet(pg)
     assert s.locator('h3', has_text='Bulk projects').count() == 1
