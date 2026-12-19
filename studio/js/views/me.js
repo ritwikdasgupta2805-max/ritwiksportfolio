@@ -23,10 +23,11 @@ export async function render(page, _params, query = {}) {
   const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
+  const summary = h('p', { class: 'me-sum' });
   put(page,
-    h('header', { class: 'head' },
-      h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul')),
-      h('div', { class: 'actions' }, h('a', { class: 'icon-btn', href: '#/settings', 'aria-label': 'Settings' }, icon('settings')))),
+    h('header', { class: 'head me-head' },
+      h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul'), summary),
+      h('a', { class: 'me-avatar', href: '#/settings', 'aria-label': 'Settings' }, h('span', null, 'P'), h('i', null, icon('settings')))),
     h('div', { class: 'seg-row' }, tabs));
   const body = h('div', null, skeleton(5));
   page.append(body);
@@ -34,6 +35,12 @@ export async function render(page, _params, query = {}) {
   try {
     const [md, todos] = await Promise.all([api.rpc('me_data'), api.rpc('todo_list')]);
     data = last = { ...md, todos };
+    // what's waiting, in one quiet line under the greeting
+    const g = groupTodos(todos);
+    const unpaid = (md.invoices || []).filter((i) => i.status !== 'paid').length;
+    const bits = [g.overdue.length && `${g.overdue.length} overdue`, g.today.length && `${g.today.length} due today`,
+      unpaid && `${unpaid} invoice${unpaid > 1 ? 's' : ''} unpaid`].filter(Boolean);
+    summary.textContent = bits.length ? bits.join(', ') : 'Nothing waiting. Nice.';
   }
   catch (e) {
     if (/me_data|todo_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) {
