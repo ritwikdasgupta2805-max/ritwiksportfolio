@@ -62,7 +62,7 @@ function bucketLabel(key, view, multiYear) {
 
 export async function render(page, _p, query) {
   state.range = `m:${todayISO().slice(0, 7)}`;   // every visit opens on this month
-  Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '', deleted: false, expanded: query.tx === 'all' });
+  Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '', deleted: false, expanded: query.tx === 'all', list: query.view === 'invoices' ? 'inv' : 'tx', inv: 'all' });
   page.append(h('header', { class: 'head' },
     h('div', null, h('h1', null, 'Finance'), ),
     h('div', { class: 'actions' },
@@ -78,13 +78,15 @@ export async function render(page, _p, query) {
     const wrap = h('div', { class: anim ? 'page-enter' : '' });
     clear(body, wrap);
     overview(wrap);
-    if (query.tx === 'all') { query.tx = null; requestAnimationFrame(() => wrap.querySelector('.tx-sec')?.scrollIntoView({ block: 'start' })); }
+    if (query.tx === 'all' || query.view === 'invoices') { query.tx = null; query.view = null; requestAnimationFrame(() => wrap.querySelector('.tx-sec')?.scrollIntoView({ block: 'start' })); }
   }
 
   // ---------------------------------------------------------------- overview
   function overview(wrap) {
     if (!txs.length) {
-      wrap.append(h('div', { class: 'panel' }, empty('No transactions yet', 'Record money earned and spent; summaries, charts and insights build up from them.', null, 'finance')));
+      // nothing recorded yet: the list (with its Invoices switch) still shows, so invoices are reachable
+      const ym = todayISO().slice(0, 7);
+      wrap.append(transactions({ from: ym, to: ym, rangeName: 'this month' }));
       return;
     }
     const fy = fyOf(todayISO());
@@ -263,16 +265,32 @@ export async function render(page, _p, query) {
         state.deleted ? { label: 'Back to transactions', icon: 'finance', onClick: () => { state.deleted = false; redraw(); } }
           : { label: `Deleted transactions (${deleted.length})`, icon: 'trash', onClick: () => { state.deleted = true; state.expanded = true; redraw(); } },
       ]);
+      if (state.list === 'inv' && !state.deleted) return drawInvoices();
       clear(sec,
-        h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.deleted ? 'Deleted transactions' : 'Transactions'), more),
+        state.deleted ? h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Deleted transactions'), more) : h('div', { class: 'sec-row tx-switch-row' }, listSwitch(), more),
         state.deleted ? h('p', { class: 'muted', style: { margin: '-4px 0 12px' } }, 'Restore any to put it back in all totals. ',
           h('button', { class: 'link-btn', onclick: () => { state.deleted = false; redraw(); } }, 'Done')) : '',
         state.expanded ? [h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), filters.button), filters.pills] : filters.pills,
         out);
       drawRows(out, source, () => { state.expanded = !state.expanded; redraw(); });
     };
+    // Transactions or Invoices: one switch above the list
+    function listSwitch() {
+      return seg([['tx', 'Transactions'], ['inv', 'Invoices']], state.list, (v) => { state.list = v; history.replaceState(null, '', v === 'inv' ? '#/finance?view=invoices' : '#/finance'); redraw(); }, { cls: 'tx-switch' });
+    }
+    let invData = null;
+    async function drawInvoices() {
+      clear(sec, h('div', { class: 'sec-row tx-switch-row' }, listSwitch()), invData ? '' : skeleton(3));
+      if (!invData) {
+        try { const md = await api.rpc('me_data'); invData = { all: md.invoices || [], numbers: md.numbers }; }
+        catch (e) { toastError(e); return; }
+        if (state.list !== 'inv') return;
+      }
+      const { invoicesView } = await import('./invoice-list.js');
+      clear(sec, h('div', { class: 'sec-row tx-switch-row' }, listSwitch()), invoicesView(invData.all, invData.numbers, state, () => drawInvoices()));
+    }
     redraw();
-    transactions.show = (f) => { Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '', deleted: false }, f, { expanded: true }); redraw(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    transactions.show = (f) => { Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '', deleted: false }, f, { expanded: true, list: 'tx' }); redraw(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     return sec;
   }
   // ---------------------------------------------------------------- breakdown sheet

@@ -1,4 +1,4 @@
-// Me: the studio's own work – kiln firings and invoices.
+// Me: the studio's own work – to-dos, kiln firings and saved things. (Invoices are in Finance.)
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS, viewPicker, toast, toastError } from '../ui.js';
@@ -14,13 +14,14 @@ let last = null;   // data from the last render, for the + button
 
 export function fab() {
   if (state.tab === 'todo') return import('../forms/todo.js').then((m) => m.openTodoForm());
-  if (state.tab === 'invoices') return import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers: last?.numbers }));
   return import('../forms/firing.js').then((m) => m.openFiringForm());
 }
 
 export async function render(page, _params, query = {}) {
-  if (['todo', 'invoices', 'firings', 'tips'].includes(query.tab)) state.tab = query.tab;
-  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices'], ['tips', 'Saved']], state.tab, (t) => {
+  if (query.tab === 'invoices') { location.replace('#/finance?view=invoices'); return; }   // invoices live in Finance now
+  if (['todo', 'firings', 'tips'].includes(query.tab)) state.tab = query.tab;
+  if (state.tab === 'invoices') state.tab = 'todo';
+  const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
   const summary = h('p', { class: 'me-sum' });
@@ -54,7 +55,7 @@ export async function render(page, _params, query = {}) {
     // nothing to add on Tips (tips are saved from Today), so the + steps aside there
     import('../app.js').then((m) => m.setPageFab(state.tab === 'tips' ? null : fab));
     if (state.tab === 'tips') { clear(body, skeleton(3)); tipsView().then((el) => { if (state.tab === 'tips') clear(body, el); }); return; }
-    clear(body, state.tab === 'todo' ? todoView(data.todos, draw) : state.tab === 'firings' ? firingsView(data.firings, draw) : invoicesView(data.invoices, data.numbers, draw));
+    clear(body, state.tab === 'todo' ? todoView(data.todos, draw) : firingsView(data.firings, draw));
   }
   draw();
 }
@@ -197,40 +198,6 @@ function firingLog(list) {
 }
 
 // ================================================================ invoices
-function invoicesView(all, numbers, redraw) {
-  const unpaid = all.filter((i) => i.status !== 'paid');
-  const due = unpaid.reduce((a, i) => a + Math.max(0, paise(i.total) - paise(i.received || 0)), 0);
-  const F = [['all', 'All', all.length], ['unpaid', 'Unpaid', unpaid.length], ['paid', 'Paid', all.length - unpaid.length]];
-  const list = all.filter((i) => state.inv === 'all' || (state.inv === 'paid') === (i.status === 'paid'));
-  const newBtn = h('button', { class: 'btn primary desk-add', onclick: () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(null, { numbers })) }, icon('plus'), 'New invoice');
-  return h('div', { class: 'me-invoices' },
-    h('div', { class: 'inv-top' },
-      unpaid.length ? h('p', { class: 'lede' }, h('b', null, inr(due)), ` waiting on ${unpaid.length === 1 ? 'one invoice' : `${unpaid.length} invoices`}.`) : h('p', { class: 'lede muted' }, all.length ? 'Every invoice is paid.' : 'No invoices yet.'),
-      newBtn),
-    all.length ? h('div', { class: 'toolbar chips' }, F.map(([k, l, n]) => h('button', { class: 'chip' + (state.inv === k ? ' on' : ''), onclick: () => { state.inv = k; redraw(); } }, l, h('span', { class: 'n' }, n)))) : '',
-    list.length ? invoiceLog(list) : '');
-}
-
-// Every invoice in one table: the number stays put while the rest scrolls sideways.
-function invoiceLog(rows) {
-  const short = (iso) => (iso ? fmtDate(iso) : '–');
-  const open = (i) => { location.hash = `#/me/invoices/${i.id}`; };
-  const total = rows.reduce((a, i) => a + paise(i.total), 0);
-  return h('div', { class: 'log-wrap inv-log' }, h('table', { class: 'log' },
-    h('thead', null, h('tr', null, ['Invoice', 'Client', 'Date', 'Amount', 'Received', 'Status', 'Sent', 'Paid', 'Paid by'].map((t, i) => h('th', { class: i === 0 ? 'stick' : i === 3 || i === 4 ? 'num' : '' }, t)))),
-    h('tbody', null, rows.map((i) => h('tr', { tabindex: 0, onclick: () => open(i), onkeydown: (e) => { if (e.key === 'Enter') open(i); } },
-      h('th', { class: 'stick', scope: 'row' }, i.number),
-      h('td', null, i.bill_name),
-      h('td', null, short(i.issued_on)),
-      h('td', { class: 'num' }, inr(paise(i.total))),
-      h('td', { class: 'num' }, inr(paise(i.received || 0))),
-      h('td', null, h('span', { class: `status-pill st-${i.status}` }, STATUS[i.status])),
-      h('td', null, short(i.sent_on)),
-      h('td', null, short(i.paid_on)),
-      h('td', null, i.paid_method ? METHODS[i.paid_method] : '–')))),
-    h('tfoot', null, h('tr', null, h('th', { class: 'stick' }, plural(rows.length, 'invoice')), h('td', { colspan: 2 }), h('td', { class: 'num' }, h('b', null, inr(total))), h('td', { class: 'num' }, h('b', null, inr(rows.reduce((a, i) => a + paise(i.received || 0), 0)))), h('td', { colspan: 4 })))));
-}
-
 // ---------------------------------------------------------------- saved tips (hearted on Today)
 async function tipsView() {
   const sm = await import('../saved-tips.js');

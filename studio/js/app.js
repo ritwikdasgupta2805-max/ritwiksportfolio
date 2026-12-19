@@ -178,7 +178,7 @@ let renderToken = 0;
 async function route({ animate = true } = {}) {
   const { path, query } = parseHash();
   const raw = path.split('/')[0];
-  const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : raw;
+  const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : path.startsWith('me/invoices') ? 'finance' : raw;   // an invoice belongs to Finance
   currentSection = section;
   document.body.dataset.section = section;
   if (path !== '') unmountBackdrop();

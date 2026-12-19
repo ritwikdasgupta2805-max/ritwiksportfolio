@@ -9,14 +9,14 @@ import { STATUS, money } from '../invoice/model.js';
 export async function render(page, [id]) {
   const data = await api.rpc('me_data');
   const inv = data.invoices.find((i) => i.id === id);
-  if (!inv) { put(page, h('a', { class: 'back', href: '#/me?tab=invoices' }, icon('left'), 'Invoices'), errorBox('That invoice was deleted or doesn’t exist.')); return; }
+  if (!inv) { put(page, h('a', { class: 'back', href: '#/finance?view=invoices' }, icon('left'), 'Invoices'), errorBox('That invoice was deleted or doesn’t exist.')); return; }
   const total = paise(inv.total);
 
   const edit = () => import('../forms/invoice.js').then((m) => m.openInvoiceForm(inv, { numbers: data.numbers }));
   const del = () => DELETE.invoice({ ...inv, total: inv.total });
 
   put(page,
-    h('a', { class: 'back', href: '#/me?tab=invoices' }, icon('left'), 'Invoices'),
+    h('a', { class: 'back', href: '#/finance?view=invoices' }, icon('left'), 'Invoices'),
     h('header', { class: 'head' },
       h('div', null, h('h1', null, inv.number), h('p', { class: 'sub' }, `${inv.bill_name} · ${inr(total)}`)),
       h('div', { class: 'actions' },

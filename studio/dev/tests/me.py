@@ -48,8 +48,7 @@ with sync_playwright() as p:
     assert s.locator('h2', has_text='Edit firing').count()==1; s.get_by_role('button', name='Close').click(); pg.wait_for_timeout(400)
     print('firings OK')
     # invoices: new client
-    pg.locator('.seg-row .seg button', has_text='Invoices').click(); pg.wait_for_timeout(400)
-    pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)
+    pg.goto(BASE+'#/finance?view=invoices'); pg.wait_for_selector('.inv-new'); pg.locator('.inv-new').click(); pg.wait_for_timeout(900); s=sheet(pg)
     num=lab(s,'Invoice no.').input_value(); print('auto number', num); assert re.match(r'PS-\d{4}-006', num), num
     lab(s,'Bill to').fill('Bharthi')
     s.locator('.inv-sec .presets .chip', has_text='Bisque, full kiln').click(); pg.wait_for_timeout(200)
@@ -97,7 +96,7 @@ with sync_playwright() as p:
     assert abs(got.get('Open Studio', 0) - 650) < .01 and abs(got.get('Glazing', 0) - 75) < .01 and abs(got.get('Clay sale', 0) - 130) < .01, got
     print('finance OK')
     # same-person check: Bharati ~ Bharthi
-    pg.goto(BASE+'#/me?tab=invoices'); pg.wait_for_selector('.inv-top'); pg.locator('.fab').click(); pg.wait_for_timeout(900); s=sheet(pg)
+    pg.goto(BASE+'#/finance?view=invoices'); pg.wait_for_selector('.inv-top'); pg.locator('.inv-new').click(); pg.wait_for_timeout(900); s=sheet(pg)
     lab(s,'Bill to').fill('Bha'); pg.wait_for_timeout(300); assert s.locator('.ac-item', has_text='Bharthi').is_visible(), 'bill to suggests clients'
     lab(s,'Bill to').fill('Bharati'); s.locator('.inv-sec .presets .chip', has_text='Preheat').click()
     s.get_by_role('button', name='Create invoice').click(); pg.wait_for_timeout(800)
@@ -107,25 +106,24 @@ with sync_playwright() as p:
     pg.goto(BASE+'#/clients'); pg.wait_for_timeout(1200)
     assert pg.locator('main').inner_text().count('Bhar')==1, 'no duplicate client'
     print('same person OK')
-    pg.goto(BASE+'#/me?tab=invoices'); pg.wait_for_timeout(1200); pg.screenshot(path='/tmp/me_invoices.png')
+    pg.goto(BASE+'#/finance?view=invoices'); pg.wait_for_selector('.inv-card'); pg.wait_for_timeout(600); pg.screenshot(path='/tmp/me_invoices.png')
     print('errors', errs)
     # invoice log
-    assert pg.locator('.inv-log table.log tbody tr').count() == 2
-    log = pg.locator('.inv-log').inner_text(); assert 'Cash' in log and 'Paid' in log and '2 invoices' in log, log
-    pg.locator('.inv-log').screenshot(path='/tmp/inv_log.png')
+    assert pg.locator('.inv-card').count() == 2
+    assert 'Paid' in pg.locator('.inv-cards').inner_text()
     # delete everything that can be added, from its edit form
     def delete_from_form(btn, confirm_title, toast_txt):
         s = sheet(pg); s.get_by_role('button', name=btn).click(); pg.wait_for_timeout(500)
         c = sheet(pg); assert c.locator('h2', has_text=confirm_title).count() == 1, c.inner_text()[:200]
         c.get_by_role('button', name='Delete').click(); toast_wait(pg, toast_txt); pg.wait_for_timeout(900)
     # invoice: open from the log, Edit, delete
-    pg.locator('.inv-log tbody tr').last.click(); pg.wait_for_selector('.inv-status'); pg.wait_for_timeout(600)
+    pg.locator('.inv-card').last.click(); pg.wait_for_selector('.inv-status'); pg.wait_for_timeout(600)
     pg.get_by_role('button', name='More actions').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='Edit invoice').click(); pg.wait_for_timeout(900)
     delete_from_form('Delete invoice', 'Delete PS-', 'deleted'); pg.wait_for_timeout(800)
-    assert 'tab=invoices' in pg.url, pg.url
-    assert pg.locator('.inv-log tbody tr').count() == 1
+    assert 'view=invoices' in pg.url, pg.url
+    pg.wait_for_selector('.inv-card'); assert pg.locator('.inv-card').count() == 1
     # firing
-    pg.locator('.seg-row .seg button', has_text='Kiln firings').click(); pg.wait_for_timeout(500)
+    pg.goto(BASE+'#/me?tab=firings'); pg.wait_for_selector('.fire-sum'); pg.wait_for_timeout(500)
     pg.locator('table.log tbody tr').first.click(); pg.wait_for_timeout(500)
     delete_from_form('Delete firing', 'Delete this firing?', 'Firing deleted'); assert pg.locator('table.log tbody tr').count() == 2
     # project: create, edit, delete
