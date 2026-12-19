@@ -318,7 +318,7 @@ export async function render(page, _p, query) {
   }
 
   // ---------------------------------------------------------------- transactions
-  // The latest five for the period on screen; See all opens the rest right here, with search and filters.
+  // The latest three for the period on screen; See all opens the rest right here, with search and filters.
   function transactions({ from, to, rangeName }) {
     const lastDay = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
     const inPeriod = (t) => state.from || state.to || state.month || state.year ? true : t.occurred_on >= `${from}-01` && t.occurred_on <= lastDay(to);
@@ -428,7 +428,7 @@ export async function render(page, _p, query) {
   function drawRows(out, source, toggle) {
     const all = filtered(source);
     const groupsAll = splitGroups(all);
-    const limit = state.expanded ? Infinity : 5;
+    const limit = state.expanded ? Infinity : 3;
     const shown = new Set(groupsAll.slice(0, limit).flatMap((g) => g.parts || [g.t]));
     const rows = all.filter((t) => shown.has(t));
     const hidden = groupsAll.length - Math.min(groupsAll.length, limit);
@@ -458,9 +458,9 @@ export async function render(page, _p, query) {
         h('div', { class: 'panel only-mob tx-list' }, [...days].map(([day, list]) => h('div', { class: 'tx-day' },
           h('div', { class: 'day-head' }, relDay(day)),
           splitGroups(list).map((g) => g.parts ? splitCard(g) : card(g.t)))),
-          toggle && (hidden > 0 || state.expanded) && all.length > 5 ? h('button', { type: 'button', class: 'tx-more', onclick: toggle },
+          toggle && (hidden > 0 || state.expanded) && groupsAll.length > 3 ? h('button', { type: 'button', class: 'tx-more', onclick: toggle },
             state.expanded ? 'Show less' : `See ${hidden} more`, icon(state.expanded ? 'up' : 'down')) : null),
-        toggle && (hidden > 0 || state.expanded) && all.length > 5 ? h('button', { type: 'button', class: 'tx-more tx-more-desk', onclick: toggle },
+        toggle && (hidden > 0 || state.expanded) && groupsAll.length > 3 ? h('button', { type: 'button', class: 'tx-more tx-more-desk', onclick: toggle },
           state.expanded ? 'Show less' : `See ${hidden} more`, icon(state.expanded ? 'up' : 'down')) : null]);
     function card(t, part = false) {
       return h('div', { class: 'tx-card' + (part ? ' tx-part' : ''), onclick: () => open(t) },
