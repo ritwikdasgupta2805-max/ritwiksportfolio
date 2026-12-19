@@ -23,11 +23,17 @@ export async function render(page, _params, query = {}) {
   const tabs = seg([['todo', 'To do'], ['firings', 'Kiln firings'], ['invoices', 'Invoices'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
+  // The top of Me: Parul's photo as a big card fading into deep indigo, with the greeting, what's waiting,
+  // and two quick actions on it.
   const summary = h('p', { class: 'me-sum' });
   put(page,
-    h('header', { class: 'head me-head' },
-      h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul'), summary),
-      h('a', { class: 'me-avatar', href: '#/settings', 'aria-label': 'Settings' }, h('img', { src: 'assets/parul.jpg', alt: '' }), h('i', null, icon('settings')))),
+    h('section', { class: 'me-hero' },
+      h('img', { class: 'me-hero-img', src: 'assets/parul-hero.jpg', alt: '' }),
+      h('div', { class: 'me-hero-body' },
+        h('h1', null, 'Hi Parul'), summary,
+        h('div', { class: 'me-hero-actions' },
+          h('button', { type: 'button', class: 'me-pill solid', onclick: () => import('../forms/todo.js').then((m) => m.openTodoForm()) }, 'Add to-do'),
+          h('a', { class: 'me-pill ghost', href: '#/settings' }, 'Settings')))),
     h('div', { class: 'seg-row' }, tabs));
   const body = h('div', null, skeleton(5));
   page.append(body);
