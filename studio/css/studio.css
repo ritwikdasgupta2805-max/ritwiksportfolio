@@ -2428,3 +2428,7 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .notes-grid, .notes-grid[data-n] { columns: auto; display: flex; align-items: flex-start; gap: 12px; }
 .idea-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .idea-col .note-card { margin: 0; }
+/* Today's greeting uses the same title size and starting position as every other page */
+.today { margin-top: 10px; }
+.today h1 { font-size: 34px; line-height: 1.08; letter-spacing: -0.026em; max-width: none; }
+@media (min-width: 960px) { .today h1 { font-size: 48px; letter-spacing: -0.03em; } }
