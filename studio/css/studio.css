@@ -2432,3 +2432,19 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .today { margin-top: 10px; }
 .today h1 { font-size: 34px; line-height: 1.08; letter-spacing: -0.026em; max-width: none; }
 @media (min-width: 960px) { .today h1 { font-size: 48px; letter-spacing: -0.03em; } }
+
+/* lifted cards, round 2 (Dec 2026): a wider, deeper fall-off (not darker), a brighter top edge
+   and a faint top-to-bottom sheen on the surface so cards read as raised. On phones the page
+   no longer clips at its own edge (the screen does), so the soft shadow isn't cut off at the sides. */
+:root {
+  --lift:
+    inset 0 1px 0 rgba(255,255,255,1), inset 0 -1.5px 0 rgba(40,30,20,.045),
+    0 0 0 .5px rgba(40,30,20,.055),
+    0 1px 2px rgba(40,30,20,.05),
+    0 8px 16px -6px rgba(40,30,20,.08),
+    0 24px 44px -16px rgba(40,30,20,.13),
+    0 52px 90px -34px rgba(40,30,20,.17);
+}
+.panel, .prod-card, .figures > div, .actions-list, .now-card, .bd-list, .bd-net, .note-card {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0) 38%, rgba(40,30,20,.014)); }
+@media (max-width: 959px) { html, body { overflow-x: clip; } .main { overflow-x: visible; } }
