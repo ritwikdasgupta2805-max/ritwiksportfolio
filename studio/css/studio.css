@@ -2459,3 +2459,32 @@ body[data-section="finance"] .head .actions { width: auto !important; }
    the project's current-stage box and stage cards, the empty Ideas message */
 .pin-media, article.tip, .cl-stats.cl-grid, .now-box, .bf-card, .nz-msg { box-shadow: var(--lift); }
 .pin-media { box-shadow: 0 0 0 .5px rgba(40,30,20,.06), 0 2px 4px -1px rgba(40,30,20,.08), 0 12px 22px -8px rgba(40,30,20,.14), 0 30px 54px -22px rgba(40,30,20,.22); }
+
+/* ------------------------------------------------------------ compact search + filters (Dec 2026)
+   Status pills are the main filter. Search and the extra filters are round buttons beside the
+   title; search opens a field just below it, which stays open while it holds text. */
+.head-tools { display: flex; gap: 8px; align-items: center; }
+.head-tools:empty { display: none; }
+.icon-round, .head-tools .filter-btn {
+  position: relative; width: 42px; height: 42px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: var(--white); color: var(--ink); box-shadow: var(--lift); cursor: pointer; flex: none; }
+.icon-round svg, .head-tools .filter-btn svg { width: 19px; height: 19px; }
+.icon-round:active, .head-tools .filter-btn:active { transform: scale(.94); }
+.icon-round.on { background: var(--ink); color: #fff; }
+.head-tools .filter-btn .fl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.head-tools .filter-btn.on { background: var(--ink); color: #fff; }
+.head-tools .filter-btn .fn { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; font-size: 11px; background: var(--glaze); color: #fff; box-shadow: 0 0 0 2px var(--porcelain, #F4F4F6); }
+.head { align-items: center; }
+.head > div:first-child { min-width: 0; }
+.search-drop { display: none; align-items: center; gap: 12px; margin: -12px 0 14px; }
+.search-drop.on { display: flex; animation: sd-in .22s cubic-bezier(.2,.8,.2,1); }
+.search-drop .search { flex: 1; min-width: 0; height: 44px; }
+.sd-cancel { flex: none; font-size: 15.5px; font-weight: 500; color: var(--glaze); }
+@keyframes sd-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .search-drop.on { animation: none; } }
+.tool-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.tool-row + .search-drop { margin-top: 0; }
+.toolbar.chips + .pills { margin-top: -4px; }
+.head .actions:has(> .head-tools:not(:empty)) { width: auto !important; flex-wrap: nowrap; margin-left: auto; }
+.head:has(.head-tools:not(:empty)) { flex-wrap: nowrap; }
+.search-drop input::-webkit-search-cancel-button { display: none; }

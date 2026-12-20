@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar } from '../ui.js';
+import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar, searchTool } from '../ui.js';
 
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
@@ -12,7 +12,8 @@ const FILTERS = [['active', 'Active'], ['delayed', 'Delayed'], ['completed', 'Co
 export async function render(page, _p, query) {
   if (query.filter) state.filter = query.filter;
   const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/project.js').then((m) => m.openProjectForm()) }, icon('plus'), 'New project');
-  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Projects'), ), h('div', { class: 'actions' }, newBtn)));
+  const tools = h('div', { class: 'head-tools' });
+  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Projects'), ), h('div', { class: 'actions' }, tools, newBtn)));
   const body = h('div', null, skeleton(5));
   page.append(body);
   const [list, lk] = await Promise.all([api.rpc('project_list'), store.lookups()]);
@@ -32,8 +33,10 @@ export async function render(page, _p, query) {
   searchI.addEventListener('input', debounce(() => { state.q = searchI.value; draw(); }, 120));
 
   const out = h('div');
-  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), list.length ? filters.button : null),
-    filters.pills, h('div', { class: 'toolbar chips' }, chips), out);
+  // One row of status pills is the main filter; search and the extra filters are round buttons by the title
+  const search = searchTool(searchI, 'Search projects');
+  if (list.length) clear(tools, search.button, filters.button);
+  clear(body, search.drop, h('div', { class: 'toolbar chips' }, chips), filters.pills, out);
 
   // Nothing to search or filter yet: show only the empty state.
   if (!list.length) [...body.children].forEach((c) => c !== out && c.remove());

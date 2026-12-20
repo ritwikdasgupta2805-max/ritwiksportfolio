@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, clear, skeleton, empty, paise, inr, fmtPhone, relDay, debounce, initials, glazeFor, select } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtPhone, relDay, debounce, initials, glazeFor, select, searchTool } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 
@@ -7,7 +7,8 @@ const state = { q: '', filter: 'all', sort: 'name' };
 
 export async function render(page) {
   const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/client.js').then((m) => m.openClientForm()) }, icon('plus'), 'New client');
-  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Clients'), ), h('div', { class: 'actions' }, newBtn)));
+  const tools = h('div', { class: 'head-tools' });
+  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Clients'), ), h('div', { class: 'actions' }, tools, newBtn)));
   const body = h('div', null, skeleton(6));
   page.append(body);
   const list = await api.rpc('client_list');
@@ -21,7 +22,9 @@ export async function render(page) {
   const renderChips = () => clear(chips, F.map(([k, l, n]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { state.filter = k; renderChips(); draw(); } }, l, h('span', { class: 'n' }, n))));
   renderChips();
   const out = h('div');
-  clear(body, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI)), h('div', { class: 'toolbar chips' }, chips), out);
+  const search = searchTool(searchI, 'Search clients');
+  clear(tools, search.button);
+  clear(body, search.drop, h('div', { class: 'toolbar chips' }, chips), out);
 
   // Nothing to search or filter yet: show only the empty state.
   if (!list.length) [...body.children].forEach((c) => c !== out && c.remove());

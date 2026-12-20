@@ -1,5 +1,13 @@
 import re
 from playwright.sync_api import sync_playwright, expect
+
+def srch(pg, text):
+    """Type into the page's search: it opens from the round search button by the title."""
+    box = pg.locator('.search-drop .search input, .search-row .search input').first
+    if not box.is_visible():
+        pg.locator('.search-btn').first.click(); pg.wait_for_timeout(250)
+    box.fill(text)
+
 exec(open('e2e.py').read().split("with sync_playwright()")[0])
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
@@ -67,7 +75,7 @@ with sync_playwright() as p:
         ok('I1','edit piece, change cover photo')
         # inventory: mark for sale with stock and price from the Gallery, sell some, then mark sold
         pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); pg.wait_for_timeout(800)
-        pg.locator('.search input').fill('celadon vase'); pg.wait_for_timeout(400)
+        srch(pg, 'celadon vase'); pg.wait_for_timeout(400)
         assert pg.locator('.pin').count()==1
         pg.locator('.pin .status-pill').click(); pg.wait_for_timeout(600); s=sheet(pg)
         s.locator('.qty input').fill('5'); lab(s,'Price each (₹)').fill('2400'); s.get_by_role('button', name='Save').click(); toast_wait(pg,'for sale'); pg.wait_for_timeout(900)
@@ -77,7 +85,7 @@ with sync_playwright() as p:
         s.locator('.qty input').fill('2'); s.locator('.ac input').fill('Gallery visitor'); s.get_by_role('button', name='Record sale of ₹4,800').click(); toast_wait(pg,'3 left'); pg.wait_for_timeout(900)
         assert pg.locator('table.t tr', has_text='Celadon bud vase').locator('td').nth(3).inner_text()=='3'
         pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='2 × Celadon bud vase').count()==1
-        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); pg.locator('.search input').fill('celadon vase'); pg.wait_for_timeout(400)
+        pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); srch(pg, 'celadon vase'); pg.wait_for_timeout(400)
         pg.locator('.pin .status-pill').click(); pg.wait_for_timeout(600); sheet(pg).locator('.chip', has_text='Sold').click(); sheet(pg).get_by_role('button', name='Save').click(); toast_wait(pg,'sold'); pg.wait_for_timeout(900)
         pg.goto(BASE+'#/pieces?tab=inventory'); pg.wait_for_timeout(1200)
         assert 'Celadon bud vase' not in pg.locator('main').inner_text()

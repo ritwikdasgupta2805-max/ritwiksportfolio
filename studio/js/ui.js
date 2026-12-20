@@ -505,3 +505,22 @@ export function filterBar(defs, state, onChange) {
   render();
   return { button: btn, pills, refresh: render };
 }
+
+// Compact search: a round search button (put wherever the page wants it, usually next to the title)
+// that opens a search field in `drop`. The field stays open while it holds text.
+export function searchTool(input, label = 'Search') {
+  const drop = h('div', { class: 'search-drop' + (input.value ? ' on' : '') });
+  const close = () => {
+    if (input.value) { input.value = ''; input.dispatchEvent(new Event('input')); }
+    drop.classList.remove('on'); btn.classList.remove('on'); btn.focus();
+  };
+  const btn = h('button', { class: 'icon-round search-btn' + (input.value ? ' on' : ''), 'aria-label': label, 'aria-expanded': String(!!input.value),
+    onclick: () => {
+      if (drop.classList.contains('on')) return close();
+      drop.classList.add('on'); btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
+      requestAnimationFrame(() => input.focus());
+    } }, icon('search'));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  drop.append(h('label', { class: 'search' }, icon('search'), input), h('button', { class: 'link-btn sd-cancel', type: 'button', onclick: close }, 'Cancel'));
+  return { button: btn, drop };
+}

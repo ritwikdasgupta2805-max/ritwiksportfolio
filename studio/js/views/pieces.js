@@ -1,6 +1,6 @@
 // Pieces: the studio's inventory, shown as photos (the gallery) or as a list. One place, two views.
 import { api } from '../api.js';
-import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, seg, paise, inr, MONTHS_LONG, PIECE_STATUS } from '../ui.js';
+import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, seg, paise, inr, MONTHS_LONG, PIECE_STATUS, searchTool } from '../ui.js';
 import { icon } from '../icons.js';
 import { indexProduct, searchProducts, describeQuery, colourFamilies, COLOUR_FAMILIES } from '../search.js';
 import { loadWebsite, suggestions, nudge, openSuggestions, availabilityText, sizeOf, webPrice, SITE_NAME } from '../website.js';
@@ -80,8 +80,10 @@ export async function render(page, _p, query) {
   drawToggle();
   const understood = h('div', { class: 'hint', style: { margin: '-6px 2px 12px' } });
   const out = h('div');
-  clear(galleryBody, h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), defs.length ? filters.button : null, toggle),
-    filters.pills, understood, out);
+  // view switch on the left; search and filters as round buttons on the right
+  const search = searchTool(searchI, 'Search pieces');
+  clear(galleryBody, h('div', { class: 'tool-row' }, toggle, h('div', { class: 'head-tools' }, search.button, defs.length ? filters.button : null)),
+    search.drop, filters.pills, understood, out);
 
   const SORTS = {
     made: (a, b) => String(a.made_on || '').localeCompare(String(b.made_on || '')) || a.created_at.localeCompare(b.created_at),

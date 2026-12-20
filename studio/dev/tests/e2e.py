@@ -1,5 +1,13 @@
 import re, sys
 from playwright.sync_api import sync_playwright, expect
+
+def srch(pg, text):
+    """Type into the page's search: it opens from the round search button by the title."""
+    box = pg.locator('.search-drop .search input, .search-row .search input').first
+    if not box.is_visible():
+        pg.locator('.search-btn').first.click(); pg.wait_for_timeout(250)
+    box.fill(text)
+
 BASE='http://localhost:8787/studio/'
 IMG='/home/claude/testimg/'
 ok=lambda n,msg: print(f'PASS {n}: {msg}')
@@ -120,19 +128,19 @@ with sync_playwright() as p:
         pg.locator('.pin', has_text='Black Small Planter').locator('.pin-track figure').first.click(); pg.wait_for_selector('.piece-view.on .pv-track figure'); pg.wait_for_timeout(500); pg.locator('.piece-view .pv-track figure').first.click(); pg.wait_for_selector('.lightbox'); pg.wait_for_timeout(500)
         assert pg.locator('.lightbox .lb-th').count()==2 and pg.locator('.lightbox .lb-th.on').count()==1; pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
         ok(6,'every photo shows in the feed (4 pieces, both photos of the planter, browsable in the viewer)')
-        pg.locator('.search input').fill('black small planter'); pg.wait_for_timeout(400)
+        srch(pg, 'black small planter'); pg.wait_for_timeout(400)
         assert pg.locator('.pin').count()==1
         pg.screenshot(path='/home/claude/shots/gallery_search.png')
 
         # 7. inventory natural-language search
         pg.goto(BASE+'#/pieces?view=list'); pg.wait_for_selector('table.t'); 
         for q, expect_name, n in [('black small planter','Black Small Planter',1),('tall vase','Celadon bud vase',1),('large blue serving tray','Indigo serving tray',1),('white ceramic mugs','Morning mug',1),('stoneware',None,3)]:
-            pg.locator('.search input').fill(q); pg.wait_for_timeout(350)
+            srch(pg, q); pg.wait_for_timeout(350)
             rows = pg.locator('table.t tbody tr')
             assert rows.count()==n, (q, rows.count())
             if expect_name: assert expect_name in rows.first.inner_text()
         ok(7,'natural-language inventory search (5 queries)')
-        pg.locator('.search input').fill('')
+        srch(pg, '')
 
         # 8 & 12. income service transaction linked to client
         quick(pg,'Transaction'); s=sheet(pg)
@@ -150,11 +158,11 @@ with sync_playwright() as p:
             quick(pg,'Transaction'); s=sheet(pg)
             s.locator('.amount-input input').fill(amt); s.locator('.ac input').fill(nm)
             s.get_by_role('button', name='Save', exact=True).click(); toast_wait(pg,f'₹{amt}'); pg.wait_for_timeout(600)
-        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill('meera'); pg.wait_for_timeout(300)
+        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); srch(pg, 'meera'); pg.wait_for_timeout(300)
         assert pg.locator('table.t tbody tr').count()==1
         pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.cl-stats')
         assert '₹450' in pg.locator('.cl-stats').inner_text()
-        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill(''); pg.wait_for_timeout(300)
+        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); srch(pg, ''); pg.wait_for_timeout(300)
         ok('C2','new name on a payment becomes a client once; same name again links to it')
         # 9. expense
         quick(pg,'Transaction'); s=sheet(pg)
@@ -173,7 +181,7 @@ with sync_playwright() as p:
         pg.screenshot(path='/home/claude/shots/client_parul.png', full_page=True)
 
         # 13. client with project payments history
-        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); pg.locator('.search input').fill('rumi'); pg.wait_for_timeout(300)
+        pg.goto(BASE+'#/clients'); pg.wait_for_selector('table.t'); srch(pg, 'rumi'); pg.wait_for_timeout(300)
         assert pg.locator('table.t tbody tr').count()==1
         pg.locator('table.t tbody tr').first.click(); pg.wait_for_selector('.cl-stats')
         pg.get_by_role('tab', name=re.compile('Payments')).click(); pg.wait_for_timeout(400)
