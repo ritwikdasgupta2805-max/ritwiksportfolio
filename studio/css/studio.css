@@ -2488,3 +2488,15 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 .head .actions:has(> .head-tools:not(:empty)) { width: auto !important; flex-wrap: nowrap; margin-left: auto; }
 .head:has(.head-tools:not(:empty)) { flex-wrap: nowrap; }
 .search-drop input::-webkit-search-cancel-button { display: none; }
+/* client figures: an odd last tile spans the full width so the divider under the top row runs edge to edge */
+.cl-stats.cl-grid > *:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cl-stats.cl-grid > button { border: 0; border-radius: 0; background: none; -webkit-appearance: none; appearance: none; }
+.cl-stats.cl-grid > *:nth-child(n+3) { border-top: 0; box-shadow: inset 0 1px 0 var(--line); }
+.cl-stats.cl-grid > *:nth-child(2n):nth-child(n+3) { box-shadow: inset 1px 0 0 var(--line), inset 0 1px 0 var(--line); }
+.cl-stats.cl-grid > button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+/* swipe rows clip anything outside them, so they carry room for the cards' soft shadow
+   (padding) and give it back to the layout (negative margin) */
+.tip-track { padding-top: 12px; padding-bottom: 116px; margin-top: -8px; margin-bottom: -102px; }
+@media (min-width: 960px) { .tip-track { padding: 12px 0 116px; margin: -8px 0 -102px; } }
+.saved-pieces { padding-top: 10px; padding-bottom: 110px; margin-top: -10px; margin-bottom: -100px; }
+.tip-dots { position: relative; z-index: 1; }
