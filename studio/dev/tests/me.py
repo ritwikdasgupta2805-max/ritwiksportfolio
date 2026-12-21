@@ -110,7 +110,9 @@ with sync_playwright() as p:
     print('errors', errs)
     # invoice log
     assert pg.locator('.inv-card').count() == 2
-    assert 'Paid' in pg.locator('.me-invoices').inner_text()
+    assert pg.locator('.me-invoices .cl-head').count() == 0, 'one list, no Paid/Unpaid sections'
+    dues = pg.locator('.inv-card .inv-c-amt').evaluate_all("els => els.map(e => e.classList.contains('paid'))")
+    assert dues == sorted(dues), f'unpaid invoices rank above paid ones: {dues}'
     # delete everything that can be added, from its edit form
     def delete_from_form(btn, confirm_title, toast_txt):
         s = sheet(pg); s.get_by_role('button', name=btn).click(); pg.wait_for_timeout(500)

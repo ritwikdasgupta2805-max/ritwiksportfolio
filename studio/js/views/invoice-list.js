@@ -4,23 +4,17 @@ import { h, paise, inr, fmtDate, METHODS, plural } from '../ui.js';
 import { STATUS } from '../invoice/model.js';
 
 export function invoicesView(all) {
-  // Unpaid first, with what's still due in the heading; then everything paid. No filters needed.
-  const unpaid = all.filter((i) => i.status !== 'paid'), paid = all.filter((i) => i.status === 'paid');
-  const due = unpaid.reduce((a, i) => a + Math.max(0, paise(i.total) - paise(i.received || 0)), 0);
+  // One list: anything still owed ranks first, then everything paid. No section headings.
   if (!all.length) return h('div', { class: 'me-invoices' }, h('p', { class: 'lede muted inv-empty' }, 'No invoices yet. Tap + to make one.'));
-  const group = (title, note, list, isPaid) => list.length ? h('section', { class: 'inv-group' },
-    h('div', { class: 'cl-head' }, h('span', null, title), note ? h('span', { class: 'cl-note' }, note) : null),
-    invoiceCards(list, isPaid), invoiceLog(list)) : null;
-  return h('div', { class: 'me-invoices' },
-    group('Unpaid', `${inr(due)} due`, unpaid, false),
-    group('Paid', plural(paid.length, 'invoice'), paid, true));
+  const rows = [...all.filter((i) => i.status !== 'paid'), ...all.filter((i) => i.status === 'paid')];
+  return h('div', { class: 'me-invoices' }, invoiceCards(rows), invoiceLog(rows));
 }
 
 const open = (i) => { location.hash = `#/me/invoices/${i.id}`; };
 
-function invoiceCards(rows, isPaid) {
+function invoiceCards(rows) {
   return h('div', { class: 'panel inv-cards only-mob' }, rows.map((i) => {
-    const total = paise(i.total), owed = Math.max(0, total - paise(i.received || 0));
+    const total = paise(i.total), owed = Math.max(0, total - paise(i.received || 0)), isPaid = i.status === 'paid';
     return h('a', { class: 'inv-card', href: `#/me/invoices/${i.id}` },
       h('div', { class: 'grow' },
         h('div', { class: 'inv-c-t' }, i.bill_name || 'Invoice'),

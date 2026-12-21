@@ -268,7 +268,11 @@ export async function render(page, _p, query) {
   }
 
   // ---------------------------------------------------------------- invoice highlights (Invoices tab)
-  function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
+// 0 days reads as today, 1 as yesterday
+const ago = (n) => n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+const old = (n) => n <= 0 ? 'from today' : n === 1 ? '1 day old' : `${n} days old`;
+
+function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
     if (!all.length) return null;
     const R = (v) => inr(Math.round(v / 100) * 100);
     const pct = (v, of) => (of > 0 ? Math.round((v / of) * 100) : 0);
@@ -291,7 +295,7 @@ export async function render(page, _p, query) {
         h('div', { class: 'hh-k' }, `Collected on invoices, ${rangeName}`),
         h('div', { class: 'hh-v' + (collected >= billed ? ' up' : '') }, `${pct(collected, billed)}%`, h('span', null, `${R(collected)} of ${R(billed)}`)),
         h('div', { class: 'hh-bars' }, bar('Invoiced', billed, 'then'), bar('Collected', collected, 'now')),
-        dueAll > 0 ? h('div', { class: 'hh-foot' }, h('b', null, R(dueAll)), ` still due on ${plural(unpaid.length, 'invoice')}` + (oldest ? `, the oldest from ${oldest.bill_name || oldest.number}, ${days(oldest.issued_on, now)} days ago.` : '.'))
+        dueAll > 0 ? h('div', { class: 'hh-foot' }, h('b', null, R(dueAll)), ` still due on ${plural(unpaid.length, 'invoice')}` + (oldest ? `, the oldest from ${oldest.bill_name || oldest.number}, ${ago(days(oldest.issued_on, now))}.` : '.'))
           : h('div', { class: 'hh-foot' }, 'Every invoice is paid.'));
     }
 
@@ -306,7 +310,7 @@ export async function render(page, _p, query) {
       const avg = Math.round(paidWithDates.reduce((a, i) => a + days(i.issued_on, i.paid_on), 0) / paidWithDates.length);
       tile('Time to get paid', avg === 0 ? 'Same day' : `${avg} ${avg === 1 ? 'day' : 'days'}`, `on average, over ${plural(paidWithDates.length, 'paid invoice')}`, null, 'day');
     }
-    if (oldest) tile('Oldest unpaid', oldest.bill_name || oldest.number, `${R(Math.max(0, total(oldest) - got(oldest)))} due, ${days(oldest.issued_on, now)} days`, null, 'out');
+    if (oldest) tile('Oldest unpaid', oldest.bill_name || oldest.number, `${R(Math.max(0, total(oldest) - got(oldest)))} due, ${old(days(oldest.issued_on, now))}`, null, 'out');
     const byClient = new Map();
     for (const i of inP) { const k = i.bill_name || '—'; const r = byClient.get(k) || { name: k, v: 0, n: 0 }; r.v += total(i); r.n++; byClient.set(k, r); }
     const topC = [...byClient.values()].sort((a, b) => b.v - a.v)[0];
