@@ -26,10 +26,9 @@ with sync_playwright() as p:
     sql(f"insert into media (kind, path, thumb_path, mime, width, height, project_id, stage_id) values ('stage', '{path}', '{thumb}', 'image/jpeg', 800, 600, '{pid}', '{sid}')")
     sql(f"insert into media (kind, path, thumb_path, mime, width, height, project_id) values ('final', '{path}', '{thumb}', 'image/jpeg', 800, 600, '{pid}')")
     pg.evaluate("Object.keys(localStorage).filter((k) => k.startsWith('studio.reads')).forEach((k) => localStorage.removeItem(k))")
-    pg.reload(); pg.wait_for_selector('.st-tile figcaption', timeout=15000); pg.wait_for_timeout(1200)
+    pg.reload(); pg.wait_for_function("document.querySelectorAll('.st-tile').length === 4", timeout=15000); pg.wait_for_timeout(1200)
     assert pg.locator('.st-tile').count() == 4, pg.locator('.st-tile').count()   # 2 studio + wip + stage (not the final piece)
-    caps = pg.locator('.st-tile figcaption').all_inner_texts()
-    assert any('Teal mugs' in c and 'Trimming' in c for c in caps), caps
+    assert pg.locator('.st-tile figcaption').count() == 0, 'photos only, no names under them'
     pg.screenshot(path='/tmp/studio_grid.png')
     # filter
     pg.locator('.chips-seg button', has_text='From projects').click(); pg.wait_for_timeout(300)

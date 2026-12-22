@@ -2580,3 +2580,4 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
   .lightbox.gallery-ui .lb-th { width: 44px; height: 58px; }
   .lightbox.gallery-ui .lb-th.on { width: 58px; }
 }
+.studio-grid .idea-col { gap: 12px; }

@@ -61,8 +61,7 @@ function draw(box, list) {
     const ratio = m.width && m.height ? `${m.width} / ${m.height}` : '4 / 5';
     const tile = h('figure', { class: 'st-tile' + (m.kind === 'studio' ? '' : ' from-project') },
       h('button', { type: 'button', class: 'st-ph', style: { aspectRatio: ratio }, 'aria-label': m.project_name ? `${m.project_name} photo` : 'Studio photo', onclick: () => !view.editing && open(k) },
-        simg(m.thumb_path || m.path, { alt: '' })),
-      m.project_name ? h('figcaption', null, h('b', null, m.project_name), m.stage_name ? h('span', null, m.stage_name) : null) : null);
+        simg(m.thumb_path || m.path, { alt: '' })));   // just the photo: the project and stage show in the viewer
     if (view.editing && m.kind === 'studio') {
       tile.classList.add('editing');
       tile.append(h('button', { type: 'button', class: 'st-x', 'aria-label': 'Remove photo', onclick: async () => {
@@ -76,7 +75,7 @@ function draw(box, list) {
         } catch (e) { tile.classList.remove('leaving'); toastError(e); }
       } }, icon('x')));
     }
-    return { tile, est: m.width && m.height ? m.height / m.width : 1.25, extra: m.project_name ? 0.16 : 0 };
+    return { tile, est: m.width && m.height ? m.height / m.width : 1.25, extra: 0.04 };
   });
 
   // balanced columns (the same approach as Ideas): each photo goes into the shortest column so far
