@@ -2538,3 +2538,45 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .st-zero p { margin: 0 auto 6px; max-width: 30ch; color: var(--ink-2, #424245); }
 .st-zero .nz-hint { color: var(--ink-3, #6e6e73); font-size: 14.5px; }
 .st-zero .nz-plus { background: var(--glaze); }
+
+/* ------------------------------------------------------------ photo viewer, photos-app layout (Dec 2026)
+   Three bands, top to bottom, so nothing overlaps: a slim bar (close · title and count · download), the
+   photo filling the space left, edge to edge on black, then a one-line caption and a filmstrip.
+   Tap the photo to hide the bars. */
+.lightbox.gallery-ui { display: flex; flex-direction: column; background: transparent; }
+.lightbox.gallery-ui::before { background: #000; }
+.lightbox.gallery-ui .lb-bg { display: none; }
+.lb-bar { position: relative; z-index: 3; flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px; transition: opacity .2s; }
+.lb-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: transparent; color: #fff; cursor: pointer; }
+.lb-btn svg { width: 22px; height: 22px; }
+.lb-btn:active { background: rgba(255,255,255,.14); }
+@media (hover: hover) { .lb-btn:hover { background: rgba(255,255,255,.12); } }
+.lb-head { min-width: 0; text-align: center; line-height: 1.2; }
+.lb-htitle { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-hcount { margin-top: 2px; font-size: 12.5px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+.lb-hcount:empty { display: none; }
+.lb-stage2 { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; }
+.lightbox.gallery-ui .lb-track { position: absolute; inset: 0; }
+.lightbox.gallery-ui .lb-slide, .lightbox.gallery-ui:not(.many) .lb-slide { padding: 0; }
+.lightbox.gallery-ui .lb-frame { width: 100%; height: 100%; display: grid; place-items: center; }
+.lightbox.gallery-ui .lb-frame img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 0; box-shadow: none; }
+.lightbox.gallery-ui .lb-nav { top: 50%; margin-top: -22px; background: rgba(255,255,255,.12); }
+.lightbox.gallery-ui .lb-foot { position: relative; left: auto; right: auto; bottom: auto; z-index: 3; flex: none; display: grid; gap: 10px; justify-items: stretch;
+  padding: 12px 0 calc(12px + var(--safe-b, 0px)); background: none; transition: opacity .2s; }
+.lightbox.gallery-ui .lb-info { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 18px; min-height: 22px; justify-items: initial; }
+.lightbox.gallery-ui .lb-info .attrs { display: block; font-size: 13.5px; color: rgba(255,255,255,.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lightbox.gallery-ui .lb-info a { flex: none; display: inline-flex; align-items: center; gap: 2px; margin: 0; padding: 0; background: none; border-radius: 0;
+  font-size: 14px; font-weight: 600; color: #fff; }
+.lightbox.gallery-ui .lb-info a svg { width: 15px; height: 15px; opacity: .7; }
+.lightbox.gallery-ui.no-info:not(.many) .lb-foot { padding-top: 0; }
+.lightbox.gallery-ui.no-info .lb-info { display: none; }
+.lightbox.gallery-ui .lb-strip { justify-content: safe center; gap: 3px; padding: 2px 18px; }
+.lightbox.gallery-ui .lb-th { width: 34px; height: 46px; border-radius: 4px; opacity: .55; transform: none; transition: opacity .2s, width .25s var(--ease); }
+.lightbox.gallery-ui .lb-th.on { width: 46px; opacity: 1; transform: none; box-shadow: none; outline: 2px solid #fff; outline-offset: 1px; margin: 0 4px; }
+.lightbox.gallery-ui.bare .lb-bar, .lightbox.gallery-ui.bare .lb-foot, .lightbox.gallery-ui.dragging .lb-bar, .lightbox.gallery-ui.dragging .lb-foot { opacity: 0; pointer-events: none; transform: none; }
+@media (min-width: 960px) {
+  .lb-bar { padding-left: 18px; padding-right: 18px; }
+  .lightbox.gallery-ui .lb-th { width: 44px; height: 58px; }
+  .lightbox.gallery-ui .lb-th.on { width: 58px; }
+}

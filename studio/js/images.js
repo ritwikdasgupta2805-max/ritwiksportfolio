@@ -261,11 +261,16 @@ export function lightbox(photos, start = 0) {
   })) : null;
   const prev = many && h('button', { class: 'lb-nav prev', 'aria-label': 'Previous', onclick: () => scrollTo(i - 1) }, icon('left'));
   const next = many && h('button', { class: 'lb-nav next', 'aria-label': 'Next', onclick: () => scrollTo(i + 1) }, icon('right'));
-  const box = h('div', { class: 'lightbox' + (many ? ' many' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Photos' },
-    bgs[0], bgs[1], h('div', { class: 'lb-shade' }),
-    h('button', { class: 'lb-close', 'aria-label': 'Close', onclick: close }, icon('x')),
-    h('button', { class: 'lb-close lb-save', 'aria-label': 'Download this photo', onclick: () => saveCurrent() }, icon('download')),
-    track, prev, next,
+  // Laid out like a photos app: a slim top bar (close, title and count, download), the photo in its own
+  // band so nothing ever sits on it, then a small caption and a filmstrip.
+  const headTitle = h('div', { class: 'lb-htitle' }), headCount = h('div', { class: 'lb-hcount' });
+  const box = h('div', { class: 'lightbox gallery-ui' + (many ? ' many' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Photos' },
+    bgs[0], bgs[1],
+    h('div', { class: 'lb-bar' },
+      h('button', { class: 'lb-btn', 'aria-label': 'Close', onclick: close }, icon('x')),
+      h('div', { class: 'lb-head' }, headTitle, headCount),
+      h('button', { class: 'lb-btn lb-save', 'aria-label': 'Download this photo', onclick: () => saveCurrent() }, icon('download'))),
+    h('div', { class: 'lb-stage2' }, track, prev, next),
     h('div', { class: 'lb-foot' }, info, strip));
 
   async function saveCurrent() {
@@ -293,9 +298,12 @@ export function lightbox(photos, start = 0) {
     if (k === i && info.childElementCount) return;
     i = k;
     const p = photos[i];
-    clear(info, p.title && h('div', { class: 'lb-title' }, p.title),
-      p.attrs?.length && h('div', { class: 'attrs' }, p.attrs.filter(Boolean).map((a) => h('span', null, a))),
-      p.link && h('a', { href: p.link.href, onclick: close, ...(/^https?:/.test(p.link.href) ? { target: '_blank', rel: 'noopener' } : null) }, p.link.label));
+    headTitle.textContent = p.title || '';
+    headCount.textContent = many ? `${i + 1} of ${photos.length}` : '';
+    const attrs = (p.attrs || []).filter(Boolean);
+    clear(info, attrs.length ? h('div', { class: 'attrs' }, attrs.join('  ·  ')) : h('div', { class: 'attrs' }),
+      p.link && h('a', { href: p.link.href, onclick: close, ...(/^https?:/.test(p.link.href) ? { target: '_blank', rel: 'noopener' } : null) }, p.link.label, icon('right')));
+    box.classList.toggle('no-info', !attrs.length && !p.link);
     strip?.querySelectorAll('.lb-th').forEach((t, n) => t.classList.toggle('on', n === i));
     const th = strip?.children[i];   // centre the active thumb inside the strip only (scrollIntoView would move the photos too)
     if (th) strip.scrollTo({ left: th.offsetLeft - (strip.clientWidth - th.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });

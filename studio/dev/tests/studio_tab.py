@@ -39,7 +39,8 @@ with sync_playwright() as p:
     pg.locator('.st-ph').first.click(); pg.wait_for_selector('.lightbox')
     assert pg.locator('.lightbox .lb-save').is_visible()
     pg.wait_for_timeout(800); pg.screenshot(path='/tmp/studio_viewer.png')
-    pg.locator('.lb-close:not(.lb-save)').click(); pg.wait_for_timeout(500)
+    assert pg.locator('.lb-hcount').inner_text() == '1 of 4'
+    pg.get_by_role('button', name='Close').last.click(); pg.wait_for_timeout(500)
     # remove a studio photo
     pg.get_by_role('button', name='Edit').click(); pg.wait_for_timeout(200)
     assert pg.locator('.st-x').count() == 2, 'only studio photos can be removed here'
