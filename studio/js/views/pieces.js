@@ -24,7 +24,7 @@ export async function render(page, _p, query) {
   if (query.tab) state.tab = query.tab;
   const addBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add piece');
   page.append(h('header', { class: 'head' }, h('h1', null, 'Pieces'), h('div', { class: 'actions' }, addBtn)));
-  const tabs = seg([['gallery', 'Gallery'], ['inventory', 'Inventory']], state.tab, (v) => { state.tab = v; history.replaceState(history.state, '', `#/pieces?tab=${v}`); show(true); }, { cls: 'big' });
+  const tabs = seg([['gallery', 'Gallery'], ['inventory', 'Inventory'], ['studio', 'Studio']], state.tab, (v) => { state.tab = v; history.replaceState(history.state, '', `#/pieces?tab=${v}`); show(true); }, { cls: 'big' });
   const body = h('div', null, skeleton(4, 120));
   page.append(h('div', { class: 'pieces-tabs' }, tabs), body);
   const [list, media, web] = await Promise.all([api.rpc('product_list'), api.rpc('gallery'), loadWebsite()]);
@@ -38,17 +38,31 @@ export async function render(page, _p, query) {
     history.replaceState(history.state, '', '#/pieces?tab=inventory');
     if (suggested.length) setTimeout(reviewWebsite, 350);
   }
-  const galleryBody = h('div'), inventoryBody = h('div');
+  const galleryBody = h('div'), inventoryBody = h('div'), studioBody = h('div', { class: 'studio-body' });
+  let noPieces = false;
+  // Studio tab: studio photos and project work in progress; its + uploads photos
+  const studioMod = import('./studio-photos.js');
+  function setFab() {
+    import('../app.js').then((m) => state.tab === 'studio'
+      ? m.setPageFab(() => studioMod.then((x) => x.addStudioPhotos(studioBody)))
+      : m.setPageFab(() => import('../forms/product.js').then((x) => x.openProductForm())));
+  }
   function show(anim) {
-    clear(body, state.tab === 'inventory' ? inventoryBody : galleryBody);
-    if (anim) { body.firstChild.classList.remove('page-enter'); void body.offsetWidth; body.firstChild.classList.add('page-enter'); }
-    if (state.tab === 'inventory') drawInventory();
+    setFab();
+    if (state.tab === 'studio') {
+      if (!studioBody.childElementCount) studioBody.append(skeleton(4, 160));
+      clear(body, studioBody);
+      studioMod.then((x) => x.studioView(studioBody)).catch((e) => clear(studioBody, h('div', { class: 'panel' }, empty('Couldn’t load studio photos', e.message))));
+    } else if (noPieces) {
+      clear(body, h('div', { class: 'panel' }, empty('No pieces yet', 'Add each piece you make, with its photos. Everything you add stays in the Gallery; pieces that aren’t sold also appear in Inventory.', null, 'inventory')));
+    } else {
+      clear(body, state.tab === 'inventory' ? inventoryBody : galleryBody);
+      if (state.tab === 'inventory') drawInventory();
+    }
+    if (anim) { body.firstChild?.classList.remove('page-enter'); void body.offsetWidth; body.firstChild?.classList.add('page-enter'); }
   }
 
-  if (!list.length && !webRows.length) {
-    clear(body, h('div', { class: 'panel' }, empty('No pieces yet', 'Add each piece you make, with its photos. Everything you add stays in the Gallery; pieces that aren’t sold also appear in Inventory.', null, 'inventory')));
-    return;
-  }
+  if (!list.length && !webRows.length) { noPieces = true; show(); return; }
   const photosOf = new Map();
   for (const m of media) { if (!photosOf.has(m.product.id)) photosOf.set(m.product.id, []); photosOf.get(m.product.id).push(m); }
   const all = [...list, ...webRows];

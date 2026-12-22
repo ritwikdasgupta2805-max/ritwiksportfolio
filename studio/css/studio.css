@@ -2500,3 +2500,41 @@ body[data-section="finance"] .head .actions { width: auto !important; }
 @media (min-width: 960px) { .tip-track { padding: 12px 0 116px; margin: -8px 0 -102px; } }
 .saved-pieces { padding-top: 10px; padding-bottom: 110px; margin-top: -10px; margin-bottom: -100px; }
 .tip-dots { position: relative; z-index: 1; }
+/* museum pictures are buttons now (they open the photo viewer): no button chrome */
+button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inherit; color: inherit; cursor: zoom-in; text-align: inherit; }
+.pick.can-open { cursor: zoom-in; }
+
+/* ------------------------------------------------------------ Pieces → Studio
+   Studio photos and project work in progress, in balanced columns with the lifted shadow. */
+.studio-grid { display: flex; align-items: flex-start; gap: 12px; }
+.st-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; min-height: 36px; }
+.st-count { margin: 0; color: var(--ink-3, #6e6e73); font-size: 15px; }
+.st-edit { font-size: 15.5px; font-weight: 500; color: var(--glaze); flex: none; }
+.st-note { margin: -6px 0 14px; color: var(--ink-3, #6e6e73); font-size: 14px; }
+.chips-seg.seg { background: none; padding: 0; gap: 8px; box-shadow: none; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.chips-seg.seg::-webkit-scrollbar { display: none; }
+.chips-seg.seg button { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--white); box-shadow: inset 0 0 0 1px var(--line); font-size: 14.5px; white-space: nowrap; }
+.chips-seg.seg button.on { background: var(--ink); color: #fff; box-shadow: none; }
+.st-tile { position: relative; margin: 0; }
+.st-ph { display: block; width: 100%; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: #e9e7e4; cursor: zoom-in;
+  box-shadow: 0 0 0 .5px rgba(40,30,20,.06), 0 2px 4px -1px rgba(40,30,20,.08), 0 12px 22px -8px rgba(40,30,20,.14), 0 30px 54px -22px rgba(40,30,20,.2); }
+.st-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.st-tile figcaption { display: flex; flex-direction: column; gap: 1px; padding: 8px 4px 2px; font-size: 13.5px; line-height: 1.3; }
+.st-tile figcaption b { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tile figcaption span { color: var(--ink-3, #6e6e73); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tile.busy { aspect-ratio: 4 / 5; border-radius: 18px; background: #ecebe8; display: grid; place-items: center; }
+.st-tile.editing .st-ph { animation: st-wiggle .28s ease-in-out infinite alternate; cursor: default; }
+.st-tile.from-project { }
+.st-x { position: absolute; top: -7px; left: -7px; width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center;
+  background: var(--ink); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.st-x svg { width: 14px; height: 14px; }
+.st-tile.leaving { opacity: 0; transform: scale(.94); transition: .2s; }
+@keyframes st-wiggle { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+@media (prefers-reduced-motion: reduce) { .st-tile.editing .st-ph { animation: none; } }
+.st-zero { text-align: center; padding: 34px 22px 30px; }
+.st-zero-ic { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--glaze) 12%, white); color: var(--glaze); }
+.st-zero-ic svg { width: 24px; height: 24px; }
+.st-zero h3 { margin: 0 0 6px; font-size: 19px; }
+.st-zero p { margin: 0 auto 6px; max-width: 30ch; color: var(--ink-2, #424245); }
+.st-zero .nz-hint { color: var(--ink-3, #6e6e73); font-size: 14.5px; }
+.st-zero .nz-plus { background: var(--glaze); }

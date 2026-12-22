@@ -44,7 +44,7 @@ begin
   assert p->'project'->>'category' = 'bulk', 'category kept';
   perform public.dev_old_stages((p->'project'->>'id')::uuid);
   p := public.save_project(jsonb_build_object('id', p->'project'->>'id'),
-        '[{"position":1,"planned_date":"2026-11-01"},{"position":2,"planned_date":"2026-12-20"}]');
+        '[{"position":1,"planned_date":"2026-11-01"},{"position":2,"planned_date":"2099-12-20"}]');
   assert jsonb_array_length(p->'stages') = 8, 'stages';
   assert (p->'stages'->0->>'planned_date') = '2026-11-01';
   assert (p->'project'->>'overdue_stages')::int = 1, 'overdue ' || (p->'project'->>'overdue_stages');

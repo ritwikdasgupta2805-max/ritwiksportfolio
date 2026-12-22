@@ -188,7 +188,8 @@ function dailyPiece(today) {
   });
   fig.append(
     h('p', { class: 'dp-head' }, 'Inspiration for the day'),
-    h('div', { class: 'dp-wrap' }, h('a', { class: 'dp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img), pieceHeart(p)),
+    h('div', { class: 'dp-wrap' }, h('button', { type: 'button', class: 'dp-frame', 'aria-label': `See ${p.title} full size`,
+      onclick: () => import('../images.js').then((m) => m.lightbox([{ url: img.currentSrc || p.image, title: p.title, attrs: [p.artist], link: { href: p.url, label: 'See it at the V&A' } }])) }, img), pieceHeart(p)),
     h('figcaption', null, h('i', { class: 'dp-title' }, p.title), h('i', { class: 'dp-artist' }, p.artist)),
     h('small', null, 'Victoria and Albert Museum, London'));
   return fig;

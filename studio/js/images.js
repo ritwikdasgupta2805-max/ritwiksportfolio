@@ -144,6 +144,15 @@ export function imagePicker({ existing = [], kind = 'product', links = null, pri
         const node = isPdf
           ? h('div', { class: 'pick file' }, icon('file'), h('span', null, 'PDF'))
           : h('div', { class: 'pick' }, it.preview ? h('img', { src: it.preview, alt: '' }) : simg(it.media.thumb_path || it.media.path));
+        // tap a photo to see it full size (and download it)
+        if (!isPdf) {
+          node.classList.add('can-open');
+          node.onclick = (e) => {
+            if (e.target.closest('button')) return;
+            const shown = items.filter((x) => (x.media?.mime || x.file?.type) !== 'application/pdf');
+            lightbox(shown.map((x) => x.media ? { ...x.media } : { url: x.preview }), shown.indexOf(it));
+          };
+        }
         node.append(h('button', { type: 'button', class: 'x', 'aria-label': 'Remove image', onclick: () => removeItem(it) }, icon('x')));
         if (kind === 'product' && !isPdf) {
           const on = it.media ? it.media.id === primary : it.primary;
@@ -224,9 +233,12 @@ export async function savePhoto(url, name = 'photo') {
 }
 
 // ------------------------------------------------------------------ lightbox
-// photos: [{path, thumb_path, title, attrs:[...], link:{href,label}}]
+// photos: [{path, thumb_path, title, attrs:[...], link:{href,label}}], or {url} for a picture on the web
 // Photo viewer. Photos sit on a native scroll track, so swiping follows the finger with real momentum;
 // the backdrop is the photo itself, blurred, so every picture brings its own colour.
+// stored photos need a signed link; web pictures (museum pieces) are used as they are
+const srcOf = (p, thumb = false) => p.url ? Promise.resolve(p.url) : signedSrc(thumb ? (p.thumb_path || p.path) : p.path);
+
 export function lightbox(photos, start = 0) {
   if (!photos?.length) return;
   let i = Math.min(Math.max(start, 0), photos.length - 1);
@@ -244,7 +256,7 @@ export function lightbox(photos, start = 0) {
   const info = h('div', { class: 'lb-info' });
   const strip = many ? h('div', { class: 'lb-strip' }, photos.map((p, k) => {
     const t = h('button', { class: 'lb-th', 'aria-label': `Photo ${k + 1} of ${photos.length}`, onclick: () => scrollTo(k) });
-    signedSrc(p.thumb_path || p.path).then((u) => { if (u) t.style.backgroundImage = `url("${u}")`; });
+    srcOf(p, true).then((u) => { if (u) t.style.backgroundImage = `url("${u}")`; });
     return t;
   })) : null;
   const prev = many && h('button', { class: 'lb-nav prev', 'aria-label': 'Previous', onclick: () => scrollTo(i - 1) }, icon('left'));
@@ -258,7 +270,7 @@ export function lightbox(photos, start = 0) {
 
   async function saveCurrent() {
     const p = photos[i];
-    const url = srcs[i].full || await signedSrc(p.path);
+    const url = srcs[i].full || await srcOf(p);
     if (url) savePhoto(url, `${p.title || 'photo'}${many ? ` ${i + 1}` : ''}`);
   }
   async function load(k) {
@@ -266,7 +278,7 @@ export function lightbox(photos, start = 0) {
     const p = photos[k], s = srcs[k], img = slides[k].img;
     if (!s.thumb && p.thumb_path) { s.thumb = await signedSrc(p.thumb_path); if (s.thumb && !img.src) img.src = s.thumb; }
     if (!s.full) {
-      s.full = await signedSrc(p.path);
+      s.full = await srcOf(p);
       if (s.full) { const pre = new Image(); pre.src = s.full; (pre.decode ? pre.decode() : Promise.resolve()).catch(() => {}).finally(() => { img.src = s.full; img.classList.add('ok'); if (k === i) setBg(k); }); }
     }
   }

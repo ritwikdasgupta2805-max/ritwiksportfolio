@@ -2,7 +2,7 @@
 // asking GitHub for each of its ~50 files. A new release (a new VERSION) downloads its whole set in
 // the background, then takes over and the app reloads into it once nothing is open.
 // Never caches database calls or photos – those stay private and live.
-const VERSION = 'v217';           // bump on every release (dev/bump.sh) so phones pick up the new set
+const VERSION = 'v218';           // bump on every release (dev/bump.sh) so phones pick up the new set
 const CACHE = 'studio-' + VERSION;
 // FILES-START (written by dev/bump.sh)
 const FILES = [
@@ -64,6 +64,7 @@ const FILES = [
   'js/views/projects.js',
   'js/views/settings.js',
   'js/views/shared.js',
+  'js/views/studio-photos.js',
   'js/website.js',
 ];
 // FILES-END

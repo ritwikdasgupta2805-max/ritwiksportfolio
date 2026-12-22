@@ -310,7 +310,8 @@ function savedPieces(sm, pieces) {
     const img = h('img', { alt: `${p.title} by ${p.artist}`, decoding: 'async' });
     import('../images.js').then((m) => m.loadWhole(img, p.image.replace('/full/!900,900/', '/full/!600,600/')));
     const el = h('figure', { class: 'sp-tile' },
-      h('div', { class: 'dp-wrap' }, h('a', { class: 'sp-frame', href: p.url, target: '_blank', rel: 'noopener' }, img), heart),
+      h('div', { class: 'dp-wrap' }, h('button', { type: 'button', class: 'sp-frame', 'aria-label': `See ${p.title} full size`,
+        onclick: () => import('../images.js').then((m) => m.lightbox([{ url: p.image, title: p.title, attrs: [[p.artist, p.year].filter(Boolean).join(', ')], link: { href: p.url, label: 'See it at the V&A' } }])) }, img), heart),
       h('figcaption', null, h('i', null, p.title), h('span', null, [p.artist, p.year].filter(Boolean).join(', '))));
     heart.onclick = async () => {
       try {

@@ -2417,7 +2417,30 @@ end $$;
 drop trigger if exists note_media_touch on public.media;
 create trigger note_media_touch after insert or delete on public.media for each row execute function public.note_media_touch();
 
-insert into public.schema_info (id, version) values (1, 34)
+-- v35: Studio tab on Pieces – photos of the studio uploaded there, plus every work-in-progress photo
+-- from projects (project photos sorted as work in progress, and stage photos), newest first.
+alter table public.media drop constraint if exists media_kind_check;
+alter table public.media add constraint media_kind_check check (kind in ('product','reference','proof','stage','gallery','wip','final','note','studio'));
+create or replace function public.studio_photos() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return (select coalesce(jsonb_agg(x order by x.created_at desc), '[]'::jsonb) from (
+    select m.id, m.kind, m.path, m.thumb_path, m.mime, m.width, m.height, m.caption, m.created_at,
+           null::uuid as project_id, null::text as project_name, null::text as stage_name
+      from public.media m where m.kind = 'studio'
+    union all
+    select m.id, m.kind, m.path, m.thumb_path, m.mime, m.width, m.height, m.caption, m.created_at,
+           p.id, p.name, s.name
+      from public.media m
+      join public.projects p on p.id = coalesce(m.project_id, (select ps.project_id from public.project_stages ps where ps.id = m.stage_id))
+      left join public.project_stages s on s.id = m.stage_id
+     where m.kind in ('wip', 'stage') and coalesce(m.mime, 'image/') like 'image/%'
+  ) x);
+end $$;
+grant execute on function public.studio_photos() to authenticated;
+
+insert into public.schema_info (id, version) values (1, 35)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
