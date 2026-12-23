@@ -2610,3 +2610,47 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .pg-row { display: flex; align-items: center; gap: 12px; }
 .pg-rdot { width: 10px; height: 10px; border-radius: 50%; flex: none; align-self: flex-start; margin-top: 8px; }
 .pg-rdot.bulk { background: #24357a; } .pg-rdot.small { background: #2d8b93; }
+
+/* ------------------------------------------------------------ Clients on phones, phone book (Dec 2026)
+   Whoever owes money first, as rose cards; then everyone else A to Z under letter headings,
+   with call / WhatsApp buttons on every client and an A–Z index on the right. */
+.ct { position: relative; }
+.ct.has-index { padding-right: 18px; }
+.ct-head { display: flex; align-items: center; gap: 8px; margin: 2px 4px 10px; font-size: 14px; font-weight: 600; color: var(--ink-2, #424245); }
+.ct-head-all { margin-top: 22px; }
+.ct-dot { width: 9px; height: 9px; border-radius: 50%; background: #c0374c; }
+.ct-total { margin-left: auto; color: #b0303f; font-weight: 700; }
+.ct-owe { --a: #d9566e; --b: #a52c4a; position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  column-gap: 14px; row-gap: 8px; margin: 0 0 12px; padding: 15px 16px 13px 18px; border-radius: 22px; color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--a), var(--b));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 4px -1px rgba(0,0,0,.08), 0 14px 26px -12px color-mix(in srgb, var(--b) 60%, transparent), 0 32px 52px -24px color-mix(in srgb, var(--b) 50%, transparent); }
+.ct-owe:active { transform: scale(.985); }
+.ct-owe-name { position: relative; z-index: 1; min-width: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-owe-sub { position: relative; z-index: 1; min-width: 0; font-size: 13.5px; color: rgba(255,255,255,.86); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-owe-amt { text-align: right; position: relative; z-index: 1; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.ct-owe .ct-acts { position: relative; z-index: 1; display: flex; gap: 8px; justify-content: flex-end; }
+.ct-owe .ct-act { width: 34px; height: 34px; }
+.ct-ring { position: absolute; right: -22px; bottom: -36px; width: 110px; height: 110px; border-radius: 50%; border: 14px solid rgba(255,255,255,.1); pointer-events: none; }
+.ct-act { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #f2f2f5; color: var(--ink-2, #3a3a3c); flex: none; }
+.ct-act svg { width: 17px; height: 17px; }
+.ct-act.on-colour { background: rgba(255,255,255,.2); color: #fff; }
+.ct-sec { scroll-margin-top: 16px; }
+.ct-letter { margin: 16px 6px 7px; font-size: 14px; font-weight: 700; color: var(--glaze); }
+.ct-sec:first-of-type .ct-letter, .ct-head-all + .ct-sec .ct-letter { margin-top: 4px; }
+.ct-book { padding: 0; overflow: hidden; }
+.ct-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; cursor: pointer; }
+.ct-row + .ct-row { box-shadow: inset 0 1px 0 var(--line); }
+.ct-row:active { background: rgba(0,0,0,.03); }
+.ct-row-main { flex: 1; min-width: 0; }
+.ct-name { font-size: 16.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-sub { margin-top: 1px; font-size: 13.5px; color: var(--ink-3, #86868b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-row .ct-acts { display: flex; gap: 8px; }
+.ct-index { position: fixed; z-index: 40; right: 1px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; }
+.ct-index button { border: 0; background: none; padding: 1px 3px; font-size: 11px; font-weight: 700; color: var(--glaze); line-height: 1.25; cursor: pointer; }
+@media (min-width: 960px) { .ct-index { display: none; } }
+
+/* title row with round search/filter buttons: always one line (set directly, not via :has, for Safari) */
+.head.with-tools { flex-wrap: nowrap; align-items: center; }
+.head.with-tools > div:first-child { min-width: 0; flex: 1 1 auto; }
+.head .actions.with-tools { width: auto !important; flex: none; flex-wrap: nowrap; margin-left: auto; margin-top: 0; }
+.ct-tile.ct-first { scroll-margin-top: 16px; }
+.ct-l { position: absolute; top: 11px; left: 13px; font-size: 15px; font-weight: 750; color: var(--glaze); line-height: 1; }

@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { h, clear, skeleton, empty, paise, inr, fmtPhone, relDay, debounce, initials, glazeFor, select, searchTool } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtPhone, relDay, debounce, initials, glazeFor, select, searchTool, waHref } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 
@@ -8,7 +8,7 @@ const state = { q: '', filter: 'all', sort: 'name' };
 export async function render(page) {
   const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/client.js').then((m) => m.openClientForm()) }, icon('plus'), 'New client');
   const tools = h('div', { class: 'head-tools' });
-  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Clients'), ), h('div', { class: 'actions' }, tools, newBtn)));
+  page.append(h('header', { class: 'head with-tools' }, h('div', null, h('h1', null, 'Clients'), ), h('div', { class: 'actions with-tools' }, tools, newBtn)));
   const body = h('div', null, skeleton(6));
   page.append(body);
   const list = await api.rpc('client_list');
@@ -55,25 +55,51 @@ export async function render(page) {
   draw();
 }
 
-// Phones: who owes money first, in its own group with the total, then everyone else A to Z.
-// One line of detail each (active orders, else the phone), the amount on the right, hairlines from the text.
+// Phones, phone-book style. Whoever owes money comes first, as rose colour cards (largest amount at
+// the top) with the amount and call / WhatsApp buttons. Everyone else follows A to Z under letter
+// headings, as plain rows with the same buttons, and an A–Z index on the right jumps to a letter.
 function mobileList(rows) {
-  const owe = rows.filter((c) => paise(c.outstanding) > 0), rest = rows.filter((c) => !(paise(c.outstanding) > 0));
-  const row = (c) => {
-    const due = paise(c.outstanding);
-    const sub = c.active_orders ? `${c.active_orders} active order${c.active_orders > 1 ? 's' : ''}` : fmtPhone(c.phone) || '';
-    return h('a', { class: 'cl-row', href: `#/clients/${c.id}` },
-      h('span', { class: 'cl-av', style: { '--ac': glazeFor(c.name) } }, initials(c.name)),
-      h('div', { class: 'cl-main' }, h('div', { class: 'cl-name' }, c.name), sub ? h('div', { class: 'cl-sub' }, sub) : null),
-      due > 0 ? h('div', { class: 'cl-due' }, inr(Math.round(due / 100) * 100)) : null,
-      icon('right', 'cl-chev'));
+  const detail = (c) => c.active_orders ? `${c.active_orders} active order${c.active_orders > 1 ? 's' : ''}`
+    : paise(c.received) > 0 ? `${inr(Math.round(paise(c.received) / 100) * 100)} paid in total` : (fmtPhone(c.phone) || 'No orders yet');
+  const go = (c) => () => (location.hash = `#/clients/${c.id}`);
+  const acts = (c, cls) => {
+    if (!c.phone) return null;
+    const a = (href, ic, label, extra) => h('a', { class: cls, href, 'aria-label': `${label} ${c.name}`, onclick: (e) => e.stopPropagation(), ...extra }, icon(ic));
+    return h('div', { class: 'ct-acts' }, a(`tel:${c.phone}`, 'phone', 'Call'), a(waHref(c.phone), 'chat', 'WhatsApp', { target: '_blank', rel: 'noopener' }));
   };
-  const group = (title, note, list) => list.length ? h('section', { class: 'cl-group' },
-    h('div', { class: 'cl-head' }, h('span', null, title), note ? h('span', { class: 'cl-note' }, note) : null),
-    h('div', { class: 'panel cl-list' }, list.map(row))) : null;
-  const total = owe.reduce((a, c) => a + paise(c.outstanding), 0);
-  return h('div', { class: 'only-mob' },
-    group('Money due', owe.length ? `${inr(Math.round(total / 100) * 100)} from ${owe.length}` : '', owe),
-    group(owe.length ? 'Everyone else' : '', '', rest));
-}
+  const link = (c, cls, ...kids) => h('div', { class: cls, role: 'link', tabindex: '0', onclick: go(c), onkeydown: (e) => { if (e.key === 'Enter') go(c)(); } }, ...kids);
 
+  const owe = rows.filter((c) => paise(c.outstanding) > 0).sort((a, b) => paise(b.outstanding) - paise(a.outstanding));
+  const rest = rows.filter((c) => !(paise(c.outstanding) > 0));
+  const total = owe.reduce((a, c) => a + paise(c.outstanding), 0);
+  const oweCards = owe.map((c) => link(c, 'ct-owe',
+    h('div', { class: 'ct-owe-name' }, c.name),
+    h('div', { class: 'ct-owe-amt' }, inr(Math.round(paise(c.outstanding) / 100) * 100)),
+    h('div', { class: 'ct-owe-sub' }, detail(c)),
+    acts(c, 'ct-act on-colour') || h('span'), h('i', { class: 'ct-ring' })));
+
+  const letterOf = (c) => { const ch = (c.name || '').trim()[0]?.toUpperCase() || '#'; return /[A-Z]/.test(ch) ? ch : '#'; };
+  const byLetter = new Map();
+  [...rest].sort((a, b) => a.name.localeCompare(b.name)).forEach((c) => { const l = letterOf(c); if (!byLetter.has(l)) byLetter.set(l, []); byLetter.get(l).push(c); });
+  const letters = [...byLetter.keys()].sort((a, b) => (a === '#') - (b === '#') || a.localeCompare(b));
+  const book = letters.map((l) => h('section', { class: 'ct-sec', id: `ct-${l}` },
+    h('div', { class: 'ct-letter' }, l),
+    h('div', { class: 'panel ct-book' }, byLetter.get(l).map((c) => link(c, 'ct-row',
+      h('div', { class: 'ct-row-main' }, h('div', { class: 'ct-name' }, c.name), h('div', { class: 'ct-sub' }, detail(c))),
+      acts(c, 'ct-act'))))));
+  const wrap = h('div', { class: 'only-mob ct' },
+    owe.length ? [h('div', { class: 'ct-head' }, h('span', { class: 'ct-dot' }), 'Owes you', h('span', { class: 'ct-total' }, inr(Math.round(total / 100) * 100))), oweCards] : null,
+    rest.length && owe.length ? h('div', { class: 'ct-head ct-head-all' }, 'Everyone') : null,
+    book);
+  // the A–Z index lives on the screen edge (outside the page, which may be moving), and goes when the page does
+  document.querySelectorAll('.ct-index').forEach((n) => n.remove());
+  const index = letters.length > 4 ? h('nav', { class: 'ct-index', 'aria-label': 'Jump to letter' }, letters.map((l) => h('button', { type: 'button', onclick: () => document.getElementById(`ct-${l}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, l))) : null;
+  if (index) {
+    document.body.append(index);
+    const gone = () => { if (!wrap.isConnected) { index.remove(); removeEventListener('hashchange', gone); } };
+    addEventListener('hashchange', () => setTimeout(gone, 50));
+  }
+
+  if (index) wrap.classList.add('has-index');
+  return wrap;
+}

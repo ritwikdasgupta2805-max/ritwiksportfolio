@@ -13,7 +13,7 @@ export async function render(page, _p, query) {
   if (query.filter) state.filter = query.filter;
   const newBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/project.js').then((m) => m.openProjectForm()) }, icon('plus'), 'New project');
   const tools = h('div', { class: 'head-tools' });
-  page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Projects'), ), h('div', { class: 'actions' }, tools, newBtn)));
+  page.append(h('header', { class: 'head with-tools' }, h('div', null, h('h1', null, 'Projects'), ), h('div', { class: 'actions with-tools' }, tools, newBtn)));
   const body = h('div', null, skeleton(5));
   page.append(body);
   const [list, lk] = await Promise.all([api.rpc('project_list'), store.lookups()]);

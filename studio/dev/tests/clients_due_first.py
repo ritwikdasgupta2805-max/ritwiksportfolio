@@ -11,7 +11,10 @@ with sync_playwright() as p:
       await api.save('invoices', {number: 'PS-2612-001', bill_name: 'Zoya', client_id: id('Zoya'), issued_on: '2026-12-01', sections: [{type: 'firings', title: 'Firings', items: [{description: 'Glaze firing – full kiln', qty: 1, rate: 2300}]}]});
       await api.save('invoices', {number: 'PS-2612-002', bill_name: 'Yash', client_id: id('Yash'), issued_on: '2026-12-02', sections: [{type: 'firings', title: 'Firings', items: [{description: 'Bisque firing – full kiln', qty: 1, rate: 1850}]}]}); }""")
     pg.goto(BASE + '#/clients'); pg.wait_for_timeout(1200)
-    names = [x.split('\n')[0] for x in pg.locator('.cl-name').all_inner_texts()][:4]
+    # phones: whoever owes comes first (largest amount on top) as rose cards, then everyone else A to Z
+    names = pg.locator('.ct-owe .ct-owe-name, .ct-row .ct-name').all_inner_texts()[:4]
     assert names == ['Zoya', 'Yash', 'Aarti', 'Bela'], names
+    assert pg.locator('.ct-owe').count() == 2 and '₹4,150' in pg.locator('.ct-head').first.inner_text()
+    assert pg.locator('.ct-av, .avatar').count() == 0 or pg.locator('.only-mob .ct-av').count() == 0, 'no initials circles on phones'
     assert not errs, errs
     print('clients due first OK')
