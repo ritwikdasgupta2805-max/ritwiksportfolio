@@ -2663,3 +2663,8 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .todo-zero .nz-plus { width: 22px; height: 22px; border-radius: 50%; vertical-align: -5px; margin: 0 2px; background: var(--g-honey, #E19A1C); }
 .only-desk-inline { display: none; }
 @media (min-width: 960px) { .only-desk-inline { display: inline; } .tz-art { width: 360px; } }
+
+/* Ideas: a faint paper texture on the cards (fine grain plus a few soft fibres), drawn in place */
+:root { --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .18  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.2'/%3E%3C/svg%3E"); --paper-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .25  0 0 0 1.6 -.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.1'/%3E%3C/svg%3E"); }
+.note-card, .note-card:not(.has-photo) { background-image: var(--paper-grain), var(--paper-fibre), linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 45%); background-size: 220px 220px, 360px 360px, 100% 100%; background-blend-mode: multiply, multiply, normal; }
+.note-card .nc-img { background-image: none; }
