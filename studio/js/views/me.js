@@ -1,6 +1,7 @@
 // Me: the studio's own work – to-dos, kiln firings and saved things. (Invoices are in Finance.)
 import { api } from '../api.js';
 import { icon } from '../icons.js';
+import { museumOf } from '../piece-of-day.js';
 import { h, clear, put, skeleton, seg, paise, inr, todayISO, fmtDate, relDay, METHODS, viewPicker, toast, toastError, simg } from '../ui.js';
 import { FIRING_TYPES, CONES, SPEEDS, label, fmtDur } from '../forms/firing.js';
 import { STATUS, money } from '../invoice/model.js';
@@ -316,7 +317,7 @@ function savedPieces(sm, pieces) {
     import('../images.js').then((m) => m.loadWhole(img, p.image.replace('/full/!900,900/', '/full/!600,600/')));
     const el = h('figure', { class: 'sp-tile' },
       h('div', { class: 'dp-wrap' }, h('button', { type: 'button', class: 'sp-frame', 'aria-label': `See ${p.title} full size`,
-        onclick: () => import('../images.js').then((m) => m.lightbox([{ url: p.image, title: p.title, attrs: [[p.artist, p.year].filter(Boolean).join(', ')], link: { href: p.url, label: 'See it at the V&A' } }])) }, img), heart),
+        onclick: () => import('../images.js').then((m) => m.lightbox([{ url: p.image, title: p.title, attrs: [[p.artist, p.year].filter(Boolean).join(', ')], link: { href: p.url, label: `See it at ${museumOf(p).short}` } }])) }, img), heart),
       h('figcaption', null, h('i', null, p.title), h('span', null, [p.artist, p.year].filter(Boolean).join(', '))));
     heart.onclick = async () => {
       try {

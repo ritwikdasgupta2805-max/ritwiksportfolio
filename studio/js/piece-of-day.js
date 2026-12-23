@@ -1,8 +1,9 @@
-// A ceramic piece for each day, from the V&A's ceramics collection in London,
-// leaning towards the quirky and flamboyant. Photographs are served by the V&A's own
-// image service, as its collections API allows for display; each piece links
-// back to its page on the V&A site.
-// Rows: [V&A object number, image id, artist, piece, year]
+// A ceramic piece for each day, from the V&A in London and The Met in New York,
+// leaning towards the quirky and flamboyant. V&A photographs are served by the V&A's own
+// image service, as its collections API allows for display; Met pieces are all Open Access
+// (public domain) and served from the Met's image server. Each piece links back to its page
+// at the museum.
+// V&A rows: [V&A object number, image id, artist, piece, year]
 
 const P = [
   ['O19254', '2006AN7550', 'Hans Coper', 'White pot on high foot', '1975'],
@@ -154,13 +155,58 @@ const Q = [
   ['O153392', '2006BE6132', 'Beatrice Wood', 'Blue Crater Lustre Footed Bowl', '1978'],
 ];
 
+// The Met, Open Access (checked public domain with an image, Dec 2026).
+// Rows: [Met object ID, image path under CRDImages/, artist, piece, year]
+const MET_Q = [
+  ['19874', 'ad/web-large/L.2009.22.257.jpg', 'George E. Ohr', 'Vase', '1897–1900'],
+  ['20358', 'ad/web-large/L.2009.22.306.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['19876', 'ad/web-large/L.2009.22.259.jpg', 'George E. Ohr', 'Vase', 'c. 1895–96'],
+  ['19873', 'ad/web-large/L.2009.22.256.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['20357', 'ad/web-large/L.2009.22.305.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['19875', 'ad/web-large/L.2009.22.258.jpg', 'George E. Ohr', 'Vase', '1900'],
+  ['19879', 'ad/web-large/L.2009.22.262.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['20154', 'ad/web-large/L.2009.22.278.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['19878', 'ad/web-large/L.2009.22.261.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['20145', 'ad/web-large/L.2009.22.280.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['19877', 'ad/web-large/L.2009.22.260.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['716909', 'ad/web-large/DP-14161-160.jpg', 'George E. Ohr', 'Vase', 'c. 1897–1900'],
+  ['670806', 'es/web-large/DP-1687-027.jpg', 'Christopher Dresser', 'Bottle vase', 'c. 1882'],
+  ['823195', 'es/web-large/DP-17634-019.jpg', 'Christopher Dresser', 'Vase with handles', 'c. 1882'],
+  ['658718', 'es/web-large/DP704404.jpg', 'Christopher Dresser', 'Tall vase', 'c. 1892–94'],
+  ['239487', 'es/web-large/DP330150.jpg', 'Christopher Dresser', 'Vase with goat masks', 'c. 1894'],
+  ['210899', 'es/web-large/DT5016.jpg', 'Christopher Dresser', 'Wave bowl', 'c. 1880'],
+  ['207713', 'es/web-large/DT5885.jpg', 'Christopher Dresser for Minton', 'U-shaped vase', '1886 or 1889'],
+];
+const MET_C = [
+  ['63148', 'as/web-large/DP258078.jpg', 'Style of Hon’ami Kōetsu', 'Red Raku tea bowl', '18th century'],
+  ['63180', 'as/web-large/DP260410.jpg', 'Style of Hon’ami Kōetsu', 'Red Raku tea bowl', '18th century'],
+  ['902199', 'as/web-large/DP-32442-001.jpg', 'Raku Ichinyū', 'Black Raku tea bowl, “Setting Sun”', 'late 17th century'],
+  ['827671', 'as/web-large/DP-41041-001.jpg', 'Style of Raku Chōjirō', 'Black Raku tea bowl, “Twilight by the Maples”', '17th century'],
+  ['62607', 'as/web-large/DP-14610-080.jpg', 'Seto ware, Japan', 'Tea bowl with crescent moon and plum blossoms', '17th century'],
+  ['45432', 'as/web-large/DP231900.jpg', 'Joseon dynasty, Korea', 'Moon jar', 'second half 18th century'],
+  ['851661', 'as/web-large/DP-21651-001.jpg', 'Joseon dynasty, Korea', 'Jar with lid', '15th–16th century'],
+  ['42465', 'as/web-large/DP342538.jpg', 'Jun ware, China', 'Bowl', 'first half 12th century'],
+  ['50233', 'as/web-large/DP-46058-001.jpg', 'Jun ware, China', 'Bowl with copper-red splash', '12th–13th century'],
+  ['48117', 'as/web-large/DP-18153-001.jpg', 'Jian ware, China', 'Hare’s-fur tea bowl', '11th–12th century'],
+  ['50234', 'as/web-large/34_113_8_O.jpg', 'Longquan ware, China', 'Celadon bowl', '12th–13th century'],
+];
+
+const VAM = { museum: 'Victoria and Albert Museum, London', short: 'the V&A' };
+const MET = { museum: 'The Metropolitan Museum of Art, New York', short: 'The Met' };
 const row = ([id, img, artist, title, year]) => ({
-  id, artist, title, year,
+  id, artist, title, year, ...VAM,
   image: `https://framemark.vam.ac.uk/collections/${img}/full/!900,900/0/default.jpg`,
   url: `https://collections.vam.ac.uk/item/${id}/`,
 });
-export const QUIRKY = Q.map(row);
-export const CALM = P.map(row);
+const metRow = ([id, img, artist, title, year]) => ({
+  id: `met-${id}`, artist, title, year, ...MET,
+  image: `https://images.metmuseum.org/CRDImages/${img}`,
+  url: `https://www.metmuseum.org/art/collection/search/${id}`,
+});
+// Which museum a piece (or a saved piece, which keeps only its link) comes from.
+export const museumOf = (p) => (/metmuseum\.org/.test(p?.url || '') ? MET : VAM);
+export const QUIRKY = [...Q.map(row), ...MET_Q.map(metRow)];
+export const CALM = [...P.map(row), ...MET_C.map(metRow)];
 export const PIECES = [...QUIRKY, ...CALM];
 
 // A step that shares no factor with the list length, so every piece comes round
@@ -170,9 +216,35 @@ const stepFor = (n) => { let s = 41; while (gcd(s, n) !== 1) s++; return s; };
 const pick = (list, k) => { const n = list.length; return list[(((k * stepFor(n)) % n) + n) % n]; };
 
 // Three days in four bring a quirky, flamboyant piece; the fourth, a quieter one.
+// From 23 Dec 2026 (when The Met joined) pieces not yet shown come first, in this order, with
+// makers alternating; after that the full lists cycle as before. Bold pieces three days in four,
+// a quieter one on the fourth.
+const FROM = Math.floor(Date.parse('2026-12-23T00:00:00Z') / 864e5);
+const FIRST_Q = [
+  'met-19874', 'met-670806', 'met-20358', 'O77990', 'met-19876', 'O83515', 'met-19873', 'O132609',
+  'met-20357', 'O151773', 'met-19875', 'O1725551', 'met-19879', 'O341754', 'met-20154', 'O1241465',
+  'met-19878', 'O79796', 'met-20145', 'O141720', 'met-19877', 'met-207713', 'met-716909', 'met-823195',
+  'O150349', 'O12493', 'met-658718', 'met-239487', 'met-210899',
+];
+const FIRST_C = [
+  'met-63148', 'met-45432', 'met-42465', 'met-902199', 'met-827671', 'met-62607', 'met-48117', 'met-50234',
+  'met-63180', 'met-851661', 'met-50233', 'O19254', 'O19247', 'O19255', 'O19249', 'O19256',
+  'O19252', 'O19248', 'O1278331', 'O1278330', 'O1278329', 'O1278326', 'O19649', 'O19645',
+  'O19653', 'O1192588', 'O155532', 'O145681', 'O154725', 'O19568', 'O1325823', 'O1486317',
+  'O1459729', 'O19324', 'O1370001', 'O1257304', 'O1370002', 'O1300082', 'O1300080', 'O1300076',
+];
+const byId = new Map([...QUIRKY, ...CALM].map((p) => [p.id, p]));
+
 export function pieceOfTheDay(isoDate) {
   const day = Math.floor(Date.parse(isoDate + 'T00:00:00Z') / 864e5);
-  // the offset lines the rotation up (refreshed on request: 6 Dec, 19 Dec and 22 Dec 2026; 16 was
-  // chosen so the next week of pieces are ones not yet shown, refresh previews included)
-  return day % 4 === 3 ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 16);
+  const calm = day % 4 === 3;
+  if (day >= FROM) {
+    // how many calm (or bold) days there have been from FROM up to today, counting today
+    const calmUpTo = (d) => Math.floor((d + 1) / 4), boldUpTo = (d) => d + 1 - calmUpTo(d);
+    const k = calm ? calmUpTo(day) - calmUpTo(FROM - 1) - 1 : boldUpTo(day) - boldUpTo(FROM - 1) - 1;
+    const first = calm ? FIRST_C : FIRST_Q;
+    if (k >= 0 && k < first.length) return byId.get(first[k]);
+    return calm ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 16);
+  }
+  return calm ? pick(CALM, Math.floor(day / 4)) : pick(QUIRKY, day - Math.floor(day / 4) + 16);
 }

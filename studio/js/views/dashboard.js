@@ -4,7 +4,7 @@ import { store } from '../store.js';
 import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put, txSigned } from '../ui.js';
 import { quoteOfTheDay } from '../quotes.js';
 import { tipsOfTheDay } from '../tips.js';
-import { pieceOfTheDay } from '../piece-of-day.js';
+import { pieceOfTheDay, museumOf } from '../piece-of-day.js';
 import { mountBackdrop, parallax } from '../backdrop.js';
 import { icon } from '../icons.js';
 import { catTag, dueLine, startedText } from './project-bits.js';
@@ -175,7 +175,7 @@ function sentence(parts) {
 }
 
 
-// One ceramic piece a day from the V&A, photographed by the museum.
+// One ceramic piece a day from the V&A or The Met, photographed by the museum.
 function dailyPiece(today) {
   const p = pieceOfTheDay(today);
   const fig = h('figure', { class: 'daily-piece' });
@@ -189,9 +189,9 @@ function dailyPiece(today) {
   fig.append(
     h('p', { class: 'dp-head' }, 'Inspiration for the day'),
     h('div', { class: 'dp-wrap' }, h('button', { type: 'button', class: 'dp-frame', 'aria-label': `See ${p.title} full size`,
-      onclick: () => import('../images.js').then((m) => m.lightbox([{ url: img.currentSrc || p.image, title: p.title, attrs: [p.artist], link: { href: p.url, label: 'See it at the V&A' } }])) }, img), pieceHeart(p)),
+      onclick: () => import('../images.js').then((m) => m.lightbox([{ url: img.currentSrc || p.image, title: p.title, attrs: [p.artist], link: { href: p.url, label: `See it at ${museumOf(p).short}` } }])) }, img), pieceHeart(p)),
     h('figcaption', null, h('i', { class: 'dp-title' }, p.title), h('i', { class: 'dp-artist' }, p.artist)),
-    h('small', null, 'Victoria and Albert Museum, London'));
+    h('small', null, museumOf(p).museum));
   return fig;
 }
 
