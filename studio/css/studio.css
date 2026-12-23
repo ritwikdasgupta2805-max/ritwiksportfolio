@@ -2669,14 +2669,13 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .note-card, .note-card:not(.has-photo) { background-image: var(--paper-grain), var(--paper-fibre), linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 45%); background-size: 220px 220px, 360px 360px, 100% 100%; background-blend-mode: multiply, multiply, normal; }
 .note-card .nc-img { background-image: none; }
 
-/* idea cards read as thick paper: light catching the top-left, a soft vignette toward the edges,
-   a pressed bottom edge, and a deeper fall-off underneath */
+/* idea cards read as thick paper: fine grain, light catching the top-left, a pressed bottom edge,
+   and a deeper fall-off underneath (no fibre streaks or edge darkening) */
 .note-card, .note-card:not(.has-photo) {
-  background-image: var(--paper-grain), var(--paper-fibre),
-    radial-gradient(120% 90% at 20% 0%, rgba(255,255,255,.75), rgba(255,255,255,0) 55%),
-    radial-gradient(140% 120% at 50% 50%, rgba(0,0,0,0) 60%, rgba(120,90,50,.07) 100%);
-  background-size: 220px 220px, 360px 360px, 100% 100%, 100% 100%;
-  background-blend-mode: multiply, multiply, normal, normal;
+  background-image: var(--paper-grain),
+    radial-gradient(120% 90% at 20% 0%, rgba(255,255,255,.75), rgba(255,255,255,0) 55%);
+  background-size: 220px 220px, 100% 100%;
+  background-blend-mode: multiply, normal;
   box-shadow:
     inset 0 1.5px 0 rgba(255,255,255,1), inset 0 -2px 0 rgba(140,105,60,.1), inset 0 0 0 .5px rgba(140,105,60,.12),
     0 1px 1px rgba(60,40,20,.06), 0 3px 6px -2px rgba(60,40,20,.1),
