@@ -68,16 +68,66 @@ export async function render(page, _p, query) {
           h('td', null, p.client_name || h('span', { class: 'muted' }, 'No client')),
           h('td', null, whenCell(p)),
           h('td', null, ['on_hold', 'cancelled', 'completed'].includes(p.status) ? statusTag(PROJECT_STATUS, p.status) : h('span', { class: 'muted' }, `${p.done_stages} of ${p.total_stages} done`))))))),
-      h('div', { class: 'panel list only-mob' }, rows.map((p) => h('a', { class: 'row pr-row pr-card', href: `#/projects/${p.id}` },
-        // name and client, with the type and the chevron on the right
-        h('div', { class: 'pr-head' },
-          h('div', { class: 'grow' }, h('div', { class: 't pr-title' }, h('span', null, p.name)),
-            p.client_name && h('div', { class: 's pr-client' }, p.client_name)),
-          ['on_hold', 'cancelled'].includes(p.status) && statusTag(PROJECT_STATUS, p.status),
-          p.category && h('div', { class: 'pr-cat' }, catTag(p.category)),
-          icon('right', 'chev')),
-        !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))))));
+      h('div', { class: 'only-mob' }, groupedList(rows, today, finished, whenCell)));
   }
   draw();
   void lk;
+}
+
+// Phones: projects grouped by when they're next due. Projects with a date are colour cards (red when
+// late, honey this week, violet next week, navy later) with their current stage and progress;
+// the rest sit in a plain list. Completed projects stay a plain list.
+const DAY = 86400000;
+const daysBetween = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / DAY);
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function whenTag(due, today) {
+  const n = daysBetween(due, today);
+  if (n < 0) return `${-n} ${-n === 1 ? 'day' : 'days'} late`;
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  const d = new Date(due + 'T00:00:00');
+  return n < 7 ? WEEKDAY[d.getDay()] : `${d.getDate()} ${MON[d.getMonth()]}`;
+}
+function groupedList(rows, today, finished, whenCell) {
+  const dueOf = (p) => (!finished(p) && p.start_date && !['on_hold', 'cancelled'].includes(p.status)) ? (p.current_stage_due || p.deadline || null) : null;
+  // order on screen: this week first, then late, then the rest
+  const groups = [
+    { key: 'week', label: 'This week', tone: 'week', test: (n) => n >= 0 && n < 7 },
+    { key: 'late', label: 'Late', tone: 'late', test: (n) => n < 0 },
+    { key: 'next', label: 'Next week', tone: 'next', test: (n) => n >= 7 && n < 14 },
+    { key: 'later', label: 'Later', tone: 'later', test: (n) => n >= 14 },
+  ].map((g) => ({ ...g, items: [] }));
+  const plain = [], paused = [], done = [];
+  for (const p of rows) {
+    const due = dueOf(p);
+    if (due) groups.find((g) => g.test(daysBetween(due, today))).items.push([p, due]);
+    else if (['on_hold', 'cancelled'].includes(p.status)) paused.push(p);
+    else if (finished(p)) done.push(p);
+    else plain.push(p);
+  }
+  const head = (label, tone, n) => h('div', { class: 'pg-head' }, h('span', { class: 'pg-dot ' + tone }), label, n > 1 ? h('span', { class: 'pg-n' }, String(n)) : null);
+  const card = (p, due, tone) => {
+    const pct = p.total_stages ? Math.round(100 * (p.done_stages || 0) / p.total_stages) : 0;
+    return h('a', { class: 'pg-card ' + tone, href: `#/projects/${p.id}` },
+      h('div', { class: 'pg-top' },
+        h('div', { class: 'pg-text' }, h('div', { class: 'pg-name' }, p.name),
+          h('div', { class: 'pg-sub' }, [p.client_name, p.current_stage].filter(Boolean).join(' · '))),
+        h('span', { class: 'pg-tag' }, whenTag(due, today))),
+      h('div', { class: 'pg-bar', role: 'img', 'aria-label': `${p.done_stages || 0} of ${p.total_stages || 0} stages done` }, h('i', { style: { width: pct + '%' } })),
+      h('span', { class: 'pg-ring' }));
+  };
+  const row = (p) => h('a', { class: 'row pr-row pg-row', href: `#/projects/${p.id}` },
+    h('span', { class: 'pg-rdot ' + (p.category === 'small' ? 'small' : 'bulk') }),
+    h('div', { class: 'grow' }, h('div', { class: 't pr-title' }, h('span', null, p.name)),
+      h('div', { class: 's pr-client' }, [p.client_name, finished(p) ? null : (p.current_stage || null)].filter(Boolean).join(' · ')),
+      !finished(p) && h('div', { class: 'pr-when' }, whenCell(p))),
+    ['on_hold', 'cancelled'].includes(p.status) && statusTag(PROJECT_STATUS, p.status),
+    p.category && h('div', { class: 'pr-cat' }, catTag(p.category)));
+  const listBox = (items) => h('div', { class: 'panel list pg-list' }, items.map(row));
+  return h('div', { class: 'pg' },
+    groups.filter((g) => g.items.length).map((g) => [head(g.label, g.tone, g.items.length), g.items.map(([p, due]) => card(p, due, g.tone))]),
+    plain.length ? [head('No deadline', 'none', plain.length), listBox(plain)] : null,
+    paused.length ? [head('Paused', 'none', paused.length), listBox(paused)] : null,
+    done.length ? [head('Completed', 'done', done.length), listBox(done)] : null);
 }

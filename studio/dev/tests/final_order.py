@@ -30,8 +30,8 @@ with sync_playwright() as p:
     pid2 = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const pj = await api.save('projects', {name: 'Empty', category: 'small'}); const i = await api.save('project_order_items', {project_id: pj.id, piece: '1 mug', quantity: 1, unit_price: 350}); await api.remove('project_order_items', i.id); const d = await api.rpc('project_detail', {pid: pj.id}); return d.project.quoted; }")
     assert pid2 is None, pid2
     # the Projects list keeps to name, client and when: no pieces or amounts
-    pg.goto(BASE + '#/projects'); pg.wait_for_selector('.list.only-mob .pr-row')
-    o = pg.locator('.list.only-mob .pr-row', has_text='Solit cafe').inner_text(); print(o); assert 'Abhay Sharma' in o and 'Cups' not in o and '₹' not in o
+    pg.goto(BASE + '#/projects'); pg.wait_for_selector('.only-mob :is(.pr-row, .pg-card)')
+    o = pg.locator('.only-mob :is(.pr-row, .pg-card)', has_text='Solit cafe').inner_text(); print(o); assert 'Abhay Sharma' in o and 'Cups' not in o and '₹' not in o
     pg.screenshot(path='/tmp/fo_list.png')
     assert not errs, errs
     print('FINAL ORDER TESTS PASSED')

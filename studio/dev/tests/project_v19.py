@@ -61,10 +61,10 @@ with sync_playwright() as p:
 
     pg.goto(BASE + '#/projects'); pg.wait_for_selector('.pr-row'); pg.wait_for_timeout(500)
     assert pg.locator('.pr-row .cat-tag').count() == 3
-    assert 'Not started yet' not in pg.locator('.list.only-mob').inner_text()
+    assert 'Not started yet' not in pg.locator('.only-mob .pg').inner_text()
     pg.screenshot(path='/tmp/pv_list.png')
     pg.locator('.filter-btn').click(); sheet(pg).get_by_role('button', name='Art', exact=True).click(); sheet(pg).get_by_role('button', name='Done').click(); pg.wait_for_timeout(500)
-    rows = pg.locator('.list.only-mob .pr-row'); assert rows.count() == 1 and 'Wall piece' in rows.inner_text()
+    rows = pg.locator('.only-mob :is(.pr-row, .pg-card)'); assert rows.count() == 1 and 'Wall piece' in rows.inner_text()
     pg.screenshot(path='/tmp/pv_filter.png')
     # edit form keeps the same fields, no reference picker
     pg.locator('.pill').click(); pg.wait_for_timeout(300)
