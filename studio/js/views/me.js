@@ -70,8 +70,13 @@ function todoView(list, redraw) {
     h('h3', null, title, h('span', { class: 'n' }, String(items.length))), h('div', { class: 'todo-list panel' }, items.map((t) => todoRow(t)))) : '';
   return h('div', { class: 'todo-page' },
     h('div', { class: 'panel todo-add-card desk-add' }, quickAddBar({ placeholder: 'Add a to-do and press return' })),
-    open ? '' : h('div', { class: 'empty soft' }, h('p', null, g.done.length ? 'All done. Nothing left on the list.' : 'Nothing on the list yet.', h('span', { class: 'only-mob-inline' }, ' Tap + to add one.')),
-      h('p', { class: 'muted small' }, 'Link a to-do to a project stage, an invoice or a firing, and ticking it updates that too.')),
+    // nothing open: a sleeping studio cat by the window, and a pointer to +
+    open ? '' : h('div', { class: 'todo-zero' },
+      h('img', { class: 'tz-art', src: 'assets/all-quiet.webp', alt: '', width: 720, height: 484, decoding: 'async' }),
+      h('h3', null, g.done.length ? 'All quiet in the studio' : 'Nothing on the list yet'),
+      h('p', null, g.done.length ? 'Nothing left on your list.' : 'Your to-dos will live here.',
+        h('span', { class: 'only-mob-inline' }, ' Tap ', h('span', { class: 'nz-plus' }, icon('plus')), ' when something comes up.'),
+        h('span', { class: 'only-desk-inline' }, ' Add one above when something comes up.'))),
     group('Overdue', g.overdue, 'late'),
     group('Today', g.today, 'today'),
     group('Upcoming', g.upcoming, 'soon'),

@@ -2654,3 +2654,12 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .head .actions.with-tools { width: auto !important; flex: none; flex-wrap: nowrap; margin-left: auto; margin-top: 0; }
 .ct-tile.ct-first { scroll-margin-top: 16px; }
 .ct-l { position: absolute; top: 11px; left: 13px; font-size: 15px; font-weight: 750; color: var(--glaze); line-height: 1; }
+
+/* To do, nothing open: the sleeping cat by the window, a heading and a pointer to + */
+.todo-zero { text-align: center; padding: 4px 8px 6px; }
+.tz-art { display: block; width: min(100%, 330px); height: auto; margin: 0 auto 6px; }
+.todo-zero h3 { margin: 4px 0 6px; font-size: 21px; font-weight: 700; letter-spacing: -0.015em; }
+.todo-zero p { margin: 0 auto; max-width: 300px; color: var(--ink-3, #6e6e73); font-size: 15px; line-height: 1.5; }
+.todo-zero .nz-plus { width: 22px; height: 22px; border-radius: 50%; vertical-align: -5px; margin: 0 2px; background: var(--g-honey, #E19A1C); }
+.only-desk-inline { display: none; }
+@media (min-width: 960px) { .only-desk-inline { display: inline; } .tz-art { width: 360px; } }
