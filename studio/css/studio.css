@@ -2682,3 +2682,18 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
     0 14px 24px -10px rgba(60,40,20,.18), 0 34px 52px -24px rgba(60,40,20,.22);
 }
 .note-card:active { transform: translateY(1px) scale(.99); }
+
+/* idea cards, soft-raised (neumorphic) 3D: a white glow from the top-left, a soft shadow to the
+   bottom-right, and a rounded bevel (light top-left inner edge, warm bottom-right inner edge) */
+.note-card, .note-card:not(.has-photo) {
+  box-shadow:
+    inset 2px 2px 1px rgba(255,255,255,.95), inset -2px -3px 3px rgba(150,115,70,.12),
+    inset 6px 6px 14px rgba(255,255,255,.55), inset -6px -8px 16px rgba(150,115,70,.08),
+    -9px -9px 20px rgba(255,255,255,.95),
+    10px 14px 26px rgba(110,90,60,.2), 3px 4px 8px rgba(110,90,60,.12);
+}
+.idea-col { gap: 18px; }
+.notes-grid, .notes-grid[data-n] { gap: 18px; }
+.note-card:active { transform: none; box-shadow:
+    inset 3px 4px 10px rgba(150,115,70,.16), inset -3px -3px 8px rgba(255,255,255,.9),
+    -4px -4px 10px rgba(255,255,255,.9), 4px 6px 12px rgba(110,90,60,.12); }
