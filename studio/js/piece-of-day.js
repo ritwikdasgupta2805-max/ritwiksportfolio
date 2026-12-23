@@ -191,8 +191,53 @@ const MET_C = [
   ['50234', 'as/web-large/34_113_8_O.jpg', 'Longquan ware, China', 'Celadon bowl', '12th–13th century'],
 ];
 
+// Cooper Hewitt, Smithsonian Design Museum (checked: each has a photo, Dec 2026). Shown for personal,
+// non-commercial use under the Smithsonian's terms. Rows: [object ID, Smithsonian image ID, artist, piece, year]
+const CH_Q = [
+  ['18631867', 'CHSDM-335D530A247A2-000001', 'Ettore Sottsass', 'Cherries teapot', '1987'],
+  ['404734449', 'CHSDM-285996_01-000001', 'Matteo Thun for Memphis', 'Nefertiti teapot', 'c. 1981'],
+  ['18802757', 'CHSDM-1984-70-1abEllenMcDermott', 'Matteo Thun', 'Corvus Corax teapot', '1982'],
+  ['68268133', 'CHSDM-E54161F7E98F2-000001', 'Hella Jongerius', 'Red White vase', '1998'],
+  ['18635341', 'CHSDM-192518_01', 'Betty Woodman', 'Vase from Trio of Toy Soldiers', '1989'],
+  ['18635343', 'CHSDM-192519_02', 'Betty Woodman', 'Vase from Trio of Toy Soldiers', '1989'],
+  ['18800249', 'CHSDM-1982-8-1EllenMcDermott', 'Wilhelm Kåge for Gustavsberg', 'Argenta dish', 'c. 1940'],
+  ['18805045', 'CHSDM-0D560EA0AD6E2-000001', 'Luigi Colani for Rosenthal', 'Drop creamer', '1971'],
+  ['18694625', 'CHSDM-2011-20-5ab-6abEllenMcDermott', 'Eva Zeisel for Schramberg', '“Gobelin 13” tea set', '1928–30'],
+  ['18668327', 'CHSDM-9C2DEE639D172-000001', 'Theodor Bogler, Velten-Vordamm', 'Pot', 'c. 1930'],
+  ['18694717', 'CHSDM-D7A74882EF222-000001', 'Hedwig Bollhagen, Velten-Vordamm', 'Vase', 'c. 1930'],
+  ['18464441', 'CHSDM-1968-146-1v1EllenMcDermott', 'Gio Ponti for Richard-Ginori', 'Geometria bowl', '1923'],
+  ['18464443', 'CHSDM-1968-146-2EllenMcDermott', 'Gio Ponti for Richard-Ginori', 'Il Pellegrino di Montesanto bowl', '1924'],
+  ['18504657', 'CHSDM-CHP829', 'Viktor Schreckengost, Cowan Pottery', 'The New Yorker (Jazz) bowl', '1931'],
+  ['18694939', 'CHSDM-CA7A9773134F2-000001', 'Margarete Marks, Haël Workshops', 'Bowl', 'c. 1930'],
+  ['18668131', 'CHSDM-11BA193F15582-000001', 'Marcello Fantoni', 'Vase', '1950s'],
+  ['18653345', 'CHSDM-73CDB0E39AD12_04', 'Eva Zeisel for Schramberg', 'Vase, “Scotland” decoration', 'c. 1930'],
+];
+const CH_C = [
+  ['18799935', 'CHSDM-71549B73CCAE2_02', 'Gertrud and Otto Natzler', 'Bowl', '1962'],
+  ['18628853', 'CHSDM-6DB7D27C5A342_02', 'Gertrud and Otto Natzler', 'Bowl with handle', '1939'],
+  ['51589109', 'CHSDM-7616-1-2013MattFlynn', 'Gertrud and Otto Natzler', 'Pot', 'c. 1945'],
+  ['18482365', 'CHSDM-A5F8FF838EF92_02', 'Gertrud and Otto Natzler', 'Vase', '1946'],
+  ['18635711', 'CHSDM-FA59694DB65D2-000001', 'Gertrud and Otto Natzler', 'Bottle', '1966'],
+  ['18504597', 'CHSDM-38E1FF931D0D2-000001', 'Edwin and Mary Scheier', 'Bowl', '1954'],
+  ['18639803', 'CHSDM-1992-23-1MattFlynn', 'Edwin and Mary Scheier', 'Bowl', 'c. 1955–59'],
+  ['18649781', 'CHSDM-CF917C92DF0C2-000001', 'Glidden Parker, Glidden Pottery', 'Bowl', 'c. 1950'],
+  ['18420119', 'CHSDM-3E3218ADEB552-000001', 'Fong Chow', 'Vase', '1956'],
+  ['18420121', 'CHSDM-120298_04', 'Fong Chow', 'Vase', '1956'],
+  ['18800623', 'CHSDM-FAB9585D0BC52-000001', 'Stig Lindberg', 'Vase', '1980'],
+  ['18701045', 'CHSDM-AD82FA3B01E52-000001', 'Roy McMakin for Heath Ceramics', 'Bud vase', '2003'],
+  ['18805043', 'CHSDM-CAC2B140A4DB2-000001', 'Walter Gropius for Rosenthal', 'TAC teapot', '1969'],
+  ['18635707', 'CHSDM-D1385E6BCD922_02', 'Bernard Leach', 'Tree of Life vase', 'c. 1958'],
+  ['18800177', 'CHSDM-1598C9F683FA2-000001', 'Friedl Holzer-Kjellberg for Arabia', 'Rice-porcelain bowl', 'c. 1950'],
+  ['18434229', 'CHSDM-4B2A167EDD442-000001', 'Émile Decoeur', 'Bowl', '1940–50'],
+  ['18504655', 'CHSDM-868B036EC1822-000001', 'Lucy Martin Lewis, Acoma Pueblo', 'Pot', 'c. 1950'],
+  ['18638359', 'CHSDM-1992-10-1abEllenMcDermott', 'Hermann Gretsch for Arzberg', 'Teapot', '1930–31'],
+  ['68268567', 'CHSDM-A423F64517C22-000001', 'Ladislav Sutnar', 'Teapot', 'c. 1929'],
+  ['18636385', 'CHSDM-C7BBFD20CCEF2-000001', 'Russel Wright', 'American Modern teapot', 'c. 1952'],
+];
+
 const VAM = { museum: 'Victoria and Albert Museum, London', short: 'the V&A' };
 const MET = { museum: 'The Metropolitan Museum of Art, New York', short: 'The Met' };
+const CH = { museum: 'Cooper Hewitt, New York', short: 'the Cooper Hewitt' };
 const row = ([id, img, artist, title, year]) => ({
   id, artist, title, year, ...VAM,
   image: `https://framemark.vam.ac.uk/collections/${img}/full/!900,900/0/default.jpg`,
@@ -203,10 +248,18 @@ const metRow = ([id, img, artist, title, year]) => ({
   image: `https://images.metmuseum.org/CRDImages/${img}`,
   url: `https://www.metmuseum.org/art/collection/search/${id}`,
 });
+const chRow = ([id, img, artist, title, year]) => ({
+  id: `ch-${id}`, artist, title, year, ...CH,
+  image: `https://ids.si.edu/ids/deliveryService?id=${img}&max_w=1200`,
+  url: `https://collection.cooperhewitt.org/objects/${id}/`,
+});
 // Which museum a piece (or a saved piece, which keeps only its link) comes from.
-export const museumOf = (p) => (/metmuseum\.org/.test(p?.url || '') ? MET : VAM);
-export const QUIRKY = [...Q.map(row), ...MET_Q.map(metRow)];
-export const CALM = [...P.map(row), ...MET_C.map(metRow)];
+export const museumOf = (p) => {
+  const u = p?.url || '';
+  return /metmuseum\.org/.test(u) ? MET : /cooperhewitt\.org/.test(u) ? CH : VAM;
+};
+export const QUIRKY = [...Q.map(row), ...MET_Q.map(metRow), ...CH_Q.map(chRow)];
+export const CALM = [...P.map(row), ...MET_C.map(metRow), ...CH_C.map(chRow)];
 export const PIECES = [...QUIRKY, ...CALM];
 
 // A step that shares no factor with the list length, so every piece comes round
@@ -216,22 +269,29 @@ const stepFor = (n) => { let s = 41; while (gcd(s, n) !== 1) s++; return s; };
 const pick = (list, k) => { const n = list.length; return list[(((k * stepFor(n)) % n) + n) % n]; };
 
 // Three days in four bring a quirky, flamboyant piece; the fourth, a quieter one.
-// From 23 Dec 2026 (when The Met joined) pieces not yet shown come first, in this order, with
+// From 23 Dec 2026 (when The Met and then the Cooper Hewitt joined) pieces not yet shown come first, in this order, with
 // makers alternating; after that the full lists cycle as before. Bold pieces three days in four,
 // a quieter one on the fourth.
 const FROM = Math.floor(Date.parse('2026-12-23T00:00:00Z') / 864e5);
 const FIRST_Q = [
-  'met-19874', 'met-670806', 'met-20358', 'O77990', 'met-19876', 'O83515', 'met-19873', 'O132609',
-  'met-20357', 'O151773', 'met-19875', 'O1725551', 'met-19879', 'O341754', 'met-20154', 'O1241465',
-  'met-19878', 'O79796', 'met-20145', 'O141720', 'met-19877', 'met-207713', 'met-716909', 'met-823195',
-  'O150349', 'O12493', 'met-658718', 'met-239487', 'met-210899',
+  'met-19874', 'ch-18631867', 'met-670806', 'ch-18635341', 'met-20358', 'ch-18464441', 'O77990',
+  'ch-68268133', 'met-19876', 'ch-404734449', 'O83515', 'ch-18504657', 'met-19873', 'ch-18694717',
+  'O132609', 'ch-18635343', 'met-20357', 'ch-18805045', 'O151773', 'ch-18694625', 'met-19875',
+  'ch-18668131', 'O1725551', 'ch-18802757', 'met-19879', 'ch-18800249', 'O341754', 'ch-18464443',
+  'met-20154', 'ch-18694939', 'O1241465', 'ch-18668327', 'met-19878', 'ch-18653345', 'O79796',
+  'met-20145', 'O141720', 'met-19877', 'met-207713', 'met-716909', 'met-823195', 'O150349',
+  'O12493', 'met-658718', 'met-239487', 'met-210899',
 ];
 const FIRST_C = [
-  'met-63148', 'met-45432', 'met-42465', 'met-902199', 'met-827671', 'met-62607', 'met-48117', 'met-50234',
-  'met-63180', 'met-851661', 'met-50233', 'O19254', 'O19247', 'O19255', 'O19249', 'O19256',
-  'O19252', 'O19248', 'O1278331', 'O1278330', 'O1278329', 'O1278326', 'O19649', 'O19645',
-  'O19653', 'O1192588', 'O155532', 'O145681', 'O154725', 'O19568', 'O1325823', 'O1486317',
-  'O1459729', 'O19324', 'O1370001', 'O1257304', 'O1370002', 'O1300082', 'O1300080', 'O1300076',
+  'met-63148', 'ch-18799935', 'met-45432', 'ch-18635707', 'met-42465', 'ch-18800177', 'met-902199',
+  'ch-18504597', 'met-827671', 'ch-18628853', 'met-62607', 'ch-18420119', 'met-48117', 'ch-18805043',
+  'met-50234', 'ch-18504655', 'met-63180', 'ch-51589109', 'met-851661', 'ch-18434229', 'met-50233',
+  'ch-18800623', 'O19254', 'ch-18649781', 'O19247', 'ch-18482365', 'O19255', 'ch-18638359',
+  'O19249', 'ch-18639803', 'O19256', 'ch-18420121', 'O19252', 'ch-18701045', 'O19248',
+  'ch-18635711', 'O1278331', 'ch-68268567', 'O1278330', 'ch-18636385', 'O1278329', 'O1278326',
+  'O19649', 'O19645', 'O19653', 'O1192588', 'O155532', 'O145681', 'O154725',
+  'O19568', 'O1325823', 'O1486317', 'O1459729', 'O19324', 'O1370001', 'O1257304',
+  'O1370002', 'O1300082', 'O1300080', 'O1300076',
 ];
 const byId = new Map([...QUIRKY, ...CALM].map((p) => [p.id, p]));
 
