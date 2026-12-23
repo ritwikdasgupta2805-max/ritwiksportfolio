@@ -2697,3 +2697,12 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .note-card:active { transform: none; box-shadow:
     inset 3px 4px 10px rgba(150,115,70,.16), inset -3px -3px 8px rgba(255,255,255,.9),
     -4px -4px 10px rgba(255,255,255,.9), 4px 6px 12px rgba(110,90,60,.12); }
+/* deeper raised shadow on idea cards */
+.note-card, .note-card:not(.has-photo) {
+  box-shadow:
+    inset 2px 2px 1px rgba(255,255,255,.95), inset -2px -3px 3px rgba(150,115,70,.14),
+    inset 6px 6px 14px rgba(255,255,255,.55), inset -6px -8px 16px rgba(150,115,70,.1),
+    -10px -10px 22px rgba(255,255,255,1),
+    18px 26px 44px rgba(95,72,40,.38), 8px 11px 18px rgba(95,72,40,.22), 2px 3px 5px rgba(95,72,40,.14);
+}
+.idea-col, .notes-grid, .notes-grid[data-n] { gap: 22px; }
