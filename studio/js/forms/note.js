@@ -3,13 +3,13 @@ import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
-import { h, sheet, toastError } from '../ui.js';
+import { h, sheet, toastError, autoGrow } from '../ui.js';
 import { imagePicker } from '../images.js';
 
 export function openNoteForm(existing = null, { onSaved } = {}) {
   const n = existing || {};
   const titleI = h('input', { class: 'note-title-in', placeholder: 'Title', value: n.title || '', 'aria-label': 'Title', autocapitalize: 'sentences' });
-  const bodyI = h('textarea', { class: 'note-body-in', placeholder: 'Write anything…', 'aria-label': 'Idea', rows: 6 }, n.body || '');
+  const bodyI = autoGrow(h('textarea', { class: 'note-body-in', placeholder: 'Write anything…', 'aria-label': 'Idea', rows: 6 }, n.body || ''));
   const grow = () => { bodyI.style.height = 'auto'; bodyI.style.height = Math.max(140, bodyI.scrollHeight) + 'px'; };
   bodyI.addEventListener('input', grow);
   const photos = imagePicker({ existing: n.media || [], kind: 'note', links: n.id ? { note_id: n.id } : null, label: 'Add photos' });

@@ -2716,3 +2716,6 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .imp-q { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2, inherit); }
 .imp-total { display: flex; justify-content: space-between; padding: 12px 0 16px; font-size: 16px; }
 .imp-status { margin-top: 10px; min-height: 1.2em; }
+
+/* Text boxes grow with their text; the sheet scrolls instead of the box */
+.field textarea, .note-body-in { resize: none; overflow: hidden; }

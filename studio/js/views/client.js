@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { DELETE } from '../delete.js';
-import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put, todayISO, sheet } from '../ui.js';
+import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put, todayISO, sheet, autoGrow } from '../ui.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
@@ -60,7 +60,7 @@ export async function render(page, [id], query) {
       : h('button', { type: 'button', class: 'rv-link cl-addnote', onclick: () => editNote() }, icon('plus'), 'Add a note'));
 
   function editNote() {
-    const ta = h('textarea', { rows: 5, value: c.notes || '', placeholder: 'Shipping, preferences, anything to remember', autocapitalize: 'sentences' });
+    const ta = autoGrow(h('textarea', { rows: 5, value: c.notes || '', placeholder: 'Shipping, preferences, anything to remember', autocapitalize: 'sentences' }));
     ta.value = c.notes || '';
     const save = h('button', { class: 'btn primary' }, 'Save');
     const s = sheet({ title: 'Notes', body: h('div', { class: 'form' }, ta), foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), save] });

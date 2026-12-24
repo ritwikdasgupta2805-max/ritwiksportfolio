@@ -323,7 +323,23 @@ export function field(label, control, { hint, optional, full, cls = '', group = 
   return f;
 }
 export const input = (attrs = {}) => h('input', { type: 'text', autocomplete: 'off', ...attrs });
-export const textarea = (attrs = {}) => h('textarea', { rows: 3, ...attrs });
+// Text boxes grow to show all their text (the sheet around them scrolls), so long notes can be read
+// and edited whole. `rows` is the smallest height.
+export function autoGrow(ta) {
+  let w = 0;
+  const fit = () => {
+    if (!ta.isConnected) return;
+    const st = getComputedStyle(ta);
+    const edge = parseFloat(st.borderTopWidth) + parseFloat(st.borderBottomWidth);
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(ta.scrollHeight + edge, ta.offsetHeight) + 'px';
+  };
+  ta.addEventListener('input', fit);
+  new ResizeObserver(([e]) => { const nw = Math.round(e.contentRect.width); if (nw && nw !== w) { w = nw; fit(); } }).observe(ta);
+  ta.fit = fit;
+  return ta;
+}
+export const textarea = (attrs = {}) => autoGrow(h('textarea', { rows: 3, ...attrs }));
 export function select(options, value, attrs = {}) {
   const s = h('select', attrs, options.map((o) => {
     const [v, label] = Array.isArray(o) ? o : [o.value ?? o.id ?? o, o.label ?? o.name ?? o];
