@@ -40,9 +40,7 @@ export async function render(page, _params, query = {}) {
     data = last = { ...md, todos };
     // what's waiting, in one quiet line under the greeting
     const g = groupTodos(todos);
-    const unpaid = (md.invoices || []).filter((i) => i.status !== 'paid').length;
-    const bits = [g.overdue.length && `${g.overdue.length} overdue`, g.today.length && `${g.today.length} due today`,
-      unpaid && `${unpaid} invoice${unpaid > 1 ? 's' : ''} unpaid`].filter(Boolean);
+    const bits = [g.overdue.length && `${g.overdue.length} overdue`, g.today.length && `${g.today.length} due today`].filter(Boolean);
     summary.textContent = bits.length ? bits.join(', ') : 'Nothing waiting. Nice.';
   }
   catch (e) {
