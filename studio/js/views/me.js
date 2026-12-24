@@ -26,10 +26,9 @@ export async function render(page, _params, query = {}) {
   const tabs = seg([['todo', 'To do'], ['notes', 'Ideas'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t) => {
     state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
   }, { cls: 'big' });
-  const summary = h('p', { class: 'me-sum' });
   put(page,
     h('header', { class: 'head me-head' },
-      h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul'), summary),
+      h('div', { class: 'me-id' }, h('h1', null, 'Hi Parul')),
       h('a', { class: 'me-gear', href: '#/settings', 'aria-label': 'Settings' }, icon('settings'))),
     h('div', { class: 'seg-row' }, tabs));
   const body = h('div', null, skeleton(5));
@@ -38,10 +37,6 @@ export async function render(page, _params, query = {}) {
   try {
     const [md, todos] = await Promise.all([api.rpc('me_data'), api.rpc('todo_list')]);
     data = last = { ...md, todos };
-    // what's waiting, in one quiet line under the greeting
-    const g = groupTodos(todos);
-    const bits = [g.overdue.length && `${g.overdue.length} overdue`, g.today.length && `${g.today.length} due today`].filter(Boolean);
-    summary.textContent = bits.length ? bits.join(', ') : 'Nothing waiting. Nice.';
   }
   catch (e) {
     if (/me_data|todo_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) {
