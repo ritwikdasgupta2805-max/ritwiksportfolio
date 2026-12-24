@@ -97,7 +97,7 @@ export function mountBackdrop(piece) {
     document.body.prepend(el);
   }
   document.body.classList.add('has-sky');
-  const known = remembered(piece.id);
+  const known = piece.tint || remembered(piece.id);
   if (known) { paint(known); return; }
   paint([236, 234, 230]);   // neutral until the photo has been read
   const img = new Image();

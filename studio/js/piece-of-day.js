@@ -188,7 +188,6 @@ const MET_C = [
   ['42465', 'as/web-large/DP342538.jpg', 'Jun ware, China', 'Bowl', 'first half 12th century'],
   ['50233', 'as/web-large/DP-46058-001.jpg', 'Jun ware, China', 'Bowl with copper-red splash', '12th–13th century'],
   ['48117', 'as/web-large/DP-18153-001.jpg', 'Jian ware, China', 'Hare’s-fur tea bowl', '11th–12th century'],
-  ['50234', 'as/web-large/34_113_8_O.jpg', 'Longquan ware, China', 'Celadon bowl', '12th–13th century'],
 ];
 
 // Cooper Hewitt, Smithsonian Design Museum (checked: each has a photo, Dec 2026). Shown for personal,
@@ -243,8 +242,40 @@ const row = ([id, img, artist, title, year]) => ({
   image: `https://framemark.vam.ac.uk/collections/${img}/full/!900,900/0/default.jpg`,
   url: `https://collections.vam.ac.uk/item/${id}/`,
 });
+// The Met's image server won't let a page read a photo's colours (its redirect has no cross-site
+// permission), so each piece's colour is worked out ahead of time, the same way backdrop.js does it.
+const MET_TINT = {
+  '19874': [190, 158, 75],
+  '20358': [112, 23, 27],
+  '19876': [127, 24, 44],
+  '19873': [156, 126, 108],
+  '20357': [171, 127, 109],
+  '19875': [79, 83, 87],
+  '19879': [84, 80, 85],
+  '20154': [82, 61, 31],
+  '19878': [144, 114, 93],
+  '20145': [107, 64, 41],
+  '19877': [137, 128, 118],
+  '716909': [86, 63, 50],
+  '670806': [43, 73, 83],
+  '823195': [116, 62, 26],
+  '658718': [27, 99, 101],
+  '239487': [84, 56, 45],
+  '210899': [24, 106, 113],
+  '207713': [26, 38, 72],
+  '63148': [192, 110, 71],
+  '63180': [99, 59, 40],
+  '902199': [81, 48, 38],
+  '827671': [56, 43, 33],
+  '62607': [12, 22, 25],
+  '45432': [217, 217, 213],
+  '851661': [165, 173, 162],
+  '42465': [120, 136, 130],
+  '50233': [89, 95, 95],
+  '48117': [31, 30, 29],
+};
 const metRow = ([id, img, artist, title, year]) => ({
-  id: `met-${id}`, artist, title, year, ...MET,
+  id: `met-${id}`, artist, title, year, ...MET, tint: MET_TINT[id],
   image: `https://images.metmuseum.org/CRDImages/${img}`,
   url: `https://www.metmuseum.org/art/collection/search/${id}`,
 });
@@ -285,7 +316,7 @@ const FIRST_Q = [
 const FIRST_C = [
   'met-63148', 'ch-18799935', 'met-45432', 'ch-18635707', 'met-42465', 'ch-18800177', 'met-902199',
   'ch-18504597', 'met-827671', 'ch-18628853', 'met-62607', 'ch-18420119', 'met-48117', 'ch-18805043',
-  'met-50234', 'ch-18504655', 'met-63180', 'ch-51589109', 'met-851661', 'ch-18434229', 'met-50233',
+  'ch-18504655', 'met-63180', 'ch-51589109', 'met-851661', 'ch-18434229', 'met-50233',
   'ch-18800623', 'O19254', 'ch-18649781', 'O19247', 'ch-18482365', 'O19255', 'ch-18638359',
   'O19249', 'ch-18639803', 'O19256', 'ch-18420121', 'O19252', 'ch-18701045', 'O19248',
   'ch-18635711', 'O1278331', 'ch-68268567', 'O1278330', 'ch-18636385', 'O1278329', 'O1278326',
