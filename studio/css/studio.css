@@ -2615,7 +2615,7 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
    Whoever owes money first, as rose cards; then everyone else A to Z under letter headings,
    with call / WhatsApp buttons on every client and an A–Z index on the right. */
 .ct { position: relative; }
-.ct.has-index { padding-right: 18px; }
+
 .ct-head { display: flex; align-items: center; gap: 8px; margin: 2px 4px 10px; font-size: 14px; font-weight: 600; color: var(--ink-2, #424245); }
 .ct-head-all { margin-top: 22px; }
 .ct-dot { width: 9px; height: 9px; border-radius: 50%; background: #c0374c; }

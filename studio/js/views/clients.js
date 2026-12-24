@@ -57,7 +57,7 @@ export async function render(page) {
 
 // Phones, phone-book style. Whoever owes money comes first, as rose colour cards (largest amount at
 // the top) with the amount and call / WhatsApp buttons. Everyone else follows A to Z under letter
-// headings, as plain rows with the same buttons, and an A–Z index on the right jumps to a letter.
+// headings, as plain rows with the same buttons.
 function mobileList(rows) {
   const detail = (c) => c.active_orders ? `${c.active_orders} active order${c.active_orders > 1 ? 's' : ''}`
     : paise(c.received) > 0 ? `${inr(Math.round(paise(c.received) / 100) * 100)} paid in total` : (fmtPhone(c.phone) || 'No orders yet');
@@ -91,15 +91,5 @@ function mobileList(rows) {
     owe.length ? [h('div', { class: 'ct-head' }, h('span', { class: 'ct-dot' }), 'Owes you', h('span', { class: 'ct-total' }, inr(Math.round(total / 100) * 100))), oweCards] : null,
     rest.length && owe.length ? h('div', { class: 'ct-head ct-head-all' }, 'Everyone') : null,
     book);
-  // the A–Z index lives on the screen edge (outside the page, which may be moving), and goes when the page does
-  document.querySelectorAll('.ct-index').forEach((n) => n.remove());
-  const index = letters.length > 4 ? h('nav', { class: 'ct-index', 'aria-label': 'Jump to letter' }, letters.map((l) => h('button', { type: 'button', onclick: () => document.getElementById(`ct-${l}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, l))) : null;
-  if (index) {
-    document.body.append(index);
-    const gone = () => { if (!wrap.isConnected) { index.remove(); removeEventListener('hashchange', gone); } };
-    addEventListener('hashchange', () => setTimeout(gone, 50));
-  }
-
-  if (index) wrap.classList.add('has-index');
   return wrap;
 }
