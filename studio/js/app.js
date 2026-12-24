@@ -217,26 +217,60 @@ async function route({ animate = true } = {}) {
 async function start() {
   if (!api.configured()) return setupScreen();
   if (!api.session) return loginScreen();
-  try {
-    let [r, v] = await Promise.all([api.rpc('claim_studio'), schemaVersion()]);   // both at once
-    if (!r?.member) return notMemberScreen();
-    if (v != null && v < NEEDS_SCHEMA) v = await schemaVersion();   // a brand-new member's first check can run before they're in
-    if (!(await schemaOk(v))) return;
-  } catch (e) {
+  // Opened before on this phone with the checks passed: draw Today straight away from the copies kept
+  // on the phone, and run the membership and database checks behind it. Only if one fails does the
+  // screen change. First open (or after an update that needs a newer database) waits for the checks.
+  if (wasOk() >= NEEDS_SCHEMA) {
+    open();
+    checks().then((ok) => { if (!ok) { main = null; closeAllSheets(); } }).catch(() => {});   // offline: keep going
+    return;
+  }
+  try { if (!(await checks())) return; }
+  catch (e) {
     if (!api.session) return loginScreen(e.message);
     clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card' }, brandMark(), h('h1', null, 'Can’t open the studio'),
       h('p', null, e.message), h('button', { class: 'btn primary block', onclick: start }, 'Try again'))));
     return;
   }
+  open();
+}
+const OK_KEY = 'studio.ok.v1';
+const userId = () => api.session?.user?.id || '';
+function wasOk() { try { const o = JSON.parse(localStorage.getItem(OK_KEY) || 'null'); return o?.user === userId() ? o.schema : 0; } catch { return 0; } }
+function rememberOk(v) { try { v ? localStorage.setItem(OK_KEY, JSON.stringify({ user: userId(), schema: v })) : localStorage.removeItem(OK_KEY); } catch {} }
+// true when this person is a member and the database is new enough; otherwise shows the right screen
+async function checks() {
+  let [r, v] = await Promise.all([api.rpc('claim_studio'), schemaVersion()]);   // both at once
+  if (!r?.member) { rememberOk(0); notMemberScreen(); return false; }
+  if (v != null && v < NEEDS_SCHEMA) v = await schemaVersion();   // a brand-new member's first check can run before they're in
+  if (!(await schemaOk(v))) { rememberOk(0); return false; }
+  if (v != null) rememberOk(v);
+  return true;
+}
+function open() {
   layout();
   store.rerender = () => route({ animate: false });
   api.onStale = () => store.rerender?.();
   store.lookups().catch(() => {});
-  await route();
+  route().then(warmUp);
+}
+// Once Today is on screen and the phone is idle, quietly fetch the other tabs' pages and data, so the
+// first tap on each opens at once.
+let warmed = false;
+function warmUp() {
+  if (warmed) return; warmed = true;
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+  idle(() => {
+    if (navigator.connection?.saveData) return;
+    ['./views/projects.js', './views/clients.js', './views/finance.js', './views/pieces.js', './views/me.js', './views/project.js', './views/client.js']
+      .forEach((m) => import(m).catch(() => {}));
+    const calls = [['project_list'], ['client_list'], ['transaction_list', { include_deleted: true }], ['me_data'], ['note_list'], ['product_list'], ['gallery'], ['studio_photos']];
+    (async () => { for (const [fn, a] of calls) { if (!main) return; await api.prefetch(fn, a || {}).catch(() => {}); } })();
+  }, { timeout: 3000 });
 }
 
 window.addEventListener('hashchange', () => { if (main) { closeAllSheets(); route(); } });
-api.onAuth((s) => { if (!s && main) { main = null; closeAllSheets(); loginScreen('Your session has ended. Please log in again.'); } });
+api.onAuth((s) => { if (!s) rememberOk(0); if (!s && main) { main = null; closeAllSheets(); loginScreen('Your session has ended. Please log in again.'); } });
 window.addEventListener('unhandledrejection', (e) => { if (e.reason?.message) toastError(e.reason); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -1,8 +1,9 @@
 // Keeps the app's own files on the device, one complete set per release, so the app opens without
 // asking GitHub for each of its ~50 files. A new release (a new VERSION) downloads its whole set in
 // the background, then takes over and the app reloads into it once nothing is open.
-// Never caches database calls or photos – those stay private and live.
-const VERSION = 'v232';           // bump on every release (dev/bump.sh) so phones pick up the new set
+// Never caches database calls. Photos are kept in a separate store on this phone, so a photo seen once opens
+// at once next time (the app clears that store when someone logs out).
+const VERSION = 'v234';           // bump on every release (dev/bump.sh) so phones pick up the new set
 const CACHE = 'studio-' + VERSION;
 // FILES-START (written by dev/bump.sh)
 const FILES = [
@@ -77,10 +78,33 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil(
-  caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith('studio')).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+  caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PHOTOS && k.startsWith('studio')).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+
+// Studio photos (signed links: the same photo keeps its address without the ?token) and the museum
+// pictures on Today. Kept across releases; the oldest go once there are more than PHOTO_MAX.
+const PHOTOS = 'studio-photos', PHOTO_MAX = 600;
+const isPhoto = (u) => u.pathname.includes('/storage/v1/object/sign/studio/') ||
+  ['ids.si.edu', 'framemark.vam.ac.uk'].includes(u.hostname);   // not the Met: its redirect won't share, so it can't be kept
+async function photo(req, url) {
+  const c = await caches.open(PHOTOS);
+  const key = url.hostname === 'ids.si.edu' ? url.href : url.origin + url.pathname;   // the Smithsonian's id is in the query
+  const hit = await c.match(key);
+  if (hit) return hit;
+  let res;
+  try { res = await fetch(url.href, { mode: 'cors', credentials: 'omit' }); }
+  catch { return fetch(req); }                       // a site that won't share (e.g. a redirect without permission): load it normally
+  if (res.ok) {
+    c.put(key, res.clone()).then(async () => {
+      const keys = await c.keys();
+      for (const k of keys.slice(0, Math.max(0, keys.length - PHOTO_MAX))) await c.delete(k);
+    }).catch(() => {});
+  }
+  return res;
+}
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  if (e.request.method === 'GET' && isPhoto(url)) { e.respondWith(photo(e.request, url)); return; }
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.includes('/studio/')) return;
   if (url.pathname.includes('/studio/dev/') || url.pathname.includes('/storage/') || url.pathname.includes('/rest/')) return;
   e.respondWith((async () => {

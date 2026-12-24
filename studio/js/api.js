@@ -13,7 +13,7 @@ function readSession() {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
 }
 function writeSession(s) {
-  if (!s) forgetReads();
+  if (!s) { forgetReads(); forgetSigned(); }
   session = s;
   try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch {}
   listeners.forEach((fn) => fn(s));
@@ -155,7 +155,7 @@ function forgetReads() { readsGen++; reads.clear(); clearTimeout(persistTimer); 
 let staleTimer;
 function pageChanged() { clearTimeout(staleTimer); staleTimer = setTimeout(() => api.onStale?.(), 50); }
 
-async function readRpc(fn, args) {
+async function readRpc(fn, args, quiet = false) {
   const key = fn + ':' + JSON.stringify(args);
   const have = reads.get(key);
   const fetchFresh = async () => {
@@ -165,6 +165,7 @@ async function readRpc(fn, args) {
     if (gen === readsGen) { reads.set(key, { json, at: Date.now() }); persistReads(); }
     return { r, json };
   };
+  if (quiet) { if (!have?.at || Date.now() - have.at > 3000) await fetchFresh(); return; }   // prefetch: keep a fresh copy, redraw nothing
   if (!have) return (await fetchFresh()).r;
   // shown from the copy; refresh it (at most every 3 s per page) and redraw only if something differs
   if (Date.now() - have.at > 3000 && !have.loading) {
@@ -193,10 +194,11 @@ export const api = {
   },
   async logout() {
     try { await request('/auth/v1/logout', { body: {} }); } catch {}
-    signed.clear();
     writeSession(null);
   },
 
+  // Fetch a page's data ahead of time (kept as its copy) without redrawing the page on screen.
+  prefetch: (fn, args = {}) => (READS.has(fn) ? readRpc(fn, args, true) : Promise.resolve()),
   rpc: async (fn, args = {}) => {
     if (READS.has(fn)) return readRpc(fn, args);
     const change = !NEUTRAL.has(fn);
@@ -221,23 +223,47 @@ export const api = {
     const list = paths.filter(Boolean);
     if (list.length) await request(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: { prefixes: list } });
   },
-  // Signed URLs are cached for 50 minutes (they last 60).
+  // Signed photo links last 3 days and are kept on this phone (like the login) and reused for 2½ of them.
+  // The same link each time means the browser and the app's photo store find the photo already saved,
+  // and no request is needed before a photo can start loading. Logging out forgets them.
   async signedUrls(paths) {
     const now = Date.now();
     const need = [...new Set(paths.filter((p) => p && !(signed.get(p)?.exp > now)))];
     if (need.length) {
       for (let i = 0; i < need.length; i += 100) {
         const chunk = need.slice(i, i + 100);
-        const out = await request(`/storage/v1/object/sign/${BUCKET}`, { body: { expiresIn: 3600, paths: chunk } });
-        for (const r of out || []) if (r.signedURL) signed.set(r.path, { url: CONFIG.url + '/storage/v1' + r.signedURL, exp: now + 50 * 60_000 });
+        const out = await request(`/storage/v1/object/sign/${BUCKET}`, { body: { expiresIn: 3 * 86400, paths: chunk } });
+        for (const r of out || []) if (r.signedURL) signed.set(r.path, { url: CONFIG.url + '/storage/v1' + r.signedURL, exp: now + 2.5 * 86400_000 });
       }
+      saveSigned();
     }
     const map = {};
     for (const p of paths) if (signed.get(p)) map[p] = signed.get(p).url;
     return map;
   },
 };
+const SIGNED_KEY = 'studio.signed.v1';
 const signed = new Map();
+try {
+  const now = Date.now();
+  for (const [p, v] of Object.entries(JSON.parse(localStorage.getItem(SIGNED_KEY) || '{}'))) if (v.exp > now) signed.set(p, v);
+} catch {}
+let signedTimer;
+function saveSigned() {
+  clearTimeout(signedTimer);
+  signedTimer = setTimeout(() => {
+    try {
+      const now = Date.now(), o = {};
+      [...signed].filter(([, v]) => v.exp > now).slice(-1500).forEach(([p, v]) => (o[p] = v));
+      localStorage.setItem(SIGNED_KEY, JSON.stringify(o));
+    } catch {}
+  }, 300);
+}
+function forgetSigned() {
+  signed.clear(); clearTimeout(signedTimer);
+  try { localStorage.removeItem(SIGNED_KEY); } catch {}
+  try { caches.delete('studio-photos'); } catch {}
+}
 
 // Batches every <img> that needs a signed URL in the same tick into one request.
 let pending = new Map();

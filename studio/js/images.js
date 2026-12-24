@@ -361,7 +361,11 @@ export { toast };
 // Museum photos sometimes arrive cut short (the connection drops partway and only the top is drawn).
 // Fetch the whole file first, check it all arrived, and only then show it; a short or failed download
 // is tried again, up to three times, then the plain link is used as a last resort.
+// Sites that won't share their files with the page (the Met's redirect has no permission header): load those
+// the normal way at once, instead of failing three times first.
+const NO_SHARE = /^https:\/\/images\.metmuseum\.org\//;
 export async function loadWhole(img, url, { tries = 3 } = {}) {
+  if (NO_SHARE.test(url)) tries = 0;
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetch(i ? `${url}${url.includes('?') ? '&' : '?'}r=${i}` : url, { mode: 'cors', cache: i ? 'reload' : 'default' });
