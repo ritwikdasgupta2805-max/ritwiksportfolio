@@ -31,6 +31,7 @@ const ROUTES = [
   [/^settings$/, () => import('./views/settings.js')],
   [/^me$/, () => import('./views/me.js')],
   [/^me\/invoices\/([\w-]+)$/, () => import('./views/invoice.js')],
+  [/^import\/([\w-]+)$/, () => import('./views/import.js')],
 ];
 
 function parseHash() {

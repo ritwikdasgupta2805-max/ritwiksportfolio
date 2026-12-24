@@ -2706,3 +2706,13 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
     18px 26px 44px rgba(95,72,40,.38), 8px 11px 18px rgba(95,72,40,.22), 2px 3px 5px rgba(95,72,40,.14);
 }
 .idea-col, .notes-grid, .notes-grid[data-n] { gap: 22px; }
+
+/* One-time project import */
+.imp .imp-name { margin: 0 0 4px; font-size: 20px; }
+.imp-lines { margin: 14px 0 4px; border-top: .5px solid var(--line); }
+.imp-line { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: .5px solid var(--line); font-size: 15px; }
+.imp-src { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.imp-src.warn { color: #b4562f; }
+.imp-q { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2, inherit); }
+.imp-total { display: flex; justify-content: space-between; padding: 12px 0 16px; font-size: 16px; }
+.imp-status { margin-top: 10px; min-height: 1.2em; }
