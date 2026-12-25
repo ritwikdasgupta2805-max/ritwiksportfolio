@@ -1,8 +1,8 @@
 // Hand-built SVG charts (no library). Amounts come in as integer paise.
-// Colours were checked for colour-blind separation: income #007F6C, expense #F26A12.
+// Colours were checked for colour-blind separation: income #00967A, expense #FB6508.
 import { h, inr } from './ui.js';
 
-export const C = { income: '#007F6C', expense: '#F26A12', net: '#1B2A63', single: '#1D4ED2' };
+export const C = { income: '#00967A', expense: '#FB6508', net: '#2A2F9A', single: '#1B4DF5' };
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...kids) => {
   const el = document.createElementNS(NS, tag);

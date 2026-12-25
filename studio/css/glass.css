@@ -6,21 +6,34 @@
 
 :root {
   /* palette */
-  --porcelain: #F7F5F5; --ink-3: #6F6B75; --line: rgba(50, 40, 60, .11); --line-2: rgba(50, 40, 60, .2);
-  --cobalt: #1D4ED2; --cobalt-2: #2F62EA; --cobalt-wash: #E1E9FF;
-  --celadon: #007A68; --celadon-wash: #D2F1E9; --iron: #D6342B; --iron-wash: #FFE3DD; --ochre: #B14A00; --ochre-wash: #FFE6CC;
-  --g-cobalt: #1D4ED2; --g-turquoise: #0A7FB0; --g-jade: #007F6C; --g-chun: #7B45CC;
-  --g-copper: #DB3672; --g-honey: #DC5400; --g-iris: #B04BC0; --g-midnight: #1B2A63;
+  --porcelain: #F1EFF3; --ink-3: #6F6B75; --line: rgba(50, 40, 60, .11); --line-2: rgba(50, 40, 60, .2);
+  --cobalt: #1B4DF5; --cobalt-2: #3B69FF; --cobalt-wash: #DFE7FF;
+  --celadon: #008069; --celadon-wash: #C9F5E8; --iron: #E02A2A; --iron-wash: #FFE0DA; --ochre: #C24A00; --ochre-wash: #FFE3C4;
+  --g-cobalt: #1B4DF5; --g-turquoise: #008ACC; --g-jade: #00967A; --g-chun: #8038F0;
+  --g-copper: #F02474; --g-honey: #EE5500; --g-iris: #C233D6; --g-midnight: #2A2F9A;
   /* the glass */
   --rim: inset 0 0 0 .75px rgba(255, 255, 255, .85), inset 0 1.25px .5px rgba(255, 255, 255, 1), inset 0 -1px .5px rgba(255, 255, 255, .55);
   --edge: 0 0 0 .5px rgba(50, 40, 60, .13);
-  --lift: var(--rim), var(--edge), 0 1px 2px rgba(50, 40, 60, .05), 0 12px 28px -14px rgba(50, 40, 60, .2);
-  --glass: linear-gradient(180deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .68));
   --glass-btn: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62));
   --gloss: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .05));
   --rim-tint: inset 0 0 0 .75px rgba(255, 255, 255, .28), inset 0 1.25px .5px rgba(255, 255, 255, .6), inset 0 -1px .5px rgba(255, 255, 255, .28);
   --spring: cubic-bezier(.3, 1.45, .5, 1);
   --settle: cubic-bezier(.32, .72, 0, 1);
+}
+
+/* white glass: a soft diagonal sheen, light pooled in the top left, and the section's colour glowing faintly in the lower edge
+   (set on body so it follows each section's colour) */
+body {
+  --glass:
+    linear-gradient(112deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .85) 41%, rgba(255, 255, 255, .85) 47%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 60%),
+    radial-gradient(110% 90% at 100% 100%, color-mix(in srgb, var(--glaze) 13%, transparent), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .6));
+  --lift:
+    inset 1.25px 1.5px 1px #fff, inset -1px -1.25px 1px rgba(255, 255, 255, .95),
+    inset 0 -14px 18px -16px color-mix(in srgb, var(--glaze) 48%, transparent), inset 0 0 12px rgba(255, 255, 255, .75),
+    0 0 0 .6px color-mix(in srgb, var(--glaze) 22%, rgba(50, 40, 60, .24)),
+    0 2px 4px -1px rgba(50, 40, 60, .07), 0 16px 30px -16px color-mix(in srgb, var(--glaze) 32%, rgba(50, 40, 60, .32));
 }
 
 /* ---------------- the background: a light scatter of polka dots in the section's colour, only along the right edge and foot of the screen */
@@ -38,16 +51,18 @@ body.has-sky[data-section=""] .app::before { opacity: .13; }
 
 /* ---------------- cards */
 .panel, .prod-card, .figures > div, .figures > .figure-btn, .actions-list, .now-card, .bd-list, .bd-net, .hl, .bf-card, .nz-msg,
-.cl-stats, .cl-stats.cl-grid, .cl-pill, .wp-card, .cb-row, .sync-card, .inv-sec, .choice-list .choice, .item-card, .sheet .item-card, .sheet .stage-edit, .stage-edit,
+.cl-stats, .cl-stats.cl-grid, .wp-card, .cb-row, .sync-card, .inv-sec, .choice-list .choice, .item-card, .sheet .item-card, .sheet .stage-edit, .stage-edit,
 .tx-more, .ctag-offer, .quick button {
   background: var(--glass); border-color: transparent; box-shadow: var(--lift);
 }
+.cl-pill { background: var(--glass-btn); border-color: transparent; box-shadow: var(--rim), var(--edge), 0 6px 14px -9px rgba(50, 40, 60, .35); }
 .cl-pill.plain, .tx-list .tx-more, .choice-list .choice.new { background: none; box-shadow: none; }
 .choice-list .choice.new { box-shadow: 0 0 0 1px var(--line-2) inset; }
 /* real frost where a page has only a few cards; long lists stay unblurred so scrolling is smooth */
 .panel:not(.ct-book), .cl-stats, .now-box, .nz-msg { -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
 .sheet .panel, .sheet .cl-stats { -webkit-backdrop-filter: none; backdrop-filter: none; }
-body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .76)); }
+body.has-sky[data-section=""] .page .panel { background: linear-gradient(112deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .7) 41%, rgba(255, 255, 255, .7) 47%, rgba(255, 255, 255, 0) 60%),
+  radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 255, .8), rgba(255, 255, 255, 0) 60%), linear-gradient(180deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .62)); }
 .now-box { background: var(--glass); border-color: color-mix(in srgb, var(--glaze) 55%, white);
   box-shadow: var(--rim), 0 0 0 3px color-mix(in srgb, var(--glaze) 14%, transparent), 0 14px 30px -16px color-mix(in srgb, var(--glaze) 45%, transparent); }
 .pin-media, .st-ph, .dp-frame, body.has-sky[data-section=""] .dp-frame { box-shadow: var(--edge), 0 1px 2px rgba(50, 40, 60, .06), 0 14px 30px -14px rgba(50, 40, 60, .3); }
@@ -71,42 +86,41 @@ body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg,
 .pg-bar { background: rgba(0, 0, 0, .24); }
 .hh .hh-v.up, .figures > .figure-btn.fig-net .v { color: #9BF7D2; }
 .pg-card, .ct-owe { background: var(--gloss), var(--cut) right 92px bottom / 96px auto no-repeat, linear-gradient(160deg, var(--a), var(--b)); }
-.figures > .figure-btn.fig-in, .hl.hl-svc { --a: #008A74; --b: #006656;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F26A12' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.figures > .figure-btn.fig-out, .hl.hl-out { --a: #E8482F; --b: #C92F22;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.figures > .figure-btn.fig-net, .hh { --a: #2356DE; --b: #173FB0;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F26A12' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-client { --a: #0E8ABD; --b: #0A6A98;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300806C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-day { --a: #EC6310; --b: #CB4A00;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-people { --a: #2356DE; --b: #173FB0;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%231593C6' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-pay { --a: #8A50DC; --b: #6A35B8;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-due { --a: #E03D79; --b: #BE2560;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F26A12' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.late { --a: #E8482F; --b: #C92F22;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F26A12' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.week { --a: #EC6310; --b: #CB4A00;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.next { --a: #8A50DC; --b: #6A35B8;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.later { --a: #0E8ABD; --b: #0A6A98;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300806C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.ct-owe { --a: #E03D79; --b: #BE2560;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 60'%3E%3Cpath fill='%23F7E3C4' d='M0 60C20 58 24 16 50 14C74 12 78 40 96 40C112 40 118 58 130 60Z'/%3E%3Cpath fill='%23F26A12' d='M14 60C30 58 34 32 52 30C70 28 74 52 90 52C102 52 106 59 112 60Z'/%3E%3C/svg%3E"); }
+.figures > .figure-btn.fig-in, .hl.hl-svc { --a: #00A384; --b: #007D67;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF7A14' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.figures > .figure-btn.fig-out, .hl.hl-out { --a: #FF4B33; --b: #DC2E1E;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.figures > .figure-btn.fig-net, .hh { --a: #2B60FF; --b: #153CDB;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FF7A14' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-client { --a: #009EE3; --b: #0077BC;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300A886' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-day { --a: #FB6508; --b: #DD4B00;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-people { --a: #2B60FF; --b: #153CDB;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2312B5F5' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-pay { --a: #9A50FF; --b: #7127DE;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-due { --a: #FF3D86; --b: #DB1C66;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF7A14' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.late { --a: #FF4B33; --b: #DC2E1E;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF7A14' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.week { --a: #FB6508; --b: #DD4B00;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.next { --a: #9A50FF; --b: #7127DE;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.later { --a: #009EE3; --b: #0077BC;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300A886' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.ct-owe { --a: #FF3D86; --b: #DB1C66;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 60'%3E%3Cpath fill='%23FFEBCB' d='M0 60C20 58 24 16 50 14C74 12 78 40 96 40C112 40 118 58 130 60Z'/%3E%3Cpath fill='%23FF7A14' d='M14 60C30 58 34 32 52 30C70 28 74 52 90 52C102 52 106 59 112 60Z'/%3E%3C/svg%3E"); }
 .pg-card { background-position: 0 0, right top, 0 0; }
 .pg-tag { background: rgba(40, 8, 20, .42); }
 .pg-ring, .ct-ring { display: none; }
-.pg-dot.late { background: #E8482F; } .pg-dot.week { background: #EC6310; } .pg-dot.next { background: #8A50DC; } .pg-dot.later { background: #0E8ABD; }
+.pg-dot.late { background: #FF4B33; } .pg-dot.week { background: #FB6508; } .pg-dot.next { background: #9A50FF; } .pg-dot.later { background: #009EE3; }
 .pg-rdot.bulk { background: var(--g-cobalt); } .pg-rdot.small { background: var(--g-turquoise); }
-.ct-dot { background: var(--g-copper); } .ct-total { color: #C4286A; }
+.ct-dot { background: var(--g-copper); } .ct-total { color: #D61C66; }
 .ct-act { background: rgba(120, 110, 135, .12); box-shadow: var(--rim); }
 .ct-act.on-colour { background: rgba(255, 255, 255, .22); box-shadow: var(--rim-tint); }
 .pg-tag { box-shadow: var(--rim-tint); }
-.cat-small { background: #0E8ABD; color: #fff; } .cat-bulk { background: #DC5400; color: #fff; } .cat-art { background: #7B45CC; color: #fff; }
 
 /* ---------------- buttons: they swell under the finger, the way glass does */
 .btn, .icon-round, .head-tools .filter-btn, .me-gear, .chip, .fab, .cl-pill, .ct-act, .dp-heart, .icon-btn, .quick button, .pill, .date-chip {
@@ -146,7 +160,7 @@ body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg,
 .seg.in-out:has(button.on[data-v="out"]) .ind { background: var(--gloss), var(--iron); box-shadow: var(--rim-tint), 0 5px 14px -7px var(--iron); }
 .seg.in-out button.on[data-v="in"], .seg.in-out button.on[data-v="out"] { color: #fff; }
 .pill { background: color-mix(in srgb, var(--glaze) 14%, white); color: color-mix(in srgb, var(--glaze) 84%, black); box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--glaze) 35%, transparent); }
-.sw-input:checked + .sw-knob { background: #00917B; }
+.sw-input:checked + .sw-knob { background: #00A384; }
 .sw-knob { box-shadow: inset 0 1px 3px rgba(50, 40, 60, .14); }
 .sw-knob::after { background: linear-gradient(180deg, #fff, #F3F1F5); transition: transform .42s var(--spring); }
 
@@ -158,6 +172,94 @@ body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg,
 .field.err input, .field.err select, .field.err textarea { box-shadow: inset 0 0 0 1.5px var(--iron); }
 .field .amount-input input, .amount-input input, .field .amount-input input:focus { background: none; box-shadow: none; }
 .field input[type=checkbox], .field input[type=radio], .sw-input { box-shadow: none; }
+
+/* ---------------- the open tab: a solid, glossy drop of colour with a white icon */
+.bn-lens { z-index: 0; background: var(--gloss), linear-gradient(180deg, color-mix(in srgb, var(--glaze) 90%, white), var(--glaze));
+  box-shadow: var(--rim-tint), 0 6px 16px -5px color-mix(in srgb, var(--glaze) 80%, transparent); }
+.bn-lens::before { display: none; }
+.bottom-nav a { position: relative; z-index: 1; color: #2B2833; }
+.bottom-nav a.on { color: #fff; font-weight: 700; transition-delay: .07s; }
+.view-toggle { background: rgba(110, 100, 125, .12); }
+.view-toggle button.on { background: var(--gloss), var(--glaze); color: #fff; box-shadow: var(--rim-tint), 0 5px 12px -7px var(--glaze); }
+
+/* ---------------- the + button: a see-through drop of coloured glass, lit from above */
+.fab { background:
+    radial-gradient(62% 34% at 50% 13%, rgba(255, 255, 255, .78), rgba(255, 255, 255, .12) 72%, transparent),
+    radial-gradient(80% 48% at 50% 104%, rgba(255, 255, 255, .5), transparent 72%),
+    linear-gradient(160deg, color-mix(in srgb, var(--glaze) 86%, transparent), color-mix(in srgb, var(--glaze) 95%, transparent));
+  -webkit-backdrop-filter: blur(3px) saturate(200%); backdrop-filter: blur(3px) saturate(200%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 1.5px 2px 1.5px rgba(255, 255, 255, .85), inset -1px -1.5px 1.5px rgba(255, 255, 255, .6),
+    inset 0 -8px 14px -6px color-mix(in srgb, var(--glaze) 70%, white), 0 0 0 .6px color-mix(in srgb, var(--glaze) 70%, black), 0 12px 24px -10px color-mix(in srgb, var(--glaze) 80%, transparent); }
+.fab svg { stroke-width: 2.6; filter: drop-shadow(0 1px 1.5px color-mix(in srgb, var(--glaze) 60%, black)); }
+.nz-plus { background: radial-gradient(70% 40% at 50% 12%, rgba(255, 255, 255, .7), transparent), var(--glaze) !important; }
+
+/* ---------------- kiln firings */
+.panel.fire-sum { -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: var(--gloss), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E") right top / 22% auto no-repeat, linear-gradient(165deg, #FB6508, #DD3F0A);
+  box-shadow: var(--rim-tint), 0 1px 2px rgba(0, 0, 0, .08), 0 14px 26px -14px rgba(221, 63, 10, .75); }
+.fire-sum .ft-bar { background: rgba(90, 15, 0, .28); } .fire-sum .ft-bar i { background: #FFE9C4; box-shadow: none; }
+.fire-sum .insights { background: linear-gradient(180deg, rgba(255, 255, 255, .95), #fff); box-shadow: inset 0 1.25px .5px #fff; }
+.fire-sum .insights li::before, .insights li::before { background: var(--g-honey); }
+.log-wrap { background: var(--glass); box-shadow: var(--lift); }
+table.log thead th, table.log thead .stick { background: color-mix(in srgb, var(--glaze) 11%, white); color: color-mix(in srgb, var(--glaze) 72%, black); }
+table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: color-mix(in srgb, var(--glaze) 72%, black); }
+.firing-money, .draft-bar, .err-box, .pv-delete, .pj-notyet, .fo-total, .pr-receipt { box-shadow: var(--rim), var(--edge); }
+
+/* ---------------- ideas: coloured glass cards */
+.note-card, .note-card:not(.has-photo) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .2)); background-size: auto; background-blend-mode: normal;
+  background-color: color-mix(in srgb, var(--idea, var(--g-honey)) 15%, white); box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--idea, var(--g-honey)) 40%, transparent), 0 14px 28px -16px color-mix(in srgb, var(--idea, var(--g-honey)) 65%, transparent); }
+.idea-col:nth-child(2n) .note-card { --idea: var(--g-copper); }
+.idea-col .note-card:nth-child(3n + 2) { --idea: var(--g-turquoise); } .idea-col .note-card:nth-child(3n) { --idea: var(--g-chun); }
+.note-card:active { transform: scale(1.02); box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--idea, var(--g-honey)) 40%, transparent); }
+.ng-card, .ng-card.paper { background: rgba(255, 255, 255, .85); box-shadow: var(--rim), var(--edge); }
+.ng-img.a { background: linear-gradient(160deg, #FFB81F, #FF7A14); } .ng-img.b { background: linear-gradient(160deg, #12B5F5, #008ACC); }
+.nz-ic, .st-zero-ic { background: var(--gloss), var(--glaze); color: #fff; box-shadow: var(--rim-tint); }
+.nz-plus { box-shadow: var(--rim-tint); }
+
+/* ---------------- tips: a bold corner of the subject's colour, holding the heart */
+.tip, article.tip { background: linear-gradient(165deg, color-mix(in srgb, var(--tip) 24%, white), color-mix(in srgb, var(--tip) 5%, white) 70%);
+  box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--tip) 35%, transparent), 0 14px 28px -16px color-mix(in srgb, var(--tip) 60%, transparent); }
+.tip::before { background: var(--gloss), var(--tip); opacity: 1; transform: scale(.66); }
+.tip .tip-heart { color: #fff; }
+
+/* ---------------- badges: small capsules of tinted glass, each lit in its own colour (--bc) */
+.tag, .status-pill, .type-pill, .cat-tag, .pv-stock, .pin-badge, .shrink, .tg-in, .ctag {
+  --bc: #6A6278; color: color-mix(in srgb, var(--bc) 80%, black); font-weight: 650; border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bc) 5%, white), color-mix(in srgb, var(--bc) 23%, white));
+  box-shadow: inset 0 1px .5px #fff, inset 0 0 0 .75px rgba(255, 255, 255, .75), 0 0 0 .75px color-mix(in srgb, var(--bc) 45%, transparent), 0 4px 9px -5px color-mix(in srgb, var(--bc) 85%, transparent); }
+.tag.blue, .st-sent, .ctag { --bc: var(--g-cobalt); } .tag.green, .st-paid, .pv-stock { --bc: var(--g-jade); }
+.tag.red, .pv-stock.out, .pin-badge.sold { --bc: var(--iron); } .tag.ochre, .st-part_paid, .pv-stock.pre { --bc: var(--g-honey); }
+.cat-small { --bc: var(--g-turquoise); } .cat-bulk { --bc: var(--g-honey); } .cat-art, .pin-badge { --bc: var(--g-chun); } .shrink { --bc: var(--glaze); }
+.type-pill { --bc: var(--c); }
+.tag::before { opacity: 1; background: radial-gradient(circle at 35% 30%, white, var(--bc) 62%); }
+.tag.status-pill { display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 0 7.5px; line-height: 1; }
+.pin-status .tag.status-pill { padding: 0 6.5px; }
+.tag.status-pill::before { display: none; }
+.tag.status-pill svg { display: block; flex: none; }
+.pg-tag { background: linear-gradient(180deg, rgba(60, 5, 25, .34), rgba(60, 5, 25, .52)); box-shadow: var(--rim-tint), 0 4px 10px -5px rgba(60, 5, 25, .6); }
+.head-tools .filter-btn .fn { background: var(--gloss), var(--glaze); }
+.status-track .st.done .dot { background: #5CD3B6; } .status-track .st.now .dot { background: var(--celadon); box-shadow: var(--rim-tint), 0 0 0 5px var(--celadon-wash); }
+.tl-node.done { background: var(--celadon); border-color: var(--celadon); color: #fff; box-shadow: var(--rim-tint); }
+.tl-node.now { background: var(--glaze); border-color: var(--glaze); color: #fff; box-shadow: var(--rim-tint), 0 0 0 4px color-mix(in srgb, var(--glaze) 16%, transparent); }
+.stage.completed .dot, .stage.in_progress .dot { box-shadow: var(--rim); }
+.cl-av, .me-avatar { box-shadow: var(--rim); }
+.todo-page .todo-group { --c: #5C55A8; } .todo-page .todo-group.late { --c: var(--iron); } .todo-page .todo-group.today { --c: var(--g-honey); }
+.todo-page .todo-group.soon { --c: var(--g-cobalt); } .todo-page .todo-group.someday { --c: var(--g-chun); } .todo-page .todo-group.done-group { --c: var(--celadon); }
+
+/* ---------------- notes on a client, website suggestions, previews and pickers */
+.cl-notes, button.cl-notes { background: linear-gradient(180deg, #FFF1D6, #FFE6BD); border-color: transparent; box-shadow: var(--rim), 0 0 0 .5px rgba(194, 74, 0, .25), 0 12px 24px -16px rgba(194, 74, 0, .5); }
+.web-nudge { background: linear-gradient(120deg, color-mix(in srgb, var(--g-chun) 20%, white), color-mix(in srgb, var(--g-copper) 13%, white)); border-color: transparent;
+  box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--g-chun) 35%, transparent), 0 14px 28px -16px color-mix(in srgb, var(--g-chun) 60%, transparent); }
+.web-nudge .wn-ic { background: var(--gloss), var(--g-chun); box-shadow: var(--rim-tint); }
+.wp-card.done { background: linear-gradient(180deg, var(--celadon-wash), #fff); }
+.inv-preview, .tl-open .open-box { box-shadow: var(--edge), 0 14px 30px -14px rgba(50, 40, 60, .3); }
+.ac-list { background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--rim), var(--edge), 0 18px 40px -16px rgba(50, 40, 60, .4); }
+.check, .qty { box-shadow: var(--rim), var(--edge); }
+.pin-add, .pv-close { background: var(--glass-btn); box-shadow: var(--rim), var(--edge); }
+.pg-x, .st-x, .pick .x, .pick .star { box-shadow: var(--rim-tint); }
+.sp-frame { box-shadow: var(--edge), 0 14px 30px -14px rgba(50, 40, 60, .3); }
+.money-moment { background: rgba(255, 250, 240, .72); }
+.chart-tip { box-shadow: var(--rim-tint); }
 
 /* ---------------- sheets: a pane of frosted glass that rises over the page */
 .scrim { background: rgba(38, 32, 46, .24); transition: opacity .36s; }
@@ -179,7 +281,6 @@ body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg,
 .dir-dot.in { background: var(--gloss), var(--celadon); color: #fff; box-shadow: var(--rim-tint); }
 .dir-dot.out { background: var(--gloss), var(--iron); color: #fff; box-shadow: var(--rim-tint); }
 .bottom-nav a svg { stroke-width: 2; }
-.bn-lens { background: linear-gradient(180deg, color-mix(in srgb, var(--glaze) 14%, rgba(255, 255, 255, .6)), color-mix(in srgb, var(--glaze) 30%, rgba(255, 255, 255, .7))); }
 
 /* ---------------- messages, the photo viewer and the desktop sidebar */
 .toast { background: linear-gradient(180deg, rgba(62, 56, 74, .8), rgba(36, 32, 46, .86)); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
@@ -195,7 +296,7 @@ body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg,
   .btn, .chip, .fab, .icon-round, .me-gear, .back, .sheet, .sheet.on, .seg .ind { transition-duration: .01s; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass: #fff; --glass-btn: #fff; }
-  .sheet, .side { background: var(--porcelain); }
+  :root, body { --glass: #fff; --glass-btn: #fff; }
+  .sheet, .side { background: var(--porcelain); } .fab { background: var(--glaze); }
   .app::before { display: none; }
 }
