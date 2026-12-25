@@ -7,6 +7,7 @@ import { h, clear, field, input, toast, toastError, sheet, closeAllSheets, error
 import { icon, brandMark, tabIcon } from './icons.js';
 import { unmountBackdrop } from './backdrop.js';
 import { startDepth } from './depth.js';
+import { startBars } from './bars.js';
 
 const root = document.getElementById('root');
 
@@ -145,7 +146,7 @@ function layout() {
   sideLinks = NAV.map(sideLink);
   bottomLinks = NAV.filter((n) => MOBILE_NAV.includes(n.path)).map((n) => link(n));
   main = h('main', { class: 'main', id: 'main' });
-  startDepth();
+  startDepth(); startBars();
   fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (pageFab || FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
   bottomNav = h('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, h('i', { class: 'bn-lens', 'aria-hidden': 'true' }), h('i', { class: 'bn-edge', 'aria-hidden': 'true' }), bottomLinks);
   bottomNav.style.setProperty('--n', bottomLinks.length); lensAt = -1;

@@ -80,11 +80,14 @@ function remember(id, rgb) {
   try { const all = JSON.parse(localStorage.getItem(KEY) || '{}'); all[id] = rgb.map(Math.round); localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ignore */ }
 }
 
+// The browser's own bars and the area behind the page: Android reads the theme colour, Safari on newer iPhones reads the
+// page's own background, so both are set. (Chrome on iPhone keeps its bar white whatever a page asks for.)
 function setThemeColour(c) {
+  document.documentElement.style.backgroundColor = document.body.style.backgroundColor = c || '';
   const m = document.querySelector('meta[name="theme-color"]');
   if (!m) return;
   if (originalTheme === undefined) originalTheme = m.content;
-  m.content = c ?? originalTheme;
+  m.content = c || originalTheme;
 }
 
 // Museum light dims a glaze a little, so its colour is brought back up before it fills the page.
@@ -131,7 +134,7 @@ export function unmountBackdrop() {
   detach?.();
   document.body.classList.remove('has-sky');
   delete document.body.dataset.skyTone;
-  if (originalTheme !== undefined) setThemeColour(null);
+  setThemeColour(null);
 }
 
 // ---------------------------------------------------------------- parallax on Today

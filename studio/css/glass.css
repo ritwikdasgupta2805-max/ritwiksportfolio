@@ -44,6 +44,7 @@ body {
   --edge: 0 0 0 .6px rgba(0, 0, 0, .12);
 }
 
+body.has-sky .backdrop { background-color: var(--bd-top); }
 /* Today with a plain white page: no shadow drifting behind it */
 .backdrop.plain .bd-orb, .backdrop.plain::after { display: none; }
 /* otherwise one clear, even colour: only a breath of light at the top, nothing dark below */
@@ -348,6 +349,9 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .check svg, .status-pill svg { stroke-width: 3; }
 .side nav a .ni svg { stroke-width: 2.3; }
 
+/* a badge next to a name keeps its whole glow: room to spill, without moving anything */
+.row .t:has(.tag, .pill, .cat-tag) { padding-bottom: 9px; margin-bottom: -9px; padding-right: 6px; margin-right: -6px; }
+
 /* ---------------- text and details on the pastel cards */
 .hl[class*='hl-'], .figures > .figure-btn[class*='fig-'], .hh, .pg-card, .ct-owe, .panel.fire-sum {
   --gloss-pastel: linear-gradient(180deg, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .88) 3px, color-mix(in srgb, var(--pop) 9%, transparent) 11px, color-mix(in srgb, var(--pop) 4%, transparent) 24px, transparent 46px, transparent calc(100% - 12px), rgba(255, 255, 255, .7) 100%);
@@ -415,6 +419,11 @@ details.more.closing > summary svg { transform: none; }
 .glide-host { position: relative; isolation: isolate; }
 .gliding { position: relative; z-index: -1; background: none !important; box-shadow: none !important; }
 .glide-pill { position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--gloss), var(--glaze); box-shadow: var(--rim-tint), var(--drop); }
+
+/* charts hold still until they come into view (js/bars.js), then grow on the same curve as every bar */
+svg.chart .bar, svg.chart .hbar { animation-duration: 1.4s; animation-timing-function: var(--settle); }
+svg.chart.bar-wait .bar, svg.chart.bar-wait .hbar, svg.chart.bar-wait .line { animation-play-state: paused; }
+svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .btn, .chip, .fab, .icon-round, .me-gear, .back, .sheet, .sheet.on, .seg .ind { transition-duration: .01s; }
