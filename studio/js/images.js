@@ -319,21 +319,25 @@ export function lightbox(photos, start = 0) {
   track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => settle(Math.round(track.scrollLeft / track.clientWidth))); }, { passive: true });
 
   // Drag down to close: the photo follows the finger and the background fades.
-  let sx = 0, sy = 0, dragging = false, decided = false, moved = false;
+  let pull = 0, sx = 0, sy = 0, dragging = false, decided = false, moved = false;
   track.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; dragging = false; decided = false; moved = false; }, { passive: true });
   track.addEventListener('touchmove', (e) => {
     const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
     if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
-    if (!decided && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) { decided = true; dragging = dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.2; if (dragging) box.classList.add('dragging'); }
+    if (!decided && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) { decided = true; dragging = dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.2; if (dragging) { box.classList.add('dragging'); sx = e.touches[0].clientX; sy = e.touches[0].clientY; return; } }
     if (!dragging) return;
     const f = slides[i].el.firstChild;
-    f.style.transform = `translate3d(${dx * .3}px, ${dy}px, 0) scale(${Math.max(.82, 1 - dy / 1400)})`;
-    box.style.setProperty('--lb-a', String(Math.max(0, 1 - dy / 420)));
+    cancelAnimationFrame(pull); pull = requestAnimationFrame(() => {
+      if (!dragging) return;
+      f.style.transform = `translate3d(${dx * .3}px, ${dy}px, 0) scale(${Math.max(.82, 1 - Math.max(0, dy) / 1400)})`;
+      box.style.setProperty('--lb-a', String(Math.max(0, 1 - Math.max(0, dy) / 420)));
+    });
   }, { passive: true });
   track.addEventListener('touchend', (e) => {
     if (!dragging) return;
     const dy = e.changedTouches[0].clientY - sy;
     const f = slides[i].el.firstChild;
+    dragging = false; cancelAnimationFrame(pull);
     box.classList.remove('dragging');
     if (dy > 110) { close(); return; }
     f.style.transform = ''; box.style.removeProperty('--lb-a');

@@ -5,7 +5,7 @@
 @font-face { font-family: 'Inter'; src: url('../assets/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 :root {
-  --porcelain: #F5F5F7;    /* canvas */
+  --porcelain: #fff;    /* canvas */
   --slip: #FFFFFF;         /* cards */
   --white: #FFFFFF;
   --ink: #1D1D1F;
@@ -74,22 +74,19 @@ a { color: var(--cobalt); text-decoration: none; }
   position: fixed; left: 16px; right: 16px; bottom: var(--nav-b); z-index: 30;
   height: var(--nav-h); padding: 5px; border-radius: 999px;
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-  box-shadow: 0 0 0 .6px rgba(40, 32, 50, .42), 0 10px 26px -12px rgba(40, 32, 50, .3);
+  box-shadow: 0 0 0 .6px rgba(0, 0, 0, .16), 0 8px 26px -8px rgba(0, 0, 0, .13);
 }
-/* the glass itself, as in iOS 27: clear, so what's behind stays readable but pale and colours glow through.
-   Where the browser can bend light (Chrome, Android), js/refract.js curves what's behind near the ends;
-   elsewhere a second, softer ring along the rim stands in for that thickness. */
-.bottom-nav::after, .bn-edge {
-  content: ''; position: absolute; z-index: -2; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .64));
-  -webkit-backdrop-filter: blur(1.6px) saturate(185%); backdrop-filter: blur(1.6px) saturate(185%);
-}
-.bn-edge { z-index: -1; background: linear-gradient(180deg, rgba(60, 50, 70, .07), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 75%, rgba(60, 50, 70, .04));
-  -webkit-backdrop-filter: blur(7px) saturate(150%); backdrop-filter: blur(7px) saturate(150%);
-  -webkit-mask-image: radial-gradient(closest-side, transparent 88%, #000), linear-gradient(#000, transparent 20%, transparent 84%, #000);
-  mask-image: radial-gradient(closest-side, transparent 88%, #000), linear-gradient(#000, transparent 20%, transparent 84%, #000); -webkit-mask-composite: source-in; mask-composite: intersect; }
-.refract .bottom-nav::after { -webkit-backdrop-filter: none; backdrop-filter: url(#bn-refract) blur(1px) saturate(185%); }
-.refract .bn-edge { -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+/* the glass itself, measured from iOS 27: an even white veil that lets just under a quarter of what's behind through,
+   sharp, not frosted. Black turns pale grey, white stays white. Where the browser can bend light (Chrome, Android),
+   js/refract.js folds what's behind along the rim; elsewhere a bright lip and a thin soft ring stand in for it. */
+.bottom-nav::after, .bn-edge { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: inherit; pointer-events: none; }
+.bottom-nav::after { background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(.4px) saturate(140%); backdrop-filter: blur(.4px) saturate(140%); }
+.bn-edge { z-index: -1; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), inset 0 0 5px 1px rgba(255, 255, 255, .85), inset 0 0 12px 2px rgba(0, 0, 0, .035);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: 7px; }
+.refract .bottom-nav::after { -webkit-backdrop-filter: none; backdrop-filter: url(#bn-refract) saturate(140%); }
+.refract .bn-edge { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), inset 0 0 3px 1px rgba(255, 255, 255, .6); }
 /* light caught on the rim: bright top left and bottom right, fading between */
 .bottom-nav::before, .bn-lens::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
@@ -251,8 +248,8 @@ table.t td.r, table.t th.r { text-align: right; }
 .chip:hover { border-color: var(--ink-3); }
 .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .chip .n { opacity: .6; margin-left: 4px; font-weight: 500; }
-select.chip { padding-right: 30px; appearance: none; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238D8781' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; }
-select.chip.on { background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+select.chip { padding-right: 30px; appearance: none; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238D8781' stroke-width='2.9'%3E%3Cpath d='m6 9.3 4.6 4.6a2 2 0 0 0 2.8 0L18 9.3'/%3E%3C/svg%3E") no-repeat right 12px center; }
+select.chip.on { background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.9'%3E%3Cpath d='m6 9.3 4.6 4.6a2 2 0 0 0 2.8 0L18 9.3'/%3E%3C/svg%3E"); }
 
 /* segmented tabs with sliding indicator */
 .seg { position: relative; display: inline-flex; padding: 4px; border-radius: 13px; background: rgba(46, 38, 33, .06); }
@@ -278,7 +275,7 @@ select.chip.on { background-color: var(--ink); background-image: url("data:image
   font-size: 16px; outline: 0; transition: border-color .15s, box-shadow .15s; -webkit-appearance: none; appearance: none;
 }
 .field textarea { height: auto; min-height: 88px; padding: 12px 14px; resize: vertical; line-height: 1.45; }
-.field select { background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238D8781' stroke-width='2.2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 38px; }
+.field select { background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238D8781' stroke-width='2.9'%3E%3Cpath d='m6 9.3 4.6 4.6a2 2 0 0 0 2.8 0L18 9.3'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 38px; }
 .field input:focus, .field select:focus, .field textarea:focus, .input:focus { border-color: var(--cobalt-2); box-shadow: 0 0 0 4px var(--cobalt-wash); }
 .field.err input, .field.err select, .field.err textarea { border-color: var(--iron); }
 .field .hint { font-size: 13px; color: var(--ink-3); }
@@ -1385,7 +1382,7 @@ body.has-sky[data-section=""] .tip-dots { color: var(--on-sky, var(--ink)); }
 .nc-start { font-size: 13px; color: var(--ink-3); margin-top: -4px; }
 .link-btn { all: unset; cursor: pointer; color: var(--cobalt); font-weight: 500; }
 .nc-note { all: unset; cursor: pointer; display: block; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); white-space: pre-wrap;
-  padding: 10px 12px; background: var(--porcelain); border-radius: 12px; margin-top: 4px; }
+  padding: 10px 12px; background: #F5F5F7; border-radius: 12px; margin-top: 4px; }
 .nc-note.empty { color: var(--ink-3); }
 .nc-photos { display: flex; gap: 8px; flex-wrap: wrap; }
 .nc-ph { all: unset; cursor: pointer; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: var(--line); display: grid; place-items: center; }
@@ -2412,7 +2409,7 @@ body[data-section="finance"] .head .actions { width: auto !important; }
   transform: translate3d(0, calc(var(--sy, 0) * 0.55px), 0) scale(calc(1 + var(--sy, 0) * 0.0004));
   transform-origin: 70% 0; will-change: transform;
 }
-.page > .head { transform: translate3d(0, calc(min(var(--sy, 0), 200) * 0.28px), 0); opacity: calc(1 - min(var(--sy, 0), 150) / 190); will-change: transform; }
+.page > .head { will-change: transform, opacity; }
 .head .sub { color: var(--ink-2); }
 @media (min-width: 960px) {
   .main::before { height: 640px; background:

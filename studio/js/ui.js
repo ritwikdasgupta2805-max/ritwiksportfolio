@@ -172,7 +172,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && stack.le
 // once its content is scrolled to the top. Sideways swipes (photo strips) and typing are left alone.
 function swipeToClose(el, scrim, api) {
   const phone = () => matchMedia('(max-width: 959px)').matches;
-  let y0 = 0, x0 = 0, t0 = 0, dy = 0, state = 0;   // 0 idle, 1 undecided, 2 dragging, 3 ignored
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, raf = 0, tall = 600, state = 0;   // 0 idle, 1 undecided, 2 dragging, 3 ignored
   const scroller = () => el.querySelector('.sheet-body');
   el.addEventListener('touchstart', (e) => {
     if (!phone() || e.touches.length > 1 || e.target.closest('input, textarea, select, [contenteditable]')) { state = 3; return; }
@@ -188,11 +188,15 @@ function swipeToClose(el, scrim, api) {
       if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return;
       if (ddy <= 0 || Math.abs(ddx) > Math.abs(ddy)) { state = 3; return; }
       state = 2; el.classList.add('dragging'); scrim.classList.add('dragging');
+      y0 = e.touches[0].clientY; tall = el.offsetHeight || 600;   // start from here, so it doesn't hop
     }
-    dy = Math.max(0, ddy);
+    dy = Math.max(0, e.touches[0].clientY - y0);
     if (e.cancelable) e.preventDefault();   // stop the page from scrolling under the finger
-    el.style.transform = `translateY(${dy}px)`;
-    scrim.style.opacity = String(Math.max(0, 1 - dy / (el.offsetHeight || 600)));
+    raf ||= requestAnimationFrame(() => {
+      raf = 0; if (state !== 2) return;
+      el.style.transform = `translate3d(0, ${dy}px, 0)`;
+      scrim.style.opacity = String(Math.max(0, 1 - dy / tall));
+    });
   }, { passive: false });
   const end = () => {
     if (state !== 2) { state = 0; return; }
@@ -200,7 +204,7 @@ function swipeToClose(el, scrim, api) {
     el.classList.remove('dragging'); scrim.classList.remove('dragging');
     const fast = dy / Math.max(1, Date.now() - t0) > 0.6;
     if (dy > Math.min(160, el.offsetHeight * 0.25) || (fast && dy > 40)) {
-      el.style.transform = 'translateY(100%)'; scrim.style.opacity = '';   // carry on sliding down from where the finger let go
+      el.style.transform = 'translate3d(0, calc(100% + 40px), 0)'; scrim.style.opacity = '';   // carry on sliding down from where the finger let go
       api.close();
     } else { el.style.transform = ''; scrim.style.opacity = ''; }
   };

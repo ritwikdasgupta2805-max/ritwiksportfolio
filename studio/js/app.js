@@ -4,7 +4,7 @@ import { bendGlass } from './refract.js';
 import { api } from './api.js';
 import { store } from './store.js';
 import { h, clear, field, input, toast, toastError, sheet, closeAllSheets, errorBox } from './ui.js';
-import { icon, brandMark } from './icons.js';
+import { icon, brandMark, tabIcon } from './icons.js';
 import { unmountBackdrop } from './backdrop.js';
 import { startDepth } from './depth.js';
 
@@ -139,9 +139,9 @@ export function setPageFab(fn, glaze = null) {
   if (glaze) fab?.style.setProperty('--glaze', `var(--g-${glaze})`); else fab?.style.removeProperty('--glaze');
 }
 function layout() {
-  const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, icon(n.icon), h('span', null, n.label));
+  const link = (n, cls) => h('a', { href: '#/' + n.path, dataset: { path: n.path }, class: cls }, tabIcon(n.icon), h('span', null, n.label));
   const sideLink = (n) => h('a', { href: '#/' + n.path, dataset: { path: n.path } },
-    h('span', { class: 'ni', style: { '--c': `var(--g-${n.glaze})` } }, icon(n.icon)), h('span', null, n.label));
+    h('span', { class: 'ni', style: { '--c': `var(--g-${n.glaze})` } }, icon(n.icon, '', true)), h('span', null, n.label));
   sideLinks = NAV.map(sideLink);
   bottomLinks = NAV.filter((n) => MOBILE_NAV.includes(n.path)).map((n) => link(n));
   main = h('main', { class: 'main', id: 'main' });
@@ -192,7 +192,7 @@ export function quickAdd(fab) {
   // each icon wears the colour of the tab where that thing lives
   const TAB_GLAZE = { check: 'honey', kiln: 'honey', invoice: 'honey', finance: 'jade', projects: 'turquoise', inventory: 'chun', clients: 'copper' };
   const opt = (ic, title, sub, fn) => h('button', { onclick: () => { s.close(); setTimeout(fn, 60); } },
-    h('span', { class: 'qi', style: TAB_GLAZE[ic] ? { '--qi': `var(--g-${TAB_GLAZE[ic]})` } : null }, icon(ic)), h('span', null, h('b', null, title), h('small', null, sub)));
+    h('span', { class: 'qi', style: TAB_GLAZE[ic] ? { '--qi': `var(--g-${TAB_GLAZE[ic]})` } : null }, icon(ic, '', true)), h('span', null, h('b', null, title), h('small', null, sub)));
   fab?.classList.add('open');
   const s = sheet({
     title: 'Add new',

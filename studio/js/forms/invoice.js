@@ -61,7 +61,7 @@ export async function openInvoiceForm(existing = null, { numbers, preset = null 
       inv.kind = k; inv.sections = b.sections;
       if (inv.note === NOTES.products || inv.note === NOTES.productsShipped || !inv.note) inv.note = b.note;
       noteI.value = inv.note || '';
-      resize(() => linesBox, drawLines);
+      resize(() => linesBox, drawLines, { fade: false });
     });
 
     // ---- lines ----
@@ -84,7 +84,7 @@ export async function openInvoiceForm(existing = null, { numbers, preset = null 
       const rate = numberInput(it.rate, (v) => { it.rate = v; showAmt(); }, 'Rate');
       showAmt();
       const del = h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Remove line', onclick: () => {
-        sec.items.splice(sec.items.indexOf(it), 1); resize(() => linesBox, drawLines);
+        sec.items.splice(sec.items.indexOf(it), 1); resize(() => linesBox, drawLines, { fade: false });
       } }, icon('x'));
       return h('div', { class: 'li' },
         h('div', { class: 'li-desc' }, desc, del),
@@ -106,7 +106,7 @@ export async function openInvoiceForm(existing = null, { numbers, preset = null 
       const presets = PRESETS[sec.type] || [];
       return h('div', { class: 'inv-sec' },
         products ? '' : h('div', { class: 'inv-sec-head' }, title,
-          inv.sections.length > 1 ? h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Remove section', onclick: () => { inv.sections.splice(inv.sections.indexOf(sec), 1); resize(() => linesBox, drawLines); } }, icon('trash')) : ''),
+          inv.sections.length > 1 ? h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Remove section', onclick: () => { inv.sections.splice(inv.sections.indexOf(sec), 1); resize(() => linesBox, drawLines, { fade: false }); } }, icon('trash')) : ''),
         products ? '' : h('details', { class: 'cols' }, h('summary', null, 'Column names'),
           h('div', { class: 'grid2' }, field('Quantity column', qtyL), field('Rate column', rateL))),
         sec.items.map((it) => itemRow(sec, it)),

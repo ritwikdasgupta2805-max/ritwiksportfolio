@@ -80,7 +80,10 @@ function setThemeColour(c) {
 }
 
 function paint(rgb) {
-  const top = toHex(shade(rgb, 0.07)), mid = toHex(rgb), bottom = toHex(shade(rgb, -0.08));
+  const dull = Math.max(...rgb) - Math.min(...rgb) < 30;   // a greyish piece gives a plain white page, never a grey one
+  if (dull) rgb = [255, 255, 255];
+  el.classList.toggle('plain', dull);
+  const top = toHex(dull ? rgb : shade(rgb, 0.07)), mid = toHex(rgb), bottom = toHex(dull ? rgb : shade(rgb, -0.08));
   el.style.setProperty('--bd-top', top);
   el.style.setProperty('--bd-mid', mid);
   el.style.setProperty('--bd-bottom', bottom);
@@ -99,7 +102,7 @@ export function mountBackdrop(piece) {
   document.body.classList.add('has-sky');
   const known = piece.tint || remembered(piece.id);
   if (known) { paint(known); return; }
-  paint([236, 234, 230]);   // neutral until the photo has been read
+  paint([255, 255, 255]);   // white until the photo has been read
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {

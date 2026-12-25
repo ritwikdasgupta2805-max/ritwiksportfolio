@@ -52,66 +52,104 @@ export function enter(el, dir = 0) {
   go(el, [{ opacity: 0, transform: dir ? `translateX(${dir * 34}px)` : 'translateY(8px)' }, { opacity: 1, transform: 'none' }]);
 }
 
+// Opening and closing without the page being laid out again on every frame. The layout is set once; then
+// everything below glides from where it was (a transform, which the phone's graphics chip moves smoothly,
+// in fractions of a pixel), and the cards around the change grow or shrink with it.
+// d(k): how far short of the full layout things are drawn, at the start (0) and the end (1).
+const PAGE = '.page, .sheet-body, .main';
+const live = new Set();
+const boxy = (cs) => cs.boxShadow !== 'none' || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0;
+// Everything is measured first and started together afterwards, so the phone lays the page out once, not once per piece;
+// and only what can be seen moves.
+function flow(el, from, to, plan) {
+  const H = innerHeight + 60;
+  for (let node = el; node && node.parentElement && !node.matches(PAGE); node = node.parentElement) {
+    for (let n = node.nextElementSibling; n; n = n.nextElementSibling) {
+      if (!n.offsetHeight || n.classList.contains('fold-ghost')) continue;
+      const r = n.getBoundingClientRect();
+      if (Math.min(r.top - from, r.top - to) > H || Math.max(r.bottom - from, r.bottom - to) < -60) continue;
+      const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'absolute') continue;
+      plan.push([n, [{ transform: `translate3d(0, ${-from}px, 0)` }, { transform: `translate3d(0, ${-to}px, 0)` }], { fill: 'both', composite: live.size ? 'add' : 'replace' }]);   // only two things opening at once need adding up; one alone runs on the graphics chip
+    }
+    const up = node.parentElement;
+    if (up.matches(PAGE)) break;
+    const cs = getComputedStyle(up);
+    if (boxy(cs)) size(up, cs, up.offsetHeight - from, up.offsetHeight - to, plan);
+  }
+}
+// A box drawn at another height; the margin makes up the difference, so nothing around it is laid out again.
+function size(el, cs, h0, h1, plan, more = [{}, {}]) {
+  const h = el.offsetHeight, mb = parseFloat(cs.marginBottom) || 0;
+  plan.push([el, [{ height: `${h0}px`, marginBottom: `${mb + h - h0}px`, ...more[0] }, { height: `${h1}px`, marginBottom: `${mb + h - h1}px`, ...more[1] }], { fill: 'both' }, true]);
+}
+const start = (plan) => plan.map(([el, frames, o, box]) => { if (box) el.classList.add('folding-box'); return go(el, frames, o); });
+function stopIn(el) { for (const m of [...live]) if (m.el === el || m.el.contains(el) || el.contains(m.el) || !m.el.isConnected) m.end(m.el === el); }
+function track(el, runs, done) {
+  const m = { el, end(cut) {
+    if (!live.delete(m)) return;
+    done?.(cut);
+    runs.forEach((a) => a.cancel());
+    document.querySelectorAll('.folding-box').forEach((b) => { if (![...live].some((o) => o.boxes.includes(b))) b.classList.remove('folding-box'); });
+  }, boxes: runs.map((a) => a.effect.target) };
+  live.add(m); if (runs[0]) runs[0].onfinish = () => m.end(); else m.end();
+}
+
 // Opens or closes one element. `apply` flips the state (class, attribute); the element keeps its
 // place until it has finished closing. With `late`, the flip itself waits for the end (<details>).
 export function fold(el, show, apply = () => el.classList.toggle('hidden', !show), { late = false } = {}) {
-  const run = (el._fold = {});                       // a newer tap wins over one still moving
-  el.getAnimations().forEach((x) => x.cancel());
-  el.nextElementSibling?.getAnimations().filter((x) => x.id === 'fold').forEach((x) => x.cancel());
+  stopIn(el);                                        // a newer tap wins over one still moving
   el.style.removeProperty('display');
   if (calm() || !el.isConnected) { apply(); return; }
   if (show) apply();
   const cs = getComputedStyle(el), h = el.offsetHeight;
   if (!h) { if (!show) apply(); return; }
-  const next = el.nextElementSibling, edge = () => next?.offsetHeight ? next.getBoundingClientRect().top : el.parentElement.getBoundingClientRect().bottom;
-  const withIt = edge(), disp = cs.display, mt = parseFloat(cs.marginTop) || 0, mb = parseFloat(cs.marginBottom) || 0;
+  const disp = cs.display, root = el.closest(PAGE) || el.parentElement, tail = () => {   // the first thing below it that shows
+    for (let n = el; n && n !== root; n = n.parentElement) for (let x = n.nextElementSibling; x; x = x.nextElementSibling) if (x.offsetHeight) return x;
+    return null;
+  };
+  const t = tail(), edge = () => t ? t.getBoundingClientRect().top : el.parentElement.getBoundingClientRect().bottom, withIt = edge();
   el.style.setProperty('display', 'none', 'important');
-  const extra = withIt - edge() - h;                 // gaps and margins that come and go with it
+  const room = withIt - edge();                      // its height plus the gaps that come and go with it
   if (show) el.style.removeProperty('display'); else { el.style.setProperty('display', disp, 'important'); if (!late) apply(); }
-  const grid = getComputedStyle(el.parentElement).display.includes('grid') && next?.offsetHeight;
-  const shut = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0, marginBottom: `${grid ? mb : mb - extra}px` };
-  const open = { height: `${h}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1, marginBottom: `${mb}px` };
-  void mt;
-  el.classList.add('folding-box');
-  const a = go(el, show ? [shut, open] : [open, shut]);
-  if (grid) {
-    const m = parseFloat(getComputedStyle(next).marginTop) || 0, f = [{ marginTop: `${m - extra}px` }, { marginTop: `${m}px` }];
-    go(next, show ? f : f.reverse(), { id: 'fold' });
-  }
-  a.onfinish = () => { if (el._fold !== run) return; el.classList.remove('folding-box'); if (!show) { if (late) apply(); el.style.removeProperty('display'); } };
+  const runs = [], shut = { opacity: 0, paddingTop: '0px', paddingBottom: '0px' }, open = { opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom };
+  size(el, cs, show ? 0 : h, show ? h : 0, runs, show ? [shut, open] : [open, shut]);
+  flow(el, show ? room : 0, show ? 0 : room, runs);
+  track(el, start(runs), (again) => { if (!show) { if (late && !again) apply(); el.style.removeProperty('display'); } });
 }
 
 // For a card or box whose contents are redrawn longer or shorter ("Show more", a form section):
 // it grows or shrinks to its new size, new rows rise in one after another, and old rows fade as it closes.
 const ROWS = '.row, .tx-card, .day-head, .todo, tr, .field, .rv-link, .choice-row';
-export function resize(find, change) {
-  const a = find(), box = a?.isConnected ? a.getBoundingClientRect() : null, y0 = scrollY;
+export function resize(find, change, { fade = true } = {}) {   // fade: false for form lines (no copy of their fields)
+  const a = find(); if (a) stopIn(a);
+  const box = a?.isConnected ? a.getBoundingClientRect() : null, y0 = scrollY;
   const before = box && !calm() ? a.cloneNode(true) : null;
   change();
   const b = find();
   if (!before || !b?.isConnected) return;
-  const now = b.getBoundingClientRect(), h0 = box.height, h1 = now.height, shift = box.top + y0 - (now.top + scrollY);
+  const now = b.getBoundingClientRect(), h0 = box.height, h1 = now.height, shift = now.top + scrollY - (box.top + y0);
   if (Math.abs(h1 - h0) < 2 && Math.abs(shift) < 2) return;
-  const cs = getComputedStyle(b), mt = parseFloat(cs.marginTop) || 0, pos = cs.position;
-  b.classList.add('folding-box');
-  const run = go(b, [{ height: `${h0}px`, marginTop: `${mt + shift}px` }, { height: `${h1}px`, marginTop: `${mt}px` }]);
+  const cs = getComputedStyle(b), pos = cs.position, runs = [];
+  const lift = [{ transform: `translate3d(0, ${-shift}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }];
+  size(b, cs, h0, h1, runs, Math.abs(shift) > 1 ? lift : undefined);
+  flow(b, h1 - h0 + shift, 0, runs);
   let ghost = null;
-  if (h1 < h0) {
+  if (h1 < h0 && !fade) { /* just closes up */ } else if (h1 < h0) {
+    const last = b.children.length > 1 ? b.lastElementChild : null;
     ghost = document.createElement('div'); ghost.className = 'fold-ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
     ghost.style.padding = cs.padding; ghost.append(...before.childNodes);
+    runs.push([ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: TIME * 0.7, fill: 'forwards' }]);
+    if (last) runs.push([last, [{ opacity: 0 }, { opacity: 1 }], { delay: TIME * 0.35, fill: 'backwards' }]);
     if (pos === 'static') b.style.position = 'relative';
     b.append(ghost);
-    go(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: TIME * 0.7, fill: 'forwards' });
-    if (b.children.length > 2) go(b.children[b.children.length - 2], [{ opacity: 0 }, { opacity: 1 }], { delay: TIME * 0.35, fill: 'backwards' });
     // closing a long list from its foot: come back up to it rather than being left far below
-    const foot = now.top + (scrollY ? 0 : 0) + h1;
-    if (foot < 150) scrollTo({ top: Math.max(0, now.top + scrollY - 90), behavior: 'smooth' });
+    if (now.top + h1 < 150) scrollTo({ top: Math.max(0, now.top + scrollY - 90), behavior: 'smooth' });
   } else {
     const from = now.top + h0 - 70;
-    [...b.querySelectorAll(ROWS)].filter((r) => r.offsetHeight && r.getBoundingClientRect().top >= from).slice(0, 14)
-      .forEach((r, i) => go(r, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { delay: 30 + i * 22, fill: 'backwards' }));
+    [...b.querySelectorAll(ROWS)].filter((r) => { const t = r.getBoundingClientRect().top; return r.offsetHeight && t >= from && t < innerHeight; }).slice(0, 8)
+      .forEach((r, i) => runs.push([r, [{ opacity: 0, transform: 'translate3d(0, 10px, 0)' }, { opacity: 1, transform: 'none' }], { delay: 30 + i * 22, fill: 'backwards' }]));
   }
-  run.onfinish = run.oncancel = () => { b.classList.remove('folding-box'); ghost?.remove(); if (pos === 'static') b.style.position = ''; };
+  track(b, start(runs), () => { ghost?.remove(); if (pos === 'static') b.style.position = ''; });
 }
 
 // Flips an arrow that has just been swapped for its opposite.
