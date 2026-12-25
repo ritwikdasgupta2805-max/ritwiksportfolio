@@ -46,6 +46,10 @@ body {
 
 /* Today with a plain white page: no shadow drifting behind it */
 .backdrop.plain .bd-orb { display: none; }
+/* no italics anywhere, not even where the browser would add them by itself (i, em, cite) */
+*, *::before, *::after { font-style: normal !important; }
+/* page titles: heavy, set a touch tighter so they take the same room as before */
+.head h1, .today h1, .login-card h1 { font-weight: 850; letter-spacing: -.034em; }
 .login { background: var(--porcelain); position: relative; isolation: isolate; }
 
 /* pages melt away under the top edge instead of being cut off */
