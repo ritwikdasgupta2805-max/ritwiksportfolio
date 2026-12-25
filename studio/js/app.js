@@ -1,5 +1,5 @@
 // Studio Manager – boot, login, layout and routing (hash routes work on GitHub Pages and in an APK).
-import { calm, springAt, bounce, GLIDE as SLIDE } from './motion.js';
+import { calm, springAt, bounce, leavePage, arrivePage, GLIDE as SLIDE } from './motion.js';
 import { bendGlass } from './refract.js';
 import { api } from './api.js';
 import { store } from './store.js';
@@ -243,9 +243,6 @@ function moveLens(at) {
   ride = go;
   return Math.sign(at - was);
 }
-// Lets the slide get on screen before the new page is built, so a tap answers at once.
-const nextFrame = () => new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok)); setTimeout(ok, 60); });
-
 export function quickAdd(fab) {
   // each icon wears the colour of the tab where that thing lives
   const TAB_GLAZE = { check: 'honey', idea: 'honey', kiln: 'honey', invoice: 'jade', finance: 'jade', projects: 'turquoise', inventory: 'chun', clients: 'copper' };
@@ -275,13 +272,27 @@ function goingWay(path) {
   if (path === here) return 0;
   if (trail[trail.length - 2] === path) { trail.pop(); return -1; }
   trail.push(path); if (trail.length > 40) trail.shift();
-  const deep = (p) => (p ? p.split('/').length : 0) + (p === 'settings' ? 1 : 0);
-  return here == null ? 0 : deep(path) >= deep(here) ? 1 : -1;
+  return here == null ? 0 : depthOf(path) >= depthOf(here) ? 1 : -1;
 }
+let leaving = false;
+const depthOf = (p) => (p ? p.split('/').length : 0) + (p === 'settings' ? 1 : 0);
 async function route({ animate = true } = {}) {
+  if (!animate && leaving) return;                       // the page on its way in will be fresh anyway
   const { path, query } = parseHash();
   const raw = path.split('/')[0];
   const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : path.startsWith('me/invoices') ? 'finance' : raw;   // an invoice belongs to Finance
+  // the glass lens slides under the open tab (none on Settings)
+  const slide = moveLens(bottomLinks.findIndex((a) => a.dataset.path === section));
+  const token = ++renderToken, before = trail[trail.length - 1], went = goingWay(path);
+  // between tabs a page comes from the side the lens is heading to; a card opens towards you, and going back settles down again
+  const step = before == null || !went ? 0 : Math.sign(Math.min(depthOf(path), 9) - depthOf(before));
+  const way = step && (path.includes('/') || before.includes('/') || [path, before].includes('settings')) ? { zoom: step } : { side: slide || went };
+  if (animate && went) {
+    const old = main.querySelector('.page');
+    leaving = true;
+    try { await Promise.race([leavePage(old, way), new Promise((ok) => setTimeout(ok, 160))]); } finally { if (token === renderToken) leaving = false; }
+    if (token !== renderToken) return;
+  }
   currentSection = section;
   document.body.dataset.section = section;
   if (path !== '') unmountBackdrop();
@@ -292,21 +303,14 @@ async function route({ animate = true } = {}) {
     const p = a.dataset.path;
     a.classList.toggle('on', p === section);
   });
-  // the glass lens slides under the open tab (none on Settings)
-  const slide = moveLens(bottomLinks.findIndex((a) => a.dataset.path === section));
   const hit = ROUTES.find(([re]) => re.test(path));
-  const token = ++renderToken;
   const page = h('div', { class: 'page' + (animate ? ' page-enter' : '') });
-  // tabs come from the side the lens is heading to; opening something comes from the right, going back from the left
-  const went = goingWay(path), way = slide || went;
-  if (way) { page.style.setProperty('--in-x', way * 34 + 'px'); page.style.setProperty('--in-y', '0px'); }
   if (!hit) { clear(main, clear(page, errorBox('That page doesn’t exist.'))); return; }
   const params = path.match(hit[0]).slice(1);
   try {
-    if (slide) await nextFrame();
     const mod = await hit[1]();
     if (token !== renderToken) return;
-    if (animate) { clear(main, page); window.scrollTo(0, 0); }
+    if (animate) { clear(main, page); window.scrollTo(0, 0); arrivePage(page, way); }
     else { const old = main.querySelector('.page'); page.style.minHeight = (old?.offsetHeight || 0) + 'px'; }
     await mod.render(page, params, query);
     if (token !== renderToken) return;

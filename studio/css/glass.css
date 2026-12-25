@@ -477,6 +477,11 @@ body[data-sky-tone="dark"] .bd-wave.near { background-image: url("data:image/svg
     .bd-wave.near { transform: translate3d(0, calc(var(--sy, 0) * -.5px), 0); }
   }
 }
+/* the wave pours in from its corner as the page opens, a beat after it */
+@media (prefers-reduced-motion: no-preference) { .page.page-enter[data-tone]::after { transform-origin: 100% 0; }
+  @supports (animation-timeline: scroll()) { .page.page-enter[data-tone]::after { animation: drift-cut linear both, pour-in .7s var(--spring) .06s backwards; animation-timeline: scroll(root), auto; animation-range: 0 1200px, normal; } }
+  @supports not (animation-timeline: scroll()) { .page.page-enter[data-tone]::after { animation: pour-in .7s var(--spring) .06s backwards; } } }
+@keyframes pour-in { from { translate: 46px -40px; scale: .72; } }
 @keyframes drift-wash { to { transform: translate3d(0, 360px, 0); } }
 @keyframes drift-cut { to { transform: translate3d(0, 696px, 0); } }
 @keyframes drift-far { to { transform: translate3d(0, -880px, 0); } }
@@ -507,13 +512,23 @@ body[data-sky-tone="dark"] .bd-wave.near { background-image: url("data:image/svg
 .pt-bar i { display: block; min-width: 10px; height: 100%; border-radius: 99px; background: var(--pt); }
 .pt-in { --pt: #00A283; } .pt-out { --pt: #F2452F; }
 
+/* what's done: one mint card that opens in place */
+.done-card { overflow: hidden; }
+.todo-done-toggle { width: 100%; box-sizing: border-box; gap: 12px; margin: 0; padding: 13px 16px 13px 14px; text-align: left; color: var(--tx); }
+.todo-done-toggle > svg { width: 20px; height: 20px; flex: none; opacity: .75; }
+.dn-ic { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--gloss), var(--pop); box-shadow: var(--rim-tint), 0 4px 9px -4px color-mix(in srgb, var(--pop) 70%, transparent); }
+.dn-ic svg { width: 19px; height: 19px; }
+.dn-t { flex: 1; min-width: 0; } .dn-t b { display: block; font-size: 17px; font-weight: 650; letter-spacing: -.012em; line-height: 1.25; }
+.dn-t small { display: block; margin-top: 1px; font-size: 14px; font-weight: 450; color: color-mix(in srgb, var(--tx) 80%, transparent); }
+.done-list { border-top: 1px solid color-mix(in srgb, var(--tx) 14%, transparent); padding: 3px 0 5px; }
+
 /* ---------------- one set of measures across the app: card corners, titles, the left edge, links */
 .figures > .figure-btn, .figures > div, .hl, .cl-stats, button.cl-notes, .cl-notes, .bf-card, .now-box, .log-wrap, .prod-main-img, .prod-card, .pin-media, .st-ph, .st-tile.busy, .sp-frame, .ng-card { border-radius: 22px; }
 .todo-group h3 { font-size: 22px; font-weight: 700; letter-spacing: -.022em; margin-left: 0; margin-right: 0; }
 .chart-panel h3, .spec-group h3, .pj-imgs h3 { font-size: 18px; font-weight: 650; letter-spacing: -.014em; }
 .todo-page .todo-group.today { margin: 26px 0 0; }   /* the greeting on Today shares this name and squeezed the gap */
 .head.cl-head { padding-left: 0; padding-right: 0; }
-.pg-head, .ct-head { margin-left: 0; margin-right: 0; } .ct-letter { margin-left: 0; margin-right: 0; } .todo-done-toggle { padding-left: 0; }
+.pg-head, .ct-head { margin-left: 0; margin-right: 0; } .ct-letter { margin-left: 0; margin-right: 0; }
 body.has-sky[data-section=""] .page > .grid2 .sec-row .link, body.has-sky[data-section=""] .today-todo .see-all { text-decoration: none; font-weight: 600; font-size: 15px; }
 .prod-strip { padding: 5px; margin: 3px -5px -5px; } .prod-strip img { border-radius: 14px; }
 .inv-actions .btn { justify-content: center; }
@@ -530,6 +545,7 @@ body.has-sky[data-section=""] .page > .grid2 .sec-row .link, body.has-sky[data-s
 
 /* ---------------- motion: one time, one curve, everywhere */
 .seg .ind { transition: none; }                       /* glides on the shared spring instead */
+.main > .page-enter { animation: none; }   /* pages move on the shared spring (js/motion.js) */
 .page-enter, .item-card, .stage-edit, .pick, .rv > .field, .rv > .fgroup, .order-part, .toast, .ac-list,
 .tl-row.folding .now-box, .tl-now.arriving .now-box { animation-duration: var(--m); animation-timing-function: var(--settle); }
 .search-drop.on, .tl-open .open-box, details.more > .fgroup, .rv > .field, .rv > .fgroup { animation: none; }   /* these unfold */

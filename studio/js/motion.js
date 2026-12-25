@@ -60,7 +60,33 @@ export function glideOn(wrap, redraw) {
 // New content slides in: dir 1 from the right, -1 from the left, 0 just rises a little.
 export function enter(el, dir = 0) {
   if (!el || calm()) return;
-  go(el, [{ opacity: 0, transform: dir ? `translateX(${dir * 34}px)` : 'translateY(8px)' }, { opacity: 1, transform: 'none' }]);
+  settle(el, dir ? (k) => `translateX(${(dir * 26 * k).toFixed(2)}px)` : (k) => `translateY(${(8 * k).toFixed(2)}px)`, dir ? 26 : 8);
+}
+// Fades something in while it comes to rest on the pills' spring, with a much smaller give.
+function settle(el, move, px) {
+  el.animate(spring(bounce(px, px * 0.045)).steps.map(({ k }) => ({ transform: Math.abs(k) < 1e-4 ? 'none' : move(k) })), { duration: GLIDE * 1000 });
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+}
+
+// Changing pages. Between tabs, pages move the way the lens in the bar moves. Opening a card, the page grows out of the
+// place that was tapped, and going back it settles back down. The old page slips away first, briefly, instead of vanishing.
+let tap = null;
+addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, at: performance.now() }; }, { passive: true, capture: true });
+const origin = (page, zoom) => {
+  const r = page.getBoundingClientRect(), t = zoom > 0 && tap && performance.now() - tap.at < 900 ? tap : { x: innerWidth / 2, y: innerHeight * 0.4 };
+  return [t.x - r.left, t.y, r.top];
+};
+export function leavePage(page, { side = 0, zoom = 0 }) {
+  if (!page || calm() || !(side || zoom)) return null;
+  const [x, y, top] = origin(page, zoom); page.style.transformOrigin = `${x}px ${y - top}px`; page.style.pointerEvents = 'none';
+  return page.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: zoom ? `scale(${1 + zoom * 0.018})` : `translateX(${-side * 12}px)` }],
+    { duration: 100, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' }).finished.catch(() => {});
+}
+export function arrivePage(page, { side = 0, zoom = 0 }) {
+  if (calm()) return;
+  if (!zoom) return enter(page, side);
+  const [x, y] = origin(page, zoom); page.style.transformOrigin = `${x}px ${y}px`;
+  settle(page, (k) => `scale(${(1 - zoom * 0.04 * k).toFixed(5)})`, 26);
 }
 
 // Opening and closing without the page being laid out again on every frame. The layout is set once; then

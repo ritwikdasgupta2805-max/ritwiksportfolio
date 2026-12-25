@@ -71,12 +71,13 @@ function todoView(list, redraw) {
   const group = (title, items, cls = '') => items.length ? h('section', { class: 'todo-group ' + cls },
     h('h3', null, title, h('span', { class: 'n' }, String(items.length))), h('div', { class: 'todo-list panel' }, items.map((t) => todoRow(t)))) : '';
   // done to-dos open and close in place
-  const doneList = g.done.length ? h('div', { class: 'todo-list panel' + (state.showDone ? '' : ' hidden') }, g.done.map((t) => todoRow(t))) : null;
+  const doneList = g.done.length ? h('div', { class: 'todo-list done-list' + (state.showDone ? '' : ' hidden') }, g.done.map((t) => todoRow(t))) : null;
   const doneBtn = g.done.length ? h('button', { type: 'button', class: 'todo-done-toggle', 'aria-expanded': String(state.showDone), onclick: () => {
     state.showDone = !state.showDone; doneBtn.setAttribute('aria-expanded', String(state.showDone));
-    const arrow = icon(state.showDone ? 'down' : 'right'); doneBtn.querySelector('svg').replaceWith(arrow); turn(arrow, state.showDone ? -90 : 90);
+    const arrow = icon(state.showDone ? 'up' : 'down'); doneBtn.lastChild.replaceWith(arrow); turn(arrow);
     fold(doneList, state.showDone);
-  } }, icon(state.showDone ? 'down' : 'right'), 'Done in the last 30 days', h('span', { class: 'n' }, String(g.done.length))) : null;
+  } }, h('span', { class: 'dn-ic' }, icon('check', '', true)),
+    h('span', { class: 'dn-t' }, h('b', null, 'Done'), h('small', null, `${g.done.length} in the last 30 days`)), icon(state.showDone ? 'up' : 'down')) : null;
   return h('div', { class: 'todo-page' },
     h('div', { class: 'panel todo-add-card desk-add' }, quickAddBar({ placeholder: 'Add a to-do and press return' })),
     // nothing open: a sleeping studio cat by the window, and a pointer to +
@@ -88,7 +89,7 @@ function todoView(list, redraw) {
     group('Today', g.today, 'today'),
     group('Upcoming', g.upcoming, 'soon'),
     group('Someday', g.someday, 'someday'),
-    g.done.length ? h('section', { class: 'todo-group done-group' }, doneBtn, doneList) : '');
+    g.done.length ? h('section', { class: 'todo-group done-group' }, h('div', { class: 'panel done-card' }, doneBtn, doneList)) : '');
 }
 
 // ================================================================ firings
