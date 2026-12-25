@@ -550,7 +550,7 @@ export function searchTool(input, label = 'Search') {
     onclick: () => {
       if (drop.classList.contains('on')) return close();
       fold(drop, true, () => drop.classList.add('on')); btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
-      requestAnimationFrame(() => input.focus());
+      input.focus({ preventScroll: true });              // within the tap itself, so the phone's keyboard comes up with the bar
     } }, icon('search'));
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   drop.append(h('label', { class: 'search' }, icon('search'), input), h('button', { class: 'link-btn sd-cancel', type: 'button', onclick: close }, 'Cancel'));

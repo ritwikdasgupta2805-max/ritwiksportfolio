@@ -107,10 +107,13 @@ const live = new Set();
 const boxy = (cs) => cs.boxShadow !== 'none' || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0;
 // Everything is measured first and started together afterwards, so the phone lays the page out once, not once per piece;
 // and only what can be seen moves.
+// A long list is moved by the cards on screen, not as one sheet several screens tall, which a phone is slow to draw.
+const movers = (n) => n.offsetHeight > innerHeight * 1.6 && n.childElementCount && !boxy(getComputedStyle(n)) ? [...n.children].flatMap(movers) : [n];
 function flow(el, from, to, plan) {
   const H = innerHeight + 60;
   for (let node = el; node && node.parentElement && !node.matches(PAGE); node = node.parentElement) {
-    for (let n = node.nextElementSibling; n; n = n.nextElementSibling) {
+    const after = []; for (let n = node.nextElementSibling; n; n = n.nextElementSibling) after.push(...movers(n));
+    for (const n of after) {
       if (!n.offsetHeight || n.classList.contains('fold-ghost')) continue;
       const r = n.getBoundingClientRect();
       if (Math.min(r.top - from, r.top - to) > H || Math.max(r.bottom - from, r.bottom - to) < -60) continue;

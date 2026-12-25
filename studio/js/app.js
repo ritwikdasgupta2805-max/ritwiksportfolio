@@ -359,8 +359,8 @@ async function checks() {
 function open() {
   layout();
   store.rerender = () => route({ animate: false });
-  // fresher data may arrive while the page is still moving: let it settle first, or its arrival would be cut short
-  api.onStale = () => { const left = restAt - performance.now(); if (left > 0) setTimeout(api.onStale, left); else store.rerender?.(); };
+  // fresher data may arrive while the page is still moving, or while searching: it waits, so nothing is cut short or closed
+  api.onStale = () => { const left = main?.querySelector('.search-drop.on') ? 1500 : restAt - performance.now(); if (left > 0) setTimeout(api.onStale, left); else store.rerender?.(); };
   store.lookups().catch(() => {});
   route().then(warmUp);
 }

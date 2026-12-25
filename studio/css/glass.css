@@ -522,6 +522,9 @@ body[data-sky-tone="dark"] .bd-wave.near { background-image: url("data:image/svg
 .dn-t small { display: block; margin-top: 1px; font-size: 14px; font-weight: 450; color: color-mix(in srgb, var(--tx) 80%, transparent); }
 .done-list { border-top: 1px solid color-mix(in srgb, var(--tx) 14%, transparent); padding: 3px 0 5px; }
 
+/* the search bar under the title: room inside its box for the outline, so it isn't cut while the bar opens */
+.search-drop { padding: 7px; margin: -19px -7px 0; } .tool-row + .search-drop { margin-top: -7px; }
+
 /* Pieces: cards on the first screen are there with the page; those further down rise in lightly, just before they are reached */
 .pin { transform: translateY(14px); transition: opacity .3s ease-out, transform .5s var(--settle); }
 .pin.here { transition: none; }
