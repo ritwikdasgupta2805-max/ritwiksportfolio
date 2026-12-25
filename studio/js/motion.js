@@ -40,7 +40,12 @@ export function glideOn(wrap, redraw) {
   const pill = document.createElement('i'); pill.className = 'glide-pill';
   wrap.classList.add('glide-host'); el.classList.add('gliding'); el.append(pill);
   const run = glide(pill, { x: a.left - b.left, w: a.width, y: a.top - b.top }, { x: 0, w: b.width, y: 0 });
-  const end = () => { pill.remove(); el.classList.remove('gliding'); };
+  // the button takes over from the pill in the same frame: its own colour must not fade in, or it blinks
+  const end = () => {
+    if (!pill.isConnected) return;
+    el.style.transition = 'none'; pill.remove(); el.classList.remove('gliding');
+    void el.offsetWidth; requestAnimationFrame(() => { el.style.transition = ''; });
+  };
   if (!run) return end();
   el.animate([{ color: getComputedStyle(document.body).color }, { color: '#fff' }], { duration: 240, delay: 60, fill: 'backwards' });
   run.onfinish = end; run.oncancel = end;

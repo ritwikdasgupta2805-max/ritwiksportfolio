@@ -354,6 +354,12 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .check svg, .status-pill svg { stroke-width: 3; }
 .side nav a .ni svg { stroke-width: 2.3; }
 
+/* rows of pills scroll sideways, which cuts off anything below them: room for the pills' shadow, taken from the gap underneath */
+@media (max-width: 959px) {
+  .toolbar.chips { padding-bottom: 16px; margin-bottom: 2px; }
+  .tx-sec .me-invoices .toolbar.chips { padding-bottom: 14px; margin-bottom: 0; }
+}
+
 /* a badge next to a name keeps its whole glow: room to spill, without moving anything */
 .row .t:has(.tag, .pill, .cat-tag) { padding-bottom: 9px; margin-bottom: -9px; padding-right: 6px; margin-right: -6px; }
 
@@ -422,7 +428,7 @@ details.more.closing > summary svg { transform: none; }
 .folding-box { overflow: hidden !important; overflow: clip !important; overflow-clip-margin: 0px; box-sizing: border-box; min-height: 0 !important; }
 .fold-ghost { position: absolute; z-index: 1; inset: 0 0 auto; box-sizing: border-box; pointer-events: none; }
 .glide-host { position: relative; isolation: isolate; }
-.gliding { position: relative; z-index: -1; background: none !important; box-shadow: none !important; }
+.gliding { position: relative; z-index: -1; background: none !important; box-shadow: none !important; transition: none !important; }
 .glide-pill { position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--gloss), var(--glaze); box-shadow: var(--rim-tint), var(--drop); }
 
 /* charts hold still until they come into view (js/bars.js), then grow on the same curve as every bar */
