@@ -522,6 +522,11 @@ body[data-sky-tone="dark"] .bd-wave.near { background-image: url("data:image/svg
 .dn-t small { display: block; margin-top: 1px; font-size: 14px; font-weight: 450; color: color-mix(in srgb, var(--tx) 80%, transparent); }
 .done-list { border-top: 1px solid color-mix(in srgb, var(--tx) 14%, transparent); padding: 3px 0 5px; }
 
+/* Pieces: cards on the first screen are there with the page; those further down rise in lightly, just before they are reached */
+.pin { transform: translateY(14px); transition: opacity .3s ease-out, transform .5s var(--settle); }
+.pin.here { transition: none; }
+.pin-track img { transform: none; transition: opacity .22s ease-out; }
+
 /* ---------------- one set of measures across the app: card corners, titles, the left edge, links */
 .figures > .figure-btn, .figures > div, .hl, .cl-stats, button.cl-notes, .cl-notes, .bf-card, .now-box, .log-wrap, .prod-main-img, .prod-card, .pin-media, .st-ph, .st-tile.busy, .sp-frame, .ng-card { border-radius: 22px; }
 .todo-group h3 { font-size: 22px; font-weight: 700; letter-spacing: -.022em; margin-left: 0; margin-right: 0; }
@@ -550,7 +555,7 @@ body.has-sky[data-section=""] .page > .grid2 .sec-row .link, body.has-sky[data-s
 .tl-row.folding .now-box, .tl-now.arriving .now-box { animation-duration: var(--m); animation-timing-function: var(--settle); }
 .search-drop.on, .tl-open .open-box, details.more > .fgroup, .rv > .field, .rv > .fgroup { animation: none; }   /* these unfold */
 .row.leaving, .tip.saved.leaving, .st-tile.leaving, .toast.out-anim { animation-duration: .36s; transition-duration: .36s; transition-timing-function: var(--settle); animation-timing-function: var(--settle); }
-.pin, .exhibit, .daily-piece { transition-duration: var(--m); transition-timing-function: var(--settle); }
+.exhibit, .daily-piece { transition-duration: var(--m); transition-timing-function: var(--settle); }
 .tx-split-chev, details.more > summary svg, .view-pick svg, .todo-check svg, .wp-card, .sp-tile { transition-duration: var(--m); transition-timing-function: var(--settle); }
 details.more.closing > summary svg { transform: none; }
 .sheet { will-change: transform; }

@@ -374,8 +374,9 @@ function warmUp() {
     if (navigator.connection?.saveData) return;
     ['./views/projects.js', './views/clients.js', './views/finance.js', './views/pieces.js', './views/me.js', './views/project.js', './views/client.js']
       .forEach((m) => import(m).catch(() => {}));
-    const calls = [['project_list'], ['client_list'], ['transaction_list', { include_deleted: true }], ['me_data'], ['note_list'], ['product_list'], ['gallery'], ['studio_photos']];
-    (async () => { for (const [fn, a] of calls) { if (!main) return; await api.prefetch(fn, a || {}).catch(() => {}); } })();
+    const calls = [['project_list'], ['client_list'], ['transaction_list', { include_deleted: true }], ['me_data'], ['note_list'], ['product_list'], ['gallery'], ['website_list'], ['studio_photos']];
+    (async () => { for (const [fn, a] of calls) { if (!main) return; await api.prefetch(fn, a || {}).catch(() => {}); }
+      import('./views/pieces.js').then((m) => m.warm()).catch(() => {}); })();
   }, { timeout: 3000 });
 }
 

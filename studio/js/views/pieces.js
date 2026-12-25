@@ -20,6 +20,17 @@ const state = { tab: 'gallery', q: '', view: 'photos', source: '', status: '', t
 const inv = { q: '' };
 const cap = (v) => v[0].toUpperCase() + v.slice(1);
 
+// Run quietly after the app has opened: the photos on this tab's first screen are fetched ahead, so they are there on landing.
+export async function warm() {
+  const [list, media, web] = await Promise.all([api.rpc('product_list'), api.rpc('gallery'), loadWebsite()]);
+  const day = (p) => [String(p.made_on || ''), p.created_at || p.first_seen || ''], first = new Map();
+  for (const m of media) if (!first.has(m.product.id)) first.set(m.product.id, m);
+  const top = [...list, ...web.filter((w) => !w.in_studio)].sort((a, b) => day(b)[0].localeCompare(day(a)[0]) || day(b)[1].localeCompare(day(a)[1])).slice(0, 6);
+  const paths = top.map((p) => first.get(p.id) || p.images?.[0]).filter(Boolean).map((m) => m.thumb_path || m.path);
+  const urls = await api.signedUrls(paths);
+  for (const p of paths) if (urls[p]) { const im = new Image(); im.decoding = 'async'; im.src = urls[p]; }
+}
+
 export async function render(page, _p, query) {
   if (query.view) state.view = query.view;
   if (query.tab) state.tab = query.tab;
@@ -129,27 +140,32 @@ export async function render(page, _p, query) {
   // Tap a card to see the piece up close (photos full width, its details, one action).
   const FEED_COLS = () => (innerWidth >= 1500 ? 4 : innerWidth >= 1100 ? 3 : 2);   // two on phones and tablets
   function photos(rows) {
-    const feed = h('div', { class: 'feed' });
-    const cards = rows.map((p, i) => pin(p, i));
-    let cols = 0;
+    // The first screenful is built with the page and is simply there; the rest follows once the page has come to rest,
+    // a few cards per frame, so opening the tab never waits for a long gallery.
+    const feed = h('div', { class: 'feed' }), first = !out._seen; out._seen = true;
+    const cards = rows.slice(0, 8).map((p, i) => pin(p, i));
+    cards.forEach((c) => c.classList.add('shown', 'here'));
+    const io = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { rootMargin: '0px 0px 12% 0px' }) : null;
+    let cols = 0, colEls = [], heights = [];
+    // each card goes to the shortest column (by photo shape), so both columns stay even like a board
+    const place = (c) => { const k = heights.indexOf(Math.min(...heights)); colEls[k].append(c); heights[k] += c._ratio + 0.32; };
     const layout = () => {
       const n = FEED_COLS();
       if (n === cols) return;
-      cols = n;
-      // each card goes to the shortest column (by photo shape), so both columns stay even like a board
-      const colEls = Array.from({ length: n }, () => h('div', { class: 'feed-col' }));
-      const heights = new Array(n).fill(0);
-      cards.forEach((c) => { const k = heights.indexOf(Math.min(...heights)); colEls[k].append(c); heights[k] += c._ratio + 0.32; });
+      cols = n; colEls = Array.from({ length: n }, () => h('div', { class: 'feed-col' })); heights = new Array(n).fill(0);
+      cards.forEach(place);
       clear(feed, colEls);
     };
     layout();
+    const more = () => {
+      if (!out.contains(feed)) return;                                 // a newer search or view has replaced this one
+      rows.slice(cards.length, cards.length + 4).forEach((p) => { const c = pin(p, cards.length); cards.push(c); place(c); if (io) io.observe(c); else c.classList.add('shown'); });
+      if (cards.length < rows.length) requestAnimationFrame(more);
+    };
+    if (rows.length > cards.length) setTimeout(more, first ? 480 : 60);
     const onResize = debounce(() => { if (!feed.isConnected) return removeEventListener('resize', onResize); layout(); }, 150);
     addEventListener('resize', onResize);
-    // cards drift up softly as they come into view
-    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -4% 0px' });
-      requestAnimationFrame(() => cards.forEach((c) => io.observe(c)));
-    } else cards.forEach((c) => c.classList.add('shown'));
     return feed;
   }
 
@@ -164,7 +180,7 @@ export async function render(page, _p, query) {
     const media = h('div', { class: 'pin-media', style: { aspectRatio: `1 / ${ratio}`, ...(tint ? { '--tint': tint } : {}) } });
     if (pics.length) {
       const track = h('div', { class: 'pin-track' }, pics.map((m, j) =>
-        h('figure', { onclick: open }, simg(m.thumb_path || m.path, { alt: j ? `${p.name}, photo ${j + 1}` : p.name }))));
+        h('figure', { onclick: open }, simg(m.thumb_path || m.path, { alt: j ? `${p.name}, photo ${j + 1}` : p.name, now: i < 4 && !j }))));
       media.append(track);
       if (pics.length > 1) {
         const dots = h('div', { class: 'pin-dots', 'aria-hidden': 'true' }, pics.slice(0, 8).map((_, j) => h('i', { class: j ? '' : 'on' })));
@@ -192,7 +208,6 @@ export async function render(page, _p, query) {
           [p.product_type, size].filter(Boolean).join(' · '))),
       w ? null : h('div', { class: 'pin-status' }, statusPill(p)));
     card._ratio = ratio;
-    card.style.setProperty('--d', `${(i % 6) * 40}ms`);
     return card;
   }
   const openPieceView = (p) => import('../piece-view.js').then((m) => m.openPiece(p, p._web ? [] : photosOf.get(p.id) || []));
@@ -277,7 +292,7 @@ export async function render(page, _p, query) {
   }
 
   draw();
-  show(false);
+  show();
 }
 
 // Tappable status, so a piece found in the Gallery can be marked sold or for sale on the spot.

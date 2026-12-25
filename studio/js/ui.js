@@ -134,8 +134,8 @@ export const telHref = (p) => `tel:${p}`;
 export const waHref = (p) => `https://wa.me/${String(p).replace(/\D/g, '')}`;
 
 // ------------------------------------------------------------------ images from the private bucket
-export function simg(path, { alt = '', cls = '', onclick, fallback } = {}) {
-  const im = h('img', { alt, class: cls, loading: 'lazy', decoding: 'async', onclick });
+export function simg(path, { alt = '', cls = '', onclick, fallback, now = false } = {}) {
+  const im = h('img', { alt, class: cls, loading: now ? 'eager' : 'lazy', decoding: 'async', onclick });   // now: on the first screen, fetched straight away
   if (!path) { if (fallback) return fallback; im.style.visibility = 'hidden'; return im; }
   signedSrc(path).then((url) => { if (url) { im.src = url; im.addEventListener('load', () => im.classList.add('loaded'), { once: true }); } });
   return im;
