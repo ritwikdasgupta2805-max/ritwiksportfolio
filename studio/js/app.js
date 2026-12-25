@@ -1,5 +1,5 @@
 // Studio Manager – boot, login, layout and routing (hash routes work on GitHub Pages and in an APK).
-import { calm, spring } from './motion.js';
+import { calm, springAt } from './motion.js';
 import { bendGlass } from './refract.js';
 import { api } from './api.js';
 import { store } from './store.js';
@@ -182,8 +182,8 @@ function layout() {
   main = h('main', { class: 'main', id: 'main' });
   startDepth(); startBars();
   fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (pageFab || FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
-  bottomNav = h('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, h('i', { class: 'bn-lens', 'aria-hidden': 'true' }), h('i', { class: 'bn-edge', 'aria-hidden': 'true' }), bottomLinks);
-  bottomNav.style.setProperty('--n', bottomLinks.length); lensAt = -1;
+  bottomNav = h('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, navLens(), h('i', { class: 'bn-edge', 'aria-hidden': 'true' }), bottomLinks);
+  bottomNav.style.setProperty('--n', bottomLinks.length); lensAt = -1; ride = null;
   bendGlass(bottomNav);
   clear(root, h('div', { class: 'app' },
     h('aside', { class: 'side' },
@@ -196,32 +196,52 @@ function layout() {
   sideLinks.push(root.querySelector('.side-foot a'));
 }
 
-// Slides the glass lens to tab number `at` on a soft spring: it stretches with its speed, like a drop, then settles.
-// Returns the direction moved (-1 left, 1 right), or 0 when nothing slid.
-let lensAt = -1;
+// The lens is a small window: inside it lie one sheet of colour per tab, and a white copy of the icon row that stays still
+// while the window passes over it. So icons turn white exactly where the lens is, and the colour melts from tab to tab on the way.
+function navLens() {
+  const tabs = NAV.filter((n) => MOBILE_NAV.includes(n.path));
+  return h('i', { class: 'bn-lens', 'aria-hidden': 'true' },
+    // green to purple goes by way of blue: mixed straight they turn grey halfway
+    tabs.flatMap((n, i) => [...(n.path === 'pieces' ? [[i - 0.5, '#2F7BFF']] : []), [i, `var(--g-${n.glaze})`]])
+      .map(([at, c]) => h('i', { class: 'bn-col', dataset: { at }, style: { '--c': c } })),
+    h('i', { class: 'bn-row on' }, tabs.map((n) => tabIcon(n.icon))));
+}
+// Slides it to tab number `at` on a soft spring. Only transforms and opacity move, so the phone's graphics chip can run it
+// while the page is being built. Returns the direction moved (-1 left, 1 right), or 0 when nothing slid.
+let lensAt = -1, ride = null;   // ride: the slide in progress, to carry its place and speed into the next one
+const SLIDE = 0.8, MELT = 8;    // seconds; the colour follows a little behind the lens, so the change can be seen
 function moveLens(at) {
   if (!bottomNav) return 0;
-  const lens = bottomNav.firstChild, was = lensAt;
+  const lens = bottomNav.firstChild, cols = [...lens.querySelectorAll('.bn-col')], row = lens.lastChild, was = lensAt;
   bottomNav.classList.toggle('none', at < 0);
   lensAt = at;
   if (at < 0 || at === was) return 0;
-  const now = new DOMMatrix(getComputedStyle(lens).transform);   // where it is right now, even mid-slide
+  const w = lens.offsetWidth, hh = lens.offsetHeight / 2;
+  const t = ride ? (ride.runs[0].currentTime || 0) / 1000 : 0, mid = ride && ride.w === w && t < SLIDE;
+  const now = mid ? springAt(ride.gap, ride.v, t) : { x: 0, v: 0 }, hue = mid ? springAt(ride.hueGap, ride.hueV, t, MELT) : { x: 0, v: 0 };
+  ride?.runs.forEach((a) => a.cancel()); ride = null;
   bottomNav.style.setProperty('--i', at);
-  const w = lens.offsetWidth;
+  const stop = cols.map((c) => +c.dataset.at);
+  cols.forEach((c, j) => { c.style.opacity = stop[j] <= at ? 1 : 0; });   // each sheet covers the ones before it
   if (was < 0 || !w || calm()) return 0;
-  const to = at * w, gap = now.m41 - to, { ms, steps } = spring();
-  const frames = steps.map(({ k, speed, left }) => {
-    const v = Math.min(1, Math.abs(gap * speed) / (w * 14));
-    const sx = 1 + v * 0.42 + (now.a - 1) * left ** 4, sy = 1 + v * 0.1 + (now.d - 1) * left ** 4;
-    return { transform: left ? `translateX(${(to + gap * k).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` : `translateX(${to}px)` };
+  const go = { w, gap: (was - at) * w + now.x, v: now.v, hueGap: was - at + hue.x, hueV: hue.v }, N = 60;
+  const at60 = Array.from({ length: N + 1 }, (_, i) => {
+    const s = (i / N) * SLIDE, end = i === N, p = end ? { x: 0, v: 0 } : springAt(go.gap, go.v, s), c = end ? 0 : springAt(go.hueGap, go.hueV, s, MELT).x;
+    const stretch = 1 - Math.exp(-Math.abs(p.v) / (w * 11));
+    return { x: at * w + p.x, sx: 1 + stretch * 0.34, sy: 1 + stretch * 0.07, hue: at + c };
   });
-  lens.getAnimations().forEach((a) => a.cancel());
-  lens.animate(frames, { duration: ms });
-  bottomLinks[at].querySelector('svg').animate(
-    [{ transform: 'scale(.8)' }, { transform: 'scale(1.16)', offset: 0.45 }, { transform: 'scale(.97)', offset: 0.75 }, { transform: 'none' }],
-    { duration: 460, delay: 60, easing: 'ease-out' });
+  const slide = (el, frames) => el.animate(frames, { duration: SLIDE * 1000 });
+  go.runs = [
+    slide(lens, at60.map((f) => ({ transform: `translateX(${f.x.toFixed(2)}px) scale(${f.sx.toFixed(4)}, ${f.sy.toFixed(4)})` }))),
+    // the opposite of the lens's own move, so the icons keep their place and shape
+    slide(row, at60.map((f) => ({ transform: `translate(${(w / 2 - (f.x + w / 2) / f.sx).toFixed(2)}px, ${(hh - hh / f.sy).toFixed(2)}px) scale(${(1 / f.sx).toFixed(4)}, ${(1 / f.sy).toFixed(4)})` }))),
+    ...cols.slice(1).map((c, j) => slide(c, at60.map((f) => ({ opacity: Math.max(0, Math.min(1, (f.hue - stop[j]) / (stop[j + 1] - stop[j]))).toFixed(3) })))),
+  ];
+  ride = go;
   return Math.sign(at - was);
 }
+// Lets the slide get on screen before the new page is built, so a tap answers at once.
+const nextFrame = () => new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok)); setTimeout(ok, 60); });
 
 export function quickAdd(fab) {
   // each icon wears the colour of the tab where that thing lives
@@ -279,6 +299,7 @@ async function route({ animate = true } = {}) {
   if (!hit) { clear(main, clear(page, errorBox('That page doesn’t exist.'))); return; }
   const params = path.match(hit[0]).slice(1);
   try {
+    if (slide) await nextFrame();
     const mod = await hit[1]();
     if (token !== renderToken) return;
     if (animate) { clear(main, page); window.scrollTo(0, 0); }

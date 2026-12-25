@@ -8,13 +8,17 @@ export const TIME = 440, SETTLE = 'cubic-bezier(.32, .72, 0, 1)';
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const go = (el, frames, o = {}) => el.animate(frames, { duration: TIME, easing: SETTLE, ...o });
 
-// The spring every selected pill rides on: k(t) runs 1 → 0 with a slight give; speed is how fast, 0 to 1.
-export function spring(N = 36) {
-  const T = 0.62, damp = 0.8, f = 13, fd = f * Math.sqrt(1 - damp * damp);
-  return { ms: T * 1000, steps: Array.from({ length: N + 1 }, (_, i) => {
-    const t = (i / N) * T, e = Math.exp(-damp * f * t);
-    return i === N ? { k: 0, speed: 0, left: 0 }
-      : { k: e * (Math.cos(fd * t) + (damp * f / fd) * Math.sin(fd * t)), speed: e * (f * f / fd) * Math.sin(fd * t), left: 1 - i / N };
+// The spring every selected pill rides on. springAt gives the distance still to go (x) and the speed (v) at t seconds,
+// starting `gap` away and already moving at v0, so a new tap mid-slide carries on instead of starting over.
+const DAMP = 0.9, PACE = 11.5, GLIDE = 0.76;
+export function springAt(gap, v0, t, pace = PACE) {
+  const d = DAMP * pace, fd = pace * Math.sqrt(1 - DAMP * DAMP), B = (v0 + d * gap) / fd, e = Math.exp(-d * t), c = Math.cos(fd * t), s = Math.sin(fd * t);
+  return { x: e * (gap * c + B * s), v: e * ((B * fd - d * gap) * c - (gap * fd + d * B) * s) };
+}
+export function spring(N = 44) {
+  return { ms: GLIDE * 1000, steps: Array.from({ length: N + 1 }, (_, i) => {
+    const { x, v } = springAt(1, 0, (i / N) * GLIDE);
+    return i === N ? { k: 0, speed: 0 } : { k: x, speed: Math.abs(v) };
   }) };
 }
 // Slides an absolutely placed pill from one box to another ({ x, w, y }).
@@ -23,7 +27,7 @@ export function glide(el, a, b) {
   el.getAnimations().forEach((x) => x.cancel());
   const s = spring(), far = Math.min(1, Math.abs(a.x - b.x) / 160);
   return el.animate(s.steps.map(({ k, speed }) => {
-    const v = Math.min(1, speed / 9) * far, w = (b.w + (a.w - b.w) * k) * (1 + v * 0.14);
+    const v = Math.min(1, speed / 8) * far, w = (b.w + (a.w - b.w) * k) * (1 + v * 0.14);
     return { left: `${b.x + (a.x - b.x) * k - (w - (b.w + (a.w - b.w) * k)) / 2}px`, width: `${w}px`,
       transform: `translateY(${((a.y || 0) - (b.y || 0)) * k}px) scaleY(${1 + v * 0.06})` };
   }), { duration: s.ms });

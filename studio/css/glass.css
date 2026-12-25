@@ -1,3 +1,4 @@
+@property --plus { syntax: '<color>'; inherits: true; initial-value: #1B4DF5; }
 /* Parul Sao Studio – glass (Dec 2026)
    The iOS 27 look for the whole app: clear surfaces with a crisp bright rim, light shadows and tinted
    glass for the main actions, in a palette taken from hand-painted candles and stacked vases.
@@ -203,22 +204,27 @@ body.has-sky[data-section=""] .page .panel { background: var(--glass); }   /* so
 .figures > .figure-btn.fig-net.neg { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cmask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='24' height='24'%3E%3Cg fill='%23fff' stroke='%23fff'%3E%3Crect x='4.6' y='3' width='14.8' height='18' rx='4.8'/%3E%3C/g%3E%3Cg stroke='%23000'%3E%3Cpath d='M8.7 8.3h6.6M8.7 12h6.6M8.7 15.7h3'/%3E%3C/g%3E%3C/mask%3E%3Crect width='24' height='24' fill='%23000' stroke='none' mask='url(%23m)'/%3E%3C/svg%3E"); }
 
 /* ---------------- the open tab: a solid, glossy drop of colour with a white icon */
-.bn-lens { z-index: 0; background: var(--gloss), linear-gradient(180deg, color-mix(in srgb, var(--glaze) 90%, white), var(--glaze));
-  box-shadow: var(--rim-tint), var(--drop); }
+.bn-lens { z-index: 1; overflow: hidden; pointer-events: none; background: none; box-shadow: var(--drop); }
 .bn-lens::before { display: none; }
-.bottom-nav a { position: relative; z-index: 1; color: #2B2833; }
-.bottom-nav a.on { color: #fff; font-weight: 700; transition-delay: .07s; }
+.bn-col { position: absolute; inset: 0; border-radius: inherit; opacity: 0; will-change: opacity; box-shadow: var(--rim-tint);
+  background: var(--gloss), linear-gradient(180deg, color-mix(in srgb, var(--c) 90%, white), var(--c)); }
+.bn-row { position: absolute; top: 0; left: 0; height: 100%; width: calc(100% * var(--n, 6)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); place-items: center;
+  color: #fff; transform-origin: 0 0; transform: translateX(calc(-100% * var(--i, 0) / var(--n, 6))); will-change: transform; }
+.bn-row svg { width: 28px; height: 28px; stroke-width: 2.2; }
+.bottom-nav a { position: relative; z-index: 0; color: #2B2833; }
+.bottom-nav a.on { color: #2B2833; } .bottom-nav a.on .ic-on { display: none; } .bottom-nav a.on .ic-off { display: inline; }   /* the lens carries the white ones */
 .view-toggle { background: rgba(110, 100, 125, .12); }
 .view-toggle button.on { background: var(--gloss), var(--glaze); color: #fff; box-shadow: var(--rim-tint), var(--drop); }
 
 /* ---------------- the + button: a bead of see-through coloured glass. What's behind shows through the middle, sharp like the tab bar;
    the colour gathers towards the rim where the glass is thicker, with light resting at the top and glowing back from the bottom */
-.fab { background:
-    radial-gradient(circle at 50% 50%, transparent 38%, color-mix(in srgb, var(--glaze) 60%, transparent) 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--glaze) 80%, transparent), color-mix(in srgb, var(--glaze) 85%, transparent) 45%, color-mix(in srgb, var(--glaze) 74%, transparent));
+.fab { --plus: var(--glaze); transition: transform .38s var(--spring), --plus .65s ease;   /* its colour melts from tab to tab, with the bar */
+  background:
+    radial-gradient(circle at 50% 50%, transparent 38%, color-mix(in srgb, var(--plus) 60%, transparent) 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--plus) 80%, transparent), color-mix(in srgb, var(--plus) 85%, transparent) 45%, color-mix(in srgb, var(--plus) 74%, transparent));
   -webkit-backdrop-filter: blur(1.5px) brightness(1.5) saturate(150%); backdrop-filter: blur(1.5px) brightness(1.5) saturate(150%);
   box-shadow: inset 5px 6px 7px -4px rgba(255, 255, 255, .85), inset -5px -6px 8px -5px rgba(255, 255, 255, .8),
-    0 0 0 .5px color-mix(in srgb, var(--glaze) 80%, black), 0 2px 4px -1px rgba(0, 0, 0, .12), 0 12px 22px -8px rgba(0, 0, 0, .26); }
+    0 0 0 .5px color-mix(in srgb, var(--plus) 80%, black), 0 2px 4px -1px rgba(0, 0, 0, .12), 0 12px 22px -8px rgba(0, 0, 0, .26); }
 /* the shine: a bright line of light running along the very rim, strongest top left and bottom right, */
 .fab::before { content: ''; position: absolute; inset: 0; border-radius: 50%; padding: 1.75px; pointer-events: none;
   background: conic-gradient(from -45deg, #fff 0 8%, rgba(255, 255, 255, .4) 20%, rgba(255, 255, 255, .12) 32%, rgba(255, 255, 255, .7) 43%, #fff 50%, rgba(255, 255, 255, .7) 57%, rgba(255, 255, 255, .12) 68%, rgba(255, 255, 255, .45) 82%, #fff 92%);
