@@ -75,6 +75,12 @@ body.has-sky .backdrop { background-color: var(--bd-top); }
    are clear glass without it: the look is the same and scrolling, opening and dragging stay smooth. */
 .panel, .cl-stats, .now-box, .nz-msg, body.has-sky[data-section=""] .page .panel, .pin-dots, .pin-badge, .pin-add, .sheet-foot { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.has-sky[data-section=""] .page .panel { background: var(--glass); }   /* solid, so the day's colour never tints it */
+/* On a coloured page the eye loses the soft shading and the fine grey outline that a white page shows, so Today's cards carry them
+   a little stronger, with the outline drawn just inside a white edge. The result looks like the cards in the client list. */
+body.has-sky[data-section=""]:has(> .backdrop.on:not(.plain)) .page .panel {
+  background: linear-gradient(180deg, #fff 0, #fff 4px, #ECECF0 11px, #F4F4F6 25px, #FBFBFC 48px, #FDFDFD calc(100% - 14px), #fff 100%);
+  box-shadow: inset 0 0 0 1.25px #fff, inset 0 0 0 1.9px rgba(0, 0, 0, .2), inset 14px 0 15px -13px rgba(0, 0, 0, .19), inset -14px 0 15px -13px rgba(0, 0, 0, .19),
+    0 0 0 .5px rgba(0, 0, 0, .1), 0 6px 16px -5px rgba(0, 0, 0, .16), 0 14px 24px -12px rgba(0, 0, 0, .16); }
 .now-box { background: var(--glass); border-color: color-mix(in srgb, var(--glaze) 55%, white);
   box-shadow: var(--rim), 0 0 0 3px color-mix(in srgb, var(--glaze) 14%, transparent), 0 14px 30px -16px color-mix(in srgb, var(--glaze) 45%, transparent); }
 .pin-media, .st-ph, .dp-frame, body.has-sky[data-section=""] .dp-frame { box-shadow: var(--edge), 0 1px 2px rgba(50, 40, 60, .06), 0 14px 30px -14px rgba(50, 40, 60, .3); }
