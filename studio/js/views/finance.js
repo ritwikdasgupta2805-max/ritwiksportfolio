@@ -429,7 +429,7 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
         section('Spent, by category', groupBy(expTx, (t) => t.category_name || (t.invoice_id ? 'Invoice payments' : 'Not categorised'), (t) => t.category_id), totOut, 'out', 'cat', 'out')];
     }
     body.push(h('p', { class: 'muted small-note bd-foot' }, 'Tap any line to see those transactions.'));
-    const s = sheet({ title, body: h('div', { class: 'bd' }, body) });
+    const s = sheet({ title, tone: kind, body: h('div', { class: 'bd' }, body) });
   }
 
   function filtered(source) {

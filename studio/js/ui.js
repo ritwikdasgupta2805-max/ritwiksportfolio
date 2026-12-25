@@ -213,10 +213,11 @@ function swipeToClose(el, scrim, api) {
 }
 
 export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-export function sheet({ title, body, foot, onClose, wide, draft }) {
+// tone: 'in', 'out', 'net' or 'notes' gives the pop-up the look of the coloured card that opened it (css/glass.css).
+export function sheet({ title, body, foot, onClose, wide, draft, tone }) {
   const scrim = h('div', { class: 'scrim' });
   const headActions = h('div');
-  const el = h('section', { class: 'sheet' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+  const el = h('section', { class: 'sheet' + (wide ? ' wide' : '') + (tone ? ` toned tone-${tone}` : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'grab' }),
     h('header', { class: 'sheet-head' }, h('h2', null, title), h('div', { style: { display: 'flex', gap: '4px' } }, headActions,
       h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => { api.clearDraft(); api.close(); } }, icon('x')))),   // closing on purpose drops the draft

@@ -92,11 +92,11 @@ body.has-sky[data-section=""] .page .panel { background: var(--glass); }   /* so
 .hl[class*='hl-'] { --cut-w: 36%; }
 .figures > .figure-btn.fig-in, .figures > .figure-btn.fig-out { --cut-w: 50%; }
 .pg-card, .ct-owe { background: var(--gloss-pastel), var(--cut) right 92px bottom / 96px auto no-repeat, linear-gradient(180deg, var(--b), var(--a)); }
-.figures > .figure-btn.fig-in, .hl.hl-svc { --a: #C3F6E1; --b: #A6EDD0; --tx: #00503C; --pop: #00A283;
+.figures > .figure-btn.fig-in, .hl.hl-svc, .sheet.tone-in { --a: #C3F6E1; --b: #A6EDD0; --tx: #00503C; --pop: #00A283;
   --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFDF85' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFBD8A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.figures > .figure-btn.fig-out, .hl.hl-out { --a: #FFD5CB; --b: #FFBFB2; --tx: #8C1A0D; --pop: #F2452F;
+.figures > .figure-btn.fig-out, .hl.hl-out, .sheet.tone-out { --a: #FFD5CB; --b: #FFBFB2; --tx: #8C1A0D; --pop: #F2452F;
   --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.figures > .figure-btn.fig-net, .hh { --a: #CFDFFF; --b: #B6CDFF; --tx: #132F9B; --pop: #2B5CFF;
+.figures > .figure-btn.fig-net, .hh, .sheet.tone-net { --a: #CFDFFF; --b: #B6CDFF; --tx: #132F9B; --pop: #2B5CFF;
   --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFBD8A' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
 .hl.hl-client { --a: #C6ECFF; --b: #A8E0FF; --tx: #004C78; --pop: #0095DB;
   --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%239BE9CF' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
@@ -369,6 +369,25 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .hh .hh-foot { border-top-color: color-mix(in srgb, var(--tx) 16%, transparent); }
 .pg-tag { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .78)); color: var(--tx); box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 22%, transparent), 0 3px 8px -4px color-mix(in srgb, var(--tx) 40%, transparent); }
 .ct-act.on-colour { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .74)); color: var(--tx); box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 18%, transparent), 0 3px 8px -4px color-mix(in srgb, var(--tx) 35%, transparent); }
+
+/* ---------------- a pop-up opened from a coloured card is that card opened up: same pastel, same wave in the corner and
+   same deep text, with the lists on clean white glass on top. Still a little see-through at the edges. */
+.sheet.tone-notes { --a: #FFF0D3; --b: #FFE3B3; --tx: #843000; --pop: #F09A1A; --cut: none; --ic: none; }
+.sheet.toned { --pane: linear-gradient(180deg, color-mix(in srgb, var(--b) 95%, transparent) 0, color-mix(in srgb, var(--a) 95%, transparent) 260px, color-mix(in srgb, color-mix(in srgb, var(--a) 62%, white) 93%, transparent) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .8) 0, rgba(255, 255, 255, 0) 12px), var(--cut) right top / var(--wave, 206px) auto no-repeat, var(--pane); color: var(--ink); }
+.sheet.toned .sheet-head h2, .sheet.toned .bd-total, .sheet.toned .bd-total.in, .sheet.toned .bd-total.out, .sheet.toned .bd-sec h3 { color: var(--tx); }
+.sheet.toned .bd-total span, .sheet.toned .bd-foot { color: color-mix(in srgb, var(--tx) 84%, transparent); }
+.sheet.tone-net { --wave: 116px; }   /* its white box starts higher, so the wave stays clear above it */
+.sheet .form > textarea { width: 100%; box-sizing: border-box; padding: 13px 15px; border: 0; border-radius: 17px; font: inherit; font-size: 16px; line-height: 1.45; color: var(--ink); resize: none; outline: 0;
+  background: rgba(255, 255, 255, .86); box-shadow: 0 0 0 .6px rgba(50, 40, 60, .14), inset 0 1px .5px #fff; }
+.sheet .form > textarea:focus { background: #fff; box-shadow: 0 0 0 2px var(--pop, var(--glaze)), 0 0 0 6px color-mix(in srgb, var(--pop, var(--glaze)) 18%, transparent); }
+.sheet.toned .grab { background: color-mix(in srgb, var(--tx) 38%, transparent); }
+.sheet.toned .sheet-head .icon-btn { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .8)); color: var(--tx); box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 20%, transparent), 0 3px 8px -4px color-mix(in srgb, var(--tx) 40%, transparent); }
+.sheet.toned .bd-list, .sheet.toned .bd-net { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .9)); box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 16%, transparent), 0 6px 16px -8px color-mix(in srgb, var(--tx) 28%, transparent); }
+.sheet.toned .bd-row + .bd-row, .sheet.toned .bd-net > div + div { border-top-color: color-mix(in srgb, var(--tx) 13%, transparent); }
+.sheet.toned .bd-bar { height: 5px; border-radius: 3px; background: color-mix(in srgb, currentColor 16%, transparent); } .sheet.toned .bd-bar i { opacity: 1; border-radius: 3px; }
+.sheet.toned .bd-row:has(.bd-v.in) .bd-bar { color: #00A283; } .sheet.toned .bd-row:has(.bd-v.out) .bd-bar { color: #F2452F; }
+.sheet.toned.on { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), inset 0 1.5px 1px rgba(255, 255, 255, .95), 0 0 0 .6px color-mix(in srgb, var(--tx) 34%, transparent), 0 24px 60px -18px rgba(30, 24, 40, .5); }
 
 /* ---------------- messages, the photo viewer and the desktop sidebar */
 .toast { background: linear-gradient(180deg, rgba(62, 56, 74, .8), rgba(36, 32, 46, .86)); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);

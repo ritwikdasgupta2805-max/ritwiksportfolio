@@ -64,7 +64,7 @@ export async function render(page, [id], query) {
     const ta = autoGrow(h('textarea', { rows: 5, value: c.notes || '', placeholder: 'Shipping, preferences, anything to remember', autocapitalize: 'sentences' }));
     ta.value = c.notes || '';
     const save = h('button', { class: 'btn primary' }, 'Save');
-    const s = sheet({ title: 'Notes', body: h('div', { class: 'form' }, ta), foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), save] });
+    const s = sheet({ title: 'Notes', tone: 'notes', body: h('div', { class: 'form' }, ta), foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), save] });
     setTimeout(() => ta.focus(), 60);
     save.onclick = async () => {
       save.disabled = true;
