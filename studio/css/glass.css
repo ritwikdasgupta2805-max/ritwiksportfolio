@@ -349,6 +349,13 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .sheet-head .icon-btn { background: rgba(255, 255, 255, .55); color: var(--ink); box-shadow: var(--rim), 0 0 0 .5px rgba(50, 40, 60, .16); }
 .sheet-body { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
 .sheet.piece-view .sheet-body { -webkit-mask-image: none; mask-image: none; }
+/* once scrolled, what slides under the title is cut to the cards' own rounded corners (--sx: the sheet's side margin) */
+.sheet-body { --sx: 18px; } @media (min-width: 960px) { .sheet-body { --sx: 30px; } }
+.sheet:not(.piece-view, .dragging) .sheet-body.under { --cutm: radial-gradient(circle at 22px 22px, #000 21.5px, transparent 22px), radial-gradient(circle at 0 22px, #000 21.5px, transparent 22px), linear-gradient(#000 0 0), linear-gradient(#000 calc(100% - 18px), transparent);
+  -webkit-mask-image: var(--cutm); mask-image: var(--cutm); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: var(--sx) 0, calc(100% - var(--sx)) 0, center 0, 0 21.5px; mask-position: var(--sx) 0, calc(100% - var(--sx)) 0, center 0, 0 21.5px;
+  -webkit-mask-size: 22px 22px, 22px 22px, calc(100% - 2 * var(--sx) - 43px) 22px, 100% calc(100% - 21.5px); mask-size: 22px 22px, 22px 22px, calc(100% - 2 * var(--sx) - 43px) 22px, 100% calc(100% - 21.5px); }
+
 .sheet-foot { background: none; border-top-color: transparent; box-shadow: none; }
 .sheet.piece-view .sheet-foot { background: linear-gradient(transparent, #FCFBFA 34%); }
 /* what's inside lies lightly on the glass: soft white fills, one hairline, no boxes within boxes */

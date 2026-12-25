@@ -221,7 +221,7 @@ export function sheet({ title, body, foot, onClose, wide, draft, tone }) {
     h('div', { class: 'grab' }),
     h('header', { class: 'sheet-head' }, h('h2', null, title), h('div', { style: { display: 'flex', gap: '4px' } }, headActions,
       h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => { api.clearDraft(); api.close(); } }, icon('x')))),   // closing on purpose drops the draft
-    h('div', { class: 'sheet-body' }, body),
+    h('div', { class: 'sheet-body', onscroll: (e) => e.currentTarget.classList.toggle('under', e.currentTarget.scrollTop > 4) }, body),
     foot && h('footer', { class: 'sheet-foot' }, foot));
   // On a phone the keyboard waits until a field is tapped; with a mouse and keyboard the first field is ready to type in.
   if (TOUCH) el.querySelectorAll('[autofocus]').forEach((f) => f.removeAttribute('autofocus'));
