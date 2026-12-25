@@ -249,6 +249,7 @@ body.has-sky[data-section=""]:has(> .backdrop.on:not(.plain)) .page .panel {
 .fire-sum .insights { background: linear-gradient(180deg, rgba(255, 255, 255, .95), #fff); box-shadow: inset 0 1.25px .5px #fff; }
 .fire-sum .insights li::before, .insights li::before { background: var(--g-honey); }
 .log-wrap { background: var(--glass); box-shadow: var(--lift); }
+table.log tbody th, table.log tbody th b { font-weight: 400; font-variant-numeric: tabular-nums; }   /* the date reads like the rest of its row */
 table.log thead th, table.log thead .stick { background: color-mix(in srgb, var(--glaze) 11%, white); color: color-mix(in srgb, var(--glaze) 72%, black); }
 table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: color-mix(in srgb, var(--glaze) 72%, black); }
 .firing-money, .draft-bar, .err-box, .pv-delete, .pj-notyet, .fo-total, .pr-receipt { box-shadow: var(--rim), var(--edge); }
@@ -281,6 +282,7 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .dp-heart::after, .tip-heart::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 24% 13%, rgba(255, 255, 255, .56), transparent 38%), radial-gradient(circle at 80% 91%, rgba(255, 255, 255, .5), transparent 34%); }
 .dp-heart svg, .tip-heart svg { position: relative; z-index: 1; stroke-width: 2.4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)); }
+.dp-heart svg { width: 18px; height: 18px; } .tip-heart svg { width: 17px; height: 17px; } .dp-heart.small svg { width: 15px; height: 15px; }
 .dp-heart:active, .tip-heart:active { transform: scale(1.1); }
 
 /* ---------------- badges: small capsules of tinted glass, each lit in its own colour (--bc) */
