@@ -73,7 +73,7 @@ export async function render(page, _p, query) {
   const setAdd = (list) => {
     deskAdd.lastChild.textContent = list === 'inv' ? 'New invoice' : 'Add transaction';
     deskAdd.onclick = addFor(list);
-    import('../app.js').then((m) => m.setPageFab(addFor(list), list === 'inv' ? 'midnight' : 'jade'));   // the + shows what it adds: green money, indigo invoice
+    import('../app.js').then((m) => m.setPageFab(addFor(list), 'jade'));   // money and invoices both belong to Finance: green
   };
   page.append(h('header', { class: 'head' },
     h('div', null, h('h1', null, 'Finance'), ),
