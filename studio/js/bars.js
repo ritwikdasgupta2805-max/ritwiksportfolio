@@ -3,7 +3,7 @@
 // to a page: when fresh data redraws it, it stays full (or carries on from where it was), and only a bar
 // whose value changed plays again. With "reduce motion" on, or if this file fails, bars are simply full.
 import { SETTLE, calm } from './motion.js';
-const BARS = '.pg-bar > i, .hl-bar > i, .hh-track > i, .ft-bar > i, .bd-bar > i, .progress > i, .pj-bar > span, .cb-bar > span';
+const BARS = '.pg-bar > i, .hl-bar > i, .hh-track > i, .ft-bar > i, .bd-bar > i, .progress > i, .pj-bar > span, .cb-bar > span, .pt-bar > i';
 const CHARTS = 'svg.chart';
 const FILL = 1400, GAP = 90;                    // how long one bar takes; bars seen together follow each other
 const played = new Map();                       // what has played on this page, and when it started

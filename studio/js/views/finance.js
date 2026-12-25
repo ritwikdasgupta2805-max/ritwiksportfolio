@@ -175,15 +175,25 @@ export async function render(page, _p, query) {
       h('div', { class: 'charts', style: { marginTop: '18px' } },
         chartPanel('Income by service', `Where money came from, ${rangeName}.`, byService.length ? fit((w) => rankBars(byService, { color: C.income }, w)) : noData('No income in this period.')),
         chartPanel('Expenses by category', `Where money went, ${rangeName}.`, byExpense.length ? fit((w) => rankBars(byExpense, { color: C.expense }, w)) : noData('No expenses in this period.'))),
-      h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, oneMonth ? 'Payment methods and the table' : 'Trends, payment methods and the table', icon('down')),
+      h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, oneMonth ? 'Payment methods and totals' : 'Trends, payment methods and totals', icon('down')),
         h('div', { class: 'charts', style: { marginTop: '16px' } },
           !oneMonth && chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Earned' }, w))),
           !oneMonth && chartPanel('Spending trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => exp[k]), color: C.expense, name: 'Spent' }, w))),
           chartPanel('Payment methods', 'All transactions in this period, by how they were paid.', byMethod.length ? fit((w) => rankBars(byMethod, {}, w)) : noData('No transactions in this period.'), true)),
-        h('div', { class: 'panel table-wrap', style: { marginTop: '18px' } }, h('table', { class: 't' },
-          h('thead', null, h('tr', null, h('th', null, 'Period'), h('th', { class: 'r' }, 'Earned'), h('th', { class: 'r' }, 'Spent'), h('th', { class: 'r' }, 'Net'))),
-          h('tbody', null, [...keys].reverse().map((k) => h('tr', { style: { cursor: 'default' } }, h('td', null, bucketLabel(k, state.view, true)),
-            h('td', { class: 'r num in' }, inr(inc[k])), h('td', { class: 'r num out' }, inr(exp[k])), h('td', { class: 'r num', style: { fontWeight: 650 } }, inr(inc[k] - exp[k], { sign: true })))))))));
+        periodTotals()));
+
+    // Each period on its own: what was left over, then two bars, all drawn to one scale so periods can be compared.
+    function periodTotals() {
+      const most = Math.max(1, ...keys.map((k) => Math.max(inc[k], exp[k])));
+      const line = (cls, word, v) => h('div', { class: 'pt-line ' + cls }, h('span', { class: 'pt-w' }, word),
+        h('span', { class: 'pt-bar' }, v > 0 && h('i', { style: { width: `${Math.max(3, (v / most) * 100)}%` } })), h('span', { class: 'pt-v num' }, inr(v)));
+      const name = (k) => state.view === 'month' ? monthName(k) : bucketLabel(k, state.view, true);
+      return h('div', { class: 'panel chart-panel pt-panel' }, h('h3', null, 'Earned and spent'),
+        h('p', { class: 'cap' }, oneMonth ? 'What came in, what went out and what was left.' : 'What was left each time, newest first.'),
+        [...keys].reverse().map((k) => h('div', { class: 'pt' },
+          h('div', { class: 'pt-top' }, h('b', null, name(k)), h('b', { class: 'num ' + (inc[k] < exp[k] ? 'out' : inc[k] > exp[k] ? 'in' : '') }, inr(inc[k] - exp[k], { sign: true }))),
+          line('pt-in', 'Earned', inc[k]), line('pt-out', 'Spent', exp[k]))));
+    }
   }
 
   // ---------------------------------------------------------------- highlights

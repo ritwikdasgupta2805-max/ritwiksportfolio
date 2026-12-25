@@ -248,7 +248,7 @@ const nextFrame = () => new Promise((ok) => { requestAnimationFrame(() => setTim
 
 export function quickAdd(fab) {
   // each icon wears the colour of the tab where that thing lives
-  const TAB_GLAZE = { check: 'honey', kiln: 'honey', invoice: 'jade', finance: 'jade', projects: 'turquoise', inventory: 'chun', clients: 'copper' };
+  const TAB_GLAZE = { check: 'honey', idea: 'honey', kiln: 'honey', invoice: 'jade', finance: 'jade', projects: 'turquoise', inventory: 'chun', clients: 'copper' };
   const opt = (ic, title, sub, fn) => h('button', { onclick: () => { s.close(); setTimeout(fn, 60); } },
     h('span', { class: 'qi', style: TAB_GLAZE[ic] ? { '--qi': `var(--g-${TAB_GLAZE[ic]})` } : null }, icon(ic, '', true)), h('span', null, h('b', null, title), h('small', null, sub)));
   fab?.classList.add('open');
@@ -257,6 +257,7 @@ export function quickAdd(fab) {
     onClose: () => fab?.classList.remove('open'),
     body: h('div', { class: 'quick' },
       opt('check', 'To-do', 'Something to remember to do', async () => (await import('./forms/todo.js')).openTodoForm()),
+      opt('idea', 'Idea', 'A note, sketch or photo to keep', async () => (await import('./forms/note.js')).openNoteForm(null, { onSaved: () => toast('Saved to Me \u2192 Ideas') })),
       opt('finance', 'Transaction', 'Money earned or spent', async () => (await import('./forms/transaction.js')).openTransactionForm()),
       opt('kiln', 'Firing', 'Record a kiln firing', async () => (await import('./forms/firing.js')).openFiringForm()),
       opt('invoice', 'Invoice', 'Bill a client, as PDF or JPG', async () => (await import('./forms/invoice.js')).openInvoiceForm()),

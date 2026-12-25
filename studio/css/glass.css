@@ -469,6 +469,18 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .todo-page .todo-group .todo-check.on::before { background: var(--pop); border-color: var(--pop); }
 .todo-page .todo-group.done-group .todo-title { color: color-mix(in srgb, var(--tx) 78%, transparent); }
 
+/* ---------------- Finance: earned and spent, period by period */
+.pt-panel { margin-top: 18px; padding-bottom: 20px; }
+.pt + .pt { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.pt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; white-space: nowrap; margin-bottom: 11px; }
+.pt-top b { font-size: 16px; font-weight: 650; letter-spacing: -.01em; } .pt-top .num { font-size: 18px; font-weight: 700; }
+.pt-line { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.pt-line + .pt-line { margin-top: 9px; }
+.pt-w { color: var(--ink-3); } .pt-v { min-width: 94px; text-align: right; font-weight: 600; white-space: nowrap; }
+.pt-bar { height: 10px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--pt) 14%, white); }
+.pt-bar i { display: block; min-width: 10px; height: 100%; border-radius: 99px; background: var(--pt); }
+.pt-in { --pt: #00A283; } .pt-out { --pt: #F2452F; }
+
 /* ---------------- one set of measures across the app: card corners, titles, the left edge, links */
 .figures > .figure-btn, .figures > div, .hl, .cl-stats, button.cl-notes, .cl-notes, .bf-card, .now-box, .log-wrap, .prod-main-img, .prod-card, .pin-media, .st-ph, .st-tile.busy, .sp-frame, .ng-card { border-radius: 22px; }
 .todo-group h3 { font-size: 22px; font-weight: 700; letter-spacing: -.022em; margin-left: 0; margin-right: 0; }

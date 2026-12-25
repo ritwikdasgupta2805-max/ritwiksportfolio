@@ -124,19 +124,22 @@ export function rankBars(rows, { color = C.single } = {}, W = 680) {
   // On a phone the name sits above its bar, so long names have the full width; wider screens keep names beside the bars.
   const stacked = W < 480;
   const L = stacked ? 0 : Math.min(Math.round(W * 0.34), Math.max(64, Math.ceil(Math.max(...sorted.map((r) => labelWidth(r.label)), 0)) + 14));
-  const rowH = stacked ? 48 : 34, R = 112, top = stacked ? 20 : 6;
+  const rowH = stacked ? 48 : 34, R = 122, top = stacked ? 20 : 6;
   const H = sorted.length * rowH + 4;
   const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' });
+  const share = (v) => { const n = Math.round((v / total) * 100); return n < 1 ? '<1%' : `${n}%`; };
   sorted.forEach((r, i) => {
     const yy = i * rowH + top, bh = 16;
     const w = Math.max(bh, ((W - L - R) * r.value) / max), rr = bh / 2;   // rounded at both ends, like every progress bar
+    const amount = text(L + w + 8, yy + 13, inr(r.value), { style: 'font-size:12.5px;fill:#1D1D1F;font-weight:600' }), pct = s('tspan', { dx: 7, style: 'fill:#6E6E73;font-weight:500' });
+    pct.textContent = share(r.value); amount.append(pct);
     svg.append(stacked
       ? text(0, yy - 6, fits(r.label, W - 4), { style: 'font-size:12.5px;fill:#424245' })
       : text(L - 12, yy + 13, fits(r.label, L - 14), { 'text-anchor': 'end', style: 'font-size:12.5px;fill:#424245' }),
       s('rect', { class: 'hbar', x: L, y: yy, width: w, height: bh, rx: rr, fill: color, style: `animation-delay:${i * 50}ms` }),
-      text(L + w + 8, yy + 13, `${inr(r.value)}  ${Math.round((r.value / total) * 100)}%`, { style: 'font-size:12.5px;fill:#1D1D1F;font-weight:600' }));
+      amount);
     const hit = s('rect', { x: 0, y: yy - top, width: W, height: rowH, fill: 'transparent' });
-    const show = (e) => showTip(e, [h('b', null, r.label), h('div', null, `${inr(r.value)}, ${Math.round((r.value / total) * 100)}% of the total`), r.count ? h('div', null, `${r.count} transaction${r.count === 1 ? '' : 's'}`) : null]);
+    const show = (e) => showTip(e, [h('b', null, r.label), h('div', null, `${inr(r.value)}, ${share(r.value)} of the total`), r.count ? h('div', null, `${r.count} transaction${r.count === 1 ? '' : 's'}`) : null]);
     hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', hideTip);
     svg.append(hit);
   });
