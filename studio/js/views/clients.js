@@ -1,3 +1,4 @@
+import { enter, glideOn } from '../motion.js';
 import { api } from '../api.js';
 import { h, clear, skeleton, empty, paise, inr, fmtPhone, relDay, debounce, initials, glazeFor, select, searchTool, waHref } from '../ui.js';
 import { icon } from '../icons.js';
@@ -19,7 +20,7 @@ export async function render(page) {
   const active = list.filter((c) => c.active_orders > 0).length;
   const chips = h('div', { class: 'chips' });
   const F = [['all', 'All', list.length], ['owing', 'Owes money', owing], ['active', 'Active orders', active]];
-  const renderChips = () => clear(chips, F.map(([k, l, n]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { state.filter = k; renderChips(); draw(); } }, l, h('span', { class: 'n' }, n))));
+  const renderChips = () => glideOn(chips, () => clear(chips, F.map(([k, l, n]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { const at = (f) => F.findIndex(([x]) => x === f), dir = Math.sign(at(k) - at(state.filter)); state.filter = k; renderChips(); if (dir) { draw(); [...out.children].forEach((x) => enter(x, dir)); } } }, l, h('span', { class: 'n' }, n)))));
   renderChips();
   const out = h('div');
   const search = searchTool(searchI, 'Search clients');

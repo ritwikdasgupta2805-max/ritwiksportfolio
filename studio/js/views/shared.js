@@ -1,4 +1,5 @@
 // Pieces shared by several pages: an order summary block and transaction rows.
+import { fold } from '../motion.js';
 import { h, paise, inr, fmtDate, relDay, statusTag, ORDER_STATUS, METHODS, plural, txSigned } from '../ui.js';
 import { icon } from '../icons.js';
 
@@ -52,7 +53,7 @@ export function txRows(list, { hideProject = false, hideClient = false } = {}) {
     if (g.length === 1) return row(g[0]);
     const t = g[0], total = g.reduce((n, x) => n + paise(x.amount), 0);
     const box = h('div', { class: 'tx-split' });
-    const head = h('div', { class: 'row tx-split-head', role: 'button', onclick: () => box.classList.toggle('open') },
+    const head = h('div', { class: 'row tx-split-head', role: 'button', onclick: () => { const on = !box.classList.contains('open'); fold(box.lastChild, on, () => box.classList.toggle('open', on)); } },
       h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
       h('div', { class: 'grow' }, h('div', { class: 't' }, t.description || 'Payment'),
         h('div', { class: 's' }, [relDay(t.occurred_on), METHODS[t.method], `${g.length} services`, !hideProject && t.project_name].filter(Boolean).join(', '))),

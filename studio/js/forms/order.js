@@ -2,6 +2,7 @@
 // Everything else appears when it's needed: a piece's quantity, size and rate as "+" links once it has a name;
 // Sample or Commission and "Has the client paid?" once the first piece is named; photos, delivery and notes as links.
 // When editing, anything that already has a value is shown open.
+import { fold, resize } from '../motion.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, sheet, field, input, textarea, select, seg, chipChoice, toast, toastError, paise, toRupeeString, todayISO, inr, autocomplete, METHODS, TOUCH } from '../ui.js';
@@ -19,7 +20,7 @@ function reveal(label, build, { open = false, cls = '' } = {}) {
   const show = (focus) => {
     const el = build();
     clear(box, el);
-    if (focus) setTimeout(() => (el.matches?.('input,textarea,select') ? el : el.querySelector?.('input,textarea,select'))?.focus(), 30);
+    if (focus) { fold(box.firstChild, true, () => {}); setTimeout(() => (el.matches?.('input,textarea,select') ? el : el.querySelector?.('input,textarea,select'))?.focus(), 30); }
   };
   if (open) show(false);
   else clear(box, h('button', { type: 'button', class: 'rv-link', onclick: () => show(true) }, icon('plus'), label));
@@ -152,7 +153,7 @@ export async function openOrderForm(existing = null, preset = {}) {
         field('Paid on', paidOnI),
       ]);
     }
-    const paidSeg = seg([['no', 'Not yet'], ['full', 'Paid in full'], ['part', 'Part paid']], paidMode, (v) => { paidMode = v; renderPaid(); });
+    const paidSeg = seg([['no', 'Not yet'], ['full', 'Paid in full'], ['part', 'Part paid']], paidMode, (v) => { paidMode = v; resize(() => paidDetails, renderPaid); });
     renderPaid();
 
     const refs = imagePicker({ existing: o.references || [], kind: 'reference', links: o.id ? { order_id: o.id } : null, label: 'Add photos' });
@@ -187,8 +188,7 @@ export async function openOrderForm(existing = null, preset = {}) {
     const addPiece = h('button', { type: 'button', class: 'rv-link add-piece', onclick: () => { items.push({}); renderItems(); itemsBox.lastElementChild?.querySelector('input')?.focus(); } }, icon('plus'), 'Add another piece');
     function named() {
       const any = items.some((i) => (i.name || '').trim()) || !!existing;
-      orderPart.classList.toggle('hidden', !any);
-      addPiece.classList.toggle('hidden', !any);
+      for (const x of [orderPart, addPiece]) if (x.classList.contains('hidden') === any) fold(x, any);
     }
     renderItems();
 

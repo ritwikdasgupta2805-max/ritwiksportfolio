@@ -2,6 +2,7 @@
 // (project photos sorted as work in progress, and stage photos). Newest first, in balanced columns.
 // Tap a photo for the full-size viewer (with download). Studio uploads can be removed here; project
 // photos are looked after on their project.
+import { enter, glideOn } from '../motion.js';
 import { api } from '../api.js';
 import { h, clear, simg, fmtDate, toast, toastError, plural, seg } from '../ui.js';
 import { icon } from '../icons.js';
@@ -35,7 +36,7 @@ function draw(box, list) {
   const shown = view.show === 'studio' ? mine : view.show === 'projects' ? fromProjects : list;
   const filter = list.length && mine.length && fromProjects.length
     ? seg([['all', `All ${list.length}`], ['studio', `Studio ${mine.length}`], ['projects', `From projects ${fromProjects.length}`]], view.show,
-      (v) => { view.show = v; view.editing = false; draw(box, list); }, { cls: 'chips-seg' })
+      (v, dir) => { view.show = v; view.editing = false; glideOn(box, () => draw(box, list)); enter(box.querySelector('.studio-grid'), dir); }, { cls: 'chips-seg' })
     : null;
   const canEdit = shown.some((m) => m.kind === 'studio');
   const edit = canEdit ? h('button', { type: 'button', class: 'link-btn st-edit', onclick: () => { view.editing = !view.editing; draw(box, list); } }, view.editing ? 'Done' : 'Edit') : null;

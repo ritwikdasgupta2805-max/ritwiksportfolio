@@ -1,4 +1,5 @@
 // Quick transaction entry: amount first, everything else one tap away.
+import { fold, resize } from '../motion.js';
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store, categoriesFor } from '../store.js';
@@ -27,7 +28,7 @@ export async function openTransactionForm(existing = null, preset = {}) {
     let saved = null;
     let dir = t.direction;
     let setFromLabel;
-    const dirSeg = seg([['in', 'Money earned'], ['out', 'Money spent']], dir, (v) => { dir = v; renderCats(); renderLinks(); setFromLabel?.(); }, { cls: 'big in-out' });
+    const dirSeg = seg([['in', 'Money earned'], ['out', 'Money spent']], dir, (v) => { dir = v; resize(() => catBox, renderCats); resize(() => linkBox, renderLinks); setFromLabel?.(); }, { cls: 'big in-out' });
 
     const amountI = h('input', { inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: t.amount ? toRupeeString(paise(t.amount)).replace(/\.00$/, '') : '', autofocus: !existing, 'aria-label': 'Amount in rupees' });
     const fAmount = field('Amount', h('div', { class: 'amount-input' }, h('b', null, '₹'), amountI), { full: true });
@@ -36,8 +37,8 @@ export async function openTransactionForm(existing = null, preset = {}) {
     const isQuick = (v) => v === todayISO() || v === todayISO(-1);
     const dateWrap = h('div', { class: isQuick(t.occurred_on) ? 'hidden' : '', style: { flex: '1 1 160px' } }, dateI);
     const dateChips = chipChoice([[todayISO(), 'Today'], [todayISO(-1), 'Yesterday'], ['other', 'Other date']], isQuick(t.occurred_on) ? t.occurred_on : 'other', (v) => {
-      if (v === 'other') { dateWrap.classList.remove('hidden'); dateI.focus(); dateI.showPicker?.(); }
-      else { dateI.value = v; dateWrap.classList.add('hidden'); }
+      if (v === 'other') { fold(dateWrap, true); dateI.focus(); dateI.showPicker?.(); }
+      else { dateI.value = v; if (!dateWrap.classList.contains('hidden')) fold(dateWrap, false); }
     }, { allowClear: false });
     const method = chipChoice(Object.entries(METHODS), t.method, null, { allowClear: false });
 

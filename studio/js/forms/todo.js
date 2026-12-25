@@ -1,4 +1,5 @@
 // Add or edit a to-do: title, clients it's for, when, notes. (Older to-dos may still carry a link.)
+import { resize } from '../motion.js';
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
@@ -78,7 +79,7 @@ export async function openTodoForm(existing = null, preset = {}) {
   // ---- link
   const targetBox = h('div');
   const suggBox = h('div', { class: 'todo-sugg' });
-  const kindC = chipChoice(LINKS, link.link_kind, (k) => { touchedLink = true; link = { link_kind: k || '' }; drawTarget(); }, { allowClear: false });
+  const kindC = chipChoice(LINKS, link.link_kind, (k) => { touchedLink = true; link = { link_kind: k || '' }; resize(() => targetBox, drawTarget); }, { allowClear: false });
 
   function drawTarget() {
     const k = link.link_kind;

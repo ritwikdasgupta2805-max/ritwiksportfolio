@@ -1,5 +1,6 @@
 // One project: a short status line, then the stages as a vertical timeline.
 // The stage in hand is open as a card (due line, note, photos, one button); every other stage is one line.
+import { enter, fold, resize, turn } from '../motion.js';
 import { api } from '../api.js';
 import { DELETE, addDelete } from '../delete.js';
 import { store } from '../store.js';
@@ -114,9 +115,10 @@ export async function render(page, [id]) {
       h('span', { class: 'tl-node done' }, icon('check')),
       h('button', { class: 'tl-fold', 'aria-expanded': String(showDone), onclick: (e) => {
         showDone = !showDone;
-        tl.querySelectorAll('.tl-old').forEach((r) => r.classList.toggle('hidden', !showDone));
+        tl.querySelectorAll('.tl-old').forEach((r) => fold(r, showDone));
         e.currentTarget.setAttribute('aria-expanded', String(showDone));
-        e.currentTarget.querySelector('svg').replaceWith(icon(showDone ? 'up' : 'down'));
+        const arrow = icon(showDone ? 'up' : 'down');
+        e.currentTarget.querySelector('svg').replaceWith(arrow); turn(arrow, showDone ? -180 : 180);
       } },
         `${plural(before.filter((s) => s.status === 'completed').length, 'stage')} done`,
         before.some((s) => s.status === 'skipped') ? `, ${before.filter((s) => s.status === 'skipped').length} skipped` : '',
@@ -155,7 +157,9 @@ export async function render(page, [id]) {
     if (!old) return;
     const n = stageLine(st);
     if (old.classList.contains('tl-old')) n.classList.add('tl-old');
-    old.replaceWith(n);
+    let row = old;
+    resize(() => row, () => { old.replaceWith(n); row = n; });
+    enter(n.querySelector('.open-box, .tl-body'));
   }
   function openCard(s) {
     const isDone = s.status === 'completed';

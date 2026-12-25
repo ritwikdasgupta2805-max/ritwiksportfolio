@@ -1,4 +1,5 @@
 // Studio Manager – boot, login, layout and routing (hash routes work on GitHub Pages and in an APK).
+import { calm, spring } from './motion.js';
 import { bendGlass } from './refract.js';
 import { api } from './api.js';
 import { store } from './store.js';
@@ -172,18 +173,15 @@ function moveLens(at) {
   const now = new DOMMatrix(getComputedStyle(lens).transform);   // where it is right now, even mid-slide
   bottomNav.style.setProperty('--i', at);
   const w = lens.offsetWidth;
-  if (was < 0 || !w || matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-  const to = at * w, gap = now.m41 - to, T = 0.62, N = 36, damp = 0.8, f = 13, fd = f * Math.sqrt(1 - damp * damp);
-  const frames = [];
-  for (let k = 0; k <= N; k++) {
-    const t = (k / N) * T, e = Math.exp(-damp * f * t), left = 1 - k / N;
-    const x = gap * e * (Math.cos(fd * t) + (damp * f / fd) * Math.sin(fd * t));
-    const speed = Math.min(1, Math.abs(gap * e * (f * f / fd) * Math.sin(fd * t)) / (w * 14));
-    const sx = 1 + speed * 0.42 + (now.a - 1) * left ** 4, sy = 1 + speed * 0.1 + (now.d - 1) * left ** 4;
-    frames.push({ transform: k === N ? `translateX(${to}px)` : `translateX(${(to + x).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` });
-  }
+  if (was < 0 || !w || calm()) return 0;
+  const to = at * w, gap = now.m41 - to, { ms, steps } = spring();
+  const frames = steps.map(({ k, speed, left }) => {
+    const v = Math.min(1, Math.abs(gap * speed) / (w * 14));
+    const sx = 1 + v * 0.42 + (now.a - 1) * left ** 4, sy = 1 + v * 0.1 + (now.d - 1) * left ** 4;
+    return { transform: left ? `translateX(${(to + gap * k).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` : `translateX(${to}px)` };
+  });
   lens.getAnimations().forEach((a) => a.cancel());
-  lens.animate(frames, { duration: T * 1000 });
+  lens.animate(frames, { duration: ms });
   bottomLinks[at].querySelector('svg').animate(
     [{ transform: 'scale(.8)' }, { transform: 'scale(1.16)', offset: 0.45 }, { transform: 'scale(.97)', offset: 0.75 }, { transform: 'none' }],
     { duration: 460, delay: 60, easing: 'ease-out' });
@@ -212,6 +210,15 @@ export function quickAdd(fab) {
 
 // ------------------------------------------------------------------ router
 let renderToken = 0;
+const trail = [];
+function goingWay(path) {
+  const here = trail[trail.length - 1];
+  if (path === here) return 0;
+  if (trail[trail.length - 2] === path) { trail.pop(); return -1; }
+  trail.push(path); if (trail.length > 40) trail.shift();
+  const deep = (p) => (p ? p.split('/').length : 0) + (p === 'settings' ? 1 : 0);
+  return here == null ? 0 : deep(path) >= deep(here) ? 1 : -1;
+}
 async function route({ animate = true } = {}) {
   const { path, query } = parseHash();
   const raw = path.split('/')[0];
@@ -231,7 +238,9 @@ async function route({ animate = true } = {}) {
   const hit = ROUTES.find(([re]) => re.test(path));
   const token = ++renderToken;
   const page = h('div', { class: 'page' + (animate ? ' page-enter' : '') });
-  if (slide) { page.style.setProperty('--in-x', slide * 34 + 'px'); page.style.setProperty('--in-y', '0px'); }   // the page comes from the side the lens is heading to
+  // tabs come from the side the lens is heading to; opening something comes from the right, going back from the left
+  const went = goingWay(path), way = slide || went;
+  if (way) { page.style.setProperty('--in-x', way * 34 + 'px'); page.style.setProperty('--in-y', '0px'); }
   if (!hit) { clear(main, clear(page, errorBox('That page doesn’t exist.'))); return; }
   const params = path.match(hit[0]).slice(1);
   try {

@@ -19,6 +19,8 @@
   --rim-tint: inset 0 0 0 .75px rgba(255, 255, 255, .28), inset 0 1.25px .5px rgba(255, 255, 255, .6), inset 0 -1px .5px rgba(255, 255, 255, .28);
   --spring: cubic-bezier(.3, 1.45, .5, 1);
   --settle: cubic-bezier(.32, .72, 0, 1);
+  /* one time and one curve for everything that moves (js/motion.js uses the same two) */
+  --m: .44s; --ease: var(--settle);
 }
 
 /* white glass: a soft diagonal sheen, light pooled in the top left, and the section's colour glowing faintly in the lower edge
@@ -153,8 +155,7 @@ body.has-sky[data-section=""] .page .panel { background: linear-gradient(112deg,
   box-shadow: var(--rim-tint), 0 6px 14px -8px var(--glaze); }
 .seg { background: rgba(110, 100, 125, .12); box-shadow: inset 0 1px 2px rgba(50, 40, 60, .07), inset 0 0 0 .5px rgba(50, 40, 60, .07); }
 .chips-seg.seg { background: none; box-shadow: none; }
-.seg .ind { background: var(--gloss), var(--glaze); box-shadow: var(--rim-tint), 0 5px 14px -6px var(--glaze);
-  transition: left .5s var(--settle), width .5s var(--settle); }
+.seg .ind { background: var(--gloss), var(--glaze); box-shadow: var(--rim-tint), 0 5px 14px -6px var(--glaze); }
 .seg button.on { color: #fff; }
 .seg.in-out:has(button.on[data-v="in"]) .ind { background: var(--gloss), var(--celadon); box-shadow: var(--rim-tint), 0 5px 14px -7px var(--celadon); }
 .seg.in-out:has(button.on[data-v="out"]) .ind { background: var(--gloss), var(--iron); box-shadow: var(--rim-tint), 0 5px 14px -7px var(--iron); }
@@ -254,11 +255,11 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .chart-tip { box-shadow: var(--rim-tint); }
 
 /* ---------------- sheets: a pane of frosted glass that rises over the page */
-.scrim { background: rgba(38, 32, 46, .24); transition: opacity .36s; }
+.scrim { background: rgba(38, 32, 46, .24); transition: opacity .36s var(--settle); }
 .sheet { background: linear-gradient(180deg, rgba(250, 248, 248, .86), rgba(246, 244, 243, .93) 160px);
   -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); transition: transform .36s var(--settle); }
 .sheet.on, .sheet.on ~ .sheet.on { box-shadow: inset 0 1.25px .5px #fff, inset 0 0 0 .75px rgba(255, 255, 255, .7), 0 0 0 .5px rgba(50, 40, 60, .16), 0 -16px 44px -16px rgba(50, 40, 60, .34); }
-.sheet.on { transition: transform .52s var(--settle); }
+.sheet.on { transition: transform var(--m) var(--settle); }
 .sheet.dragging { transition: none; }
 @media (max-width: 959px) { .sheet { border-radius: 34px 34px 0 0; } .sheet.piece-view { overflow: hidden; } }
 .sheet .grab { background: rgba(70, 60, 85, .26); }
@@ -283,6 +284,21 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .tabs-bar { background: none; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .side { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: inset -1px 0 0 rgba(255, 255, 255, .9); }
 .side nav a.on { background: var(--glass-btn); box-shadow: var(--rim), var(--edge); }
+
+/* ---------------- motion: one time, one curve, everywhere */
+.seg .ind { transition: none; }                       /* glides on the shared spring instead */
+.page-enter, .item-card, .stage-edit, .pick, .rv > .field, .rv > .fgroup, .order-part, .toast, .ac-list,
+.tl-row.folding .now-box, .tl-now.arriving .now-box { animation-duration: var(--m); animation-timing-function: var(--settle); }
+.search-drop.on, .tl-open .open-box, details.more > .fgroup, .rv > .field, .rv > .fgroup { animation: none; }   /* these unfold */
+.row.leaving, .tip.saved.leaving, .st-tile.leaving, .toast.out-anim { animation-duration: .36s; transition-duration: .36s; transition-timing-function: var(--settle); animation-timing-function: var(--settle); }
+.pin, .exhibit, .daily-piece { transition-duration: var(--m); transition-timing-function: var(--settle); }
+.tx-split-chev, details.more > summary svg, .view-pick svg, .todo-check svg, .wp-card, .sp-tile { transition-duration: var(--m); transition-timing-function: var(--settle); }
+details.more.closing > summary svg { transform: none; }
+.folding-box { overflow: hidden !important; overflow: clip !important; overflow-clip-margin: 0px; box-sizing: border-box; min-height: 0 !important; }
+.fold-ghost { position: absolute; z-index: 1; inset: 0 0 auto; box-sizing: border-box; pointer-events: none; }
+.glide-host { position: relative; isolation: isolate; }
+.gliding { position: relative; z-index: -1; background: none !important; box-shadow: none !important; }
+.glide-pill { position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; border-radius: inherit; background: var(--gloss), var(--glaze); box-shadow: var(--rim-tint), 0 6px 14px -8px var(--glaze); }
 
 @media (prefers-reduced-motion: reduce) {
   .btn, .chip, .fab, .icon-round, .me-gear, .back, .sheet, .sheet.on, .seg .ind { transition-duration: .01s; }

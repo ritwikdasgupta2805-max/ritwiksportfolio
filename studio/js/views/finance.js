@@ -1,3 +1,4 @@
+import { enter, fold, resize, turn } from '../motion.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned, sheet, viewPicker } from '../ui.js';
@@ -116,9 +117,9 @@ export async function render(page, _p, query) {
     const rangeLabel = oneMonth ? monthName(state.range.slice(2)) : RANGES.find(([k]) => k === state.range)[1];
     // one quiet line instead of a second row of tabs
     const picker = viewPicker(oneMonth ? rangeLabel : `${rangeLabel.replace(/ \(.*\)/, '')} · by ${VIEWS.find(([k]) => k === state.view)[1].toLowerCase()}`, 'Show', [
-      { label: 'Period', options: RANGES, value: state.range, onPick: (v) => { state.range = v; draw(false); } },
-      { label: 'One month', options: MONTH_OPTS, value: state.range, compact: true, onPick: (v) => { state.range = v; draw(false); } },
-      !oneMonth && { label: 'Group by', options: VIEWS, value: state.view, onPick: (v) => { state.view = v; draw(false); } },
+      { label: 'Period', options: RANGES, value: state.range, onPick: (v) => { state.range = v; draw(false); enter(body.firstChild); } },
+      { label: 'One month', options: MONTH_OPTS, value: state.range, compact: true, onPick: (v) => { const dir = state.range.startsWith('m:') ? Math.sign(v.localeCompare(state.range)) : 0; state.range = v; draw(false); enter(body.firstChild, dir); } },
+      !oneMonth && { label: 'Group by', options: VIEWS, value: state.view, onPick: (v) => { state.view = v; draw(false); enter(body.firstChild); } },
     ].filter(Boolean));
 
     const [from, to] = rangeBounds(state.range, txs);
@@ -327,6 +328,7 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
     const lastDay = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
     const inPeriod = (t) => state.from || state.to || state.month || state.year ? true : t.occurred_on >= `${from}-01` && t.occurred_on <= lastDay(to);
     const sec = h('section', { class: 'tx-sec' });
+    let listSeg = null, slideDir = 0;
     const redraw = () => {
       const source = (state.deleted ? deleted : txs).filter((t) => state.deleted || inPeriod(t));
       const searchI = h('input', { type: 'search', placeholder: 'Search transactions', value: state.q, 'aria-label': 'Search transactions' });
@@ -349,7 +351,12 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
           h('button', { class: 'link-btn', onclick: () => { state.deleted = false; redraw(); } }, 'Done')) : '',
         state.expanded ? [h('div', { class: 'search-row' }, h('label', { class: 'search' }, icon('search'), searchI), filters.button), filters.pills] : filters.pills,
         out);
-      drawRows(out, source, () => { state.expanded = !state.expanded; redraw(); });
+      drawRows(out, source, () => {
+        const card = () => [...sec.querySelectorAll('.tx-list, .table-wrap')].find((x) => x.offsetHeight);
+        resize(card, () => { state.expanded = !state.expanded; redraw(); });
+        turn(sec.querySelector('.tx-more svg'), state.expanded ? -180 : 180);
+        if (state.expanded) enter(sec.querySelector('.search-row'));
+      });
       // under the list, where you'd look for them: download what's shown, or see what was deleted
       sec.append(h('div', { class: 'tx-tools' },
         h('button', { type: 'button', class: 'link-btn', onclick: () => exportCsv(filtered(source)) }, icon('download'), 'Download as CSV'),
@@ -358,7 +365,9 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
     };
     // Transactions or Invoices: one switch above the list
     function listSwitch() {
-      return seg([['tx', 'Transactions'], ['inv', 'Invoices']], state.list, (v) => { state.list = v; history.replaceState(null, '', v === 'inv' ? '#/finance?view=invoices' : '#/finance'); redraw(); showHighlights(); }, { cls: 'tx-switch' });
+      if (listSeg) { listSeg.set(state.list); return listSeg; }   // one switch, kept while the list under it is redrawn
+      return listSeg = seg([['tx', 'Transactions'], ['inv', 'Invoices']], state.list, (v, dir) => { slideDir = dir; state.list = v; history.replaceState(null, '', v === 'inv' ? '#/finance?view=invoices' : '#/finance'); redraw(); showHighlights();
+        if (v === 'tx') [...sec.children].slice(1).forEach((x) => enter(x, dir)); }, { cls: 'tx-switch' });
     }
     let invData = null;
     async function drawInvoices() {
@@ -370,6 +379,7 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
       }
       const { invoicesView } = await import('./invoice-list.js');
       clear(sec, h('div', { class: 'sec-row tx-switch-row' }, listSwitch()), invoicesView(invData.all));
+      if (slideDir) { [...sec.children].slice(1).forEach((x) => enter(x, slideDir)); slideDir = 0; }
     }
     redraw();
     transactions.show = (f) => { Object.assign(state, { q: '', dir: '', method: '', cat: '', person: '', month: '', year: '', from: '', to: '', deleted: false }, f, { expanded: true, list: 'tx' }); redraw(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -479,7 +489,8 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
       const t = g.parts[0];
       const box = h('div', { class: 'tx-split' });
       const head = h('div', { class: 'tx-card tx-split-head', role: 'button', 'aria-expanded': 'false', onclick: () => {
-        const on = box.classList.toggle('open'); head.setAttribute('aria-expanded', String(on));
+        const on = !box.classList.contains('open'); head.setAttribute('aria-expanded', String(on));
+        fold(box.lastChild, on, () => box.classList.toggle('open', on));
       } },
         h('span', { class: 'dir-dot ' + t.direction }, icon(t.direction)),
         h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, t.person_name || t.client_name || t.description || 'Payment'),

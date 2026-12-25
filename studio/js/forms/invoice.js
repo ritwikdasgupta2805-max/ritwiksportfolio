@@ -1,5 +1,6 @@
 // Create or edit an invoice. Everything on it is editable: who it's for, the number
 // and date, sections, lines (add, remove, change), extra charges and the note.
+import { resize } from '../motion.js';
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
@@ -60,7 +61,7 @@ export async function openInvoiceForm(existing = null, { numbers, preset = null 
       inv.kind = k; inv.sections = b.sections;
       if (inv.note === NOTES.products || inv.note === NOTES.productsShipped || !inv.note) inv.note = b.note;
       noteI.value = inv.note || '';
-      drawLines();
+      resize(() => linesBox, drawLines);
     });
 
     // ---- lines ----
@@ -83,7 +84,7 @@ export async function openInvoiceForm(existing = null, { numbers, preset = null 
       const rate = numberInput(it.rate, (v) => { it.rate = v; showAmt(); }, 'Rate');
       showAmt();
       const del = h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Remove line', onclick: () => {
-        sec.items.splice(sec.items.indexOf(it), 1); drawLines();
+        sec.items.splice(sec.items.indexOf(it), 1); resize(() => linesBox, drawLines);
       } }, icon('x'));
       return h('div', { class: 'li' },
         h('div', { class: 'li-desc' }, desc, del),
@@ -105,12 +106,12 @@ export async function openInvoiceForm(existing = null, { numbers, preset = null 
       const presets = PRESETS[sec.type] || [];
       return h('div', { class: 'inv-sec' },
         products ? '' : h('div', { class: 'inv-sec-head' }, title,
-          inv.sections.length > 1 ? h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Remove section', onclick: () => { inv.sections.splice(inv.sections.indexOf(sec), 1); drawLines(); } }, icon('trash')) : ''),
+          inv.sections.length > 1 ? h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Remove section', onclick: () => { inv.sections.splice(inv.sections.indexOf(sec), 1); resize(() => linesBox, drawLines); } }, icon('trash')) : ''),
         products ? '' : h('details', { class: 'cols' }, h('summary', null, 'Column names'),
           h('div', { class: 'grid2' }, field('Quantity column', qtyL), field('Rate column', rateL))),
         sec.items.map((it) => itemRow(sec, it)),
         h('div', { class: 'add-row' },
-          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { sec.items.push({ description: '', qty: 1, rate: '' }); drawLines(true); } }, icon('plus'), products ? 'Add product' : 'Add line'),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { sec.items.push({ description: '', qty: 1, rate: '' }); resize(() => linesBox, () => drawLines(true)); } }, icon('plus'), products ? 'Add product' : 'Add line'),
           presets.length ? h('div', { class: 'choice-row presets' }, presets.map(([d, r]) => h('button', { type: 'button', class: 'chip', onclick: () => {
             const blank = sec.items.find((x) => !String(x.description || '').trim() && !x.rate);
             if (blank) Object.assign(blank, { description: d, qty: 1, rate: r }); else sec.items.push({ description: d, qty: 1, rate: r });

@@ -1,4 +1,5 @@
 // Pieces: the studio's inventory, shown as photos (the gallery) or as a list. One place, two views.
+import { enter, glideOn } from '../motion.js';
 import { api } from '../api.js';
 import { h, clear, skeleton, empty, fmtDate, debounce, simg, filterBar, seg, paise, inr, MONTHS_LONG, PIECE_STATUS, searchTool } from '../ui.js';
 import { icon } from '../icons.js';
@@ -24,7 +25,7 @@ export async function render(page, _p, query) {
   if (query.tab) state.tab = query.tab;
   const addBtn = h('button', { class: 'btn primary desk-only', onclick: () => import('../forms/product.js').then((m) => m.openProductForm()) }, icon('plus'), 'Add piece');
   page.append(h('header', { class: 'head' }, h('h1', null, 'Pieces'), h('div', { class: 'actions' }, addBtn)));
-  const tabs = seg([['gallery', 'Gallery'], ['inventory', 'Inventory'], ['studio', 'Studio']], state.tab, (v) => { state.tab = v; history.replaceState(history.state, '', `#/pieces?tab=${v}`); show(true); }, { cls: 'big' });
+  const tabs = seg([['gallery', 'Gallery'], ['inventory', 'Inventory'], ['studio', 'Studio']], state.tab, (v, dir) => { state.tab = v; history.replaceState(history.state, '', `#/pieces?tab=${v}`); show(dir); }, { cls: 'big' });
   const body = h('div', null, skeleton(4, 120));
   page.append(h('div', { class: 'pieces-tabs' }, tabs), body);
   const [list, media, web] = await Promise.all([api.rpc('product_list'), api.rpc('gallery'), loadWebsite()]);
@@ -47,7 +48,7 @@ export async function render(page, _p, query) {
       ? m.setPageFab(() => studioMod.then((x) => x.addStudioPhotos(studioBody)))
       : m.setPageFab(() => import('../forms/product.js').then((x) => x.openProductForm())));
   }
-  function show(anim) {
+  function show(dir = null) {
     setFab();
     if (state.tab === 'studio') {
       if (!studioBody.childElementCount) studioBody.append(skeleton(4, 160));
@@ -59,7 +60,7 @@ export async function render(page, _p, query) {
       clear(body, state.tab === 'inventory' ? inventoryBody : galleryBody);
       if (state.tab === 'inventory') drawInventory();
     }
-    if (anim) { body.firstChild?.classList.remove('page-enter'); void body.offsetWidth; body.firstChild?.classList.add('page-enter'); }
+    if (dir != null) enter(body.firstChild, dir);
   }
 
   if (!list.length && !webRows.length) { noPieces = true; show(); return; }
@@ -87,10 +88,10 @@ export async function render(page, _p, query) {
     { key: 'glaze', label: 'Glaze', options: opts(uniq((p) => p.glaze)) },
     { key: 'month', label: 'Made in', options: opts(uniq((p) => p.made_on?.slice(0, 7)).reverse(), (v) => `${MONTHS_LONG[+v.slice(5) - 1]} ${v.slice(0, 4)}`) },
   ].filter((d) => d && (d.options.length > 1 || state[d.key]));
-  const filters = filterBar(defs, state, () => draw());
+  const filters = filterBar(defs, state, () => draw(0));
   const toggle = h('div', { class: 'view-toggle', role: 'tablist', 'aria-label': 'View' });
-  const drawToggle = () => clear(toggle, [['photos', 'grid', 'Feed'], ['list', 'list', 'List']].map(([v, ic, label]) =>
-    h('button', { class: state.view === v ? 'on' : '', role: 'tab', 'aria-label': label, 'aria-selected': state.view === v, onclick: () => { state.view = v; drawToggle(); draw(true); } }, icon(ic))));
+  const drawToggle = () => glideOn(toggle, () => clear(toggle, [['photos', 'grid', 'Feed'], ['list', 'list', 'List']].map(([v, ic, label]) =>
+    h('button', { class: state.view === v ? 'on' : '', role: 'tab', 'aria-label': label, 'aria-selected': state.view === v, onclick: () => { const dir = v === state.view ? null : v === 'list' ? 1 : -1; state.view = v; drawToggle(); draw(dir); } }, icon(ic)))));
   drawToggle();
   const understood = h('div', { class: 'hint', style: { margin: '-6px 2px 12px' } });
   const out = h('div');
@@ -108,7 +109,7 @@ export async function render(page, _p, query) {
     glaze: (a, b) => String(a.glaze || '').localeCompare(String(b.glaze || '')),
   };
 
-  function draw(anim) {
+  function draw(dir = null) {
     let rows = state.q.trim() ? searchProducts(indexed, state.q) : [...all];
     if (state.source) rows = rows.filter((p) => (state.source === 'website') === !!p._web);
     clear(understood, state.q.trim() && describeQuery(state.q) ? `Looking for ${describeQuery(state.q)}` : '');
@@ -117,9 +118,10 @@ export async function render(page, _p, query) {
       && (!state.size || p.size_class === state.size) && (!state.month || (p.made_on || '').startsWith(state.month)));
     if (!state.q.trim()) rows.sort((a, b) => state.dir * SORTS[state.sort](a, b));
     if (!rows.length) return clear(out, h('div', { class: 'panel' }, empty('Nothing matches', state.q ? `No pieces match “${state.q}”. Try fewer words, or remove a filter.` : 'Try removing a filter.', null, 'search')));
-    const wrap = h('div', { class: anim ? 'page-enter' : '' });
+    const wrap = h('div');
     clear(out, wrap);
     if (state.view === 'photos') wrap.append(photos(rows)); else wrap.append(table(rows));
+    if (dir != null) enter(wrap, dir);
   }
 
 

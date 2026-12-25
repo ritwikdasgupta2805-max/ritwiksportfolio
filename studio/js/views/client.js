@@ -1,3 +1,4 @@
+import { enter } from '../motion.js';
 import { api } from '../api.js';
 import { DELETE } from '../delete.js';
 import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put, todayISO, sheet, autoGrow } from '../ui.js';
@@ -139,17 +140,17 @@ export async function render(page, [id], query) {
     import('../app.js').then((m) => m.setPageFab(fabAction, tab === 'orders' ? 'copper' : tab === 'projects' ? 'turquoise' : 'jade'));
   };
   shown = { id, tab };
-  const tabs = seg(shownTabs, tab, (v) => { tab = v; shown = { id, tab }; draw(true); setFab(); });
+  const tabs = seg(shownTabs, tab, (v, dir) => { tab = v; shown = { id, tab }; draw(dir); setFab(); });
   setFab();
   page.append(h('div', { class: 'tabs-bar' }, tabs), panel);
   function goTab(k) {
     if (!shownTabs.some(([x]) => x === k)) return;
-    tab = k; shown = { id, tab }; tabs.set(k); draw(true); setFab();
+    tab = k; shown = { id, tab }; tabs.set(k); draw(0); setFab();
     tabs.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function draw(anim) {
-    const wrap = h('div', { class: anim ? 'page-enter' : '' });
+  function draw(dir = null) {
+    const wrap = h('div');
     if (tab === 'orders') {
       wrap.append(d.orders.length ? h('div', { class: 'order-list' }, d.orders.map((o) => orderBlock(o, { showClient: false, repeat: true })))
           : emptyLine('No orders yet. Tap + to add one. Repeat orders can then be entered in one tap.'));
@@ -183,8 +184,9 @@ export async function render(page, [id], query) {
         : h('div', { class: 'panel pad muted' }, 'Pieces this client has bought appear here.'));
     }
     clear(panel, wrap);
+    if (dir != null) enter(wrap, dir);
   }
-  draw(false);
+  draw();
 
   void relDay;
 }

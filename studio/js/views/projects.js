@@ -1,3 +1,4 @@
+import { enter, glideOn } from '../motion.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar, searchTool } from '../ui.js';
@@ -25,11 +26,11 @@ export async function render(page, _p, query) {
     completed: list.filter((p) => p.status === 'completed').length, all: list.length,
   };
   const chips = h('div', { class: 'chips' });
-  const renderChips = () => clear(chips, FILTERS.map(([k, l]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { state.filter = k; renderChips(); draw(); } }, l, h('span', { class: 'n' }, counts[k]))));
+  const renderChips = () => glideOn(chips, () => clear(chips, FILTERS.map(([k, l]) => h('button', { class: 'chip' + (state.filter === k ? ' on' : ''), onclick: () => { const at = (f) => FILTERS.findIndex(([x]) => x === f), dir = Math.sign(at(k) - at(state.filter)); state.filter = k; renderChips(); if (dir) { draw(); [...out.children].forEach((x) => enter(x, dir)); } } }, l, h('span', { class: 'n' }, counts[k])))));
   renderChips();
   const clientIds = [...new Set(list.map((p) => p.client_id).filter(Boolean))];
   const filters = filterBar([{ key: 'category', label: 'Type', options: [['small', 'Small'], ['bulk', 'Bulk'], ['art', 'Art']] },
-    ...(clientIds.length > 1 ? [{ key: 'client', label: 'Client', options: clientIds.map((id) => [id, list.find((p) => p.client_id === id).client_name]).sort((a, b) => a[1].localeCompare(b[1])) }] : [])], state, () => draw());
+    ...(clientIds.length > 1 ? [{ key: 'client', label: 'Client', options: clientIds.map((id) => [id, list.find((p) => p.client_id === id).client_name]).sort((a, b) => a[1].localeCompare(b[1])) }] : [])], state, () => { draw(); [...out.children].forEach((x) => enter(x)); });
   searchI.addEventListener('input', debounce(() => { state.q = searchI.value; draw(); }, 120));
 
   const out = h('div');

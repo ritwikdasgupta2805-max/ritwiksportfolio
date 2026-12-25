@@ -1,4 +1,5 @@
 // Me: the studio's own work – to-dos, kiln firings and saved things. (Invoices are in Finance.)
+import { enter, fold, turn } from '../motion.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { museumOf } from '../piece-of-day.js';
@@ -23,8 +24,8 @@ export async function render(page, _params, query = {}) {
   if (query.tab === 'invoices') { location.replace('#/finance?view=invoices'); return; }   // invoices live in Finance now
   if (['todo', 'firings', 'notes', 'tips'].includes(query.tab)) state.tab = query.tab;
   if (state.tab === 'invoices') state.tab = 'todo';
-  const tabs = seg([['todo', 'To do'], ['notes', 'Ideas'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t) => {
-    state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw();
+  const tabs = seg([['todo', 'To do'], ['notes', 'Ideas'], ['firings', 'Kiln firings'], ['tips', 'Saved']], state.tab, (t, dir) => {
+    state.tab = t; history.replaceState(null, '', `#/me?tab=${t}`); draw(dir);
   }, { cls: 'big' });
   put(page,
     h('header', { class: 'head me-head' },
@@ -46,12 +47,19 @@ export async function render(page, _params, query = {}) {
     throw e;
   }
 
-  function draw() {
+  // Saved and Ideas are fetched: what's on screen stays until they're ready (grey bars only if that takes a moment)
+  function swapIn(tab, view, dir) {
+    const wait = setTimeout(() => { if (state.tab === tab) { clear(body, skeleton(3)); if (dir) enter(body.firstChild, dir); } }, body.querySelector('.skel') ? 0 : 160);
+    view().then((el) => { clearTimeout(wait); if (state.tab === tab) { clear(body, el); if (dir != null) enter(body.firstChild, dir); } });
+  }
+  // dir: which way the new content comes in (null: redrawn in place)
+  function draw(dir = null) {
     // nothing to add on Tips (tips are saved from Today), so the + steps aside there
     import('../app.js').then((m) => m.setPageFab(state.tab === 'tips' ? null : fab));
-    if (state.tab === 'tips') { clear(body, skeleton(3)); tipsView().then((el) => { if (state.tab === 'tips') clear(body, el); }); return; }
-    if (state.tab === 'notes') { clear(body, skeleton(3)); notesView().then((el) => { if (state.tab === 'notes') clear(body, el); }); return; }
+    if (state.tab === 'tips') return swapIn('tips', tipsView, dir);
+    if (state.tab === 'notes') return swapIn('notes', notesView, dir);
     clear(body, state.tab === 'todo' ? todoView(data.todos, draw) : firingsView(data.firings, draw));
+    if (dir != null) enter(body.firstChild, dir);
   }
   draw();
 }
@@ -62,6 +70,13 @@ function todoView(list, redraw) {
   const open = g.overdue.length + g.today.length + g.upcoming.length + g.someday.length;
   const group = (title, items, cls = '') => items.length ? h('section', { class: 'todo-group ' + cls },
     h('h3', null, title, h('span', { class: 'n' }, String(items.length))), h('div', { class: 'todo-list panel' }, items.map((t) => todoRow(t)))) : '';
+  // done to-dos open and close in place
+  const doneList = g.done.length ? h('div', { class: 'todo-list panel' + (state.showDone ? '' : ' hidden') }, g.done.map((t) => todoRow(t))) : null;
+  const doneBtn = g.done.length ? h('button', { type: 'button', class: 'todo-done-toggle', 'aria-expanded': String(state.showDone), onclick: () => {
+    state.showDone = !state.showDone; doneBtn.setAttribute('aria-expanded', String(state.showDone));
+    const arrow = icon(state.showDone ? 'down' : 'right'); doneBtn.querySelector('svg').replaceWith(arrow); turn(arrow, state.showDone ? -90 : 90);
+    fold(doneList, state.showDone);
+  } }, icon(state.showDone ? 'down' : 'right'), 'Done in the last 30 days', h('span', { class: 'n' }, String(g.done.length))) : null;
   return h('div', { class: 'todo-page' },
     h('div', { class: 'panel todo-add-card desk-add' }, quickAddBar({ placeholder: 'Add a to-do and press return' })),
     // nothing open: a sleeping studio cat by the window, and a pointer to +
@@ -73,10 +88,7 @@ function todoView(list, redraw) {
     group('Today', g.today, 'today'),
     group('Upcoming', g.upcoming, 'soon'),
     group('Someday', g.someday, 'someday'),
-    g.done.length ? h('section', { class: 'todo-group done-group' },
-      h('button', { type: 'button', class: 'todo-done-toggle', 'aria-expanded': String(state.showDone), onclick: () => { state.showDone = !state.showDone; redraw(); } },
-        icon(state.showDone ? 'down' : 'right'), 'Done in the last 30 days', h('span', { class: 'n' }, String(g.done.length))),
-      state.showDone ? h('div', { class: 'todo-list panel' }, g.done.map((t) => todoRow(t))) : '') : '');
+    g.done.length ? h('section', { class: 'todo-group done-group' }, doneBtn, doneList) : '');
 }
 
 // ================================================================ firings
@@ -131,7 +143,7 @@ function firingsView(all, redraw) {
   const step = (d) => {
     if (mode === 'year') state.y += d;
     else { state.m += d; if (state.m < 1) { state.m = 12; state.y--; } if (state.m > 12) { state.m = 1; state.y++; } }
-    redraw();
+    redraw(Math.sign(d));
   };
   const atNow = mode === 'year' ? y >= +today.slice(0, 4) : (y > +today.slice(0, 4) || (y === +today.slice(0, 4) && m >= +today.slice(5, 7)));
   // arrows step through time; tapping the month or year switches between a month and the whole year
@@ -139,7 +151,7 @@ function firingsView(all, redraw) {
     h('div', { class: 'stepper-nav' },
       h('button', { class: 'icon-btn', 'aria-label': 'Earlier', onclick: () => step(-1) }, icon('left')),
       viewPicker(mode === 'month' ? `${MONTHS[m - 1]} ${y}` : String(y), 'Show', [
-        { options: [['month', 'One month'], ['year', 'Whole year']], value: mode, onPick: (v) => { state.mode = v; redraw(); } }]),
+        { options: [['month', 'One month'], ['year', 'Whole year']], value: mode, onPick: (v) => { state.mode = v; redraw(0); } }]),
       h('button', { class: 'icon-btn', 'aria-label': 'Later', disabled: atNow || undefined, onclick: () => step(1) }, icon('right'))));
 
   const maxN = Math.max(1, ...FIRING_TYPES.map(([k]) => cur.by[k].n));
@@ -162,7 +174,7 @@ function firingsView(all, redraw) {
       const ml = list.filter((f) => +f.fired_on.slice(5, 7) === i + 1);
       if (!ml.length) return '';
       const st = stats(ml);
-      return h('button', { class: 'row', onclick: () => { state.mode = 'month'; state.m = i + 1; redraw(); } },
+      return h('button', { class: 'row', onclick: () => { state.mode = 'month'; state.m = i + 1; redraw(0); } },
         h('div', { class: 'grow' }, h('div', { class: 't' }, name), h('div', { class: 's' },
           FIRING_TYPES.filter(([k]) => st.by[k].n).map(([k, l]) => `${st.by[k].n} ${l.toLowerCase()}`).join(', '))),
         h('div', { class: 'end' }, h('b', null, inr(st.p)), h('small', { class: 'muted' }, plural(st.n, 'firing'))));

@@ -1,4 +1,5 @@
 // Today: what needs doing, with the action right on the row; then the month in one line.
+import { resize } from '../motion.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, paise, inr, fmtDate, dueText, relDay, skeleton, MONTHS_LONG, todayISO, plural, toast, toastError, greeting, freeLine, put, txSigned } from '../ui.js';
@@ -47,7 +48,7 @@ export async function render(page) {
   let expanded = false;
   function drawTasks() {
     const shown = expanded ? tasks : tasks.slice(0, SHOW);
-    clear(list, shown.map(taskRow), tasks.length > SHOW && h('button', { class: 'row more-row', onclick: () => { expanded = !expanded; drawTasks(); } },
+    clear(list, shown.map(taskRow), tasks.length > SHOW && h('button', { class: 'row more-row', onclick: () => resize(() => list, () => { expanded = !expanded; drawTasks(); }) },
       expanded ? 'Show less' : `Show ${tasks.length - SHOW} more`));
   }
   function taskRow(t) {

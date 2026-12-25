@@ -1,4 +1,5 @@
 // Add or edit an inventory piece. Photos saved here are the same records the Gallery shows.
+import { fold } from '../motion.js';
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
@@ -55,7 +56,7 @@ export async function openProductForm(detail = null) {
     const priceI = input({ inputmode: 'decimal', value: p.price ? toRupeeString(paise(p.price)).replace(/\.00$/, '') : '', placeholder: 'e.g. 450' });
     const fPrice = field('Price each (₹)', priceI, { optional: true });
     const saleBox = h('div', { class: 'fields' }, h('div', { class: 'field' }, h('span', null, 'In the studio'), stock), fPrice);
-    const showSale = () => saleBox.classList.toggle('hidden', status !== 'for_sale');
+    const showSale = () => { const on = status === 'for_sale'; if (saleBox.classList.contains('hidden') === on) fold(saleBox, on); };
     const statusChips = chipChoice(Object.entries(PIECE_STATUS).map(([k, [l]]) => [k, l]), status, (v) => { status = v; showSale(); }, { allowClear: false });
     showSale();
     const madeI = input({ type: 'date', value: p.made_on || '' });

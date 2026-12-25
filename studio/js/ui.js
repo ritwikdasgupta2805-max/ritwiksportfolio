@@ -1,4 +1,5 @@
 // Small UI toolkit: element builder, formatting, sheets, toasts, form controls.
+import { fold, glide, glideOn } from './motion.js';
 import { icon } from './icons.js';
 import { signedSrc } from './api.js';
 
@@ -364,7 +365,14 @@ export function seg(options, value, onChange, { cls = '' } = {}) {
     btns.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     if (b && b.offsetWidth) { ind.style.left = b.offsetLeft + 'px'; ind.style.width = b.offsetWidth + 'px'; }
   }
-  function set(v, user) { cur = v; place(); if (user) onChange?.(v); }
+  // the pill glides over; whoever listens also learns which way it went (1 right, -1 left)
+  function set(v, user) {
+    const at = (x) => btns.findIndex((b) => b.dataset.v === String(x)), dir = Math.sign(at(v) - at(cur)), same = String(v) === String(cur);
+    const from = !same && ind.offsetWidth ? { x: parseFloat(getComputedStyle(ind).left), w: ind.offsetWidth } : null;
+    cur = v; place();
+    if (from) glide(ind, from, { x: parseFloat(ind.style.left), w: parseFloat(ind.style.width) });
+    if (user) onChange?.(v, dir);
+  }
   new ResizeObserver(place).observe(wrap);
   requestAnimationFrame(place);
   wrap.set = set; wrap.get = () => cur;
@@ -375,7 +383,8 @@ export function seg(options, value, onChange, { cls = '' } = {}) {
 export function chipChoice(options, value, onChange, { allowClear = true } = {}) {
   let cur = value;
   const wrap = h('div', { class: 'choice-row' });
-  const render = () => clear(wrap, options.map(([v, label]) => h('button', {
+  const render = () => glideOn(wrap, () => paint());
+  const paint = () => clear(wrap, options.map(([v, label]) => h('button', {
     type: 'button', class: 'chip' + (String(cur) === String(v) ? ' on' : ''),
     onclick: (e) => { e.stopPropagation(); cur = (allowClear && String(cur) === String(v)) ? null : v; render(); onChange?.(cur); },
   }, label)));
@@ -496,12 +505,14 @@ export function filterBar(defs, state, onChange) {
     clear(btn, icon('filter'), h('span', { class: 'fl' }, 'Filters'), n ? h('span', { class: 'fn' }, n) : null);
     btn.setAttribute('aria-label', n ? `Filters, ${n} on` : 'Filters');
     btn.classList.toggle('on', n > 0);
+    const was = pills.childElementCount;
+    if (!n && was) return fold(pills, false, () => { pills.classList.add('hidden'); }, { late: true });
     clear(pills, active().map((d) => {
       const label = d.type === 'date' ? `${d.label} ${fmtDate(state[d.key], { year: true })}` : d.options.find(([v]) => String(v) === String(state[d.key]))?.[1] ?? state[d.key];
       const dot = d.type === 'swatch' && h('i', { class: 'sw-dot', style: { background: d.swatches[state[d.key]] } });
       return h('button', { class: 'pill', 'aria-label': `Remove ${label}`, onclick: () => { state[d.key] = ''; render(); onChange(); } }, dot, label, icon('x'));
     }));
-    pills.classList.toggle('hidden', !n);
+    if (n && pills.classList.contains('hidden')) fold(pills, true); else pills.classList.toggle('hidden', !n);
   }
   function open() {
     const body = h('div', { class: 'form' }, defs.map((d) => {
@@ -528,12 +539,12 @@ export function searchTool(input, label = 'Search') {
   const drop = h('div', { class: 'search-drop' + (input.value ? ' on' : '') });
   const close = () => {
     if (input.value) { input.value = ''; input.dispatchEvent(new Event('input')); }
-    drop.classList.remove('on'); btn.classList.remove('on'); btn.focus();
+    btn.classList.remove('on'); btn.focus(); fold(drop, false, () => drop.classList.remove('on'));
   };
   const btn = h('button', { class: 'icon-round search-btn' + (input.value ? ' on' : ''), 'aria-label': label, 'aria-expanded': String(!!input.value),
     onclick: () => {
       if (drop.classList.contains('on')) return close();
-      drop.classList.add('on'); btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
+      fold(drop, true, () => drop.classList.add('on')); btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
       requestAnimationFrame(() => input.focus());
     } }, icon('search'));
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
