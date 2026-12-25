@@ -277,6 +277,7 @@ function goingWay(path) {
 let restAt = 0;                 // when the page now arriving will have settled
 const depthOf = (p) => (p ? p.split('/').length : 0) + (p === 'settings' ? 1 : 0);
 async function route({ animate = true } = {}) {
+  if (!main) return;                                     // on the login or update screen there is no page to draw
   const { path, query } = parseHash();
   const raw = path.split('/')[0];
   const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : path.startsWith('me/invoices') ? 'finance' : raw;   // an invoice belongs to Finance
@@ -302,19 +303,19 @@ async function route({ animate = true } = {}) {
   const params = path.match(hit[0]).slice(1);
   try {
     const mod = await hit[1]();
-    if (token !== renderToken) return;
+    if (token !== renderToken || !main) return;
     if (animate) {
       const ghost = went ? leavePage(main.querySelector('.page:not(.page-going)'), way) : () => {};
       clear(main, page); window.scrollTo(0, 0); ghost(); arrivePage(page, way); restAt = performance.now() + 560;
     }
     else { const old = main.querySelector('.page'); page.style.minHeight = (old?.offsetHeight || 0) + 'px'; }
     await mod.render(page, params, query);
-    if (token !== renderToken) return;
+    if (token !== renderToken || !main) return;
     if (!animate) { clear(main, page); requestAnimationFrame(() => (page.style.minHeight = '')); }
     const title = page.querySelector('h1')?.textContent;
     document.title = title ? `${title} – Studio` : 'Studio';
   } catch (e) {
-    if (token !== renderToken) return;
+    if (token !== renderToken || !main) return;
     console.error(e);
     clear(main, clear(page, errorBox(e)));
   }

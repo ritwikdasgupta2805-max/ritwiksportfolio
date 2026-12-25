@@ -82,7 +82,7 @@ with sync_playwright() as p:
     dl.value.save_as('/tmp/inv_test.jpg'); print('jpg', dl.value.suggested_filename)
     # sent then paid
     pg.locator('.status-track .st', has_text='Sent').click(); pg.wait_for_timeout(400); sheet(pg).get_by_role('button', name='Mark as sent').click(); toast_wait(pg,'marked as sent'); pg.wait_for_timeout(1200)
-    pg.locator('.status-track .st', has_text='Payment received').click(); pg.wait_for_timeout(400); s=sheet(pg)
+    pg.locator('.status-track .st', has_text='Paid').click(); pg.wait_for_timeout(400); s=sheet(pg)
     s.locator('.chip', has_text='Cash').click(); s.get_by_role('button', name='Payment received').click(); toast_wait(pg,'added to Finance'); pg.wait_for_timeout(1500)
     pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_timeout(1500)
     assert 'PS-' in pg.locator('main').inner_text()

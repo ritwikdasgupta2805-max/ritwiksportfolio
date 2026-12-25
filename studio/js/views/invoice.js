@@ -90,31 +90,34 @@ function statusPanel(inv, total) {
     } catch (e) { toastError(e); }
   }
 
-  const steps = ['created', 'sent', 'paid'];
+  // three steps on one line, filled up to where the invoice is; tap one to move it there
+  const steps = ['created', 'sent', 'paid'], NAME = { created: 'Created', sent: 'Sent', paid: 'Paid' };
   const at = inv.status === 'part_paid' ? 1 : steps.indexOf(inv.status);
-  const track = h('div', { class: 'status-track', role: 'group', 'aria-label': 'Invoice status' }, steps.map((s, i) =>
-    h('button', { type: 'button', class: 'st' + (i <= at ? ' done' : '') + (i === at ? ' now' : ''), 'aria-pressed': String(i === at), onclick: () => choose(s) },
-      h('span', { class: 'dot' }, i < at || (i === at && s === 'paid') ? icon('check') : ''), h('span', null, STATUS[s]))));
+  const track = h('div', { class: 'status-track', role: 'group', 'aria-label': 'Invoice status', style: { '--at': at } }, steps.map((s, i) =>
+    h('button', { type: 'button', class: 'st' + (i <= at ? ' done' : '') + (i === at ? ' now' : ''), 'aria-pressed': String(i === at), 'aria-label': STATUS[s], onclick: () => choose(s) },
+      h('span', { class: 'dot' }, i <= at ? icon('check', '', true) : ''), h('span', { class: 'st-n' }, NAME[s]))));
 
-  const dateField = (lbl, value, onChange, hint) => {
-    const i = input({ type: 'date', value: value || '' });
-    i.addEventListener('change', async () => { try { await onChange(i.value); } catch (e) { toastError(e); } });
-    return field(lbl, i, { hint });
+  // what's owed is the headline; the bar shows how much of it has come in
+  const paid = inv.status === 'paid' || (total > 0 && due === 0), share = total > 0 ? Math.min(100, (got / total) * 100) : 0;
+  const money = h('div', { class: 'inv-money' + (paid ? ' paid' : '') },
+    h('div', { class: 'im-top' }, h('span', { class: 'im-l' }, paid ? 'Paid in full' : 'Still due'), h('b', { class: 'im-v num' }, inr(paid ? got : due))),
+    h('div', { class: 'pj-bar' }, share > 0 ? h('span', { style: { width: `${Math.max(3, share)}%` } }) : ''),
+    h('div', { class: 'im-sub num' }, paid ? `All of ${inr(total)} received` : `${inr(got)} received of ${inr(total)}`),
+    due > 0 ? h('button', { class: 'btn primary', onclick: recordPayment }, icon('plus'), got ? 'Record another payment' : 'Record payment') : '');
+
+  // the dates, one per row
+  const row = (label, ...value) => h('div', { class: 'im-row' }, h('span', null, label), h('div', { class: 'im-r' }, value));
+  const dateRow = (label, value, key) => {
+    const i = input({ type: 'date', value: value || '', 'aria-label': label });
+    i.addEventListener('change', async () => { try { await api.save('invoices', { id: inv.id, [key]: i.value || null }); toast('Date saved'); store.changed(); } catch (e) { toastError(e); } });
+    return row(label, i);
   };
-  const saveDate = (k) => async (v) => { await api.save('invoices', { id: inv.id, [k]: v || null }); toast('Date saved'); store.changed(); };
+  const rows = h('div', { class: 'im-rows' },
+    dateRow('Created on', inv.created_on, 'created_on'),
+    inv.status !== 'created' ? dateRow('Sent on', inv.sent_on, 'sent_on') : row('Sent on', h('button', { type: 'button', class: 'link-btn', onclick: () => choose('sent') }, 'Mark as sent')),
+    inv.status === 'paid' ? row('Paid on', h('span', null, [fmtDate(inv.paid_on), inv.paid_method && METHODS[inv.paid_method]].filter(Boolean).join(' · ')), h('a', { class: 'link-btn', href: '#/finance' }, 'See in Finance')) : '');
 
-  const money = h('div', { class: 'inv-money' },
-    h('div', null, h('span', { class: 'muted' }, 'Received'), h('b', { class: got ? 'in' : '' }, inr(got))),
-    h('div', null, h('span', { class: 'muted' }, 'Still due'), h('b', { class: due ? 'due' : '' }, inr(due))),
-    due > 0 ? h('button', { class: 'btn primary sm', onclick: recordPayment }, icon('plus'), got ? 'Record another payment' : 'Record payment') : '');
-
-  return h('section', { class: 'panel inv-status' }, track, money,
-    h('div', { class: 'grid3' },
-      dateField('Created on', inv.created_on, saveDate('created_on')),
-      inv.status !== 'created' ? dateField('Sent on', inv.sent_on, saveDate('sent_on')) : h('div', { class: 'muted small-note' }, 'Not sent yet. Tap Sent when you send it.'),
-      inv.status === 'paid'
-        ? h('div', { class: 'small-note' }, h('span', { class: 'muted' }, 'Paid on '), fmtDate(inv.paid_on), inv.paid_method ? ` · ${METHODS[inv.paid_method]}` : '', h('br'), h('a', { href: '#/finance' }, 'See it in Finance'))
-        : h('div', { class: 'muted small-note' }, inv.status === 'part_paid' ? `${inr(due)} still to come.` : inv.status === 'sent' ? `Waiting for ${inr(total)}.` : '')));
+  return h('section', { class: 'panel inv-status' }, track, money, rows);
 }
 
 function askDate(title, value, cta) {
