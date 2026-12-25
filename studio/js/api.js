@@ -19,6 +19,8 @@ function writeSession(s) {
   listeners.forEach((fn) => fn(s));
 }
 
+// the login service puts its reason in error_code, next to a plain status number
+const why = (e) => String(e.raw?.error_code || e.code || '');
 export class ApiError extends Error {
   constructor(message, { code, status, raw } = {}) { super(message); this.code = code; this.status = status; this.raw = raw; }
 }
@@ -189,6 +191,29 @@ export const api = {
       return s;
     } catch (e) {
       if (e.status === 400) throw new ApiError('That email and password don’t match.');
+      throw e;
+    }
+  },
+  // Emails a link for choosing a new password. The link comes back to this page (see takeRecovery).
+  async forgotPassword(email) {
+    const back = location.origin + location.pathname;
+    try { await request(`/auth/v1/recover?redirect_to=${encodeURIComponent(back)}`, { body: { email: email.trim() }, auth: false }); }
+    catch (e) {
+      if (why(e) === 'email_address_not_authorized' || /not authori[sz]ed/i.test(e.raw?.msg || '')) throw new ApiError('Reset emails aren’t set up for this address yet. On a phone that’s still logged in, open Settings and tap Change password.', { code: e.code });
+      if (e.status === 429) throw new ApiError('Too many reset emails just now. Please wait an hour and try again.', { code: e.code });
+      throw e;
+    }
+  },
+  // Sets a new password: with the one-time token from the emailed link, or for whoever is logged in.
+  async setPassword(password, token) {
+    try {
+      const user = await request('/auth/v1/user', { method: 'PUT', body: { password }, ...(token ? { auth: false, headers: { Authorization: `Bearer ${token}` } } : {}) });
+      if (token && user?.email) await api.login(user.email, password);   // straight in, no second form
+    } catch (e) {
+      if (why(e) === 'same_password') throw new ApiError('That’s the current password. Choose a different one.');
+      if (why(e) === 'weak_password') throw new ApiError('That password is too easy to guess. Try a longer one.');
+      if (/^(reauthentication_needed|current_password)/.test(why(e))) throw new ApiError('For safety, log out and in again first, then change the password.');
+      if (token && (e.status === 401 || e.status === 403)) throw new ApiError('This link has expired. Ask for a new one.', { code: 'expired' });
       throw e;
     }
   },

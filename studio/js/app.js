@@ -61,9 +61,43 @@ function loginScreen(message) {
     btn.disabled = true; btn.textContent = 'Logging in…'; err.textContent = '';
     try { await api.login(email.value, pw.value); await start(); }
     catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Log in'; }
-  } }, field('Email', email), field('Password', pw), err, btn);
+  } }, field('Email', email), field('Password', pw), err, btn,
+    h('button', { class: 'btn ghost block login-link', type: 'button', onclick: () => forgotScreen(email.value) }, 'Forgot password?'));
   clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card page-enter' }, brandMark(),
     h('h1', null, 'Parul Sao Studio'), h('p', null, 'Log in to manage projects, money and pieces.'), form)));
+}
+
+const loginCard = (...kids) => clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card page-enter' }, brandMark(), ...kids)));
+
+function forgotScreen(was = '', message = '') {
+  const email = input({ type: 'email', autocomplete: 'username', inputmode: 'email', required: true, value: was });
+  const err = h('div', { class: 'errmsg', role: 'alert' }, message);
+  const btn = h('button', { class: 'btn primary block', type: 'submit', style: { height: '52px', marginTop: '8px' } }, 'Email me a link');
+  const back = h('button', { class: 'btn ghost block login-link', type: 'button', onclick: () => loginScreen() }, 'Back to log in');
+  const form = h('form', { class: 'form', onsubmit: async (e) => {
+    e.preventDefault();
+    btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
+    try {
+      await api.forgotPassword(email.value);
+      loginCard(h('h1', null, 'Check your email'), h('p', null, `If ${email.value.trim()} has a login here, a link to choose a new password is on its way. It can take a few minutes, so look in Spam too.`), back);
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Email me a link'; }
+  } }, field('Email', email), err, btn, back);
+  loginCard(h('h1', null, 'Forgot password?'), h('p', null, 'Enter the email you log in with. We’ll send a link to choose a new password.'), form);
+}
+
+// The emailed link opens the studio with a one-time token after the #. It is taken out of the address at once.
+function takeRecovery() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const token = q.get('type') === 'recovery' ? q.get('access_token') : null, failed = q.has('error_code') || q.has('error_description');
+  if (!token && !failed) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  return { token };
+}
+async function recoveryScreen({ token }) {
+  if (!token) return forgotScreen('', 'That link has expired or was already used. Ask for a new one.');
+  const { passwordForm } = await import('./forms/password.js');
+  loginCard(h('h1', null, 'New password'), h('p', null, 'Choose a new password for the studio.'),
+    passwordForm({ token, big: true, onDone: start, onExpired: (msg) => forgotScreen('', msg) }));
 }
 
 function notMemberScreen() {
@@ -264,6 +298,8 @@ async function route({ animate = true } = {}) {
 // ------------------------------------------------------------------ start
 async function start() {
   if (!api.configured()) return setupScreen();
+  const link = takeRecovery();
+  if (link) return recoveryScreen(link);
   if (!api.session) return loginScreen();
   // Opened before on this phone with the checks passed: draw Today straight away from the copies kept
   // on the phone, and run the membership and database checks behind it. Only if one fails does the

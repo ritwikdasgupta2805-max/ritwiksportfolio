@@ -18,6 +18,9 @@ sits behind a login.
 3. **Authentication → Users → Add user:** create Parul's login (email + password, tick *Auto confirm*).
 4. **SQL Editor → New query:** paste the whole of `supabase/schema.sql` and press *Run*.
    It's safe to run again later; it never deletes data.
+   For *Forgot password?* emails: **Authentication → URL Configuration → Redirect URLs**, add
+   `https://ritwiksportfolio.com/studio/`. Supabase's own mail only reaches members of the Supabase team;
+   for other addresses set up custom SMTP. (*Settings → Change password* in the app needs neither.)
 5. **Project Settings → API keys:** copy the Project URL and the publishable (anon) key into `config.js`.
    Both are public by design; the database only answers logged-in studio members.
 6. Commit and push. Open ritwiksportfolio.com/studio/ and log in. **The first login becomes the studio

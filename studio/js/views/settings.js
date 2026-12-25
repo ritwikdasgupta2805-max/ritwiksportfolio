@@ -50,5 +50,9 @@ export async function render(page) {
     h('div', null,
       listEditor('Services and income sources', 'Shown as choices for money earned. Firing, glazing and open-studio entries count as studio services on client profiles.', lk.categories.filter((c) => c.kind === 'income'), 'categories', () => ({ kind: 'income', is_service: true })),
       listEditor('Expense categories', 'Shown as choices for money sent.', lk.categories.filter((c) => c.kind === 'expense'), 'categories', () => ({ kind: 'expense' }))),
-    h('div', null, listEditor('Product types', 'Used in Inventory and orders.', lk.product_types, 'product_types'), backup)));
+    h('div', null, listEditor('Product types', 'Used in Inventory and orders.', lk.product_types, 'product_types'), backup,
+      h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Password')),
+        h('div', { class: 'panel pad', style: { display: 'grid', gap: '12px' } },
+          h('p', { style: { margin: 0, color: 'var(--ink-2)' } }, 'Set a new password for this login. Everyone who uses it will need the new one.'),
+          h('div', null, h('button', { class: 'btn', onclick: async () => (await import('../forms/password.js')).openPasswordForm() }, 'Change password')))))));
 }

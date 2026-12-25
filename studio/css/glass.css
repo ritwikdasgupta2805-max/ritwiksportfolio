@@ -53,6 +53,11 @@ body.has-sky .backdrop { background-color: var(--bd-top); }
 *, *::before, *::after { font-style: normal !important; }
 /* page titles: heavy, set a touch tighter so they take the same room as before */
 .head h1, .today h1, .login-card h1 { font-weight: 850; letter-spacing: -.034em; }
+.form > .errmsg { color: var(--iron); font-weight: 550; } .form > .errmsg:empty { display: none; }
+.login-link { height: 48px; color: var(--cobalt); }
+.pw-field { position: relative; }
+.pw-show { position: absolute; right: 6px; top: 27px; height: 44px; padding: 0 12px; border: 0; background: none; font: 600 15px/1 var(--display); color: var(--cobalt); cursor: pointer; }
+.pw-field input { padding-right: 70px; }
 .login { background: var(--porcelain); position: relative; isolation: isolate; }
 
 /* pages melt away under the top edge instead of being cut off */

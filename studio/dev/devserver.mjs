@@ -119,8 +119,21 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (p === '/auth/v1/logout') return send(res, 204, null);
+    if (p === '/auth/v1/recover' && req.method === 'POST') {   // no email here: the link is printed instead
+      const body = JSON.parse((await readBody(req)).toString() || '{}');
+      if (/@outside\.test$/.test(body.email)) return send(res, 400, { code: 400, error_code: 'email_address_not_authorized', msg: 'Email address not authorized' });
+      const { rows } = await pool.query('select id, email from auth.users where lower(email) = lower($1)', [body.email || '']);
+      if (rows[0]) console.log('RESET ' + (url.searchParams.get('redirect_to') || '') + '#access_token=' + session(rows[0]).access_token + '&type=recovery');
+      return send(res, 200, {});
+    }
     if (p === '/auth/v1/user') {
       const c = verifyJwt((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+      if (c && req.method === 'PUT') {
+        const body = JSON.parse((await readBody(req)).toString() || '{}');
+        const { rows } = await pool.query('select encrypted_password = crypt($2, encrypted_password) as same from auth.users where id = $1', [c.sub, body.password]);
+        if (rows[0]?.same) return send(res, 422, { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' });
+        await pool.query("update auth.users set encrypted_password = crypt($2, gen_salt('bf')) where id = $1", [c.sub, body.password]);
+      }
       return c ? send(res, 200, { id: c.sub, email: c.email }) : send(res, 401, { msg: 'invalid JWT' });
     }
 
