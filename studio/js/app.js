@@ -1,5 +1,5 @@
 // Studio Manager – boot, login, layout and routing (hash routes work on GitHub Pages and in an APK).
-import { calm, springAt } from './motion.js';
+import { calm, springAt, bounce, GLIDE as SLIDE } from './motion.js';
 import { bendGlass } from './refract.js';
 import { api } from './api.js';
 import { store } from './store.js';
@@ -209,7 +209,7 @@ function navLens() {
 // Slides it to tab number `at` on a soft spring. Only transforms and opacity move, so the phone's graphics chip can run it
 // while the page is being built. Returns the direction moved (-1 left, 1 right), or 0 when nothing slid.
 let lensAt = -1, ride = null;   // ride: the slide in progress, to carry its place and speed into the next one
-const SLIDE = 0.8, MELT = 8;    // seconds; the colour follows a little behind the lens, so the change can be seen
+const MELT = 8;    // the colour follows a little behind the lens, so the change can be seen
 function moveLens(at) {
   if (!bottomNav) return 0;
   const lens = bottomNav.firstChild, cols = [...lens.querySelectorAll('.bn-col')], row = lens.lastChild, was = lensAt;
@@ -218,15 +218,16 @@ function moveLens(at) {
   if (at < 0 || at === was) return 0;
   const w = lens.offsetWidth, hh = lens.offsetHeight / 2;
   const t = ride ? (ride.runs[0].currentTime || 0) / 1000 : 0, mid = ride && ride.w === w && t < SLIDE;
-  const now = mid ? springAt(ride.gap, ride.v, t) : { x: 0, v: 0 }, hue = mid ? springAt(ride.hueGap, ride.hueV, t, MELT) : { x: 0, v: 0 };
+  const now = mid ? springAt(ride.gap, ride.v, t, ride.damp) : { x: 0, v: 0 }, hue = mid ? springAt(ride.hueGap, ride.hueV, t, 0.9, MELT) : { x: 0, v: 0 };
   ride?.runs.forEach((a) => a.cancel()); ride = null;
   bottomNav.style.setProperty('--i', at);
   const stop = cols.map((c) => +c.dataset.at);
   cols.forEach((c, j) => { c.style.opacity = stop[j] <= at ? 1 : 0; });   // each sheet covers the ones before it
   if (was < 0 || !w || calm()) return 0;
-  const go = { w, gap: (was - at) * w + now.x, v: now.v, hueGap: was - at + hue.x, hueV: hue.v }, N = 60;
+  const go = { w, gap: (was - at) * w + now.x, v: now.v, hueGap: was - at + hue.x, hueV: hue.v }, N = 64;
+  go.damp = bounce(go.gap, at === 0 || at === bottomLinks.length - 1 ? 4 : 7);   // less at the ends, so it stays inside the bar
   const at60 = Array.from({ length: N + 1 }, (_, i) => {
-    const s = (i / N) * SLIDE, end = i === N, p = end ? { x: 0, v: 0 } : springAt(go.gap, go.v, s), c = end ? 0 : springAt(go.hueGap, go.hueV, s, MELT).x;
+    const s = (i / N) * SLIDE, end = i === N, p = end ? { x: 0, v: 0 } : springAt(go.gap, go.v, s, go.damp), c = end ? 0 : springAt(go.hueGap, go.hueV, s, 0.9, MELT).x;
     const stretch = 1 - Math.exp(-Math.abs(p.v) / (w * 11));
     return { x: at * w + p.x, sx: 1 + stretch * 0.34, sy: 1 + stretch * 0.07, hue: at + c };
   });
@@ -237,6 +238,8 @@ function moveLens(at) {
     slide(row, at60.map((f) => ({ transform: `translate(${(w / 2 - (f.x + w / 2) / f.sx).toFixed(2)}px, ${(hh - hh / f.sy).toFixed(2)}px) scale(${(1 / f.sx).toFixed(4)}, ${(1 / f.sy).toFixed(4)})` }))),
     ...cols.slice(1).map((c, j) => slide(c, at60.map((f) => ({ opacity: Math.max(0, Math.min(1, (f.hue - stop[j]) / (stop[j + 1] - stop[j]))).toFixed(3) })))),
   ];
+  row.children[at].animate([{ transform: 'scale(.78)' }, { transform: 'scale(1.18)', offset: 0.42 }, { transform: 'scale(.95)', offset: 0.7 }, { transform: 'none' }],
+    { duration: 560, delay: 90, easing: 'ease-in-out', fill: 'backwards' });   // the icon pops as the lens lands on it
   ride = go;
   return Math.sign(at - was);
 }

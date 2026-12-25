@@ -10,14 +10,16 @@ const go = (el, frames, o = {}) => el.animate(frames, { duration: TIME, easing: 
 
 // The spring every selected pill rides on. springAt gives the distance still to go (x) and the speed (v) at t seconds,
 // starting `gap` away and already moving at v0, so a new tap mid-slide carries on instead of starting over.
-const DAMP = 0.9, PACE = 11.5, GLIDE = 0.76;
-export function springAt(gap, v0, t, pace = PACE) {
-  const d = DAMP * pace, fd = pace * Math.sqrt(1 - DAMP * DAMP), B = (v0 + d * gap) / fd, e = Math.exp(-d * t), c = Math.cos(fd * t), s = Math.sin(fd * t);
+const PACE = 13; export const GLIDE = 0.86;
+// How springy: chosen so a pill slips past its place by the same few pixels (over) however far it came, then springs back.
+export const bounce = (gap, over = 4) => { const r = Math.log(Math.min(0.12, over / Math.max(1, Math.abs(gap)))); return -r / Math.hypot(Math.PI, r); };
+export function springAt(gap, v0, t, damp = 0.9, pace = PACE) {
+  const d = damp * pace, fd = pace * Math.sqrt(1 - damp * damp), B = (v0 + d * gap) / fd, e = Math.exp(-d * t), c = Math.cos(fd * t), s = Math.sin(fd * t);
   return { x: e * (gap * c + B * s), v: e * ((B * fd - d * gap) * c - (gap * fd + d * B) * s) };
 }
-export function spring(N = 44) {
+export function spring(damp, N = 52) {
   return { ms: GLIDE * 1000, steps: Array.from({ length: N + 1 }, (_, i) => {
-    const { x, v } = springAt(1, 0, (i / N) * GLIDE);
+    const { x, v } = springAt(1, 0, (i / N) * GLIDE, damp);
     return i === N ? { k: 0, speed: 0 } : { k: x, speed: Math.abs(v) };
   }) };
 }
@@ -25,7 +27,7 @@ export function spring(N = 44) {
 export function glide(el, a, b) {
   if (calm() || (Math.abs(a.x - b.x) < 1 && Math.abs((a.y || 0) - (b.y || 0)) < 1)) return null;
   el.getAnimations().forEach((x) => x.cancel());
-  const s = spring(), far = Math.min(1, Math.abs(a.x - b.x) / 160);
+  const s = spring(bounce(Math.hypot(a.x - b.x, (a.y || 0) - (b.y || 0)))), far = Math.min(1, Math.abs(a.x - b.x) / 160);
   return el.animate(s.steps.map(({ k, speed }) => {
     const v = Math.min(1, speed / 8) * far, w = (b.w + (a.w - b.w) * k) * (1 + v * 0.14);
     return { left: `${b.x + (a.x - b.x) * k - (w - (b.w + (a.w - b.w) * k)) / 2}px`, width: `${w}px`,
