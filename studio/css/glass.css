@@ -264,7 +264,7 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 
 /* ---------------- hearts: beads of glass, made like the + button. On a photo: clear until saved, then pink. On a tip: the subject's colour */
 .dp-heart, .tip-heart { color: #fff; }
-.tip-heart { --plus: var(--tip); width: 38px; height: 38px; margin: -9px -10px -9px 0; transition: transform .38s var(--spring); }
+.tip-heart { --plus: var(--tip); margin: -7px -8px -7px 0; transition: transform .38s var(--spring); }
 .dp-heart.on { --plus: var(--g-copper); color: #fff; }
 .tip-heart, .dp-heart.on { background:
     radial-gradient(circle at 50% 50%, transparent 38%, color-mix(in srgb, var(--plus) 60%, transparent) 72%),
@@ -282,7 +282,8 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .dp-heart::after, .tip-heart::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 24% 13%, rgba(255, 255, 255, .56), transparent 38%), radial-gradient(circle at 80% 91%, rgba(255, 255, 255, .5), transparent 34%); }
 .dp-heart svg, .tip-heart svg { position: relative; z-index: 1; stroke-width: 2.4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .22)); }
-.dp-heart svg { width: 18px; height: 18px; } .tip-heart svg { width: 17px; height: 17px; } .dp-heart.small svg { width: 15px; height: 15px; }
+/* one size everywhere */
+.dp-heart, .dp-heart.small, .tip-heart { width: 34px; height: 34px; } .dp-heart svg, .dp-heart.small svg, .tip-heart svg { width: 15px; height: 15px; }
 .dp-heart:active, .tip-heart:active { transform: scale(1.1); }
 
 /* ---------------- badges: small capsules of tinted glass, each lit in its own colour (--bc) */
