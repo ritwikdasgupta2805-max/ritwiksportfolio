@@ -350,7 +350,10 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .quick .qi, .quick .qi[style] { background: var(--gloss), var(--qi, var(--cobalt)); color: #fff; box-shadow: var(--rim-tint); }
 .dir-dot.in { background: var(--gloss), var(--celadon); color: #fff; box-shadow: var(--rim-tint); }
 .dir-dot.out { background: var(--gloss), var(--iron); color: #fff; box-shadow: var(--rim-tint); }
-.bottom-nav a svg { stroke-width: 2.3; }
+/* icons only; the names stay for screen readers */
+.bottom-nav a { gap: 0; }
+.bottom-nav a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bottom-nav a svg { width: 28px; height: 28px; stroke-width: 2.2; }
 .check svg, .status-pill svg { stroke-width: 3; }
 .side nav a .ni svg { stroke-width: 2.3; }
 
