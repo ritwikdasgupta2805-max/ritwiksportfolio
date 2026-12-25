@@ -1,18 +1,19 @@
 // Today's background takes its colour from the day's inspiration piece.
 // We look at a small copy of the museum photo, ignore the studio backdrop around
-// the piece, and use the piece's own dominant colour. Text on it is pure white
-// or pure black, whichever reads better. The colour is remembered per piece so
+// the piece, and use the brightest colour on it. Text on it is white,
+// or black when the colour is a light one. The colour is remembered per piece so
 // it appears instantly on the next visit.
 
 import { h } from './ui.js';
 
-const KEY = 'studio.backdrop.v1';
+const KEY = 'studio.backdrop.v2';
 let el = null, originalTheme;
 
 const toHex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-const toneFor = (rgb) => { const L = lum(rgb); return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05 ? 'dark' : 'light'; };
+const onWhite = (rgb) => 1.05 / (lum(rgb) + 0.05);          // how clearly white text reads on a colour
+const toneFor = (rgb) => (onWhite(rgb) >= 4.4 ? 'dark' : 'light');   // white text on every deeper colour, black only on light ones
 function rgbToHsl([r, g, b]) {
   r /= 255; g /= 255; b /= 255;
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
@@ -28,9 +29,12 @@ function hslToRgb([hh, s, l]) {
 }
 const shade = (rgb, dl) => { const [hh, s, l] = rgbToHsl(rgb); return hslToRgb([hh, s, Math.max(0, Math.min(1, l + dl))]); };
 
+const vivid = (p) => Math.max(...p) - Math.min(...p);
+// Blues, greens and purples still read as a clear colour when they are dark; browns and ochres only turn muddy.
+const cool = (p) => { const hue = rgbToHsl(p)[0]; return hue > 80 && hue < 335; };
 // The piece's colour: pixels in the middle of the photo that differ from the backdrop
-// (taken from the photo's edges), grouped by colour; the biggest group wins.
-function pieceColour(img) {
+// (taken from the photo's edges), grouped by colour; the brightest colour wins, never an average.
+export function pieceColour(img) {
   const S = 64, cv = document.createElement('canvas');
   cv.width = S; cv.height = S;
   const g = cv.getContext('2d', { willReadFrequently: true });
@@ -46,25 +50,29 @@ function pieceColour(img) {
     rowBg[y] = [l, r];
   }
   const top = Array.from({ length: S }, (_, x) => px(x, 1));
-  const groups = new Map();
-  for (let y = Math.floor(S * 0.08); y < S * 0.96; y++) {
-    for (let x = Math.floor(S * 0.1); x < S * 0.9; x++) {
+  // group what is left by hue; how vivid a pixel is counts far more than how much of it there is
+  const groups = new Map(); let seen = 0;
+  for (let y = Math.floor(S * 0.06); y < S * 0.96; y++) {
+    for (let x = Math.floor(S * 0.08); x < S * 0.92; x++) {
       const p = px(x, y);
-      if (rowBg[y].some((side) => side.some((q) => dist(p, q) < 34))) continue;   // backdrop at this height
-      if (dist(p, top[x]) < 26) continue;
-      const [hh, s, l] = rgbToHsl(p);
-      if (l > 0.96) continue;                          // hard highlight
-      const key = s < 0.14 ? `n${Math.round(l * 6)}` : `${Math.round(hh / 20)}-${Math.round(l * 4)}`;
-      const gr = groups.get(key) || { n: 0, r: 0, g: 0, b: 0, w: 0 };
-      const w = 1 + s * 3;                              // a glaze's colour beats grey shading
-      gr.n++; gr.w += w; gr.r += p[0] * w; gr.g += p[1] * w; gr.b += p[2] * w;
-      groups.set(key, gr);
+      if (rowBg[y].some((side) => side.some((q) => dist(p, q) < 34)) || dist(p, top[x]) < 26) continue;   // backdrop
+      seen++;
+      const c = vivid(p), key = Math.round(rgbToHsl(p)[0] / 24) % 15;
+      if (c < (cool(p) ? 26 : 40)) continue;                              // clay, cream, grey, black
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push([c, p]);
     }
   }
   let best = null;
-  for (const gr of groups.values()) if (!best || gr.w > best.w) best = gr;
-  if (!best || best.n < 12) return null;
-  return [best.r / best.w, best.g / best.w, best.b / best.w];
+  for (const list of groups.values()) {
+    if (list.length < Math.max(8, seen * 0.012)) continue;   // a speck or a reflection
+    list.sort((a, b) => b[0] - a[0]);
+    const lead = list.slice(0, Math.max(6, Math.ceil(list.length * 0.3)));   // the brightest part of that colour, out of the shadows
+    const rgb = [0, 1, 2].map((i) => lead.reduce((t, q) => t + q[1][i], 0) / lead.length);
+    const score = vivid(rgb) * Math.min(1, list.length / (seen * 0.06)) ** 0.35;
+    if (!best || score > best.score) best = { rgb, score };
+  }
+  return best && best.rgb;
 }
 
 function remembered(id) { try { return JSON.parse(localStorage.getItem(KEY) || '{}')[id] || null; } catch { return null; } }
@@ -79,11 +87,19 @@ function setThemeColour(c) {
   m.content = c ?? originalTheme;
 }
 
-function paint(rgb) {
-  const dull = Math.max(...rgb) - Math.min(...rgb) < 30;   // a greyish piece gives a plain white page, never a grey one
-  if (dull) rgb = [255, 255, 255];
-  el.classList.toggle('plain', dull);
-  const top = toHex(dull ? rgb : shade(rgb, 0.07)), mid = toHex(rgb), bottom = toHex(dull ? rgb : shade(rgb, -0.08));
+// Museum light dims a glaze a little, so its colour is brought back up before it fills the page.
+export function pageColour(rgb) {
+  if (cool(rgb) ? vivid(rgb) < 34 || rgbToHsl(rgb)[1] < 0.28 : vivid(rgb) < 72) return [255, 255, 255];           // clay, cream, grey: a clean white page, never a muddy one
+  const [hh, s, l] = rgbToHsl(rgb);
+  let page = hslToRgb([hh, Math.min(0.95, Math.max(s, s * 1.3 + 0.04)), Math.max(0.42, Math.min(0.68, l))]);
+  // a colour that is nearly deep enough for white text is deepened just until small white text is easy to read
+  if (onWhite(page) >= 2.95) while (onWhite(page) < 4.75) page = shade(page, -0.01);
+  return page;
+}
+function paint(found) {
+  const rgb = pageColour(found), plain = vivid(rgb) === 0;
+  el.classList.toggle('plain', plain);
+  const top = toHex(plain ? rgb : shade(rgb, 0.03)), mid = toHex(rgb), bottom = toHex(plain ? rgb : shade(rgb, -0.03));
   el.style.setProperty('--bd-top', top);
   el.style.setProperty('--bd-mid', mid);
   el.style.setProperty('--bd-bottom', bottom);
@@ -106,7 +122,7 @@ export function mountBackdrop(piece) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
-    try { const c = pieceColour(img); if (c) { remember(piece.id, c); paint(c); } } catch { /* photo not readable: stay neutral */ }
+    try { const c = pieceColour(img); if (c) remember(piece.id, c); paint(c || [255, 255, 255]); } catch { /* photo not readable: stay neutral */ }
   };
   img.src = piece.image.replace('/full/!900,900/', '/full/!160,160/');
 }

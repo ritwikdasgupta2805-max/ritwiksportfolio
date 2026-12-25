@@ -45,7 +45,9 @@ body {
 }
 
 /* Today with a plain white page: no shadow drifting behind it */
-.backdrop.plain .bd-orb { display: none; }
+.backdrop.plain .bd-orb, .backdrop.plain::after { display: none; }
+/* otherwise one clear, even colour: only a breath of light at the top, nothing dark below */
+.bd-orb.a { opacity: .4; } .bd-orb.b { display: none; } .backdrop::after { opacity: .5; }
 /* no italics anywhere, not even where the browser would add them by itself (i, em, cite) */
 *, *::before, *::after { font-style: normal !important; }
 /* page titles: heavy, set a touch tighter so they take the same room as before */
@@ -69,7 +71,7 @@ body {
 /* blur is kept for glass that floats over moving content (tabs, +, pop-ups). Cards lie on a still page, so they
    are clear glass without it: the look is the same and scrolling, opening and dragging stay smooth. */
 .panel, .cl-stats, .now-box, .nz-msg, body.has-sky[data-section=""] .page .panel, .pin-dots, .pin-badge, .pin-add, .sheet-foot { -webkit-backdrop-filter: none; backdrop-filter: none; }
-body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg, rgba(255, 255, 255, .97) 0, rgba(255, 255, 255, .97) 4px, rgba(244, 244, 246, .9) 11px, rgba(250, 250, 251, .88) 24px, rgba(254, 254, 254, .88) 46px, rgba(255, 255, 255, .95) 100%); }
+body.has-sky[data-section=""] .page .panel { background: var(--glass); }   /* solid, so the day's colour never tints it */
 .now-box { background: var(--glass); border-color: color-mix(in srgb, var(--glaze) 55%, white);
   box-shadow: var(--rim), 0 0 0 3px color-mix(in srgb, var(--glaze) 14%, transparent), 0 14px 30px -16px color-mix(in srgb, var(--glaze) 45%, transparent); }
 .pin-media, .st-ph, .dp-frame, body.has-sky[data-section=""] .dp-frame { box-shadow: var(--edge), 0 1px 2px rgba(50, 40, 60, .06), 0 14px 30px -14px rgba(50, 40, 60, .3); }
