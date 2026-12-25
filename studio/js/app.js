@@ -187,7 +187,7 @@ function layout() {
   bendGlass(bottomNav);
   clear(root, h('div', { class: 'app' },
     h('aside', { class: 'side' },
-      h('a', { class: 'brand', href: '#/' }, brandMark(), h('div', null, h('b', null, 'Parul Sao'), h('span', null, 'Studio'))),
+      h('a', { class: 'brand', href: '#/' }, brandMark()),
       h('nav', null, sideLinks),
       h('div', { class: 'side-foot' }, h('nav', null, sideLink({ path: 'settings', label: 'Settings', icon: 'settings', glaze: 'midnight' })))),
     main,

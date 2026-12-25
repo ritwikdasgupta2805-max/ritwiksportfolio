@@ -114,8 +114,8 @@ function paint(found) {
 // piece: { id, image } from pieceOfTheDay
 export function mountBackdrop(piece) {
   if (!el) {
-    // two soft pools of light at different depths; they drift at different speeds as Today scrolls
-    el = h('div', { class: 'backdrop', 'aria-hidden': 'true' }, h('i', { class: 'bd-orb a' }), h('i', { class: 'bd-orb b' }));
+    // a pool of light and two long ribbons at different depths; they drift at different speeds as Today scrolls
+    el = h('div', { class: 'backdrop', 'aria-hidden': 'true' }, h('i', { class: 'bd-orb a' }), h('i', { class: 'bd-wave far' }), h('i', { class: 'bd-wave near' }));
     document.body.prepend(el);
   }
   document.body.classList.add('has-sky');

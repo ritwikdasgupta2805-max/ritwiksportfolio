@@ -61,10 +61,6 @@ body.has-sky .backdrop { background-color: var(--bd-top); }
 .pw-field input { padding-right: 70px; }
 .login { background: var(--porcelain); position: relative; isolation: isolate; }
 
-/* pages melt away under the top edge instead of being cut off */
-.main::after { content: ''; position: fixed; z-index: 20; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 16px); pointer-events: none;
-  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
-  -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
 
 /* ---------------- cards */
 .panel, .prod-card, .figures > div, .figures > .figure-btn, .actions-list, .now-card, .bd-list, .bd-net, .hl, .bf-card, .nz-msg,
@@ -443,10 +439,13 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
    text colour for the title. (Set by tonePage in js/backdrop.js.) The tabs themselves stay white. */
 .page[data-tone] { position: relative; isolation: isolate; }
 .page[data-tone]::before { content: ''; position: absolute; z-index: -1; pointer-events: none; top: -18px; left: -100vw; right: -100vw; height: 500px;
-  background: var(--cut) right calc(100vw - 16px) top / 196px auto no-repeat, linear-gradient(180deg, var(--b) 0, var(--a) 34%, color-mix(in srgb, var(--a) 45%, transparent) 70%, transparent 100%); }
-@media (min-width: 960px) { .page[data-tone]::before { top: -34px; height: 560px; background-position: right calc(100vw - 44px) top, 0 0; background-size: 300px auto, auto; } }
+  background: linear-gradient(180deg, var(--b) 0, var(--a) 34%, color-mix(in srgb, var(--a) 45%, transparent) 70%, transparent 100%); }
+@media (min-width: 960px) { .page[data-tone]::before { top: -34px; height: 560px; } }
+.page[data-tone]::after { content: ''; position: absolute; z-index: -1; pointer-events: none; top: -18px; right: -16px; width: 196px; aspect-ratio: 130 / 96; background: var(--cut) right top / 100% auto no-repeat; }
+@media (min-width: 960px) { .page[data-tone]::after { top: -34px; right: -44px; width: 300px; } }
 /* pages with no back link (Settings) start 10px lower */
-.page[data-tone]:has(> .head:first-child)::before { top: -28px; } @media (min-width: 960px) { .page[data-tone]:has(> .head:first-child)::before { top: -44px; } }
+.page[data-tone]:has(> .head:first-child)::before, .page[data-tone]:has(> .head:first-child)::after { top: -28px; }
+@media (min-width: 960px) { .page[data-tone]:has(> .head:first-child)::before, .page[data-tone]:has(> .head:first-child)::after { top: -44px; } }
 .page[data-tone] > .head h1 { color: var(--tx); }
 .page[data-tone] > .head .sub, .page[data-tone] > .head .ref, .page[data-tone] > .head .cl-since, .page[data-tone] > .head .cl-code,
 .page[data-tone] > .pj-status p, .page[data-tone] > .pj-status .pj-paid, .page[data-tone] > .facts { color: color-mix(in srgb, var(--tx) 84%, transparent); }
@@ -455,6 +454,33 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .page[data-tone] > .pj-status .pj-bar { background: color-mix(in srgb, var(--pop) 22%, transparent); } .page[data-tone] > .pj-status .pj-bar span { background: var(--pop); }
 .page[data-tone] > .back { color: var(--tx); }
 .page[data-tone] > .cl-addnote { color: var(--tx); }
+
+/* ---------------- parallax: every coloured background drifts slower than the page over it, each layer at its own speed.
+   Detail pages: the wash falls behind a little, the wave more. Today: two long ribbons in a shade of the day's colour. */
+.bd-wave { position: absolute; left: -6%; width: 112%; top: 0; pointer-events: none; will-change: transform; background: center / 100% 100% no-repeat; }
+.bd-wave.far { height: max(2000px, 230vh); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 1800' preserveAspectRatio='none'%3E%3Cpath d='M330-80C470 180 90 300 80 540S400 820 340 1090S0 1330 90 1580S300 1800 320 1960' fill='none' stroke='%23fff' stroke-opacity='0.2' stroke-width='130' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.bd-wave.near { height: max(3000px, 340vh); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 1800' preserveAspectRatio='none'%3E%3Cpath d='M-60 330C150 330 60 560 250 690S430 1000 230 1170S-30 1450 160 1600S420 1760 460 1900' fill='none' stroke='%23fff' stroke-opacity='0.24' stroke-width='58' stroke-linecap='round'/%3E%3C/svg%3E"); }
+body[data-sky-tone="dark"] .bd-wave.far { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 1800' preserveAspectRatio='none'%3E%3Cpath d='M330-80C470 180 90 300 80 540S400 820 340 1090S0 1330 90 1580S300 1800 320 1960' fill='none' stroke='%23000' stroke-opacity='0.09' stroke-width='130' stroke-linecap='round'/%3E%3C/svg%3E"); }
+body[data-sky-tone="dark"] .bd-wave.near { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 1800' preserveAspectRatio='none'%3E%3Cpath d='M-60 330C150 330 60 560 250 690S430 1000 230 1170S-30 1450 160 1600S420 1760 460 1900' fill='none' stroke='%23000' stroke-opacity='0.11' stroke-width='58' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.backdrop.plain .bd-wave { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .page[data-tone]::before { animation: drift-wash linear both; animation-timeline: scroll(root); animation-range: 0 1200px; }
+    .page[data-tone]::after { animation: drift-cut linear both; animation-timeline: scroll(root); animation-range: 0 1200px; }
+    .bd-wave.far { animation: drift-far linear both; animation-timeline: scroll(root); animation-range: 0 4000px; }
+    .bd-wave.near { animation: drift-near linear both; animation-timeline: scroll(root); animation-range: 0 4000px; }
+  }
+  @supports not (animation-timeline: scroll()) {
+    .page[data-tone]::before { transform: translate3d(0, calc(min(var(--sy, 0), 1200) * .3px), 0); }
+    .page[data-tone]::after { transform: translate3d(0, calc(min(var(--sy, 0), 1200) * .58px), 0); }
+    .bd-wave.far { transform: translate3d(0, calc(var(--sy, 0) * -.22px), 0); }
+    .bd-wave.near { transform: translate3d(0, calc(var(--sy, 0) * -.5px), 0); }
+  }
+}
+@keyframes drift-wash { to { transform: translate3d(0, 360px, 0); } }
+@keyframes drift-cut { to { transform: translate3d(0, 696px, 0); } }
+@keyframes drift-far { to { transform: translate3d(0, -880px, 0); } }
+@keyframes drift-near { to { transform: translate3d(0, -2000px, 0); } }
 
 /* ---------------- Me: to-dos in pastel cards, coloured by when they are due, with a small wave rising from the bottom edge */
 .todo-page .todo-group .panel, .empty-tips.tinted { --gloss-pastel: linear-gradient(180deg, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .88) 3px, color-mix(in srgb, var(--pop) 9%, transparent) 11px, color-mix(in srgb, var(--pop) 4%, transparent) 24px, transparent 46px, transparent calc(100% - 12px), rgba(255, 255, 255, .7) 100%);
@@ -531,3 +557,8 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
   :root, body { --glass: #fff; --glass-btn: #fff; }
   .sheet, .side { background: var(--porcelain); } .fab { background: var(--glaze); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ---------------- the studio's own logo: on the login pages and, on a computer, above the menu */
+.brand-mark { width: auto; height: 66px; }
+.brand { padding: 0 12px 26px; }
+.login-card .brand-mark { width: auto; height: 104px; margin-bottom: 30px; }
