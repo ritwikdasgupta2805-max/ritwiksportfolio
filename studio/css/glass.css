@@ -83,44 +83,41 @@ body.has-sky[data-section=""] .page .panel { background: var(--glass); }   /* so
 /* figures inside a card are plain numbers, not cards within a card */
 .panel .figures > div { background: none; box-shadow: none; }
 
-/* coloured cards: tinted glass in flat, bold colour, with a two-tone wave cut into one corner like the carved candles */
+/* coloured cards: pastel glass, built like the white cards, with deep text in the same hue (--tx) and the bold colour (--pop) only in bars; with a two-tone wave cut into one corner like the carved candles */
 .hl[class*='hl-'], .figures > .figure-btn.fig-in, .figures > .figure-btn.fig-out, .figures > .figure-btn.fig-net, .hh, .pg-card, .ct-owe {
-  background: var(--gloss-card), var(--cut) right top / var(--cut-w, 44%) auto no-repeat, linear-gradient(180deg, color-mix(in srgb, var(--a) 60%, var(--b)), color-mix(in srgb, var(--a) 75%, var(--b)));
-  box-shadow: var(--lift-tint);
+  background: var(--gloss-pastel), var(--cut) right top / var(--cut-w, 44%) auto no-repeat, linear-gradient(180deg, var(--b), var(--a));
+  box-shadow: var(--lift);
 }
 .figures > .figure-btn.fig-net, .hh { --cut-w: 28%; }
 .hl[class*='hl-'] { --cut-w: 36%; }
 .figures > .figure-btn.fig-in, .figures > .figure-btn.fig-out { --cut-w: 50%; }
-.figure-btn[class*='fig-'] .chev, .figure-btn[class*='fig-'] > svg { stroke-width: 3; opacity: 1; color: #fff; }
-.pg-bar { background: rgba(0, 0, 0, .24); }
-.hh .hh-v.up, .figures > .figure-btn.fig-net .v { color: #9BF7D2; }
-.pg-card, .ct-owe { background: var(--gloss-card), var(--cut) right 92px bottom / 96px auto no-repeat, linear-gradient(180deg, color-mix(in srgb, var(--a) 60%, var(--b)), color-mix(in srgb, var(--a) 75%, var(--b))); }
-.figures > .figure-btn.fig-in, .hl.hl-svc { --a: #00A384; --b: #007D67;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF7A14' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.figures > .figure-btn.fig-out, .hl.hl-out { --a: #FF4B33; --b: #DC2E1E;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.figures > .figure-btn.fig-net, .hh { --a: #2B60FF; --b: #153CDB;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FF7A14' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-client { --a: #009EE3; --b: #0077BC;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300A886' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-day { --a: #FB6508; --b: #DD4B00;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-people { --a: #2B60FF; --b: #153CDB;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2312B5F5' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-pay { --a: #9A50FF; --b: #7127DE;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.hl.hl-due { --a: #FF3D86; --b: #DB1C66;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF7A14' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.late { --a: #FF4B33; --b: #DC2E1E;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF7A14' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.week { --a: #FB6508; --b: #DD4B00;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.next { --a: #9A50FF; --b: #7127DE;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.pg-card.later { --a: #009EE3; --b: #0077BC;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFEBCB' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300A886' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
-.ct-owe { --a: #FF3D86; --b: #DB1C66;
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 60'%3E%3Cpath fill='%23FFEBCB' d='M0 60C20 58 24 16 50 14C74 12 78 40 96 40C112 40 118 58 130 60Z'/%3E%3Cpath fill='%23FF7A14' d='M14 60C30 58 34 32 52 30C70 28 74 52 90 52C102 52 106 59 112 60Z'/%3E%3C/svg%3E"); }
+.pg-card, .ct-owe { background: var(--gloss-pastel), var(--cut) right 92px bottom / 96px auto no-repeat, linear-gradient(180deg, var(--b), var(--a)); }
+.figures > .figure-btn.fig-in, .hl.hl-svc { --a: #C3F6E1; --b: #A6EDD0; --tx: #00503C; --pop: #00A283;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFDF85' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFBD8A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.figures > .figure-btn.fig-out, .hl.hl-out { --a: #FFD5CB; --b: #FFBFB2; --tx: #8C1A0D; --pop: #F2452F;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.figures > .figure-btn.fig-net, .hh { --a: #CFDFFF; --b: #B6CDFF; --tx: #132F9B; --pop: #2B5CFF;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFBD8A' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-client { --a: #C6ECFF; --b: #A8E0FF; --tx: #004C78; --pop: #0095DB;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%239BE9CF' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-day { --a: #FFE1C2; --b: #FFCFA1; --tx: #843000; --pop: #F26207;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-people { --a: #CFDFFF; --b: #B6CDFF; --tx: #132F9B; --pop: #2B5CFF;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23A2E3FF' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-pay { --a: #E6D6FF; --b: #D6BEFF; --tx: #4C1699; --pop: #8A3FFB;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFDF85' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-due { --a: #FFD0E3; --b: #FFB9D5; --tx: #8E0F47; --pop: #F52B78;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFBD8A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.late { --a: #FFD5CB; --b: #FFBFB2; --tx: #8C1A0D; --pop: #F2452F;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFDF85' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFBD8A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.week { --a: #FFE1C2; --b: #FFCFA1; --tx: #843000; --pop: #F26207;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.next { --a: #E6D6FF; --b: #D6BEFF; --tx: #4C1699; --pop: #8A3FFB;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFDF85' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.later { --a: #C6ECFF; --b: #A8E0FF; --tx: #004C78; --pop: #0095DB;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%239BE9CF' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.ct-owe { --a: #FFD0E3; --b: #FFB9D5; --tx: #8E0F47; --pop: #F52B78;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 60'%3E%3Cpath fill='%23FFF7E6' d='M0 60C20 58 24 16 50 14C74 12 78 40 96 40C112 40 118 58 130 60Z'/%3E%3Cpath fill='%23FFBD8A' d='M14 60C30 58 34 32 52 30C70 28 74 52 90 52C102 52 106 59 112 60Z'/%3E%3C/svg%3E"); }
 .pg-card { background-position: 0 0, right top, 0 0; }
 .pg-tag { background: rgba(40, 8, 20, .42); }
 .pg-ring, .ct-ring { display: none; }
@@ -231,9 +228,8 @@ body.has-sky[data-section=""] .page .panel { background: var(--glass); }   /* so
 
 /* ---------------- kiln firings */
 .panel.fire-sum { -webkit-backdrop-filter: none; backdrop-filter: none;
-  background: var(--gloss-card), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFB81F' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FF5C9C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E") right top / 22% auto no-repeat, linear-gradient(180deg, #EC5209, #F25A08);
-  box-shadow: var(--lift-tint); }
-.fire-sum .ft-bar { background: rgba(90, 15, 0, .28); } .fire-sum .ft-bar i { background: #FFE9C4; box-shadow: none; }
+  background: var(--gloss-pastel), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFDF85' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E") right top / 22% auto no-repeat, linear-gradient(180deg, #FFCFA1, #FFE1C2);
+  box-shadow: var(--lift); --tx: #843000; --pop: #F26207; }
 .fire-sum .insights { background: linear-gradient(180deg, rgba(255, 255, 255, .95), #fff); box-shadow: inset 0 1.25px .5px #fff; }
 .fire-sum .insights li::before, .insights li::before { background: var(--g-honey); }
 .log-wrap { background: var(--glass); box-shadow: var(--lift); }
@@ -351,6 +347,28 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 .bottom-nav a svg { stroke-width: 2.3; }
 .check svg, .status-pill svg { stroke-width: 3; }
 .side nav a .ni svg { stroke-width: 2.3; }
+
+/* ---------------- text and details on the pastel cards */
+.hl[class*='hl-'], .figures > .figure-btn[class*='fig-'], .hh, .pg-card, .ct-owe, .panel.fire-sum {
+  --gloss-pastel: linear-gradient(180deg, rgba(255, 255, 255, .95) 0, rgba(255, 255, 255, .88) 3px, color-mix(in srgb, var(--pop) 9%, transparent) 11px, color-mix(in srgb, var(--pop) 4%, transparent) 24px, transparent 46px, transparent calc(100% - 12px), rgba(255, 255, 255, .7) 100%);
+  box-shadow: var(--hair), inset 12px 0 14px -13px color-mix(in srgb, var(--pop) 30%, transparent), inset -12px 0 14px -13px color-mix(in srgb, var(--pop) 30%, transparent), 0 5px 14px -4px rgba(0, 0, 0, .06), 0 12px 20px -12px rgba(0, 0, 0, .06); }
+.hl[class*='hl-'], .figures > .figure-btn[class*='fig-'], .hh, .pg-card, .ct-owe, .panel.fire-sum { color: var(--tx); text-shadow: none; }
+.hl[class*='hl-'] .hl-v, .figure-btn[class*='fig-'] .v, .figure-btn[class*='fig-'] .v.in, .figure-btn[class*='fig-'] .v.out, .hh .hh-v, .hh .hh-row b, .hh .hh-foot b,
+.fire-sum .fire-top .v, .fire-sum .fire-top .v.in, .fire-sum .ft-name, .fire-sum .ft-n { color: var(--tx); }
+.hl[class*='hl-'] .hl-k, .hl[class*='hl-'] .hl-d, .figure-btn[class*='fig-'] .k, .figure-btn[class*='fig-'] .d, .hh .hh-k, .hh .hh-l, .hh .hh-v span, .hh .hh-foot,
+.pg-card .pg-sub, .ct-owe-sub, .fire-sum .fire-top .k, .fire-sum .ft-p { color: color-mix(in srgb, var(--tx) 84%, transparent); }
+.hh .hh-v.up, .figures > .figure-btn.fig-net .v { color: #005F45; } .hh .hh-v.down, .figures > .figure-btn.fig-net.neg .v { color: #B3141C; }
+.figure-btn[class*='fig-'] .k svg, .figure-btn[class*='fig-'] > svg { stroke-width: 3; opacity: 1; color: var(--tx); }
+.hl[class*='hl-']::after, .figures > .figure-btn[class*='fig-']::after { background: var(--pop); opacity: .16; }
+.hh::after { color: var(--pop); opacity: .1; }
+.hl[class*='hl-'] .hl-bar { background-image: linear-gradient(color-mix(in srgb, var(--pop) 22%, transparent), color-mix(in srgb, var(--pop) 22%, transparent)); }
+.hl[class*='hl-'] .hl-bar i { background: var(--pop); }
+.pg-bar, .hh .hh-track, .fire-sum .ft-bar { background: color-mix(in srgb, var(--pop) 22%, transparent); }
+.pg-bar i, .fire-sum .ft-bar i { background: var(--pop); box-shadow: none; }
+.hh .hh-track i.now { background: linear-gradient(90deg, #00967A, #14B892); } .hh .hh-track i.then { background: color-mix(in srgb, var(--pop) 55%, white); }
+.hh .hh-foot { border-top-color: color-mix(in srgb, var(--tx) 16%, transparent); }
+.pg-tag { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .78)); color: var(--tx); box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 22%, transparent), 0 3px 8px -4px color-mix(in srgb, var(--tx) 40%, transparent); }
+.ct-act.on-colour { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .74)); color: var(--tx); box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 18%, transparent), 0 3px 8px -4px color-mix(in srgb, var(--tx) 35%, transparent); }
 
 /* ---------------- messages, the photo viewer and the desktop sidebar */
 .toast { background: linear-gradient(180deg, rgba(62, 56, 74, .8), rgba(36, 32, 46, .86)); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
