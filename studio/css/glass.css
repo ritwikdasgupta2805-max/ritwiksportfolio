@@ -205,14 +205,6 @@ table.log thead th, table.log thead .stick { background: color-mix(in srgb, var(
 table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: color-mix(in srgb, var(--glaze) 72%, black); }
 .firing-money, .draft-bar, .err-box, .pv-delete, .pj-notyet, .fo-total, .pr-receipt { box-shadow: var(--rim), var(--edge); }
 
-/* ---------------- ideas: coloured glass cards */
-.note-card, .note-card:not(.has-photo) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .2)); background-size: auto; background-blend-mode: normal;
-  background-color: color-mix(in srgb, var(--idea, var(--g-honey)) 15%, white); box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--idea, var(--g-honey)) 40%, transparent), 0 14px 28px -16px color-mix(in srgb, var(--idea, var(--g-honey)) 65%, transparent); }
-.idea-col:nth-child(2n) .note-card { --idea: var(--g-copper); }
-.idea-col .note-card:nth-child(3n + 2) { --idea: var(--g-turquoise); } .idea-col .note-card:nth-child(3n) { --idea: var(--g-chun); }
-.note-card:active { transform: scale(1.02); box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--idea, var(--g-honey)) 40%, transparent); }
-.ng-card, .ng-card.paper { background: rgba(255, 255, 255, .85); box-shadow: var(--rim), var(--edge); }
-.ng-img.a { background: linear-gradient(160deg, #FFB81F, #FF7A14); } .ng-img.b { background: linear-gradient(160deg, #12B5F5, #008ACC); }
 .nz-ic, .st-zero-ic { background: var(--gloss), var(--glaze); color: #fff; box-shadow: var(--rim-tint); }
 .nz-plus { box-shadow: var(--rim-tint); }
 
