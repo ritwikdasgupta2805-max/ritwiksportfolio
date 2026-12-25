@@ -1,4 +1,5 @@
 // Studio Manager – boot, login, layout and routing (hash routes work on GitHub Pages and in an APK).
+import { bendGlass } from './refract.js';
 import { api } from './api.js';
 import { store } from './store.js';
 import { h, clear, field, input, toast, toastError, sheet, closeAllSheets, errorBox } from './ui.js';
@@ -118,7 +119,7 @@ async function schemaOk(v) {
 }
 
 // ------------------------------------------------------------------ layout
-let main, fab, currentSection = '', sideLinks = [], bottomLinks = [];
+let main, fab, bottomNav, currentSection = '', sideLinks = [], bottomLinks = [];
 // What the phone's + button adds on each list page (Today opens the full menu).
 const FAB_ACTION = {
   projects: () => import('./forms/project.js').then((m) => m.openProjectForm()),
@@ -145,15 +146,48 @@ function layout() {
   main = h('main', { class: 'main', id: 'main' });
   startDepth();
   fab = h('button', { class: 'fab', 'aria-label': 'Add new', onclick: () => (pageFab || FAB_ACTION[currentSection] || (() => quickAdd(fab)))() }, icon('plus'));
+  bottomNav = h('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, h('i', { class: 'bn-lens', 'aria-hidden': 'true' }), h('i', { class: 'bn-edge', 'aria-hidden': 'true' }), bottomLinks);
+  bottomNav.style.setProperty('--n', bottomLinks.length); lensAt = -1;
+  bendGlass(bottomNav);
   clear(root, h('div', { class: 'app' },
     h('aside', { class: 'side' },
       h('a', { class: 'brand', href: '#/' }, brandMark(), h('div', null, h('b', null, 'Parul Sao'), h('span', null, 'Studio'))),
       h('nav', null, sideLinks),
       h('div', { class: 'side-foot' }, h('nav', null, sideLink({ path: 'settings', label: 'Settings', icon: 'settings', glaze: 'midnight' })))),
     main,
-    h('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, bottomLinks),
+    bottomNav,
     fab));
   sideLinks.push(root.querySelector('.side-foot a'));
+}
+
+// Slides the glass lens to tab number `at` on a soft spring: it stretches with its speed, like a drop, then settles.
+// Returns the direction moved (-1 left, 1 right), or 0 when nothing slid.
+let lensAt = -1;
+function moveLens(at) {
+  if (!bottomNav) return 0;
+  const lens = bottomNav.firstChild, was = lensAt;
+  bottomNav.classList.toggle('none', at < 0);
+  lensAt = at;
+  if (at < 0 || at === was) return 0;
+  const now = new DOMMatrix(getComputedStyle(lens).transform);   // where it is right now, even mid-slide
+  bottomNav.style.setProperty('--i', at);
+  const w = lens.offsetWidth;
+  if (was < 0 || !w || matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+  const to = at * w, gap = now.m41 - to, T = 0.62, N = 36, damp = 0.8, f = 13, fd = f * Math.sqrt(1 - damp * damp);
+  const frames = [];
+  for (let k = 0; k <= N; k++) {
+    const t = (k / N) * T, e = Math.exp(-damp * f * t), left = 1 - k / N;
+    const x = gap * e * (Math.cos(fd * t) + (damp * f / fd) * Math.sin(fd * t));
+    const speed = Math.min(1, Math.abs(gap * e * (f * f / fd) * Math.sin(fd * t)) / (w * 14));
+    const sx = 1 + speed * 0.42 + (now.a - 1) * left ** 4, sy = 1 + speed * 0.1 + (now.d - 1) * left ** 4;
+    frames.push({ transform: k === N ? `translateX(${to}px)` : `translateX(${(to + x).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` });
+  }
+  lens.getAnimations().forEach((a) => a.cancel());
+  lens.animate(frames, { duration: T * 1000 });
+  bottomLinks[at].querySelector('svg').animate(
+    [{ transform: 'scale(.8)' }, { transform: 'scale(1.16)', offset: 0.45 }, { transform: 'scale(.97)', offset: 0.75 }, { transform: 'none' }],
+    { duration: 460, delay: 60, easing: 'ease-out' });
+  return Math.sign(at - was);
 }
 
 export function quickAdd(fab) {
@@ -192,9 +226,12 @@ async function route({ animate = true } = {}) {
     const p = a.dataset.path;
     a.classList.toggle('on', p === section);
   });
+  // the glass lens slides under the open tab (none on Settings)
+  const slide = moveLens(bottomLinks.findIndex((a) => a.dataset.path === section));
   const hit = ROUTES.find(([re]) => re.test(path));
   const token = ++renderToken;
   const page = h('div', { class: 'page' + (animate ? ' page-enter' : '') });
+  if (slide) { page.style.setProperty('--in-x', slide * 34 + 'px'); page.style.setProperty('--in-y', '0px'); }   // the page comes from the side the lens is heading to
   if (!hit) { clear(main, clear(page, errorBox('That page doesn’t exist.'))); return; }
   const params = path.match(hit[0]).slice(1);
   try {

@@ -1,0 +1,201 @@
+/* Parul Sao Studio – glass (Dec 2026)
+   The iOS 27 look for the whole app: clear surfaces with a crisp bright rim, light shadows and tinted
+   glass for the main actions, in a palette taken from hand-painted candles and stacked vases.
+   This file only paints and animates. It never sets a size, a margin, padding or an order, so
+   every card and figure stays exactly where studio.css puts it. Loaded after studio.css. */
+
+:root {
+  /* palette */
+  --porcelain: #F7F5F5; --ink-3: #6F6B75; --line: rgba(50, 40, 60, .11); --line-2: rgba(50, 40, 60, .2);
+  --cobalt: #1D4ED2; --cobalt-2: #2F62EA; --cobalt-wash: #E1E9FF;
+  --celadon: #007A68; --celadon-wash: #D2F1E9; --iron: #D6342B; --iron-wash: #FFE3DD; --ochre: #B14A00; --ochre-wash: #FFE6CC;
+  --g-cobalt: #1D4ED2; --g-turquoise: #0A7FB0; --g-jade: #007F6C; --g-chun: #7B45CC;
+  --g-copper: #DB3672; --g-honey: #DC5400; --g-iris: #B04BC0; --g-midnight: #1B2A63;
+  /* the glass */
+  --rim: inset 0 0 0 .75px rgba(255, 255, 255, .85), inset 0 1.25px .5px rgba(255, 255, 255, 1), inset 0 -1px .5px rgba(255, 255, 255, .55);
+  --edge: 0 0 0 .5px rgba(50, 40, 60, .13);
+  --lift: var(--rim), var(--edge), 0 1px 2px rgba(50, 40, 60, .05), 0 12px 28px -14px rgba(50, 40, 60, .2);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .68));
+  --glass-btn: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .62));
+  --gloss: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .05));
+  --rim-tint: inset 0 0 0 .75px rgba(255, 255, 255, .28), inset 0 1.25px .5px rgba(255, 255, 255, .6), inset 0 -1px .5px rgba(255, 255, 255, .28);
+  --spring: cubic-bezier(.3, 1.45, .5, 1);
+  --settle: cubic-bezier(.32, .72, 0, 1);
+}
+
+/* ---------------- the background: a light scatter of polka dots in the section's colour, only along the right edge and foot of the screen */
+.app::before, .login::before { content: ''; position: fixed; z-index: -1; inset: 0; pointer-events: none; opacity: .2;
+  background-image: radial-gradient(circle, var(--glaze) 0 2.5px, transparent 3px), radial-gradient(circle, var(--glaze) 0 2.5px, transparent 3px);
+  background-size: 28px 28px; background-position: 0 0, 14px 14px;
+  -webkit-mask-image: radial-gradient(120% 75% at 100% 100%, #000 10%, transparent 78%); mask-image: radial-gradient(120% 75% at 100% 100%, #000 10%, transparent 78%); }
+body.has-sky[data-section=""] .app::before { opacity: .13; }
+.login { background: var(--porcelain); position: relative; isolation: isolate; }
+
+/* pages melt away under the top edge instead of being cut off */
+.main::after { content: ''; position: fixed; z-index: 20; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 16px); pointer-events: none;
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+
+/* ---------------- cards */
+.panel, .prod-card, .figures > div, .figures > .figure-btn, .actions-list, .now-card, .bd-list, .bd-net, .hl, .bf-card, .nz-msg,
+.cl-stats, .cl-stats.cl-grid, .cl-pill, .wp-card, .cb-row, .sync-card, .inv-sec, .choice-list .choice, .item-card, .sheet .item-card, .sheet .stage-edit, .stage-edit,
+.tx-more, .ctag-offer, .quick button {
+  background: var(--glass); border-color: transparent; box-shadow: var(--lift);
+}
+.cl-pill.plain, .tx-list .tx-more, .choice-list .choice.new { background: none; box-shadow: none; }
+.choice-list .choice.new { box-shadow: 0 0 0 1px var(--line-2) inset; }
+/* real frost where a page has only a few cards; long lists stay unblurred so scrolling is smooth */
+.panel:not(.ct-book), .cl-stats, .now-box, .nz-msg { -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+.sheet .panel, .sheet .cl-stats { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.has-sky[data-section=""] .page .panel { background: linear-gradient(180deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .76)); }
+.now-box { background: var(--glass); border-color: color-mix(in srgb, var(--glaze) 55%, white);
+  box-shadow: var(--rim), 0 0 0 3px color-mix(in srgb, var(--glaze) 14%, transparent), 0 14px 30px -16px color-mix(in srgb, var(--glaze) 45%, transparent); }
+.pin-media, .st-ph, .dp-frame, body.has-sky[data-section=""] .dp-frame { box-shadow: var(--edge), 0 1px 2px rgba(50, 40, 60, .06), 0 14px 30px -14px rgba(50, 40, 60, .3); }
+/* a thin rim of light around photos */
+.pin-media::after, .dp-frame::after, .st-ph::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 .75px rgba(255, 255, 255, .5), inset 0 1.25px .5px rgba(255, 255, 255, .6); }
+.dp-frame, .st-ph { position: relative; }
+
+/* figures inside a card are plain numbers, not cards within a card */
+.panel .figures > div { background: none; box-shadow: none; }
+
+/* coloured cards: tinted glass in flat, bold colour, with a two-tone wave cut into one corner like the carved candles */
+.hl[class*='hl-'], .figures > .figure-btn.fig-in, .figures > .figure-btn.fig-out, .figures > .figure-btn.fig-net, .hh, .pg-card, .ct-owe {
+  background: var(--gloss), var(--cut) right top / var(--cut-w, 44%) auto no-repeat, linear-gradient(160deg, var(--a), var(--b));
+  box-shadow: var(--rim-tint), 0 1px 2px rgba(0, 0, 0, .08), 0 14px 26px -14px color-mix(in srgb, var(--b) 75%, transparent);
+}
+.figures > .figure-btn.fig-net, .hh { --cut-w: 28%; }
+.hl[class*='hl-'] { --cut-w: 36%; }
+.figures > .figure-btn.fig-in, .figures > .figure-btn.fig-out { --cut-w: 50%; }
+.figure-btn[class*='fig-'] .chev, .figure-btn[class*='fig-'] > svg { stroke-width: 3; opacity: 1; color: #fff; }
+.pg-bar { background: rgba(0, 0, 0, .24); }
+.hh .hh-v.up, .figures > .figure-btn.fig-net .v { color: #9BF7D2; }
+.pg-card, .ct-owe { background: var(--gloss), var(--cut) right 92px bottom / 96px auto no-repeat, linear-gradient(160deg, var(--a), var(--b)); }
+.figures > .figure-btn.fig-in, .hl.hl-svc { --a: #008A74; --b: #006656;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F26A12' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.figures > .figure-btn.fig-out, .hl.hl-out { --a: #E8482F; --b: #C92F22;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.figures > .figure-btn.fig-net, .hh { --a: #2356DE; --b: #173FB0;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F26A12' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-client { --a: #0E8ABD; --b: #0A6A98;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300806C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-day { --a: #EC6310; --b: #CB4A00;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-people { --a: #2356DE; --b: #173FB0;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%231593C6' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-pay { --a: #8A50DC; --b: #6A35B8;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.hl.hl-due { --a: #E03D79; --b: #BE2560;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F26A12' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.late { --a: #E8482F; --b: #C92F22;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F26A12' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.week { --a: #EC6310; --b: #CB4A00;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.next { --a: #8A50DC; --b: #6A35B8;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7A823' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23F0508A' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.pg-card.later { --a: #0E8ABD; --b: #0A6A98;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23F7E3C4' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%2300806C' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.ct-owe { --a: #E03D79; --b: #BE2560;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 60'%3E%3Cpath fill='%23F7E3C4' d='M0 60C20 58 24 16 50 14C74 12 78 40 96 40C112 40 118 58 130 60Z'/%3E%3Cpath fill='%23F26A12' d='M14 60C30 58 34 32 52 30C70 28 74 52 90 52C102 52 106 59 112 60Z'/%3E%3C/svg%3E"); }
+.pg-card { background-position: 0 0, right top, 0 0; }
+.pg-tag { background: rgba(40, 8, 20, .42); }
+.pg-ring, .ct-ring { display: none; }
+.pg-dot.late { background: #E8482F; } .pg-dot.week { background: #EC6310; } .pg-dot.next { background: #8A50DC; } .pg-dot.later { background: #0E8ABD; }
+.pg-rdot.bulk { background: var(--g-cobalt); } .pg-rdot.small { background: var(--g-turquoise); }
+.ct-dot { background: var(--g-copper); } .ct-total { color: #C4286A; }
+.ct-act { background: rgba(120, 110, 135, .12); box-shadow: var(--rim); }
+.ct-act.on-colour { background: rgba(255, 255, 255, .22); box-shadow: var(--rim-tint); }
+.pg-tag { box-shadow: var(--rim-tint); }
+.cat-small { background: #0E8ABD; color: #fff; } .cat-bulk { background: #DC5400; color: #fff; } .cat-art { background: #7B45CC; color: #fff; }
+
+/* ---------------- buttons: they swell under the finger, the way glass does */
+.btn, .icon-round, .head-tools .filter-btn, .me-gear, .chip, .fab, .cl-pill, .ct-act, .dp-heart, .icon-btn, .quick button, .pill, .date-chip {
+  transition: transform .38s var(--spring), background-color .2s, color .2s, box-shadow .25s, opacity .2s; }
+.btn { background: var(--glass-btn); color: var(--ink); box-shadow: var(--rim), var(--edge), 0 4px 12px -7px rgba(50, 40, 60, .3); }
+@media (hover: hover) { .btn:hover { background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .8)); } }
+.btn.primary, .btn.primary:hover { background-color: var(--cobalt); background-image: var(--gloss); color: #fff;
+  box-shadow: var(--rim-tint), 0 8px 18px -10px color-mix(in srgb, var(--cobalt) 80%, transparent); }
+.btn.ghost, .btn.ghost:hover { background: transparent; box-shadow: none; }
+.sheet-foot .btn.ghost { background: var(--glass-btn); box-shadow: var(--rim), var(--edge); }
+.btn:active, .chip:active, .cl-pill:active { transform: scale(1.035); }
+.icon-round, .head-tools .filter-btn, .me-gear, .btn.icon-only { background: var(--glass-btn);
+  box-shadow: var(--rim), var(--edge), 0 6px 16px -8px rgba(50, 40, 60, .32); }
+.icon-round:active, .head-tools .filter-btn:active, .me-gear:active, .btn.icon-only:active, .icon-btn:active, .ct-act:active { transform: scale(1.1); }
+.icon-round.on, .head-tools .filter-btn.on { background: var(--gloss), var(--glaze); color: #fff; box-shadow: var(--rim-tint), 0 6px 16px -8px var(--glaze); }
+.fab { background: var(--gloss), var(--glaze); box-shadow: var(--rim-tint), 0 10px 24px -10px color-mix(in srgb, var(--glaze) 85%, transparent); transition: transform .38s var(--spring); }
+.fab:active { transform: scale(1.1); }
+.fab svg { transition: transform .5s var(--spring); }
+/* the way back: a small glass capsule, lined up with the page's left edge */
+.back { position: relative; z-index: 0; color: var(--ink-2); transform: translateX(9px); transition: transform .38s var(--spring); }
+.back::before { content: ''; position: absolute; z-index: -1; inset: -5px -13px -5px -9px; border-radius: 99px; background: var(--glass-btn);
+  box-shadow: var(--rim), var(--edge), 0 6px 16px -9px rgba(50, 40, 60, .32); }
+.back:active { transform: translateX(9px) scale(1.06); }
+
+/* ---------------- choices: the chosen one is a solid drop of the section's colour */
+.chip, .chips-seg.seg button { background: var(--glass-btn); box-shadow: var(--rim), var(--edge); }
+@media (hover: hover) { .chip:hover { box-shadow: var(--rim), 0 0 0 .5px rgba(50, 40, 60, .3); } }
+.chip.on, .chips-seg.seg button.on {
+  color: #fff; background: var(--gloss), var(--glaze);
+  box-shadow: var(--rim-tint), 0 6px 14px -8px var(--glaze); }
+.seg { background: rgba(110, 100, 125, .12); box-shadow: inset 0 1px 2px rgba(50, 40, 60, .07), inset 0 0 0 .5px rgba(50, 40, 60, .07); }
+.chips-seg.seg { background: none; box-shadow: none; }
+.seg .ind { background: var(--gloss), var(--glaze); box-shadow: var(--rim-tint), 0 5px 14px -6px var(--glaze);
+  transition: left .5s var(--settle), width .5s var(--settle); }
+.seg button.on { color: #fff; }
+.seg.in-out:has(button.on[data-v="in"]) .ind { background: var(--gloss), var(--celadon); box-shadow: var(--rim-tint), 0 5px 14px -7px var(--celadon); }
+.seg.in-out:has(button.on[data-v="out"]) .ind { background: var(--gloss), var(--iron); box-shadow: var(--rim-tint), 0 5px 14px -7px var(--iron); }
+.seg.in-out button.on[data-v="in"], .seg.in-out button.on[data-v="out"] { color: #fff; }
+.pill { background: color-mix(in srgb, var(--glaze) 14%, white); color: color-mix(in srgb, var(--glaze) 84%, black); box-shadow: var(--rim), 0 0 0 .5px color-mix(in srgb, var(--glaze) 35%, transparent); }
+.sw-input:checked + .sw-knob { background: #00917B; }
+.sw-knob { box-shadow: inset 0 1px 3px rgba(50, 40, 60, .14); }
+.sw-knob::after { background: linear-gradient(180deg, #fff, #F3F1F5); transition: transform .42s var(--spring); }
+
+/* ---------------- fields */
+.input, .field input, .field select, .field textarea, .search, .li input, .dur-btn { background-color: rgba(255, 255, 255, .78); border-color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(60, 50, 70, .13), inset 0 1.5px 3px rgba(50, 40, 60, .05); }
+.field input:focus, .field select:focus, .field textarea:focus, .input:focus, .li input:focus, .search:focus-within {
+  border-color: transparent; background-color: #fff; box-shadow: inset 0 0 0 1.5px var(--cobalt), 0 0 0 4px color-mix(in srgb, var(--cobalt) 16%, transparent); }
+.field.err input, .field.err select, .field.err textarea { box-shadow: inset 0 0 0 1.5px var(--iron); }
+.field .amount-input input, .amount-input input, .field .amount-input input:focus { background: none; box-shadow: none; }
+.field input[type=checkbox], .field input[type=radio], .sw-input { box-shadow: none; }
+
+/* ---------------- sheets: a pane of frosted glass that rises over the page */
+.scrim { background: rgba(38, 32, 46, .24); transition: opacity .36s; }
+.sheet { background: linear-gradient(180deg, rgba(250, 248, 248, .86), rgba(246, 244, 243, .93) 160px);
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); transition: transform .36s var(--settle); }
+.sheet.on, .sheet.on ~ .sheet.on { box-shadow: inset 0 1.25px .5px #fff, inset 0 0 0 .75px rgba(255, 255, 255, .7), 0 0 0 .5px rgba(50, 40, 60, .16), 0 -16px 44px -16px rgba(50, 40, 60, .34); }
+.sheet.on { transition: transform .52s var(--settle); }
+.sheet.dragging { transition: none; }
+@media (max-width: 959px) { .sheet { border-radius: 34px 34px 0 0; } .sheet.piece-view { overflow: hidden; } }
+.sheet .grab { background: rgba(70, 60, 85, .26); }
+.sheet-head .icon-btn { background: var(--glass-btn); color: var(--ink); box-shadow: var(--rim), var(--edge), 0 6px 16px -9px rgba(50, 40, 60, .32); }
+.sheet-body { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
+.sheet.piece-view .sheet-body { -webkit-mask-image: none; mask-image: none; }
+.sheet-foot { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-top-color: transparent; box-shadow: none; }
+.pv-card { background: linear-gradient(180deg, rgba(255, 255, 255, .96), #FBFAF9); box-shadow: var(--rim), 0 -10px 30px -16px rgba(50, 40, 60, .3); }
+.quick button:active { transform: scale(1.02); }
+.sync-ic, .tl-node { box-shadow: var(--rim); }
+.quick .qi, .quick .qi[style] { background: var(--gloss), var(--qi, var(--cobalt)); color: #fff; box-shadow: var(--rim-tint); }
+.dir-dot.in { background: var(--gloss), var(--celadon); color: #fff; box-shadow: var(--rim-tint); }
+.dir-dot.out { background: var(--gloss), var(--iron); color: #fff; box-shadow: var(--rim-tint); }
+.bottom-nav a svg { stroke-width: 2; }
+.bn-lens { background: linear-gradient(180deg, color-mix(in srgb, var(--glaze) 14%, rgba(255, 255, 255, .6)), color-mix(in srgb, var(--glaze) 30%, rgba(255, 255, 255, .7))); }
+
+/* ---------------- messages, the photo viewer and the desktop sidebar */
+.toast { background: linear-gradient(180deg, rgba(62, 56, 74, .8), rgba(36, 32, 46, .86)); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border-radius: 26px; box-shadow: var(--rim-tint), 0 16px 36px -14px rgba(30, 24, 40, .55); }
+.toast button { color: #A9C2FF; }
+.lb-btn, .lightbox.gallery-ui .lb-nav, .lb-close { background: rgba(255, 255, 255, .15); box-shadow: var(--rim-tint);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+.tabs-bar { background: none; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.side { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: inset -1px 0 0 rgba(255, 255, 255, .9); }
+.side nav a.on { background: var(--glass-btn); box-shadow: var(--rim), var(--edge); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip, .fab, .icon-round, .me-gear, .back, .sheet, .sheet.on, .seg .ind { transition-duration: .01s; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: #fff; --glass-btn: #fff; }
+  .sheet, .side { background: var(--porcelain); }
+  .app::before { display: none; }
+}

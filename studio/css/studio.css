@@ -33,10 +33,13 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .06);
   --shadow-2: 0 12px 40px -8px rgba(0, 0, 0, .22);
   --ease: cubic-bezier(.25, .8, .25, 1);
-  --nav-h: 64px;
+  --nav-h: 62px;           /* phone tab bar */
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --nav-b: max(12px, var(--safe-b));   /* gap below it */
   color-scheme: light;
 }
+/* iPhone's home bar is thin, so the tabs can sit a little closer to it */
+@supports (-webkit-touch-callout: none) { :root { --nav-b: max(12px, calc(var(--safe-b) - 12px)); } }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -61,28 +64,58 @@ a { color: var(--cobalt); text-decoration: none; }
 /* ------------------------------------------------------------ shell */
 .app { min-height: 100vh; display: grid; grid-template-columns: 1fr; }
 .side { display: none; }
-.main { min-width: 0; overflow-x: clip; padding: 18px 16px calc(var(--nav-h) + 96px + var(--safe-b)); }
+.main { min-width: 0; overflow-x: clip; padding: 18px 16px calc(var(--nav-h) + 96px + var(--nav-b)); }
 .page { max-width: 1180px; margin: 0 auto; }
 .page-enter { animation: pageIn .32s var(--ease) both; }
-@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pageIn { from { opacity: 0; transform: translate(var(--in-x, 0), var(--in-y, 6px)); } }
 
+/* Tabs on phones: a capsule of clear glass floating over the page, with a lens that slides to the open tab. */
 .bottom-nav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  height: calc(var(--nav-h) + var(--safe-b)); padding-bottom: var(--safe-b);
-  background: rgba(251, 251, 248, .94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid var(--line);
+  position: fixed; left: 16px; right: 16px; bottom: var(--nav-b); z-index: 30;
+  height: var(--nav-h); padding: 5px; border-radius: 999px;
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  box-shadow: 0 0 0 .6px rgba(40, 32, 50, .42), 0 10px 26px -12px rgba(40, 32, 50, .3);
 }
+/* the glass itself, as in iOS 27: clear, so what's behind stays readable but pale and colours glow through.
+   Where the browser can bend light (Chrome, Android), js/refract.js curves what's behind near the ends;
+   elsewhere a second, softer ring along the rim stands in for that thickness. */
+.bottom-nav::after, .bn-edge {
+  content: ''; position: absolute; z-index: -2; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .64));
+  -webkit-backdrop-filter: blur(1.6px) saturate(185%); backdrop-filter: blur(1.6px) saturate(185%);
+}
+.bn-edge { z-index: -1; background: linear-gradient(180deg, rgba(60, 50, 70, .07), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 75%, rgba(60, 50, 70, .04));
+  -webkit-backdrop-filter: blur(7px) saturate(150%); backdrop-filter: blur(7px) saturate(150%);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 88%, #000), linear-gradient(#000, transparent 20%, transparent 84%, #000);
+  mask-image: radial-gradient(closest-side, transparent 88%, #000), linear-gradient(#000, transparent 20%, transparent 84%, #000); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.refract .bottom-nav::after { -webkit-backdrop-filter: none; backdrop-filter: url(#bn-refract) blur(1px) saturate(185%); }
+.refract .bn-edge { -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; }
+/* light caught on the rim: bright top left and bottom right, fading between */
+.bottom-nav::before, .bn-lens::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+  background: linear-gradient(135deg, #fff, rgba(255, 255, 255, .35) 32%, rgba(255, 255, 255, .15) 60%, rgba(255, 255, 255, .95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.bn-lens {
+  position: absolute; z-index: -1; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / var(--n, 6)); border-radius: 999px;
+  transform: translateX(calc(100% * var(--i, 0))); transition: opacity .2s; will-change: transform;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--glaze) 9%, rgba(255, 255, 255, .55)), color-mix(in srgb, var(--glaze) 17%, rgba(255, 255, 255, .7)));
+  box-shadow: 0 0 0 .5px color-mix(in srgb, var(--glaze) 22%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--glaze) 40%, transparent);
+}
+.bottom-nav.none .bn-lens { opacity: 0; }
 .bottom-nav a {
-  display: grid; place-items: center; align-content: center; gap: 3px;
-  color: var(--ink-3); font-size: 11.5px; font-weight: 600; letter-spacing: .01em;
+  display: grid; place-items: center; align-content: center; gap: 2px; min-width: 0; border-radius: 999px;
+  color: #48484A; font-size: 10.5px; line-height: 1.3; font-weight: 550; letter-spacing: 0; transition: color .25s;
 }
-.bottom-nav a svg { width: 23px; height: 23px; transition: transform .25s var(--ease); }
-.bottom-nav a.on { color: var(--cobalt); }
-.bottom-nav a.on svg { transform: translateY(-1px); }
+.bottom-nav a svg { width: 24px; height: 24px; transition: transform .25s var(--ease); }
+.bottom-nav a:active svg { transform: scale(.88); }
+.bottom-nav a.on { color: var(--glaze); font-weight: 600; }
+@media (max-width: 380px) { .bottom-nav { left: 12px; right: 12px; } .bottom-nav a { font-size: 9.5px; } }
+@media (prefers-reduced-transparency: reduce) { .bottom-nav::after, .bn-edge { background: #FAFAFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 .fab {
-  position: fixed; right: 18px; bottom: calc(var(--nav-h) + 16px + var(--safe-b)); z-index: 31;
+  position: fixed; right: 16px; bottom: calc(var(--nav-h) + 14px + var(--nav-b)); z-index: 31;
   width: 58px; height: 58px; border-radius: 20px; border: 0;
   background: var(--cobalt); color: #fff; box-shadow: 0 10px 24px -8px rgba(39, 70, 138, .65);
   display: grid; place-items: center; cursor: pointer; transition: transform .2s var(--ease), border-radius .3s var(--ease);
@@ -653,10 +686,6 @@ details.more > summary { color: var(--cobalt); font-weight: 500; }
 .side nav a.on { background: var(--fill-2); color: var(--ink); box-shadow: none; }
 .side .new-btn { height: 40px; }
 .brand b { font-size: 17px; font-weight: 700; letter-spacing: -0.022em; }
-.bottom-nav { background: rgba(250, 250, 252, .78); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid rgba(0, 0, 0, .14); }
-.bottom-nav a { font-size: 10.5px; font-weight: 500; letter-spacing: 0; color: #8E8E93; }
-.bottom-nav a svg { width: 25px; height: 25px; }
-.bottom-nav a.on { color: var(--cobalt); }
 .fab { border-radius: 50%; width: 56px; height: 56px; background: var(--cobalt); box-shadow: 0 8px 24px -6px rgba(0, 113, 227, .55); }
 .tabs-bar { background: var(--porcelain); }
 
@@ -810,7 +839,6 @@ body[data-section="settings"] { --glaze: var(--g-midnight);  --glaze-2: var(--g-
   background: linear-gradient(160deg, color-mix(in srgb, var(--c) 78%, white), var(--c) 60%, color-mix(in srgb, var(--c) 82%, black)); }
 .side nav a .ni svg { width: 17px; height: 17px; color: #fff !important; stroke-width: 2; }
 .side nav a { padding: 7px 10px; }
-.bottom-nav a.on { color: var(--glaze); }
 .fab { background: var(--glaze); box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--glaze) 60%, transparent); transition: background .4s var(--ease); }
 
 /* stage test tiles, glazed as they're completed */
@@ -1107,9 +1135,6 @@ table.log tfoot th, table.log tfoot td { border-bottom: 0; font-weight: 600; bac
 .choice-list .choice:active { background: #F2F2F5; }
 .choice-list .choice.new { background: transparent; box-shadow: 0 0 0 1px var(--line-2) inset; }
 
-/* six tabs on phones */
-.bottom-nav a { min-width: 0; }
-@media (max-width: 380px) { .bottom-nav a { font-size: 9.5px; } }
 
 .head:has(.me-id) { display: flex; align-items: center; justify-content: space-between; }
 .head:has(.me-id) { flex-wrap: nowrap; align-items: center; }
@@ -1202,7 +1227,6 @@ body.has-sky[data-section=""] .today-todo .see-all { color: var(--on-sky); text-
 
 /* Sticky footers lift slightly off the content scrolling under them */
 .sheet-foot { position: relative; z-index: 2; box-shadow: 0 -6px 18px -8px rgba(0, 0, 0, .16); }
-.bottom-nav { box-shadow: 0 -6px 18px -10px rgba(0, 0, 0, .14); }
 
 /* On phones the floating + adds; these in-page add buttons are for the desktop, which has no floating button */
 .desk-add { display: none !important; }
