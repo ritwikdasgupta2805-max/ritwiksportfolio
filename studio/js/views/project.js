@@ -7,7 +7,8 @@ import { store } from '../store.js';
 import { h, clear, skeleton, fmtDate, statusTag, PROJECT_STATUS, paise, inr, simg, toast, toastError,
   field, input, textarea, sheet, todayISO, isoOfTs, put, actionSheet, confirmSheet, plural } from '../ui.js';
 import { icon } from '../icons.js';
-import { moreButton } from '../ui.js';
+import { moreButton, daysBetween } from '../ui.js';
+import { tonePage, projectTone, hintedTone } from '../backdrop.js';
 import { stageIcon, dueLine, startedText } from './project-bits.js';
 import { imagePicker, lightbox, photoGrid } from '../images.js';
 import { catTag } from './project-bits.js';
@@ -22,6 +23,7 @@ let celebrate = null;   // set for one render after a stage is finished: { next,
 
 export async function render(page, [id]) {
   if (lastProject !== id) { showDone = false; openStage = null; lastProject = id; }
+  tonePage(page, hintedTone(id) || 'sky');
   page.append(skeleton(6));
   const d = await api.rpc('project_detail', { pid: id });
   const p = d.project;
@@ -33,6 +35,9 @@ export async function render(page, [id]) {
   const current = currentIdx >= 0 && p.status !== 'completed' ? stages[currentIdx] : null;
   const counted = stages.filter((s) => s.status !== 'skipped');
   const done = counted.filter((s) => s.status === 'completed').length;
+  // the same colour as its card in Projects; finished projects are green
+  const due = current && p.start_date && !['on_hold', 'cancelled'].includes(p.status) && (current.planned_date || p.deadline);
+  tonePage(page, due ? projectTone(daysBetween(today, due)) : current ? 'sky' : 'mint');
 
   // When the stage in hand started: when the stage before it was finished, else the project start.
   const started = current && (stages.slice(0, currentIdx).filter((s) => s.status === 'completed').map((s) => isoOfTs(s.completed_at)).filter(Boolean).sort().pop() || p.start_date);

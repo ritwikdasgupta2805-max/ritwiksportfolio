@@ -128,13 +128,12 @@ export function rankBars(rows, { color = C.single } = {}, W = 680) {
   const H = sorted.length * rowH + 4;
   const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img' });
   sorted.forEach((r, i) => {
-    const yy = i * rowH + top, bh = 18;
-    const w = Math.max(3, ((W - L - R) * r.value) / max);
-    const rr = Math.min(4, w / 2);
+    const yy = i * rowH + top, bh = 16;
+    const w = Math.max(bh, ((W - L - R) * r.value) / max), rr = bh / 2;   // rounded at both ends, like every progress bar
     svg.append(stacked
       ? text(0, yy - 6, fits(r.label, W - 4), { style: 'font-size:12.5px;fill:#424245' })
       : text(L - 12, yy + 13, fits(r.label, L - 14), { 'text-anchor': 'end', style: 'font-size:12.5px;fill:#424245' }),
-      s('path', { class: 'hbar', d: `M${L},${yy}h${w - rr}q${rr},0 ${rr},${rr}v${bh - 2 * rr}q0,${rr} -${rr},${rr}h-${w - rr}z`, fill: color, style: `animation-delay:${i * 50}ms` }),
+      s('rect', { class: 'hbar', x: L, y: yy, width: w, height: bh, rx: rr, fill: color, style: `animation-delay:${i * 50}ms` }),
       text(L + w + 8, yy + 13, `${inr(r.value)}  ${Math.round((r.value / total) * 100)}%`, { style: 'font-size:12.5px;fill:#1D1D1F;font-weight:600' }));
     const hit = s('rect', { x: 0, y: yy - top, width: W, height: rowH, fill: 'transparent' });
     const show = (e) => showTip(e, [h('b', null, r.label), h('div', null, `${inr(r.value)}, ${Math.round((r.value / total) * 100)}% of the total`), r.count ? h('div', null, `${r.count} transaction${r.count === 1 ? '' : 's'}`) : null]);

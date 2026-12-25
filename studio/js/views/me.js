@@ -286,7 +286,7 @@ async function tipsView() {
     if (/saved_tip_list|saved_piece_list|PGRST202|does not exist|schema cache/i.test(e.message || '')) return h('div', { class: 'err-box' }, 'Saved tips need a one-time database update. Run the latest studio/supabase/schema.sql in the Supabase SQL editor, then reload.');
     throw e;
   }
-  if (!list.length && !pieces.length) return h('div', { class: 'panel pad empty-tips' }, h('div', { class: 'et-heart' }, icon('heart')),
+  if (!list.length && !pieces.length) return h('div', { class: 'panel pad empty-tips tinted' }, h('div', { class: 'et-heart' }, icon('heart')),
     h('p', null, 'Tap the heart on a tip or the inspiration piece on Today and it stays here.'));
   const wrap = h('div', { class: 'saved-tips' });
   const card = (t) => {

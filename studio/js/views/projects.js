@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { h, clear, skeleton, empty, statusTag, PROJECT_STATUS, debounce, todayISO, filterBar, searchTool } from '../ui.js';
 
 import { icon } from '../icons.js';
+import { hintTone } from '../backdrop.js';
 import { textMatch } from '../search.js';
 import { dueLine, startedText, catTag } from './project-bits.js';
 
@@ -110,6 +111,7 @@ function groupedList(rows, today, finished, whenCell) {
   const head = (label, tone, n) => h('div', { class: 'pg-head' }, h('span', { class: 'pg-dot ' + tone }), label, n > 1 ? h('span', { class: 'pg-n' }, String(n)) : null);
   const card = (p, due, tone) => {
     const pct = p.total_stages ? Math.round(100 * (p.done_stages || 0) / p.total_stages) : 0;
+    hintTone(p.id, tone);
     return h('a', { class: 'pg-card ' + tone, href: `#/projects/${p.id}` },
       h('div', { class: 'pg-top' },
         h('div', { class: 'pg-text' }, h('div', { class: 'pg-name' }, p.name),

@@ -1,9 +1,11 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { h, clear, input, toast, toastError, todayISO } from '../ui.js';
+import { tonePage } from '../backdrop.js';
 import { icon } from '../icons.js';
 
 export async function render(page) {
+  tonePage(page, 'peach');
   const lk = await store.lookups(true);
   page.append(h('header', { class: 'head' }, h('div', null, h('h1', null, 'Settings'), h('p', { class: 'sub' }, `Logged in as ${api.session?.user?.email || ''}`)),
     h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: async () => { await api.logout(); location.reload(); } }, icon('logout'), 'Log out'))));

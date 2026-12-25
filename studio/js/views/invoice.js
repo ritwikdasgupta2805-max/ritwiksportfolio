@@ -4,9 +4,11 @@ import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { h, clear, put, sheet, field, input, chipChoice, toast, toastError, todayISO, paise, inr, fmtDate, confirmSheet, moreButton, METHODS, errorBox } from '../ui.js';
+import { tonePage } from '../backdrop.js';
 import { STATUS, money } from '../invoice/model.js';
 
 export async function render(page, [id]) {
+  tonePage(page, 'mint');
   const data = await api.rpc('me_data');
   const inv = data.invoices.find((i) => i.id === id);
   if (!inv) { put(page, h('a', { class: 'back', href: '#/finance?view=invoices' }, icon('left'), 'Invoices'), errorBox('That invoice was deleted or doesn’t exist.')); return; }

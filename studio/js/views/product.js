@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { DELETE } from '../delete.js';
 import { store } from '../store.js';
 import { moreButton, confirmSheet, toast, toastError, put } from '../ui.js';
+import { tonePage } from '../backdrop.js';
 import { h, clear, skeleton, fmtDate, simg, statusTag, ORDER_STATUS, PIECE_STATUS, plural, paise, inr } from '../ui.js';
 import { icon } from '../icons.js';
 import { lightbox, chooseFiles, uploadMedia } from '../images.js';
@@ -11,6 +12,7 @@ import { shrinkageText } from '../ceramics.js';
 const forms = (m) => import(`../forms/${m}.js`);
 
 export async function render(page, [id]) {
+  tonePage(page, 'purple');
   page.append(skeleton(6));
   const d = await api.rpc('product_detail', { pid: id });
   const p = d.product;

@@ -2,6 +2,7 @@ import { enter } from '../motion.js';
 import { api } from '../api.js';
 import { DELETE } from '../delete.js';
 import { h, clear, skeleton, paise, inr, fmtPhone, fmtDate, telHref, waHref, initials, glazeFor, seg, simg, statusTag, PROJECT_STATUS, METHODS, relDay, plural, toast, toastError, confirmSheet, moreButton, put, todayISO, sheet, autoGrow } from '../ui.js';
+import { tonePage } from '../backdrop.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { orderBlock, txRows } from './shared.js';
@@ -16,6 +17,7 @@ export function forgetTab() { shown = { id: null, tab: null }; }
 const rupees = (v) => Math.round(paise(v) / 100) * 100;
 
 export async function render(page, [id], query) {
+  tonePage(page, 'pink');
   page.append(skeleton(6));
   const d = await api.rpc('client_detail', { cid: id });
   const c = d.client;
@@ -152,7 +154,7 @@ export async function render(page, [id], query) {
   function draw(dir = null) {
     const wrap = h('div');
     if (tab === 'orders') {
-      wrap.append(d.orders.length ? h('div', { class: 'order-list' }, d.orders.map((o) => orderBlock(o, { showClient: false, repeat: true })))
+      wrap.append(d.orders.length ? h('div', { class: 'order-list panel' }, d.orders.map((o) => orderBlock(o, { showClient: false, repeat: true })))
           : emptyLine('No orders yet. Tap + to add one. Repeat orders can then be entered in one tap.'));
     } else if (tab === 'projects') {
       // the same row as Today and the Projects list: the stage in hand, and when it's due

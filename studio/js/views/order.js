@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { moreButton, confirmSheet, put } from '../ui.js';
+import { tonePage } from '../backdrop.js';
 import { h, skeleton, fmtDate, paise, inr, simg, toast, toastError, ORDER_STATUS, METHODS, seg, plural } from '../ui.js';
 import { icon } from '../icons.js';
 import { lightbox } from '../images.js';
@@ -8,6 +9,7 @@ import { lightbox } from '../images.js';
 const forms = (m) => import(`../forms/${m}.js`);
 
 export async function render(page, [id]) {
+  tonePage(page, 'pink');
   page.append(skeleton(6));
   const o = await api.rpc('order_detail', { oid: id });
   page.replaceChildren();

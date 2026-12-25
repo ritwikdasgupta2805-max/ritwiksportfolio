@@ -82,8 +82,8 @@ function remember(id, rgb) {
 
 // The browser's own bars and the area behind the page: Android reads the theme colour, Safari on newer iPhones reads the
 // page's own background, so both are set. (Chrome on iPhone keeps its bar white whatever a page asks for.)
-function setThemeColour(c) {
-  document.documentElement.style.backgroundColor = document.body.style.backgroundColor = c || '';
+function setThemeColour(c, page = c) {
+  document.documentElement.style.backgroundColor = c || ''; document.body.style.backgroundColor = page || '';
   const m = document.querySelector('meta[name="theme-color"]');
   if (!m) return;
   if (originalTheme === undefined) originalTheme = m.content;
@@ -129,6 +129,15 @@ export function mountBackdrop(piece) {
   };
   img.src = piece.image.replace('/full/!900,900/', '/full/!160,160/');
 }
+
+// A page opened from a coloured card wears that card's pastel and wave at the top (css/glass.css, "pages opened from a card").
+const TONES = { coral: '#FFBFB2', peach: '#FFCFA1', purple: '#D6BEFF', sky: '#A8E0FF', pink: '#FFB9D5', mint: '#A6EDD0' };
+const LIST_TONE = { late: 'coral', week: 'peach', next: 'purple', later: 'sky' };
+const hints = new Map();                                  // the colour a project's card had, so its page opens in it at once
+export const hintTone = (id, group) => hints.set(id, LIST_TONE[group]);
+export const hintedTone = (id) => hints.get(id);
+export function projectTone(daysLeft) { return LIST_TONE[daysLeft < 0 ? 'late' : daysLeft < 7 ? 'week' : daysLeft < 14 ? 'next' : 'later']; }
+export function tonePage(page, tone) { page.dataset.tone = tone; setThemeColour(TONES[tone], '#fff'); }
 
 export function unmountBackdrop() {
   detach?.();
