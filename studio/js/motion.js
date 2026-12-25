@@ -65,7 +65,7 @@ export function enter(el, dir = 0) {
 // Fades something in while it comes to rest on the pills' spring, with a much smaller give.
 function settle(el, move, px) {
   el.animate(spring(bounce(px, px * 0.045)).steps.map(({ k }) => ({ transform: Math.abs(k) < 1e-4 ? 'none' : move(k) })), { duration: GLIDE * 1000 });
-  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
 }
 
 // Changing pages. Between tabs, pages move the way the lens in the bar moves. Opening a card, the page grows out of the
@@ -76,11 +76,20 @@ const origin = (page, zoom) => {
   const r = page.getBoundingClientRect(), t = zoom > 0 && tap && performance.now() - tap.at < 900 ? tap : { x: innerWidth / 2, y: innerHeight * 0.4 };
   return [t.x - r.left, t.y, r.top];
 };
+// The old page stays for a moment, behind the new one, so the two overlap and nothing has to wait. Call before the swap;
+// the function returned puts it in place after the swap.
 export function leavePage(page, { side = 0, zoom = 0 }) {
-  if (!page || calm() || !(side || zoom)) return null;
-  const [x, y, top] = origin(page, zoom); page.style.transformOrigin = `${x}px ${y - top}px`; page.style.pointerEvents = 'none';
-  return page.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: zoom ? `scale(${1 + zoom * 0.018})` : `translateX(${-side * 12}px)` }],
-    { duration: 100, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' }).finished.catch(() => {});
+  if (!page || calm() || !(side || zoom)) return () => {};
+  const r = page.getBoundingClientRect(), [x, y] = origin(page, zoom), left = r.left - page.parentElement.getBoundingClientRect().left;
+  return () => {
+    Object.assign(page.style, { position: 'absolute', zIndex: -1, left: `${left}px`, top: `${r.top}px`, width: `${r.width}px`, margin: 0, pointerEvents: 'none', transformOrigin: `${x}px ${y - r.top}px` });
+    page.getAnimations().forEach((a) => a.cancel());
+    page.inert = true; page.setAttribute('aria-hidden', 'true'); page.classList.add('page-going');
+    document.getElementById('main').append(page);
+    const end = () => page.remove();
+    const a = page.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: zoom ? `scale(${1 + zoom * 0.018})` : `translateX(${-side * 14}px)` }], { duration: 90, easing: 'ease-out', fill: 'forwards' });
+    a.onfinish = end; a.oncancel = end;
+  };
 }
 export function arrivePage(page, { side = 0, zoom = 0 }) {
   if (calm()) return;

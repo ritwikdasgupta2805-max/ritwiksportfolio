@@ -438,7 +438,7 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 /* ---------------- pages opened from a card: the card's pastel and wave at the top of the page, melting into white, with its deep
    text colour for the title. (Set by tonePage in js/backdrop.js.) The tabs themselves stay white. */
 .page[data-tone] { position: relative; isolation: isolate; }
-.page[data-tone]::before { content: ''; position: absolute; z-index: -1; pointer-events: none; top: -18px; left: -100vw; right: -100vw; height: 500px;
+.page[data-tone]::before { content: ''; position: absolute; box-shadow: 0 -60px 0 var(--b); z-index: -1; pointer-events: none; top: -18px; left: -100vw; right: -100vw; height: 500px;
   background: linear-gradient(180deg, var(--b) 0, var(--a) 34%, color-mix(in srgb, var(--a) 45%, transparent) 70%, transparent 100%); }
 @media (min-width: 960px) { .page[data-tone]::before { top: -34px; height: 560px; } }
 .page[data-tone]::after { content: ''; position: absolute; z-index: -1; pointer-events: none; top: -18px; right: -16px; width: 196px; aspect-ratio: 130 / 96; background: var(--cut) right top / 100% auto no-repeat; }

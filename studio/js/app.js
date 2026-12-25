@@ -274,10 +274,9 @@ function goingWay(path) {
   trail.push(path); if (trail.length > 40) trail.shift();
   return here == null ? 0 : depthOf(path) >= depthOf(here) ? 1 : -1;
 }
-let leaving = false;
+let restAt = 0;                 // when the page now arriving will have settled
 const depthOf = (p) => (p ? p.split('/').length : 0) + (p === 'settings' ? 1 : 0);
 async function route({ animate = true } = {}) {
-  if (!animate && leaving) return;                       // the page on its way in will be fresh anyway
   const { path, query } = parseHash();
   const raw = path.split('/')[0];
   const section = ['inventory', 'gallery'].includes(raw) ? 'pieces' : path.startsWith('me/invoices') ? 'finance' : raw;   // an invoice belongs to Finance
@@ -287,12 +286,6 @@ async function route({ animate = true } = {}) {
   // between tabs a page comes from the side the lens is heading to; a card opens towards you, and going back settles down again
   const step = before == null || !went ? 0 : Math.sign(Math.min(depthOf(path), 9) - depthOf(before));
   const way = step && (path.includes('/') || before.includes('/') || [path, before].includes('settings')) ? { zoom: step } : { side: slide || went };
-  if (animate && went) {
-    const old = main.querySelector('.page');
-    leaving = true;
-    try { await Promise.race([leavePage(old, way), new Promise((ok) => setTimeout(ok, 160))]); } finally { if (token === renderToken) leaving = false; }
-    if (token !== renderToken) return;
-  }
   currentSection = section;
   document.body.dataset.section = section;
   if (path !== '') unmountBackdrop();
@@ -310,7 +303,10 @@ async function route({ animate = true } = {}) {
   try {
     const mod = await hit[1]();
     if (token !== renderToken) return;
-    if (animate) { clear(main, page); window.scrollTo(0, 0); arrivePage(page, way); }
+    if (animate) {
+      const ghost = went ? leavePage(main.querySelector('.page:not(.page-going)'), way) : () => {};
+      clear(main, page); window.scrollTo(0, 0); ghost(); arrivePage(page, way); restAt = performance.now() + 560;
+    }
     else { const old = main.querySelector('.page'); page.style.minHeight = (old?.offsetHeight || 0) + 'px'; }
     await mod.render(page, params, query);
     if (token !== renderToken) return;
@@ -363,7 +359,8 @@ async function checks() {
 function open() {
   layout();
   store.rerender = () => route({ animate: false });
-  api.onStale = () => store.rerender?.();
+  // fresher data may arrive while the page is still moving: let it settle first, or its arrival would be cut short
+  api.onStale = () => { const left = restAt - performance.now(); if (left > 0) setTimeout(api.onStale, left); else store.rerender?.(); };
   store.lookups().catch(() => {});
   route().then(warmUp);
 }
