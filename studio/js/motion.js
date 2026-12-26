@@ -150,6 +150,7 @@ export function fold(el, show, apply = () => el.classList.toggle('hidden', !show
   stopIn(el);                                        // a newer tap wins over one still moving
   el.style.removeProperty('display');
   if (calm() || !el.isConnected) { apply(); return; }
+  const y0 = scrollY;                                // measuring below hides it for a moment; the browser must not keep that scroll
   if (show) apply();
   const cs = getComputedStyle(el), h = el.offsetHeight;
   if (!h) { if (!show) apply(); return; }
@@ -160,11 +161,37 @@ export function fold(el, show, apply = () => el.classList.toggle('hidden', !show
   const t = tail(), edge = () => t ? t.getBoundingClientRect().top : el.parentElement.getBoundingClientRect().bottom, withIt = edge();
   el.style.setProperty('display', 'none', 'important');
   const room = withIt - edge();                      // its height plus the gaps that come and go with it
+  const shutH = document.scrollingElement.scrollHeight;   // the page's height once closed
   if (show) el.style.removeProperty('display'); else { el.style.setProperty('display', disp, 'important'); if (!late) apply(); }
   const runs = [], shut = { opacity: 0, paddingTop: '0px', paddingBottom: '0px' }, open = { opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom };
   size(el, cs, show ? 0 : h, show ? h : 0, runs, show ? [shut, open] : [open, shut]);
   flow(el, show ? room : 0, show ? 0 : room, runs);
-  track(el, start(runs, pace), (again) => { if (!show) { if (late && !again) apply(); el.style.removeProperty('display'); } });
+  const anims = start(runs, pace);
+  if (scrollY !== y0) scrollTo(0, y0);               // same frame: undo the browser's jump before anything is drawn
+  // Closing near the bottom: the page will end higher than where you are, so glide up with the close
+  // (otherwise the browser snaps up when it finishes).
+  if (!show) {
+    const end = Math.max(0, shutH - innerHeight);
+    if (y0 > end) glideScroll(y0, end, pace?.duration || TIME, pace?.easing || SETTLE);
+  }
+  track(el, anims, (again) => { if (!show) { if (late && !again) apply(); el.style.removeProperty('display'); } });
+}
+
+// Scrolls the page from y0 to y1 on the same curve as the motion beside it; a touch or wheel stops it.
+function bez(css) {
+  const m = /cubic-bezier\(([^)]+)\)/.exec(css); if (!m) return (t) => t;
+  const [x1, y1, x2, y2] = m[1].split(',').map(Number);
+  const c = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  return (x) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; (c(x1, x2, mid) < x ? (lo = mid) : (hi = mid)); } return c(y1, y2, (lo + hi) / 2); };
+}
+let glideStop = null;
+function glideScroll(y0, y1, ms, easing) {
+  glideStop?.();
+  const ease = bez(easing), t0 = performance.now(); let raf = 0;
+  const stop = () => { cancelAnimationFrame(raf); removeEventListener('touchstart', stop); removeEventListener('wheel', stop); glideStop = null; };
+  addEventListener('touchstart', stop, { passive: true }); addEventListener('wheel', stop, { passive: true });
+  const step = (now) => { const k = Math.min(1, (now - t0) / ms); scrollTo(0, y0 + (y1 - y0) * ease(k)); if (k < 1) raf = requestAnimationFrame(step); else stop(); };
+  raf = requestAnimationFrame(step); glideStop = stop;
 }
 
 // For a card or box whose contents are redrawn longer or shorter ("Show more", a form section):
