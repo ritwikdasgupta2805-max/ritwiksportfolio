@@ -83,11 +83,6 @@ export function spinner() {
     const busy = spinning > 0;
     text.classList.toggle('busy', busy);
     const c = pick();
-    const line = st.open ? 'Tap a reel to spin just that one' : `Last: ${c[0][0]}, ${c[1][0]}, ${c[2][0]}`;
-    if (sub.textContent && sub.textContent !== line && !calm()) {   // the line under the title cross-fades rather than jumping
-      sub.classList.add('swap'); clearTimeout(sub._t);
-      sub._t = setTimeout(() => { sub.textContent = line; sub.classList.remove('swap'); }, 180);
-    } else sub.textContent = line;
     if (busy) return;
     text.replaceChildren(`${article(c[0][1])} `, h('b', { class: 's' }, c[0][1]), ' in ', h('b', { class: 'c' }, c[1][1]), ', with ', h('b', { class: 't' }, c[2][1]), '.');
     if (landed && !calm()) text.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
@@ -151,7 +146,7 @@ export function spinner() {
   } }, icon('bookmark'), h('span', null, 'Save'));
 
   // ---- head (the thin bar) and body
-  const sub = h('span', { class: 'spin-sub' });
+  const sub = h('span', { class: 'spin-sub' }, 'Tap a reel to spin just that one');
   const chev = h('span', { class: 'spin-chev', 'aria-hidden': 'true' }, icon('down'));
   const body = h('div', { class: 'spin-body' + (st.open ? '' : ' hidden') },
     h('div', { class: 'spin-reels' }, reels.map((R) => R.box)),
