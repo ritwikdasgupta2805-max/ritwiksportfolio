@@ -2440,7 +2440,97 @@ begin
 end $$;
 grant execute on function public.studio_photos() to authenticated;
 
-insert into public.schema_info (id, version) values (1, 35)
+-- v36: a firing stage marked done in a project logs the kiln firing by itself (Me > Kiln firings), dated
+-- the day the stage was done. Cone, speed and times stay empty for Parul to fill in. One firing per stage;
+-- a stage that rides along in another project's kiln (follows_stage_id) logs nothing (it's the same firing).
+-- A firing she already logged by hand on that day for that type is linked instead of repeated.
+alter table public.firings add column if not exists project_stage_id uuid references public.project_stages(id) on delete set null;
+create unique index if not exists firings_one_per_stage on public.firings (project_stage_id) where project_stage_id is not null;
+alter table public.firings add column if not exists auto_logged boolean not null default false;   -- made by a project stage, not typed in
+
+-- which firing a stage name means, if any ('Bisque firing', 'Glaze firing', 'On-glaze / lustre firing')
+create or replace function public.stage_firing_type(n text) returns text
+language sql immutable set search_path = public as $$
+  select case
+    when n ~* 'on[- ]?glaze|lustre|luster|decal' then 'on_glaze'
+    when n ~* 'bisque|biscuit' then 'bisque'
+    when n ~* 'glaze\s*fir|glost' then 'glaze'
+  end
+$$;
+
+create or replace function public.stage_log_firing(sid uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare s public.project_stages; ft text; d date; fid uuid; pname text;
+begin
+  select * into s from public.project_stages where id = sid;
+  if not found or s.status <> 'completed' or s.follows_stage_id is not null then return null; end if;
+  ft := public.stage_firing_type(s.name);
+  if ft is null then return null; end if;
+  if exists (select 1 from public.firings where project_stage_id = sid) then return null; end if;   -- logged before (also if she deleted it since)
+  d := coalesce((s.completed_at at time zone 'Asia/Kolkata')::date, public.studio_today());
+  select name into pname from public.projects where id = s.project_id;
+  -- already logged by hand that day? link it
+  select id into fid from public.firings
+   where deleted_at is null and project_stage_id is null and firing_type = ft and fired_on = d
+   order by created_at limit 1;
+  if fid is not null then
+    update public.firings set project_stage_id = sid where id = fid;
+    return fid;
+  end if;
+  insert into public.firings (fired_on, firing_type, project_stage_id, to_finance, auto_logged)
+  values (d, ft, sid, false, true) returning id into fid;
+  return fid;
+end $$;
+revoke all on function public.stage_log_firing(uuid) from public, anon;
+
+create or replace function public.stage_firing_trigger() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'completed' and (tg_op = 'INSERT' or old.status is distinct from 'completed' or old.name is distinct from new.name) then
+    perform public.stage_log_firing(new.id);
+  elsif tg_op = 'UPDATE' and old.status = 'completed' and new.status <> 'completed' then
+    -- marked not done again: remove the firing it logged if nothing has been filled in yet (doing the stage
+    -- again logs it again); a firing she typed in herself, or has since filled in, stays and is only unlinked
+    delete from public.firings
+     where project_stage_id = new.id and auto_logged
+       and cone is null and speed is null and preheat_min is null and hold_min is null and firing_min is null
+       and earned is null and coalesce(notes, '') = '' and firing_no is null and transaction_id is null;
+    update public.firings set project_stage_id = null where project_stage_id = new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists project_stages_firing on public.project_stages;
+create trigger project_stages_firing after insert or update of status, name on public.project_stages
+  for each row execute function public.stage_firing_trigger();
+
+-- firing stages already done before this update
+do $$ declare r record; begin
+  for r in select id from public.project_stages where status = 'completed' and public.stage_firing_type(name) is not null order by completed_at loop
+    perform public.stage_log_firing(r.id);
+  end loop;
+end $$;
+
+-- the firings list says which project a firing came from
+create or replace function public.me_data() returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+begin
+  perform public.assert_member();
+  return jsonb_build_object(
+    'firings', (select coalesce(jsonb_agg(to_jsonb(f) || jsonb_build_object('project_id', p.id, 'project_name', p.name, 'stage_name', s.name)
+                  order by f.fired_on desc, f.created_at desc), '[]')
+                from public.firings f
+                left join public.project_stages s on s.id = f.project_stage_id
+                left join public.projects p on p.id = s.project_id
+               where f.deleted_at is null),
+    'invoices', (select coalesce(jsonb_agg(to_jsonb(i) || jsonb_build_object('client_name', c.name, 'received', public.invoice_received(i.id))
+                   order by i.issued_on desc, i.number desc), '[]')
+                 from public.invoices i left join public.clients c on c.id = i.client_id where i.deleted_at is null),
+    'numbers', (select coalesce(jsonb_agg(number), '[]') from public.invoices),
+    'next_number', public.next_invoice_number()
+  );
+end $$;
+
+insert into public.schema_info (id, version) values (1, 36)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

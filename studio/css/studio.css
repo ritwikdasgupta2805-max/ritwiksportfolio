@@ -2751,3 +2751,16 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .head.fin-head .actions { width: auto !important; flex-wrap: nowrap; align-items: center; gap: 12px; }
 .fin-pick:empty { display: none; }
 .fin-pick .view-pick { font-size: 16px; padding: 9px 12px 9px 14px; border-radius: 999px; background: rgba(110, 100, 125, .09); white-space: nowrap; }
+
+/* Firings logged by a project stage */
+.firing-proj { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.firing-from { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 4px;
+  border-radius: 14px; background: rgba(110, 100, 125, .08); color: var(--ink); text-decoration: none; font-size: 14.5px; line-height: 1.35; }
+.firing-from svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
+
+/* New stage: common stage names to tap; kiln ones carry a flame (they log the firing when done) */
+.stage-sugg { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 4px; }
+.stage-sugg .chip { height: 34px; padding: 0 14px; font-size: 14.5px; display: inline-flex; align-items: center; gap: 6px; }
+.stage-sugg .chip svg { width: 15px; height: 15px; color: #d2691e; }
+.stage-sugg .chip.on { background: var(--ink); color: #fff; box-shadow: none; }
+.stage-sugg .chip.on svg { color: #ffb37a; }

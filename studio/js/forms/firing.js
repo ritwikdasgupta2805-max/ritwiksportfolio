@@ -69,7 +69,7 @@ function pickDuration(title, minutes) {
 
 export function openFiringForm(existing = null, preset = {}) {
   return new Promise((resolve) => {
-    let saved = null;
+    let saved = null, s = null;
     const f = existing || preset || {};
     const dateI = input({ type: 'date', value: f.fired_on || todayISO() });
     const noI = input({ value: f.firing_no || '', placeholder: 'e.g. 24', inputmode: 'text' });
@@ -102,6 +102,9 @@ export function openFiringForm(existing = null, preset = {}) {
         store.changed();
       } catch (err) { toastError(err); save.disabled = false; }
     } },
+      // logged by a project stage: say where it came from (the rest is hers to fill in)
+      existing?.project_name ? h('a', { class: 'firing-from', href: `#/projects/${existing.project_id}`, onclick: () => s?.close() },
+        h('span', null, 'Logged when ', h('b', null, existing.stage_name || 'the firing stage'), ' was done in ', h('b', null, existing.project_name)), icon('right')) : '',
       h('div', { class: 'grid2' }, field('Date', dateI), field('Firing no.', noI, { optional: true })),
       fType,
       field('Cone', coneC, { full: true, optional: true }),
@@ -110,7 +113,7 @@ export function openFiringForm(existing = null, preset = {}) {
       h('div', { class: 'grid2' }, field('Firing time', time, { optional: true }), field('Cost of firing (₹)', costI, { optional: true })),
       field('Notes', notesI, { optional: true, full: true }));
 
-    const s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'firing', title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
+    s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'firing', title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
     if (existing) addDelete(s, 'Delete firing', (sh) => DELETE.firing(f, sh));
   });
 }

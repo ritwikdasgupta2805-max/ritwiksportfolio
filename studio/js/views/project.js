@@ -346,6 +346,15 @@ export async function render(page, [id]) {
   function addSheet(ref, before = false) {
     const name = input({ placeholder: 'e.g. Client visit to approve sample', autocapitalize: 'sentences', autofocus: true });
     const date = input({ type: 'date' });
+    // Common stages as one-tap names. The kiln ones (flame) use the names the firing log knows, so finishing
+    // one logs that firing in Me > Kiln firings. Stages the project already has aren't offered.
+    const have = new Set(stages.map((x) => x.name.trim().toLowerCase()));
+    const SUGGEST = [['Throwing'], ['Trimming'], ['Drying'], ['Bisque firing', true], ['Glazing'], ['Glaze firing', true],
+      ['On-glaze firing', true], ['Quality check'], ['Packing']].filter(([n]) => !have.has(n.toLowerCase()));
+    const pills = h('div', { class: 'stage-sugg' }, SUGGEST.map(([n, kiln]) => h('button', { type: 'button', class: 'chip' + (kiln ? ' kiln' : ''),
+      onclick: (e) => { name.value = n; pills.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget)); } },
+      kiln ? icon('flame') : '', n)));
+    name.addEventListener('input', () => pills.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.textContent === name.value)));
     const btn = h('button', { class: 'btn primary', type: 'submit', form: 'stage-add' }, 'Add stage');
     const s = sheet({ title: 'New stage',
       body: h('form', { id: 'stage-add', class: 'form', onsubmit: async (e) => {
@@ -364,7 +373,7 @@ export async function render(page, [id]) {
           }
           await s.close(); toast(`${name.value.trim()} added ${before ? 'before' : 'after'} ${ref.name}`); store.changed();
         } catch (err) { toastError(err); btn.disabled = false; }
-      } }, h('div', { class: 'fields' }, field('Name', name, { full: true }), field('Deadline', date, { optional: true, full: true })),
+      } }, h('div', { class: 'fields' }, field('Name', name, { full: true }), SUGGEST.length ? pills : '', field('Deadline', date, { optional: true, full: true })),
         h('p', { class: 'hint' }, `Goes ${before ? 'before' : 'after'} ${ref.name}.`)),
       foot: [h('button', { class: 'btn ghost', onclick: () => s.close() }, 'Cancel'), btn] });
   }
