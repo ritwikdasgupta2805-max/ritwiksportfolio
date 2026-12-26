@@ -118,7 +118,7 @@ function highlights(cur, prev, prevName, mode, list) {
   if (prev && (prev.n || cur.n)) {
     const d = cur.n - prev.n, dp = cur.p - prev.p;
     const cost = dp === 0 || (!cur.p && !prev.p) ? 'Same cost of firing' : `${inr(Math.abs(dp))} ${dp > 0 ? 'more' : 'less'} in cost of firing`;
-    tile(`vs ${prevName}`, d === 0 ? 'Same' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`, `firings. ${cost}.`, null, 'day');
+    tile(`vs ${prevName}`, d === 0 ? 'Same' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`, d === 0 ? `firings. ${cost}.` : `${Math.abs(d) === 1 ? 'firing' : 'firings'}, ${cost[0].toLowerCase() + cost.slice(1)}.`, null, 'day');
   }
   const earning = FIRING_TYPES.filter(([k]) => cur.by[k].p > 0);
   if (earning.length >= 2) {
