@@ -258,6 +258,7 @@ export async function render(page, [id]) {
     try {
       const save = (async () => {
         await api.save('project_stages', { id: s.id, status: 'completed' });
+        import('../firing-date.js').then((m) => m.askFiringDate({ ...s, project_name: p.name }));   // a firing stage: when was it fired?
         if (next) await api.save('project_stages', { id: next.id, status: 'in_progress' });
         if (last && p.status !== 'completed') await api.save('projects', { id: p.id, status: 'completed' });
       })();

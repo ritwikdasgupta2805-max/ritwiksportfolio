@@ -2793,3 +2793,39 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .upd-check { margin-bottom: 14px; }
 .upd-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; padding: 0 4px; }
 .upd-foot a, .upd-foot .link-btn { color: #86868b !important; text-decoration: none; font-size: 14px; font-weight: 500; background: none; border: 0; padding: 6px 0; }
+
+/* "When was it fired?" after a firing stage is done: the warm Kiln firings colour, days as calendar leaves */
+.sheet.tone-kiln { --a: #FFE9D4; --b: #FFD6B0; --tx: #843000; --pop: #F26207; --wave: 150px;
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF7E6' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFA6CA' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E"); }
+.fd { padding-bottom: 4px; }
+.fd-what { display: flex; align-items: center; gap: 12px; margin: -2px 0 18px; }
+.fd-flame { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: radial-gradient(circle at 35% 30%, #FFB36B, #F26207 70%); box-shadow: 0 6px 14px -6px rgba(242, 98, 7, .7), inset 0 1px 0 rgba(255,255,255,.4); }
+.fd-flame svg { width: 21px; height: 21px; }
+.fd-what div { display: grid; gap: 1px; min-width: 0; }
+.fd-what b { font-size: 16px; color: var(--tx); }
+.fd-what span { font-size: 14px; color: color-mix(in srgb, var(--tx) 70%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.fd-leaf { position: relative; display: grid; justify-items: center; gap: 2px; padding: 0 0 16px; border: 0; border-radius: 24px; overflow: hidden; cursor: pointer; font: inherit;
+  background: linear-gradient(180deg, #fff, rgba(255,255,255,.92)); color: var(--ink);
+  box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 14%, transparent), 0 10px 24px -12px color-mix(in srgb, var(--tx) 45%, transparent);
+  transition: transform .18s ease, background .25s ease, color .25s ease; }
+.fd-leaf:active { transform: scale(.97); }
+.fd-label { justify-self: stretch; padding: 9px 0 8px; margin-bottom: 8px; font-size: 13px; font-weight: 650; letter-spacing: .02em; color: #fff;
+  background: linear-gradient(180deg, #FF8A3D, #F26207); }
+.fd-num { font: 700 46px/1 var(--display); letter-spacing: -0.03em; color: var(--tx); font-variant-numeric: tabular-nums; }
+.fd-sub { font-size: 13.5px; color: #86868b; }
+.fd-tick { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(.6); transition: opacity .2s ease, transform .25s cubic-bezier(.3,1.4,.5,1); }
+.fd-tick svg { width: 44px; height: 44px; color: #fff; stroke-width: 2.6; }
+.fd-leaf.on { background: linear-gradient(180deg, #FF8A3D, #F26207); }
+.fd-leaf.on > :not(.fd-tick) { opacity: 0; }
+.fd-leaf.on .fd-tick { opacity: 1; transform: none; }
+.fd-other { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; cursor: pointer;
+  background: rgba(255,255,255,.62); box-shadow: 0 0 0 .6px color-mix(in srgb, var(--tx) 12%, transparent); color: var(--tx); font-size: 16px; font-weight: 550; }
+.fd-other > svg { width: 20px; height: 20px; flex: none; }
+.fd-other .grow { flex: 1; }
+.fd-pick { display: inline-flex; align-items: center; gap: 2px; font-size: 14.5px; font-weight: 500; color: color-mix(in srgb, var(--tx) 70%, transparent); }
+.fd-pick svg { width: 15px; height: 15px; }
+.fd-input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.fd-other.on { background: #F26207; color: #fff; }
+.fd-note { margin: 14px 2px 0; font-size: 13px; text-align: center; color: color-mix(in srgb, var(--tx) 60%, transparent); }

@@ -79,6 +79,7 @@ export async function render(page) {
         done.classList.add('on'); done.disabled = true;
         try {
           await api.save('project_stages', { id: s.id, status: 'completed' });
+          import('../firing-date.js').then((m) => m.askFiringDate(s));   // a firing stage: when was it fired?
           if (/deliver/i.test(s.name)) import('../confetti.js').then((m) => m.celebrate('Delivered', s.project_name));
           row.classList.add('leaving');
           toast(`${s.name} done`, { undo: async () => { await api.save('project_stages', { id: s.id, status: 'in_progress' }); store.changed(); } });

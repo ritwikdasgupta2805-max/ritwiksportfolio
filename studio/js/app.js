@@ -108,7 +108,7 @@ function notMemberScreen() {
 }
 
 // The database version this app needs. Bump with every schema.sql change the app depends on.
-const NEEDS_SCHEMA = 38;
+const NEEDS_SCHEMA = 39;
 const SCHEMA_URL = 'https://github.com/ritwikdasgupta2805-max/ritwiksportfolio/blob/main/studio/supabase/schema.sql';
 const SQL_EDITOR_URL = 'https://supabase.com/dashboard/project/tsubzipfqfvuglduymqn/sql/new';
 // Three steps in one card: copy, open Supabase, paste and run. Each ticks off as it's done.

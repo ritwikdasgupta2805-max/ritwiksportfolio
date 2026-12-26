@@ -2440,8 +2440,9 @@ begin
 end $$;
 grant execute on function public.studio_photos() to authenticated;
 
--- v36/v37/v38: a firing stage marked done in a project logs the kiln firing by itself (Me > Kiln firings),
--- dated the day before the stage was done (v38: it's marked done on opening the kiln, the day after firing). One kiln load is one firing: every firing stage of the same type done the same
+-- v36–v39: a firing stage marked done in a project logs the kiln firing by itself (Me > Kiln firings), dated
+-- the day it was marked done; the app then asks when it was really fired (often the day before, as the kiln
+-- is opened after cooling) and moves it there with stage_firing_date(). One kiln load is one firing: every firing stage of the same type done the same
 -- day, in any project, joins that day's firing (projects_stages.firing_id). Cone, speed and times stay empty
 -- for Parul to fill in. A firing she already typed in by hand for that day and type is joined, not repeated.
 alter table public.firings add column if not exists auto_logged boolean not null default false;   -- made by a project stage, not typed in
@@ -2490,8 +2491,7 @@ begin
   if s.firing_id is not null then return null; end if;                 -- already in a firing (also if she deleted it since)
   ft := public.stage_firing_type(s.name);
   if ft is null then return null; end if;
-  -- marked done when the kiln is opened, after the night's cool-down: the firing itself was the day before
-  d := coalesce((s.completed_at at time zone 'Asia/Kolkata')::date, public.studio_today()) - 1;
+  d := coalesce((s.completed_at at time zone 'Asia/Kolkata')::date, public.studio_today());   -- the app asks for the real day
   -- that day's firing of this type, whoever logged it: join it
   select id into fid from public.firings
    where deleted_at is null and firing_type = ft and fired_on = d
@@ -2527,34 +2527,65 @@ drop trigger if exists project_stages_firing on public.project_stages;
 create trigger project_stages_firing after insert or update of status, name on public.project_stages
   for each row execute function public.stage_firing_trigger();   -- the link it writes (firing_id) doesn't set it off again
 
--- v38: firings logged by stages before this were dated the day the kiln was opened; move the ones nobody has
--- touched back a day, once (then fold any that now land on the same day and type)
-do $$ declare r record; keep uuid; begin
-  if coalesce((select version from public.schema_info where id = 1), 0) < 38 then
-    update public.firings f set fired_on = fired_on - 1
-     where f.deleted_at is null and f.auto_logged
-       and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
-       and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
-    for r in select fired_on, firing_type from public.firings where deleted_at is null group by 1, 2 having count(*) > 1 and bool_or(auto_logged) loop
-      select id into keep from public.firings where deleted_at is null and fired_on = r.fired_on and firing_type = r.firing_type
-       order by (not auto_logged) desc, (cone is not null or speed is not null or earned is not null) desc, created_at limit 1;
-      update public.project_stages set firing_id = keep   -- only stages of firings the app logged move; hers stay apart
-       where firing_id in (select id from public.firings where deleted_at is null and fired_on = r.fired_on and firing_type = r.firing_type and id <> keep and auto_logged);
-      delete from public.firings f
-       where f.deleted_at is null and f.fired_on = r.fired_on and f.firing_type = r.firing_type and f.id <> keep and f.auto_logged
-         and not exists (select 1 from public.project_stages where firing_id = f.id)
-         and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
-         and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
-    end loop;
-  end if;
-end $$;
-
 -- firing stages already done
 do $$ declare r record; begin
   for r in select id from public.project_stages
             where status = 'completed' and firing_id is null and public.stage_firing_type(name) is not null order by completed_at loop
     perform public.stage_log_firing(r.id);
   end loop;
+end $$;
+
+-- Put a done firing stage (and any small project riding along in it) on the firing of day d: that day's
+-- firing of its type, made if there's none. The firing it leaves goes if it was logged by a stage, nobody has
+-- filled anything in and no project is left in it.
+create or replace function public.stage_move_firing(sid uuid, d date) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare ft text; fid uuid; r record;
+begin
+  select public.stage_firing_type(name) into ft from public.project_stages where id = sid and status = 'completed';
+  if ft is null or d is null then return null; end if;
+  select id into fid from public.firings where deleted_at is null and firing_type = ft and fired_on = d
+   order by (not auto_logged) desc, created_at limit 1;
+  if fid is null then
+    insert into public.firings (fired_on, firing_type, to_finance, auto_logged) values (d, ft, false, true) returning id into fid;
+  end if;
+  for r in select id, firing_id from public.project_stages
+            where (id = sid or (follows_stage_id = sid and status = 'completed')) and firing_id is distinct from fid loop
+    update public.project_stages set firing_id = fid where id = r.id;
+    if r.firing_id is not null then
+      delete from public.firings f
+       where f.id = r.firing_id and f.auto_logged and not exists (select 1 from public.project_stages where firing_id = f.id)
+         and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
+         and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
+    end if;
+  end loop;
+  return fid;
+end $$;
+revoke all on function public.stage_move_firing(uuid, date) from public, anon;
+-- what the app calls after asking "When was it fired?"
+create or replace function public.stage_firing_date(sid uuid, d date) returns uuid
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_member();
+  return public.stage_move_firing(sid, d);
+end $$;
+revoke all on function public.stage_firing_date(uuid, date) from public, anon;
+grant execute on function public.stage_firing_date(uuid, date) to authenticated;
+
+-- v39, once: undo v38's "a day before" for firings nobody has touched, and put Natalia's last firing on 24 Dec
+do $$ declare v int := coalesce((select version from public.schema_info where id = 1), 0); st uuid; begin
+  if v < 39 then
+    if v = 38 then
+      update public.firings f set fired_on = fired_on + 1
+       where f.deleted_at is null and f.auto_logged
+         and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
+         and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
+    end if;
+    select s.id into st from public.project_stages s join public.projects p on p.id = s.project_id
+     where p.name ~* 'natalia' and p.name ~* 'december' and s.status = 'completed' and s.firing_id is not null
+     order by s.completed_at desc nulls last limit 1;
+    if st is not null then perform public.stage_move_firing(st, date '2026-12-24'); end if;
+  end if;
 end $$;
 
 -- the firings list says which projects were in each firing
@@ -2577,7 +2608,7 @@ begin
   );
 end $$;
 
-insert into public.schema_info (id, version) values (1, 38)
+insert into public.schema_info (id, version) values (1, 39)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
