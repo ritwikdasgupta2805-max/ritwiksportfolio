@@ -4,7 +4,7 @@
 import { h, toast, toastError } from './ui.js';
 import { api } from './api.js';
 import { icon } from './icons.js';
-import { fold, calm } from './motion.js';
+import { calm } from './motion.js';
 import { store } from './store.js';
 
 const ROW = 42, LOOPS = 12, KEY = 'studio.spin.v1';
@@ -150,20 +150,51 @@ export function spinner() {
   const body = h('div', { class: 'spin-body' + (st.open ? '' : ' hidden') },
     h('div', { class: 'spin-reels' }, reels.map((R) => R.box)),
     text, h('div', { class: 'spin-acts' }, go, vis, save));
+  // Opening and closing never resizes anything frame by frame (that stutters on phones under live glass).
+  // The layout changes once, and the move is drawn with a clip on the panel and transforms only:
+  // the panel's lower edge slides (a clip), what's below slides with it, the reels fade in or out,
+  // and the panel's shadow (its own layer) stretches to match.
+  const D = 440, EASE = 'cubic-bezier(.32,.72,0,1)';
+  let running = [];
+  function move(open) {
+    running.forEach((a) => a.cancel()); running = [];
+    const panel = wrap.querySelector('.spin-panel'), shade = wrap.querySelector('.spin-shade');
+    const below = []; for (let n = wrap.nextElementSibling; n; n = n.nextElementSibling) below.push(n);
+    if (calm()) { body.classList.toggle('hidden', !open); return; }
+    body.classList.remove('hidden');
+    const full = panel.offsetHeight, shut = head.offsetHeight + 2, gap = full - shut;
+    if (gap <= 0) { body.classList.toggle('hidden', !open); return; }
+    const clip = (g) => `inset(0 0 ${g}px 0 round 30px)`;
+    const [a, b] = open ? [gap, 0] : [0, gap];
+    const o = { duration: D, easing: EASE, fill: 'both' };
+    wrap.classList.add('moving');
+    running = [
+      panel.animate([{ clipPath: clip(a) }, { clipPath: clip(b) }], o),
+      shade.animate([{ transform: `scaleY(${(full - a) / full})` }, { transform: `scaleY(${(full - b) / full})` }], o),
+      body.animate(open ? [{ opacity: 0, transform: 'translate3d(0,-10px,0)' }, { opacity: 1, transform: 'none' }]
+        : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0,-10px,0)' }], { ...o, duration: open ? D : D * 0.6 }),
+      ...below.map((n) => n.animate([{ transform: `translate3d(0,${-a}px,0)` }, { transform: `translate3d(0,${-b}px,0)` }], o)),
+    ];
+    const mine = running;
+    running[0].onfinish = () => {
+      if (mine !== running) return;
+      if (!open) body.classList.add('hidden');
+      running.forEach((x) => x.cancel()); running = [];
+      wrap.classList.remove('moving');
+    };
+  }
   const head = h('button', { type: 'button', class: 'spin-head', 'aria-expanded': String(st.open), onclick: () => {
     st.open = !st.open; keep();
     head.setAttribute('aria-expanded', String(st.open));
     wrap.classList.toggle('open', st.open);
-    // the live blur behind the glass is costly to redraw on every frame of the resize, so it rests while moving
-    wrap.classList.add('moving'); clearTimeout(wrap._mv);
-    wrap._mv = setTimeout(() => wrap.classList.remove('moving'), 520);
-    fold(body, st.open);
+    move(st.open);
     paintResult();
   } },
     h('span', { class: 'spin-ic', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
     h('span', { class: 'spin-tt' }, h('b', null, 'Spin an idea')), chev);
   const wrap = h('section', { class: 'idea-spin' + (st.open ? ' open' : '') },
     h('div', { class: 'spin-glow', 'aria-hidden': 'true' }, h('i', { class: 'g1' }), h('i', { class: 'g2' }), h('i', { class: 'g3' }), h('i', { class: 'g4' }), h('i', { class: 'g5' })),
+    h('div', { class: 'spin-shade', 'aria-hidden': 'true' }),
     h('div', { class: 'spin-panel' }, head, body));
   paintResult();
   return wrap;

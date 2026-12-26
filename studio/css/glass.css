@@ -651,8 +651,10 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
   -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 0 0 1px rgba(255, 255, 255, .7),
-    inset 0 -2px 0 rgba(160, 70, 10, .08), inset 0 -14px 24px -16px rgba(160, 70, 10, .18),
-    0 1px 1px rgba(120, 50, 0, .08), 0 6px 14px -6px rgba(120, 50, 0, .18), 0 28px 50px -24px rgba(120, 50, 0, .45); }
+    inset 0 -2px 0 rgba(160, 70, 10, .08), inset 0 -14px 24px -16px rgba(160, 70, 10, .18); }
+/* the panel's shadow on its own layer, so it can stretch with the panel while the panel's edge is clipped */
+.spin-shade { position: absolute; inset: 0; border-radius: 30px; transform-origin: top center; pointer-events: none;
+  box-shadow: 0 1px 1px rgba(120, 50, 0, .08), 0 6px 14px -6px rgba(120, 50, 0, .18), 0 28px 50px -24px rgba(120, 50, 0, .45); }
 .spin-panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 70px; pointer-events: none;
   background: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0)); }
 .spin-panel::after { content: ''; position: absolute; right: -1px; top: -1px; width: 104px; height: 76px; pointer-events: none; opacity: .85;
@@ -737,7 +739,6 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 .spin-btn:active { transform: translateY(1px) scale(.98); box-shadow: inset 0 -1px 0 rgba(160, 70, 10, .1), 0 1px 1px rgba(120, 50, 0, .14), 0 3px 8px -6px rgba(120, 50, 0, .4); }
 /* while it opens or closes: no live blur (a near-opaque fill looks the same over the white page), no layers to keep */
 .idea-spin.moving .spin-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(170deg, rgb(255, 241, 228), rgb(255, 251, 247) 45%, rgb(255, 244, 236)); }
-.spin-body { contain: layout paint; }
 @media (prefers-reduced-motion: reduce) { .spin-go:disabled svg { animation: none; } .spin-strip { transition: none; } }
 @media (max-width: 379px) { .spin-item { font-size: 12.5px; padding: 0 6px; gap: 4px; } .spin-reels { gap: 8px; } .spin-btn { font-size: 14px; } }
 @media (min-width: 720px) { .idea-spin { max-width: 560px; } }
