@@ -83,7 +83,11 @@ export function spinner() {
     const busy = spinning > 0;
     text.classList.toggle('busy', busy);
     const c = pick();
-    sub.textContent = st.open ? 'Tap a reel to spin just that one' : `Last: ${c[0][0]}, ${c[1][0]}, ${c[2][0]}`;
+    const line = st.open ? 'Tap a reel to spin just that one' : `Last: ${c[0][0]}, ${c[1][0]}, ${c[2][0]}`;
+    if (sub.textContent && sub.textContent !== line && !calm()) {   // the line under the title cross-fades rather than jumping
+      sub.classList.add('swap'); clearTimeout(sub._t);
+      sub._t = setTimeout(() => { sub.textContent = line; sub.classList.remove('swap'); }, 180);
+    } else sub.textContent = line;
     if (busy) return;
     text.replaceChildren(`${article(c[0][1])} `, h('b', { class: 's' }, c[0][1]), ' in ', h('b', { class: 'c' }, c[1][1]), ', with ', h('b', { class: 't' }, c[2][1]), '.');
     if (landed && !calm()) text.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
@@ -156,6 +160,9 @@ export function spinner() {
     st.open = !st.open; keep();
     head.setAttribute('aria-expanded', String(st.open));
     wrap.classList.toggle('open', st.open);
+    // the live blur behind the glass is costly to redraw on every frame of the resize, so it rests while moving
+    wrap.classList.add('moving'); clearTimeout(wrap._mv);
+    wrap._mv = setTimeout(() => wrap.classList.remove('moving'), 520);
     fold(body, st.open);
     paintResult();
   } },
