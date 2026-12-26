@@ -2764,3 +2764,28 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .stage-sugg .chip svg { width: 15px; height: 15px; color: #d2691e; }
 .stage-sugg .chip.on { background: var(--ink); color: #fff; box-shadow: none; }
 .stage-sugg .chip.on svg { color: #ffb37a; }
+
+/* Database update screen: one card of three steps that tick off */
+.upd .update-card { width: min(100%, 420px); }
+.login.upd .login-card .brand-mark { width: auto; height: 56px; margin-bottom: 28px; }
+.upd-ver { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 999px; background: rgba(110, 100, 125, .1);
+  font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+.upd-ver svg { width: 13px; height: 13px; }
+.upd .update-card h1 { font-size: 32px; line-height: 1.1; margin-bottom: 8px; }
+.upd .update-card p.upd-lead { font-size: 16px; line-height: 1.45; margin: 0 0 22px; color: var(--ink-3); }
+.upd-steps { list-style: none; margin: 0 0 18px; padding: 4px 16px; background: var(--white); border-radius: 26px; box-shadow: var(--lift); }
+.upd-step { display: flex; align-items: center; gap: 14px; padding: 15px 0; }
+.upd-step + .upd-step { border-top: .5px solid var(--line); }
+.upd-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(110, 100, 125, .1); font-weight: 700; font-size: 14px; color: var(--ink-2); }
+.upd-n svg { display: none; width: 16px; height: 16px; }
+.upd-step.done .upd-n { background: #1f9d6b; color: #fff; }
+.upd-step.done .upd-n .num { display: none; }
+.upd-step.done .upd-n svg { display: block; }
+.upd-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.upd-txt b { font-size: 16px; font-weight: 600; }
+.upd-txt span { font-size: 13.5px; color: #86868b; }
+.upd-act { flex: none; min-width: 78px; height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; }
+.upd-act svg { width: 14px; height: 14px; }
+.upd-check { margin-bottom: 14px; }
+.upd-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; padding: 0 4px; }
+.upd-foot a, .upd-foot .link-btn { color: #86868b !important; text-decoration: none; font-size: 14px; font-weight: 500; background: none; border: 0; padding: 6px 0; }

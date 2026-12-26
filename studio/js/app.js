@@ -110,37 +110,51 @@ function notMemberScreen() {
 // The database version this app needs. Bump with every schema.sql change the app depends on.
 const NEEDS_SCHEMA = 36;
 const SCHEMA_URL = 'https://github.com/ritwikdasgupta2805-max/ritwiksportfolio/blob/main/studio/supabase/schema.sql';
+const SQL_EDITOR_URL = 'https://supabase.com/dashboard/project/tsubzipfqfvuglduymqn/sql/new';
+// Three steps in one card: copy, open Supabase, paste and run. Each ticks off as it's done.
 function updateScreen(have) {
-  const step = (n, ...t) => h('li', null, h('b', null, `${n}. `), ...t);
-  const copyBtn = copyUpdateButton();
-  clear(root, h('main', { class: 'login' }, h('div', { class: 'login-card update-card' }, brandMark(),
-    h('h1', null, 'One database update needed'),
-    h('p', null, `This version of the app needs database version ${NEEDS_SCHEMA}; yours is ${have || 'older'}. Nothing is lost while you wait, and the update keeps all your records.`),
-    h('ol', { class: 'steps' },
-      step(1, 'Tap ', h('b', null, 'Copy the update'), ' below.'),
-      step(2, 'In Supabase, open SQL Editor, then New query.'),
-      step(3, 'Paste and press Run. It should say Success.')),
-    copyBtn,
-    h('button', { class: 'btn block', onclick: start }, 'I’ve run it, check again'),
-    h('p', { class: 'muted', style: { fontSize: '14px' } }, 'Or open ', h('a', { href: SCHEMA_URL, target: '_blank', rel: 'noopener' }, 'schema.sql on GitHub'), ' and copy it from there.'),
-    h('button', { class: 'btn ghost block', onclick: () => { skipSchemaCheck = true; start(); } }, 'Continue anyway'))));
+  const row = (n, title, sub, action) => {
+    const el = h('li', { class: 'upd-step' },
+      h('span', { class: 'upd-n' }, h('span', { class: 'num' }, String(n)), icon('check')),
+      h('div', { class: 'upd-txt' }, h('b', null, title), h('span', null, sub)),
+      action || '');
+    return el;
+  };
+  const done = (li) => li.classList.add('done');
+  const copyBtn = h('button', { class: 'btn primary sm upd-act' }, 'Copy');
+  const openBtn = h('a', { class: 'btn sm upd-act', href: SQL_EDITOR_URL, target: '_blank', rel: 'noopener' }, 'Open', icon('out'));
+  const s1 = row(1, 'Copy the update', 'All of it, in one tap', copyBtn);
+  const s2 = row(2, 'Open Supabase', 'SQL Editor, new query', openBtn);
+  const s3 = row(3, 'Paste and tap Run', 'It should say Success');
+  copyBtn.onclick = () => copyUpdate().then((ok) => {
+    if (!ok) return;
+    done(s1); copyBtn.textContent = 'Copied';
+    copyBtn.classList.remove('primary'); openBtn.classList.add('primary');   // the next thing to tap
+  });
+  const check = h('button', { class: 'btn block upd-check', onclick: start }, 'I’ve run it, check again');
+  openBtn.addEventListener('click', () => { done(s2); openBtn.classList.remove('primary'); check.classList.add('primary'); });
+  clear(root, h('main', { class: 'login upd' }, h('div', { class: 'login-card update-card' }, brandMark(),
+    h('span', { class: 'upd-ver' }, `Database ${have || 'old'}`, icon('right'), String(NEEDS_SCHEMA)),
+    h('h1', null, 'Update the database'),
+    h('p', { class: 'upd-lead' }, 'This version of the app needs it. It takes a minute, and all your records stay as they are.'),
+    h('ol', { class: 'upd-steps' }, s1, s2, s3),
+    check,
+    h('div', { class: 'upd-foot' },
+      h('a', { href: SCHEMA_URL, target: '_blank', rel: 'noopener' }, 'Copy from GitHub instead'),
+      h('button', { class: 'link-btn', onclick: () => { skipSchemaCheck = true; start(); } }, 'Continue anyway')))));
 }
 let skipSchemaCheck = false;
 // Copies the whole schema.sql in one tap, so nobody has to select a very long page on a phone.
-function copyUpdateButton() {
-  const b = h('button', { class: 'btn primary block' }, 'Copy the update');
-  b.onclick = async () => {
-    const text = () => fetch('./supabase/schema.sql', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('Couldn’t load the update. Check the connection and try again.'); return r.text(); });
-    try {
-      // Safari and Chrome on iPhone only allow copying straight from the tap, so hand over the text as it loads
-      if (window.ClipboardItem && navigator.clipboard?.write) {
-        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text().then((t) => new Blob([t], { type: 'text/plain' })) })]);
-      } else await navigator.clipboard.writeText(await text());
-      b.textContent = 'Copied. Now paste it in Supabase';
-      toast('Copied. Paste it into a new query in the Supabase SQL Editor and tap Run.', { show: true });
-    } catch (e) { toastError(e); }
-  };
-  return b;
+async function copyUpdate() {
+  const text = () => fetch('./supabase/schema.sql', { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('Couldn’t load the update. Check the connection and try again.'); return r.text(); });
+  try {
+    // Safari and Chrome on iPhone only allow copying straight from the tap, so hand over the text as it loads
+    if (window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text().then((t) => new Blob([t], { type: 'text/plain' })) })]);
+    } else await navigator.clipboard.writeText(await text());
+    toast('Copied. Now open Supabase and paste it into the new query.');
+    return true;
+  } catch (e) { toastError(e); return false; }
 }
 // The database's version: a number, 0 when it has no version yet, or null when it couldn't be checked.
 async function schemaVersion() {
