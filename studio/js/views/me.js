@@ -133,6 +133,7 @@ function highlights(cur, prev, prevName, mode, list) {
     const per = {}; list.forEach((f) => { const mm = +f.fired_on.slice(5, 7); per[mm] = (per[mm] || 0) + 1; });
     const [bm, bn] = Object.entries(per).sort((a, b) => b[1] - a[1])[0];
     tile('Busiest month', MONTHS[bm - 1], plural(bn, 'firing'), null, 'people');
+    tiles.splice(Math.min(1, tiles.length - 1), 0, tiles.pop());   // the year's own fact goes near the front
   }
   if (cur.missing) tile('No cost yet', String(cur.missing), `${cur.missing === 1 ? 'firing needs' : 'firings need'} the cost entered`, null, 'due');
   if (!tiles.length) return '';
@@ -221,6 +222,12 @@ function firingLog(list) {
 // ---------------------------------------------------------------- notes: a Pinterest-style grid
 // Cards keep their photo's shape, so the columns stagger; text-only notes are paper-coloured cards.
 async function notesView() {
+  const { spinner } = await import('../spinner.js');
+  const top = spinner();
+  const inner = await notesInner();
+  return h('div', { class: 'notes-view' }, top, inner);
+}
+async function notesInner() {
   let list;
   try { list = await api.rpc('note_list'); }
   catch (e) {

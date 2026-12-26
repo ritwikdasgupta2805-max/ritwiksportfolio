@@ -3,6 +3,8 @@
 // phone, chat, pins, settings, sparkle, link, flame, brush and bowl are from MingCute Icons
 // (Apache License 2.0, github.com/Richard9394/MingCute).
 const LINE = {
+  spin: '<path d="M19.6 12.6a7.6 7.6 0 1 1-2.4-6.1"/><path d="M19.4 3.9v3.6h-3.6"/>',
+  bookmark: '<path d="M6.6 5.9A2.7 2.7 0 0 1 9.3 3.2h5.4a2.7 2.7 0 0 1 2.7 2.7v14.2c0 .6-.7 1-1.2.6L12 17.6l-4.2 3.1c-.5.4-1.2 0-1.2-.6z"/>',
   home: '<path d="M3.9 10.9c0-1 .5-2 1.3-2.6l4.7-3.8a3.4 3.4 0 0 1 4.2 0l4.7 3.8c.8.6 1.3 1.6 1.3 2.6v5.7a3.9 3.9 0 0 1-3.9 3.9H7.8a3.9 3.9 0 0 1-3.9-3.9z"/><path d="M12 16.8v3"/>',
   projects: '<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5.4"/><path d="M8.3 7.8v8.4M12 7.8v4.3M15.7 7.8v6.3"/>',
   finance: '<path d="M3 9.7A3.9 3.9 0 0 1 6.9 5.8h10.2A3.9 3.9 0 0 1 21 9.7v6.9a3.9 3.9 0 0 1-3.9 3.9H6.9A3.9 3.9 0 0 1 3 16.6z"/><path d="M6.2 5.9 14 3.7a2.5 2.5 0 0 1 3.2 2.1"/><path d="M21 10.9h-3.8a2.25 2.25 0 0 0 0 4.5H21"/>',

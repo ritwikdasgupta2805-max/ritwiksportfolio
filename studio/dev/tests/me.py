@@ -41,7 +41,7 @@ with sync_playwright() as p:
     pg.locator('.log-wrap').screenshot(path='/tmp/me_log_scrolled.png')
     # year view
     pg.locator('.period .view-pick').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='Whole year').click(); pg.wait_for_timeout(500)
-    assert 'Busiest month' in pg.locator('.fire-sum').inner_text()
+    assert 'Busiest month' in pg.locator('.me-firings').inner_text()
     pg.locator('.period .view-pick').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='One month').click(); pg.wait_for_timeout(400)
     # edit a firing via row tap
     pg.locator('table.log tbody tr').first.click(); pg.wait_for_timeout(500); s=sheet(pg)
