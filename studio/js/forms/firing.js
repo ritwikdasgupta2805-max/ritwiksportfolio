@@ -79,7 +79,7 @@ export function openFiringForm(existing = null, preset = {}) {
     const speedC = chipChoice(SPEEDS, speed, (v) => { speed = v; });
     const preheat = durationInput(f.preheat_min, 'Preheat');
     const hold = durationInput(f.hold_min, 'Hold');
-    const time = durationInput(f.firing_min, 'Firing time');
+    const time = durationInput(f.firing_min, 'Time taken');
     const costI = input({ inputmode: 'decimal', placeholder: '–', value: f.earned != null ? toRupeeString(paise(f.earned)).replace(/\.00$/, '') : '' });
     const notesI = textarea({ value: f.notes || '', rows: 2 });
     const fType = field('Firing', typeC, { full: true });
@@ -112,7 +112,7 @@ export function openFiringForm(existing = null, preset = {}) {
       field('Cone', coneC, { full: true, optional: true }),
       field('Speed', speedC, { full: true, optional: true }),
       h('div', { class: 'grid2' }, field('Preheat', preheat, { optional: true }), field('Hold', hold, { optional: true })),
-      h('div', { class: 'grid2' }, field('Firing time', time, { optional: true }), field('Cost of firing (₹)', costI, { optional: true })),
+      h('div', { class: 'grid2' }, field('Time taken', time, { optional: true }), field('Cost of firing (₹)', costI, { optional: true })),
       field('Notes', notesI, { optional: true, full: true }));
 
     s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'firing', title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
