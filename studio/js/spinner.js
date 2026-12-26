@@ -146,7 +146,6 @@ export function spinner() {
   } }, icon('bookmark'), h('span', null, 'Save'));
 
   // ---- head (the thin bar) and body
-  const sub = h('span', { class: 'spin-sub' }, 'Tap a reel to spin just that one');
   const chev = h('span', { class: 'spin-chev', 'aria-hidden': 'true' }, icon('down'));
   const body = h('div', { class: 'spin-body' + (st.open ? '' : ' hidden') },
     h('div', { class: 'spin-reels' }, reels.map((R) => R.box)),
@@ -162,7 +161,7 @@ export function spinner() {
     paintResult();
   } },
     h('span', { class: 'spin-ic', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-    h('span', { class: 'spin-tt' }, h('b', null, 'Spin an idea'), sub), chev);
+    h('span', { class: 'spin-tt' }, h('b', null, 'Spin an idea')), chev);
   const wrap = h('section', { class: 'idea-spin' + (st.open ? ' open' : '') },
     h('div', { class: 'spin-glow', 'aria-hidden': 'true' }, h('i', { class: 'g1' }), h('i', { class: 'g2' }), h('i', { class: 'g3' }), h('i', { class: 'g4' }), h('i', { class: 'g5' })),
     h('div', { class: 'spin-panel' }, head, body));

@@ -666,17 +666,11 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 .spin-ic::after { content: ''; position: absolute; left: 3px; right: 3px; top: 1px; height: 45%; border-radius: 9px 9px 6px 6px; background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); }
 .spin-ic i { width: 6px; height: 15px; border-radius: 2px; background: #C3F6E1; box-shadow: inset 0 -2px 2px rgba(0, 0, 0, .12); }
 .spin-ic i:nth-child(2) { background: #C6ECFF; } .spin-ic i:nth-child(3) { background: #E6D6FF; }
-.spin-tt { flex: 1; min-width: 0; height: 38px; display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; }
+.spin-tt { flex: 1; min-width: 0; }
 .spin-tt b { display: block; font-size: 16px; line-height: 20px; font-weight: 700; letter-spacing: -0.015em; }
-.spin-sub { font-size: 13px; line-height: 17px; color: #A04A0A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* One thin line when closed. The head keeps its height either way: only transforms and opacity change
-   (on the same clock and curve as the panel), so nothing has to be laid out again while it moves. */
-.spin-head, .spin-tt b, .spin-sub, .spin-ic, .spin-chev { transition-duration: .44s; transition-timing-function: cubic-bezier(.32, .72, 0, 1); }
-.spin-tt b { transition-property: transform; }
-.spin-sub { transition-property: opacity, transform; }
+/* the bar is one thin line, open or closed; only the icon's scale changes, on the panel's clock and curve */
+.spin-head, .spin-ic, .spin-chev { transition-duration: .44s; transition-timing-function: cubic-bezier(.32, .72, 0, 1); }
 .spin-ic { transition-property: transform; }
-.idea-spin:not(.open) .spin-tt b { transform: translateY(9px); }
-.idea-spin:not(.open) .spin-sub { opacity: 0; transform: translateY(6px); }
 .idea-spin:not(.open) .spin-ic { transform: scale(.86); }
 .spin-chev { flex: none; width: 30px; height: 30px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .78));
