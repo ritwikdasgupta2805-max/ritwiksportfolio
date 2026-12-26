@@ -28,9 +28,10 @@ export const REELS = [
 ];
 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const st = Object.assign({ open: false, idx: [0, 0, 0] }, load());
+// always starts closed; only the last combination is remembered
+const st = Object.assign({ idx: [0, 0, 0] }, load(), { open: false });
 st.idx = REELS.map((r, i) => ((st.idx?.[i] ?? 0) % r.items.length + r.items.length) % r.items.length);
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ open: st.open, idx: st.idx })); } catch {} };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ idx: st.idx })); } catch {} };
 
 const pick = () => REELS.map((r, i) => r.items[st.idx[i]]);
 const article = (w) => (/^[aeiou]/i.test(w) ? 'An' : 'A');
