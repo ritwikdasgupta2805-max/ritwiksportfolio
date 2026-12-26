@@ -2440,8 +2440,8 @@ begin
 end $$;
 grant execute on function public.studio_photos() to authenticated;
 
--- v36/v37: a firing stage marked done in a project logs the kiln firing by itself (Me > Kiln firings), dated
--- the day the stage was done. One kiln load is one firing: every firing stage of the same type done the same
+-- v36/v37/v38: a firing stage marked done in a project logs the kiln firing by itself (Me > Kiln firings),
+-- dated the day before the stage was done (v38: it's marked done on opening the kiln, the day after firing). One kiln load is one firing: every firing stage of the same type done the same
 -- day, in any project, joins that day's firing (projects_stages.firing_id). Cone, speed and times stay empty
 -- for Parul to fill in. A firing she already typed in by hand for that day and type is joined, not repeated.
 alter table public.firings add column if not exists auto_logged boolean not null default false;   -- made by a project stage, not typed in
@@ -2490,7 +2490,8 @@ begin
   if s.firing_id is not null then return null; end if;                 -- already in a firing (also if she deleted it since)
   ft := public.stage_firing_type(s.name);
   if ft is null then return null; end if;
-  d := coalesce((s.completed_at at time zone 'Asia/Kolkata')::date, public.studio_today());
+  -- marked done when the kiln is opened, after the night's cool-down: the firing itself was the day before
+  d := coalesce((s.completed_at at time zone 'Asia/Kolkata')::date, public.studio_today()) - 1;
   -- that day's firing of this type, whoever logged it: join it
   select id into fid from public.firings
    where deleted_at is null and firing_type = ft and fired_on = d
@@ -2526,6 +2527,28 @@ drop trigger if exists project_stages_firing on public.project_stages;
 create trigger project_stages_firing after insert or update of status, name on public.project_stages
   for each row execute function public.stage_firing_trigger();   -- the link it writes (firing_id) doesn't set it off again
 
+-- v38: firings logged by stages before this were dated the day the kiln was opened; move the ones nobody has
+-- touched back a day, once (then fold any that now land on the same day and type)
+do $$ declare r record; keep uuid; begin
+  if coalesce((select version from public.schema_info where id = 1), 0) < 38 then
+    update public.firings f set fired_on = fired_on - 1
+     where f.deleted_at is null and f.auto_logged
+       and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
+       and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
+    for r in select fired_on, firing_type from public.firings where deleted_at is null group by 1, 2 having count(*) > 1 and bool_or(auto_logged) loop
+      select id into keep from public.firings where deleted_at is null and fired_on = r.fired_on and firing_type = r.firing_type
+       order by (not auto_logged) desc, (cone is not null or speed is not null or earned is not null) desc, created_at limit 1;
+      update public.project_stages set firing_id = keep   -- only stages of firings the app logged move; hers stay apart
+       where firing_id in (select id from public.firings where deleted_at is null and fired_on = r.fired_on and firing_type = r.firing_type and id <> keep and auto_logged);
+      delete from public.firings f
+       where f.deleted_at is null and f.fired_on = r.fired_on and f.firing_type = r.firing_type and f.id <> keep and f.auto_logged
+         and not exists (select 1 from public.project_stages where firing_id = f.id)
+         and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
+         and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
+    end loop;
+  end if;
+end $$;
+
 -- firing stages already done
 do $$ declare r record; begin
   for r in select id from public.project_stages
@@ -2554,7 +2577,7 @@ begin
   );
 end $$;
 
-insert into public.schema_info (id, version) values (1, 37)
+insert into public.schema_info (id, version) values (1, 38)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job
