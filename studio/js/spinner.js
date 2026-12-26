@@ -31,6 +31,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 // always starts closed; only the last combination is remembered
 const st = Object.assign({ idx: [0, 0, 0] }, load(), { open: false });
 st.idx = REELS.map((r, i) => ((st.idx?.[i] ?? 0) % r.items.length + r.items.length) % r.items.length);
+let keepOpen = false;
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ idx: st.idx })); } catch {} };
 
 const pick = () => REELS.map((r, i) => r.items[st.idx[i]]);
@@ -50,7 +51,8 @@ export function spinPrompt(c = pick()) {
 }
 
 export function spinner() {
-  st.open = false;   // closed every time Ideas is drawn
+  // closed every time you land on Ideas; saving an idea redraws the tab, and then it stays open
+  st.open = keepOpen; keepOpen = false;
   let spinning = 0;
   const reels = REELS.map((r, i) => {
     const strip = h('div', { class: 'spin-strip' });
@@ -131,6 +133,7 @@ export function spinner() {
     try {
       await api.save('notes', { title: sentence(c), body: `Shape: ${c[0][0]}\nColour: ${c[1][0]}\nTexture: ${c[2][0]}\n\nFrom Spin an idea.` });
       toast('Saved to your ideas');
+      keepOpen = st.open;
       store.changed();
     } catch (e) { toastError(e); }
     save.disabled = false;
