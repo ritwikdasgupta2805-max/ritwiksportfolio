@@ -696,18 +696,17 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
   box-shadow: inset 0 0 0 .5px rgba(var(--d), .18);
   -webkit-tap-highlight-color: transparent; transition: transform .15s; }
 .spin-win:active { transform: scale(.97); }
-.spin-mask { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .4), #000 36%, #000 64%, rgba(0, 0, 0, .4)); mask-image: linear-gradient(180deg, rgba(0, 0, 0, .4), #000 36%, #000 64%, rgba(0, 0, 0, .4)); }
-.spin-strip { display: flex; flex-direction: column; will-change: transform; }
-.spin-mask { transition: filter .35s ease; }
-.spin-mask.blur { filter: blur(1.2px); }
-.spin-item { height: 42px; flex: none; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 10px;
+.spin-mask { position: absolute; inset: 0; perspective: 420px; perspective-origin: 50% 50%; }
+/* the drum: words round a cylinder; the middle one faces you, the rest turn away (see spinner.js) */
+.spin-drum { position: absolute; left: 0; right: 0; top: 50%; height: 0; transform-style: preserve-3d; transform: translateZ(-64px); }
+.spin-item { position: absolute; left: 0; right: 0; top: -17px; height: 34px; display: flex; -webkit-backface-visibility: hidden; backface-visibility: hidden; align-items: center; justify-content: center; gap: 5px; padding: 0 10px;
   font-size: 13.5px; font-weight: 650; letter-spacing: -0.015em; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spin-dot { width: 9px; height: 9px; border-radius: 5px; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14), inset 0 1.5px 1px rgba(255, 255, 255, .5); }
 /* shade over the drum's top and bottom, on top of the words, so they curve away */
 .spin-gloss { position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(var(--d), .32) 0, rgba(var(--d), .06) 30%, rgba(var(--d), 0) 40%, rgba(var(--d), 0) 60%, rgba(var(--d), .06) 70%, rgba(var(--d), .32) 100%); }
 /* the lens over the middle: clear raised glass with a bright edge and a sheen on its top half */
-.spin-slot { position: absolute; left: 4px; right: 4px; top: 43px; height: 42px; border-radius: 12px; z-index: 2; pointer-events: none;
+.spin-slot { position: absolute; left: 4px; right: 4px; top: calc(50% - 19px); height: 38px; border-radius: 12px; z-index: 2; pointer-events: none;
   background: linear-gradient(180deg, rgba(255, 255, 255, .55) 0, rgba(255, 255, 255, .12) 48%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, .08));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(var(--d), .18), 0 1px 1px rgba(var(--d), .18), 0 6px 12px -6px rgba(var(--d), .55); }
 
@@ -740,6 +739,6 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 .spin-btn:active { transform: translateY(1px) scale(.98); box-shadow: inset 0 -1px 0 rgba(160, 70, 10, .1), 0 1px 1px rgba(120, 50, 0, .14), 0 3px 8px -6px rgba(120, 50, 0, .4); }
 /* while it opens or closes: no live blur (a near-opaque fill looks the same over the white page), no layers to keep */
 .idea-spin.moving .spin-plate { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(170deg, rgb(255, 241, 228), rgb(255, 251, 247) 45%, rgb(255, 244, 236)); }
-@media (prefers-reduced-motion: reduce) { .spin-go:disabled svg { animation: none; } .spin-mask { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .spin-go:disabled svg { animation: none; } }
 @media (max-width: 379px) { .spin-item { font-size: 12.5px; padding: 0 6px; gap: 4px; } .spin-reels { gap: 8px; } .spin-btn { font-size: 14px; } }
 @media (min-width: 720px) { .idea-spin { max-width: 560px; } }

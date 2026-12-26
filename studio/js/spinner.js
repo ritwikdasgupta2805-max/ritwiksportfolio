@@ -7,8 +7,8 @@ import { icon } from './icons.js';
 import { calm } from './motion.js';
 import { store } from './store.js';
 
-// enough strip for the longest run: it starts 2 loops in, travels up to 6 loops, then stops
-const ROW = 42, LOOPS = 11, KEY = 'studio.spin.v1';
+// the drum: words 34px apart round a cylinder of radius 64px, seven placed at a time
+const ITEM = 34, RADIUS = 64, STEP = ITEM / RADIUS, SLOTS = 7, KEY = 'studio.spin.v1';
 
 // [what the reel shows, how the sentence says it, colour swatch]
 // Shapes are sculptural: an art piece needn't be anything useful.
@@ -55,24 +55,44 @@ export function spinner() {
   // closed every time you land on Ideas; saving an idea redraws the tab, and then it stays open
   st.open = keepOpen; keepOpen = false;
   let spinning = 0;
+  // Each reel is a drum, like the iPhone's time picker: the words sit round a cylinder, so the ones above
+  // and below the middle turn away, squashing and fading towards the edges. A handful of word slots are
+  // placed round the drum for the current position on every frame; the position itself has no end.
   const reels = REELS.map((r, i) => {
-    const strip = h('div', { class: 'spin-strip' });
-    for (let l = 0; l < LOOPS; l++) r.items.forEach((it) => strip.append(h('span', { class: 'spin-item' },
-      it[2] ? h('i', { class: 'spin-dot', style: { background: it[2] } }) : null, it[0])));
+    const drum = h('span', { class: 'spin-drum' });
+    const slots = Array.from({ length: SLOTS }, () => {
+      const dot = h('i', { class: 'spin-dot' }), name = h('span');
+      const el = h('span', { class: 'spin-item' }, dot, name);
+      drum.append(el);
+      return { el, dot, name, shown: null };
+    });
     const win = h('button', { type: 'button', class: 'spin-win' },
-      h('span', { class: 'spin-mask', 'aria-hidden': 'true' }, strip),
+      h('span', { class: 'spin-mask', 'aria-hidden': 'true' }, drum),
       h('span', { class: 'spin-gloss', 'aria-hidden': 'true' }),
       h('span', { class: 'spin-slot', 'aria-hidden': 'true' }));
     const col = h('div', { class: 'spin-reel' }, win);
     const box = h('div', { class: 'spin-col', dataset: { k: r.key } }, col);
-    const R = { r, i, strip, win, col, box, mask: win.querySelector('.spin-mask'), pos: r.items.length * 2 + st.idx[i] };
-    const place = (animate, ms) => {
-      strip.style.transform = `translateY(${-(R.pos - 1) * ROW + 1}px)`;
+    const len = r.items.length;
+    const R = { r, i, win, col, box, pos: st.idx[i] };
+    R.draw = () => {
+      const base = Math.round(R.pos), half = (SLOTS - 1) / 2;
+      slots.forEach((sl, j) => {
+        const n = base + j - half, a = (n - R.pos) * STEP;   // its angle round the drum
+        if (Math.abs(a) >= Math.PI / 2) { sl.el.style.visibility = 'hidden'; return; }
+        const k = ((n % len) + len) % len;
+        if (sl.shown !== k) {
+          const it = r.items[k]; sl.shown = k;
+          sl.name.textContent = it[0];
+          sl.dot.style.display = it[2] ? '' : 'none'; if (it[2]) sl.dot.style.background = it[2];
+        }
+        sl.el.style.visibility = '';
+        sl.el.style.transform = `rotateX(${-a}rad) translateZ(${RADIUS}px)`;
+        sl.el.style.opacity = String(Math.max(0, Math.cos(a)) ** 1.6);
+      });
     };
-    R.place = place;
     R.label = () => win.setAttribute('aria-label', `${r.label}: ${r.items[st.idx[i]][0]}. Tap to spin just this one.`);
     win.onclick = () => { if (!R.busy) spin([i]); };
-    place(false);
+    R.draw();
     R.label();
     return R;
   });
@@ -96,28 +116,24 @@ export function spinner() {
       if (R.busy) return;
       const len = R.r.items.length, step = 1 + Math.floor(Math.random() * (len - 1));
       st.idx[i] = (st.idx[i] + step) % len;
-      if (quiet) { R.pos = len * 2 + st.idx[i]; R.place(false); return; }
-      // The reel runs down to just past its stop, then eases back a few pixels into place: a fixed little
-      // settle, however far it travelled (an overshoot in the curve itself grew with the distance and
-      // made the longest-running third reel lurch). The motion blur sits on the small window, not the strip.
-      const ms = 1300 + k * 420;
-      const from = -(R.pos - 1) * ROW + 1;
-      R.pos = len * 2 + (R.pos % len) + (4 + k) * len + step;
-      const to = -(R.pos - 1) * ROW + 1;
+      if (quiet) { R.pos = st.idx[i]; R.draw(); return; }
+      // Runs forward a few turns to just past its stop, then eases back into place: a small fixed
+      // settle whatever the distance. Each reel stops a little after the one before.
+      const ms = 1300 + k * 420, from = R.pos, to = R.pos + (4 + k) * len + step, over = 0.18;
       R.busy = true; spinning++;
-      R.mask.classList.add('blur');
-      setTimeout(() => R.mask.classList.remove('blur'), ms - 420);
-      const run = R.strip.animate([
-        { transform: `translate3d(0,${from}px,0)`, easing: 'cubic-bezier(.2,.6,.35,1)' },
-        { transform: `translate3d(0,${to - 9}px,0)`, offset: 0.88, easing: 'cubic-bezier(.35,0,.3,1)' },
-        { transform: `translate3d(0,${to}px,0)` },
-      ], { duration: ms, fill: 'forwards' });
-      run.onfinish = () => {
-        R.pos = len * 2 + st.idx[i]; R.place(false); run.cancel();
+      const t0 = performance.now();
+      const tick = (now) => {
+        const t = Math.min(1, (now - t0) / ms);
+        if (t < 0.86) { const u = t / 0.86; R.pos = from + (to + over - from) * (1 - (1 - u) ** 3); }
+        else { const u = (t - 0.86) / 0.14; R.pos = to + over * (1 - (u * u * (3 - 2 * u))); }
+        R.draw();
+        if (t < 1) { requestAnimationFrame(tick); return; }
+        R.pos = st.idx[i]; R.draw();
         R.busy = false; spinning--;
         R.label();
         if (!spinning) { go.disabled = false; go.removeAttribute('aria-label'); paintResult(true); }
       };
+      requestAnimationFrame(tick);
       k++;
     });
     keep();
