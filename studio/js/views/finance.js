@@ -75,10 +75,10 @@ export async function render(page, _p, query) {
     deskAdd.onclick = addFor(list);
     import('../app.js').then((m) => m.setPageFab(addFor(list), 'jade'));   // money and invoices both belong to Finance: green
   };
-  page.append(h('header', { class: 'head' },
-    h('div', null, h('h1', null, 'Finance'), ),
-    h('div', { class: 'actions' },
-      deskAdd)));
+  const pickSlot = h('div', { class: 'fin-pick' });   // the period picker sits beside the title
+  page.append(h('header', { class: 'head fin-head' },
+    h('div', null, h('h1', null, 'Finance')),
+    h('div', { class: 'actions' }, pickSlot, deskAdd)));
   const body = h('div', null, skeleton(5));
   page.append(body);
   const [all, dash, lk] = await Promise.all([api.rpc('transaction_list', { include_deleted: true }), api.rpc('dashboard'), store.lookups()]);
@@ -116,7 +116,8 @@ export async function render(page, _p, query) {
     const oneMonth = state.range.startsWith('m:');
     const rangeLabel = oneMonth ? monthName(state.range.slice(2)) : RANGES.find(([k]) => k === state.range)[1];
     // one quiet line instead of a second row of tabs
-    const picker = viewPicker(oneMonth ? rangeLabel : `${rangeLabel.replace(/ \(.*\)/, '')} · by ${VIEWS.find(([k]) => k === state.view)[1].toLowerCase()}`, 'Show', [
+    const SHORT = { last12: 'Last 12 months', fy: fyLabel(fy), fyprev: fyLabel(fy - 1), all: 'All time' };
+    const picker = viewPicker(oneMonth ? monthName(state.range.slice(2)).replace(/^(\w{3})\w*/, '$1') : SHORT[state.range], 'Show', [
       { label: 'Period', options: RANGES, value: state.range, onPick: (v) => { state.range = v; draw(false); enter(body.firstChild); } },
       { label: 'One month', options: MONTH_OPTS, value: state.range, compact: true, onPick: (v) => { const dir = state.range.startsWith('m:') ? Math.sign(v.localeCompare(state.range)) : 0; state.range = v; draw(false); enter(body.firstChild, dir); } },
       !oneMonth && { label: 'Group by', options: VIEWS, value: state.view, onPick: (v) => { state.view = v; draw(false); enter(body.firstChild); } },
@@ -162,8 +163,8 @@ export async function render(page, _p, query) {
     };
     showHighlights();
 
+    clear(pickSlot, picker);
     put(wrap,
-      h('div', { class: 'toolbar' }, picker),
       h('div', { class: 'figures' },
         figure('in', 'Total earned', h('div', { class: 'v in' }, inr(totIn)), cap1(rangeName)),
         figure('out', 'Total spent', h('div', { class: 'v out' }, inr(totOut)), cap1(rangeName)),

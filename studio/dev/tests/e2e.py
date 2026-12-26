@@ -195,7 +195,7 @@ with sync_playwright() as p:
         pg.screenshot(path='/home/claude/shots/finance_overview.png', full_page=True)
         pg.locator('.view-pick').click(); pg.wait_for_timeout(400); sheet(pg).get_by_role('button', name='Last 12 months').click(); pg.wait_for_timeout(600)
         pg.locator('.view-pick').click(); pg.wait_for_timeout(400); sheet(pg).get_by_role('button', name='Year', exact=True).click(); pg.wait_for_timeout(600)
-        assert 'by year' in pg.locator('.view-pick').inner_text() and pg.locator('.toolbar .seg').count()==0, 'one quiet line, no second tab row'
+        assert pg.locator('.fin-head .view-pick').inner_text().strip() == 'Last 12 months' and pg.locator('.toolbar .seg').count()==0, 'picker on the title line, no second tab row'
         if pg.locator('.tx-more:visible', has_text='more').count(): pg.locator('.tx-more:visible').click(); pg.wait_for_timeout(600)
         assert pg.locator('.tx-sec table.t tbody tr').count()==7
         pg.locator('.filter-btn').click(); pg.wait_for_timeout(500); sheet(pg).locator('.chip', has_text='Money spent').click(); sheet(pg).get_by_role('button', name='Done').click(); pg.wait_for_timeout(600)

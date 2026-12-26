@@ -74,8 +74,10 @@ function todoView(list, redraw) {
   const doneList = g.done.length ? h('div', { class: 'todo-list done-list' + (state.showDone ? '' : ' hidden') }, g.done.map((t) => todoRow(t))) : null;
   const doneBtn = g.done.length ? h('button', { type: 'button', class: 'todo-done-toggle', 'aria-expanded': String(state.showDone), onclick: () => {
     state.showDone = !state.showDone; doneBtn.setAttribute('aria-expanded', String(state.showDone));
-    const arrow = icon(state.showDone ? 'up' : 'down'); doneBtn.lastChild.replaceWith(arrow); turn(arrow);
-    fold(doneList, state.showDone);
+    // a slow, even open (and a little quicker close), so the list unfolds rather than snaps; the arrow keeps pace
+    const pace = { duration: state.showDone ? 700 : 500, easing: 'cubic-bezier(.4, 0, .2, 1)' };
+    const arrow = icon(state.showDone ? 'up' : 'down'); doneBtn.lastChild.replaceWith(arrow); turn(arrow, 180, pace);
+    fold(doneList, state.showDone, undefined, { pace });
   } }, h('span', { class: 'dn-ic' }, icon('check', '', true)),
     h('span', { class: 'dn-t' }, h('b', null, 'Done'), h('small', null, `${g.done.length} in the last 30 days`)), icon(state.showDone ? 'up' : 'down')) : null;
   return h('div', { class: 'todo-page' },

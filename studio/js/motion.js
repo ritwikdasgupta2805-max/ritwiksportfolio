@@ -131,7 +131,7 @@ function size(el, cs, h0, h1, plan, more = [{}, {}]) {
   const h = el.offsetHeight, mb = parseFloat(cs.marginBottom) || 0;
   plan.push([el, [{ height: `${h0}px`, marginBottom: `${mb + h - h0}px`, ...more[0] }, { height: `${h1}px`, marginBottom: `${mb + h - h1}px`, ...more[1] }], { fill: 'both' }, true]);
 }
-const start = (plan) => plan.map(([el, frames, o, box]) => { if (box) el.classList.add('folding-box'); return go(el, frames, o); });
+const start = (plan, pace = {}) => plan.map(([el, frames, o, box]) => { if (box) el.classList.add('folding-box'); return go(el, frames, { ...o, ...pace }); });
 function stopIn(el) { for (const m of [...live]) if (m.el === el || m.el.contains(el) || el.contains(m.el) || !m.el.isConnected) m.end(m.el === el); }
 function track(el, runs, done) {
   const m = { el, end(cut) {
@@ -145,7 +145,8 @@ function track(el, runs, done) {
 
 // Opens or closes one element. `apply` flips the state (class, attribute); the element keeps its
 // place until it has finished closing. With `late`, the flip itself waits for the end (<details>).
-export function fold(el, show, apply = () => el.classList.toggle('hidden', !show), { late = false } = {}) {
+// `pace` ({ duration, easing }) slows one fold down where a calmer open reads better (the Done list).
+export function fold(el, show, apply = () => el.classList.toggle('hidden', !show), { late = false, pace } = {}) {
   stopIn(el);                                        // a newer tap wins over one still moving
   el.style.removeProperty('display');
   if (calm() || !el.isConnected) { apply(); return; }
@@ -163,7 +164,7 @@ export function fold(el, show, apply = () => el.classList.toggle('hidden', !show
   const runs = [], shut = { opacity: 0, paddingTop: '0px', paddingBottom: '0px' }, open = { opacity: 1, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom };
   size(el, cs, show ? 0 : h, show ? h : 0, runs, show ? [shut, open] : [open, shut]);
   flow(el, show ? room : 0, show ? 0 : room, runs);
-  track(el, start(runs), (again) => { if (!show) { if (late && !again) apply(); el.style.removeProperty('display'); } });
+  track(el, start(runs, pace), (again) => { if (!show) { if (late && !again) apply(); el.style.removeProperty('display'); } });
 }
 
 // For a card or box whose contents are redrawn longer or shorter ("Show more", a form section):
@@ -202,7 +203,7 @@ export function resize(find, change, { fade = true } = {}) {   // fade: false fo
 }
 
 // Flips an arrow that has just been swapped for its opposite.
-export function turn(svg, deg = 180) { if (svg && !calm()) go(svg, [{ transform: `rotate(${deg}deg)` }, { transform: 'none' }]); }
+export function turn(svg, deg = 180, pace = {}) { if (svg && !calm()) go(svg, [{ transform: `rotate(${deg}deg)` }, { transform: 'none' }], pace); }
 
 // Every "More details" section (<details class="more">), wherever it is.
 document.addEventListener('click', (e) => {

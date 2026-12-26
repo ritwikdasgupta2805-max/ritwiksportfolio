@@ -2745,3 +2745,9 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 .head.me-head { align-items: center; }
 .head.me-head .me-gear { margin-top: 0; }
 
+
+/* Finance: period picker on the title line, right edge */
+.head.fin-head { flex-wrap: nowrap; align-items: center; }
+.head.fin-head .actions { width: auto !important; flex-wrap: nowrap; align-items: center; gap: 12px; }
+.fin-pick:empty { display: none; }
+.fin-pick .view-pick { font-size: 16px; padding: 9px 12px 9px 14px; border-radius: 999px; background: rgba(110, 100, 125, .09); white-space: nowrap; }

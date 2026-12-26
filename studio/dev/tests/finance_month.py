@@ -12,12 +12,12 @@ with sync_playwright() as p:
       await api.save('transactions', {direction:'out', amount: 400, method:'cash', person_name:'C', occurred_on: '2026-12-03'}); }""")
     pg.goto(BASE + '#/finance'); pg.wait_for_selector('.figures'); pg.wait_for_timeout(5000)
     t = pg.locator('.figures').inner_text(); assert '₹2,500' in t and 'In December 2026' in t, t   # opens on this month
-    assert pg.locator('.view-pick').inner_text().strip() == 'December 2026'
+    assert pg.locator('.view-pick').inner_text().strip() == 'Dec 2026'
     pg.locator('.view-pick').click(); pg.wait_for_timeout(500); s = pg.locator('.sheet.on').last
     pg.screenshot(path='/tmp/fm_sheet.png')
     s.locator('.vp-chips .chip', has_text='November 2026').click(); pg.wait_for_timeout(800)
     t = pg.locator('.figures').inner_text(); assert '₹1,000' in t and 'In November 2026' in t, t
-    assert pg.locator('.view-pick').inner_text().strip() == 'November 2026'
+    assert pg.locator('.view-pick').inner_text().strip() == 'Nov 2026'
     assert pg.locator('h2', has_text='Month by month').count() == 0
     pg.locator('.view-pick').click(); pg.wait_for_timeout(500); pg.locator('.sheet.on').last.get_by_role('button', name='Last 12 months').click(); pg.wait_for_timeout(800)
     assert '₹3,500' in pg.locator('.figures').inner_text()
