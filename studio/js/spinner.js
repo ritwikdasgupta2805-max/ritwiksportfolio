@@ -50,6 +50,7 @@ export function spinPrompt(c = pick()) {
 }
 
 export function spinner() {
+  st.open = false;   // closed every time Ideas is drawn
   let spinning = 0;
   const reels = REELS.map((r, i) => {
     const strip = h('div', { class: 'spin-strip' });
