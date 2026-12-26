@@ -1,5 +1,5 @@
 // "Spin an idea": a glass slot machine at the top of Ideas. Three reels (shape, colour, texture)
-// spin and stop one after another; any reel can be locked. The result can be saved as an idea
+// spin and stop one after another; tapping one reel spins just that reel. The result can be saved as an idea
 // or turned into a ChatGPT prompt for a picture of the piece.
 import { h, toast, toastError } from './ui.js';
 import { api } from './api.js';
@@ -28,9 +28,9 @@ export const REELS = [
 ];
 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const st = Object.assign({ open: false, idx: [0, 0, 0], locked: [false, false, false] }, load());
+const st = Object.assign({ open: false, idx: [0, 0, 0] }, load());
 st.idx = REELS.map((r, i) => ((st.idx?.[i] ?? 0) % r.items.length + r.items.length) % r.items.length);
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ open: st.open, idx: st.idx, locked: st.locked })); } catch {} };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ open: st.open, idx: st.idx })); } catch {} };
 
 const pick = () => REELS.map((r, i) => r.items[st.idx[i]]);
 const article = (w) => (/^[aeiou]/i.test(w) ? 'An' : 'A');
@@ -48,11 +48,6 @@ export function spinPrompt(c = pick()) {
   ].join('\n');
 }
 
-const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
-const LOCK_OPEN = '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>';
-const LOCK_SHUT = '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
-const raw = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
-
 export function spinner() {
   let spinning = 0;
   const reels = REELS.map((r, i) => {
@@ -63,50 +58,31 @@ export function spinner() {
       h('span', { class: 'spin-slot', 'aria-hidden': 'true' }),
       h('span', { class: 'spin-mask', 'aria-hidden': 'true' }, strip),
       h('span', { class: 'spin-gloss', 'aria-hidden': 'true' }));
-    const knob = h('span', { class: 'spin-knob' });
-    const lockTxt = h('span');
-    const lock = h('button', { type: 'button', class: 'spin-lock' }, knob, lockTxt);
-    const col = h('div', { class: 'spin-reel' }, win, lock);
-    const box = h('div', { class: 'spin-col', dataset: { k: r.key } }, h('div', { class: 'spin-label' }, r.label), col);
-    const R = { r, i, strip, win, lock, knob, lockTxt, col, box, pos: r.items.length * 2 + st.idx[i] };
+    const col = h('div', { class: 'spin-reel' }, win);
+    const box = h('div', { class: 'spin-col', dataset: { k: r.key } }, col);
+    const R = { r, i, strip, win, col, box, pos: r.items.length * 2 + st.idx[i] };
     const place = (animate, ms) => {
       strip.style.transition = animate ? `transform ${ms}ms cubic-bezier(.12,.72,.22,1.06)` : 'none';
-      strip.style.transform = `translateY(${-(R.pos - 1) * ROW + 2}px)`;
+      strip.style.transform = `translateY(${-(R.pos - 1) * ROW}px)`;
     };
     R.place = place;
-    R.paintLock = () => {
-      const on = st.locked[i];
-      col.classList.toggle('locked', on);
-      lock.setAttribute('aria-pressed', String(on));
-      lock.setAttribute('aria-label', on ? `Unlock ${r.label.toLowerCase()}` : `Lock ${r.label.toLowerCase()} so it stays`);
-      knob.replaceChildren(raw(svg(on ? LOCK_SHUT : LOCK_OPEN)));
-      lockTxt.textContent = on ? 'Locked' : 'Lock';
-      win.setAttribute('aria-label', `${r.label}: ${r.items[st.idx[i]][0]}.${on ? ' Locked.' : ' Tap to spin this reel.'}`);
-    };
-    lock.onclick = () => { st.locked[i] = !st.locked[i]; keep(); R.paintLock(); paintResult(); };
-    win.onclick = () => { if (!R.busy && !st.locked[i]) spin([i]); };
+    R.label = () => win.setAttribute('aria-label', `${r.label}: ${r.items[st.idx[i]][0]}. Tap to spin just this one.`);
+    win.onclick = () => { if (!R.busy) spin([i]); };
     place(false);
-    R.paintLock();
+    R.label();
     return R;
   });
 
-  // ---- result card
-  const label = h('span', { class: 'spin-rk' });
-  const note = h('span', { class: 'spin-note' });
-  const text = h('p', { class: 'spin-text' });
-  const shim = h('div', { class: 'spin-shim', 'aria-hidden': 'true' }, h('span', null, h('i', { class: 'a' }), h('i', { class: 'b' })), h('i', { class: 'c' }));
-  const card = h('div', { class: 'spin-result', 'aria-live': 'polite' }, h('div', { class: 'spin-rhead' }, label, note), shim, text);
+  // ---- the result, read as one sentence
+  const text = h('p', { class: 'spin-text', 'aria-live': 'polite' });
   function paintResult(landed) {
     const busy = spinning > 0;
-    card.classList.toggle('busy', busy);
-    label.textContent = busy ? 'Spinning…' : 'Your idea';
-    const kept = REELS.filter((r, i) => st.locked[i]).map((r) => r.label.toLowerCase());
-    note.textContent = !busy && kept.length ? `Keeping ${kept.join(' and ')}` : '';
-    if (busy) return;
+    text.classList.toggle('busy', busy);
     const c = pick();
-    text.replaceChildren(`${article(c[0][1])} `, h('span', { class: 'spin-chip s' }, c[0][1]), ' in ', h('span', { class: 'spin-chip c' }, c[1][1]), ', with ', h('span', { class: 'spin-chip t' }, c[2][1]));
-    if (landed && !calm()) text.animate([{ opacity: 0, transform: 'translateY(6px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.4,.5,1)' });
-    sub.textContent = st.open ? 'Shape, colour and texture' : `Last: ${c[0][0]}, ${c[1][0]}, ${c[2][0]}`;
+    sub.textContent = st.open ? 'Tap a reel to spin just that one' : `Last: ${c[0][0]}, ${c[1][0]}, ${c[2][0]}`;
+    if (busy) return;
+    text.replaceChildren(`${article(c[0][1])} `, h('b', { class: 's' }, c[0][1]), ' in ', h('b', { class: 'c' }, c[1][1]), ', with ', h('b', { class: 't' }, c[2][1]), '.');
+    if (landed && !calm()) text.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
   }
 
   function spin(which) {
@@ -114,7 +90,7 @@ export function spinner() {
     let k = 0;
     which.forEach((i) => {
       const R = reels[i];
-      if (st.locked[i] || R.busy) return;
+      if (R.busy) return;
       const len = R.r.items.length, step = 1 + Math.floor(Math.random() * (len - 1));
       st.idx[i] = (st.idx[i] + step) % len;
       if (quiet) { R.pos = len * 2 + st.idx[i]; R.place(false); return; }
@@ -126,30 +102,27 @@ export function spinner() {
       setTimeout(() => R.strip.classList.remove('blur'), ms - 380);
       setTimeout(() => {
         R.pos = len * 2 + st.idx[i]; R.place(false); R.busy = false; spinning--;
-        R.paintLock();
+        R.label();
         if (!spinning) { go.disabled = false; goTxt.textContent = 'Spin'; paintResult(true); }
       }, ms + 60);
       k++;
     });
     keep();
-    if (!k) { reels.forEach((R) => R.paintLock()); paintResult(true); return; }
+    if (!k) { reels.forEach((R) => R.label()); paintResult(true); return; }
     go.disabled = true; goTxt.textContent = 'Spinning';
     paintResult();
   }
 
   // ---- actions
   const goTxt = h('span', null, 'Spin');
-  const go = h('button', { type: 'button', class: 'spin-go', onclick: () => {
-    if (st.locked.every(Boolean)) { toast('Everything is locked. Unlock a reel to spin it.'); return; }
-    spin([0, 1, 2]);
-  } }, icon('spin'), goTxt);
+  const go = h('button', { type: 'button', class: 'spin-go', onclick: () => spin([0, 1, 2]) }, icon('spin'), goTxt);
   const vis = h('button', { type: 'button', class: 'spin-btn vis', onclick: () => {
     const prompt = spinPrompt();
     // copy and open inside the tap, before anything is awaited
     const copied = navigator.clipboard?.writeText(prompt).then(() => true, () => false) ?? Promise.resolve(false);
     window.open('https://chatgpt.com/', '_blank', 'noopener');
     copied.then((ok) => toast(ok ? 'Prompt copied. Paste it in ChatGPT and send.' : 'Couldn’t copy the prompt. Try again.', { show: true, error: !ok }));
-  } }, icon('sparkle'), 'Visualise');
+  } }, icon('sparkle'), h('span', null, 'Visualise'));
   const save = h('button', { type: 'button', class: 'spin-btn save', onclick: async () => {
     const c = pick();
     save.disabled = true;
@@ -159,14 +132,14 @@ export function spinner() {
       store.changed();
     } catch (e) { toastError(e); }
     save.disabled = false;
-  } }, icon('bookmark'), 'Save');
+  } }, icon('bookmark'), h('span', null, 'Save'));
 
   // ---- head (the thin bar) and body
   const sub = h('span', { class: 'spin-sub' });
   const chev = h('span', { class: 'spin-chev', 'aria-hidden': 'true' }, icon('down'));
   const body = h('div', { class: 'spin-body' + (st.open ? '' : ' hidden') },
     h('div', { class: 'spin-reels' }, reels.map((R) => R.box)),
-    card, go, h('div', { class: 'spin-acts' }, vis, save));
+    text, h('div', { class: 'spin-acts' }, go, vis, save));
   const head = h('button', { type: 'button', class: 'spin-head', 'aria-expanded': String(st.open), onclick: () => {
     st.open = !st.open; keep();
     head.setAttribute('aria-expanded', String(st.open));
