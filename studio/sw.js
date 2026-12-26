@@ -3,7 +3,7 @@
 // the background, then takes over and the app reloads into it once nothing is open.
 // Never caches database calls. Photos are kept in a separate store on this phone, so a photo seen once opens
 // at once next time (the app clears that store when someone logs out).
-const VERSION = 'v329';           // bump on every release (dev/bump.sh) so phones pick up the new set
+const VERSION = 'v330';           // bump on every release (dev/bump.sh) so phones pick up the new set
 const CACHE = 'studio-' + VERSION;
 // FILES-START (written by dev/bump.sh)
 const FILES = [
@@ -84,7 +84,10 @@ const SCOPE = new URL('./', self.location).href;
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
-  await c.addAll(FILES.map((f) => new Request(SCOPE + f, { cache: 'reload' })));   // all or nothing
+  // ?v= makes every file a new address for this release, so GitHub's servers can't hand over a copy
+  // they kept from a few minutes ago (that mixed old and new files when releases came close together).
+  // The app asks for files without ?v=, and the lookup below ignores it.
+  await c.addAll(FILES.map((f) => new Request(SCOPE + f + '?v=' + VERSION, { cache: 'reload' })));   // all or nothing
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil(
@@ -127,7 +130,7 @@ self.addEventListener('fetch', (e) => {
       if (res.ok && e.request.mode !== 'navigate') c.put(e.request, res.clone());   // e.g. the invoice fonts, kept once fetched
       return res;
     } catch {
-      return (await c.match(SCOPE + 'index.html')) || Response.error();
+      return (await c.match(SCOPE + 'index.html', { ignoreSearch: true })) || Response.error();
     }
   })());
 });
