@@ -631,92 +631,107 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 .brand { padding: 0 12px 26px; }
 .login-card .brand-mark { width: auto; height: 104px; margin-bottom: 30px; }
 
-/* ---------------- Spin an idea: a glass slot machine at the top of Ideas. Peach glass like the Kiln firings card;
-   the three reels in the mint, blue and lilac of the other cards. */
+/* ---------------- Spin an idea: a glass slot machine at the top of Ideas.
+   Depth, back to front: a thick frosted plate (peach, like the Kiln firings card) → three wells cut into it, each holding
+   a turning drum (mint, blue, lilac) → a clear lens over the middle of each drum → raised glass buttons. */
 .idea-spin { position: relative; isolation: isolate; margin: 0 0 18px; }
-.spin-glow { position: absolute; inset: -40px -24px -60px; z-index: -1; pointer-events: none; }
+.spin-glow { position: absolute; inset: -36px -20px -50px; z-index: -1; pointer-events: none; }
 .spin-glow i { position: absolute; border-radius: 50%; transition: opacity .6s ease; }
-.spin-glow .g1 { left: -10%; top: -10px; width: 55%; height: 140px; background: radial-gradient(closest-side, #FFC08F, rgba(255, 192, 143, 0)); }
-.spin-glow .g2 { right: -10%; top: -10px; width: 55%; height: 140px; background: radial-gradient(closest-side, #FFA6CA, rgba(255, 166, 202, 0)); }
-.spin-glow .g3 { left: -6%; top: 150px; width: 50%; height: 240px; background: radial-gradient(closest-side, #8FE8C4, rgba(143, 232, 196, 0)); opacity: 0; }
-.spin-glow .g4 { left: 28%; top: 110px; width: 46%; height: 220px; background: radial-gradient(closest-side, #8ED6FF, rgba(142, 214, 255, 0)); opacity: 0; }
-.spin-glow .g5 { right: -8%; top: 220px; width: 52%; height: 260px; background: radial-gradient(closest-side, #C9A8FF, rgba(201, 168, 255, 0)); opacity: 0; }
-.idea-spin.open .spin-glow .g3, .idea-spin.open .spin-glow .g4, .idea-spin.open .spin-glow .g5 { opacity: .6; }
-.idea-spin:not(.open) .spin-glow { bottom: -20px; }
+.spin-glow .g1 { left: -8%; top: -6px; width: 55%; height: 130px; background: radial-gradient(closest-side, #FFC08F, rgba(255, 192, 143, 0)); }
+.spin-glow .g2 { right: -8%; top: -6px; width: 55%; height: 130px; background: radial-gradient(closest-side, #FFA6CA, rgba(255, 166, 202, 0)); }
+.spin-glow .g3 { left: -4%; top: 130px; width: 48%; height: 220px; background: radial-gradient(closest-side, #8FE8C4, rgba(143, 232, 196, 0)); opacity: 0; }
+.spin-glow .g4 { left: 28%; top: 100px; width: 44%; height: 200px; background: radial-gradient(closest-side, #8ED6FF, rgba(142, 214, 255, 0)); opacity: 0; }
+.spin-glow .g5 { right: -6%; top: 160px; width: 50%; height: 240px; background: radial-gradient(closest-side, #C9A8FF, rgba(201, 168, 255, 0)); opacity: 0; }
+.idea-spin.open .spin-glow .g3, .idea-spin.open .spin-glow .g4, .idea-spin.open .spin-glow .g5 { opacity: .55; }
 
+/* the plate: thick glass, lit from above. A bright lip along the top edge, a darker one along the bottom,
+   and a deep soft shadow under it, so it floats over the page */
 .spin-panel { position: relative; overflow: hidden; border-radius: 30px; color: #843000;
-  background: linear-gradient(160deg, rgba(255, 233, 212, .62), rgba(255, 255, 255, .3) 55%, rgba(255, 246, 238, .45));
-  -webkit-backdrop-filter: blur(30px) saturate(200%); backdrop-filter: blur(30px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, .9);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .4), 0 1px 2px rgba(132, 48, 0, .06), 0 24px 48px -22px rgba(132, 48, 0, .4); }
-.spin-panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 56px; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .65), rgba(255, 255, 255, 0)); }
-.spin-panel::after { content: ''; position: absolute; right: -1px; top: -1px; width: 112px; height: 82px; pointer-events: none; opacity: .9;
+  background: linear-gradient(170deg, rgba(255, 238, 222, .82), rgba(255, 250, 245, .62) 45%, rgba(255, 240, 230, .7));
+  -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 0 0 1px rgba(255, 255, 255, .7),
+    inset 0 -2px 0 rgba(160, 70, 10, .08), inset 0 -14px 24px -16px rgba(160, 70, 10, .18),
+    0 1px 1px rgba(120, 50, 0, .08), 0 6px 14px -6px rgba(120, 50, 0, .18), 0 28px 50px -24px rgba(120, 50, 0, .45); }
+.spin-panel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 70px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0)); }
+.spin-panel::after { content: ''; position: absolute; right: -1px; top: -1px; width: 104px; height: 76px; pointer-events: none; opacity: .85;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 96'%3E%3Cpath fill='%23FFF4E2' d='M0 0C10 30 34 22 48 40C60 56 56 74 82 76C104 78 108 96 130 92V0Z'/%3E%3Cpath fill='%23FFB9D5' d='M22 0C31 23 53 17 65 32C76 47 74 60 95 61C113 62 114 74 130 71V0Z'/%3E%3C/svg%3E") right top / contain no-repeat; }
 
-.spin-head { position: relative; z-index: 1; width: 100%; height: 58px; border: 0; background: none; display: flex; align-items: center; gap: 12px;
-  padding: 0 14px 0 12px; color: #843000; text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.spin-ic { position: relative; flex: none; width: 36px; height: 36px; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 2.5px;
-  background: linear-gradient(180deg, #FF9A52, #F26207); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 12px -6px rgba(242, 98, 7, .8); }
-.spin-ic::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0)); }
-.spin-ic i { width: 6px; height: 15px; border-radius: 2px; background: #C3F6E1; }
+.spin-head { position: relative; z-index: 1; width: 100%; height: 60px; border: 0; background: none; display: flex; align-items: center; gap: 12px;
+  padding: 0 14px 0 14px; color: #843000; text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.spin-ic { position: relative; flex: none; width: 36px; height: 36px; border-radius: 11px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 2.5px;
+  background: linear-gradient(180deg, #FF9A52, #E85A04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1.5px 0 rgba(140, 40, 0, .3), 0 2px 3px rgba(140, 40, 0, .2), 0 8px 14px -6px rgba(242, 98, 7, .7); }
+.spin-ic::after { content: ''; position: absolute; left: 3px; right: 3px; top: 1px; height: 45%; border-radius: 9px 9px 6px 6px; background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); }
+.spin-ic i { width: 6px; height: 15px; border-radius: 2px; background: #C3F6E1; box-shadow: inset 0 -2px 2px rgba(0, 0, 0, .12); }
 .spin-ic i:nth-child(2) { background: #C6ECFF; } .spin-ic i:nth-child(3) { background: #E6D6FF; }
 .spin-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .spin-tt b { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
 .spin-sub { font-size: 13px; color: #A04A0A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spin-chev { flex: none; width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, .75); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), 0 2px 6px -2px rgba(132, 48, 0, .25);
+  background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .78));
+  box-shadow: inset 0 -1px 0 rgba(160, 70, 10, .1), 0 1px 2px rgba(120, 50, 0, .15), 0 4px 10px -4px rgba(120, 50, 0, .3);
   transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); }
 .spin-chev svg { width: 15px; height: 15px; }
 .idea-spin.open .spin-chev { transform: rotate(180deg); }
 
-.spin-body { position: relative; z-index: 1; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 14px; }
-.spin-reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.spin-col { min-width: 0; --tx: #00503C; --a: rgba(195, 246, 225, .78); --b: rgba(166, 237, 208, .55); --sh: rgba(0, 110, 80, .3); }
-.spin-col[data-k="colour"] { --tx: #004C78; --a: rgba(198, 236, 255, .8); --b: rgba(168, 224, 255, .55); --sh: rgba(0, 90, 150, .28); }
-.spin-col[data-k="texture"] { --tx: #4C1699; --a: rgba(230, 214, 255, .8); --b: rgba(214, 190, 255, .55); --sh: rgba(90, 40, 170, .28); }
-.spin-reel { position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, var(--a), var(--b));
-  -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 10px 20px -12px var(--sh); }
-.spin-win { position: relative; display: block; width: 100%; height: 132px; padding: 0; border: 0; background: none; overflow: hidden; cursor: pointer;
-  box-shadow: inset 0 16px 18px -14px var(--sh), inset 0 -16px 18px -14px var(--sh); -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+.spin-body { position: relative; z-index: 1; padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 16px; }
+.spin-reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.spin-col { min-width: 0; --tx: #00503C; --a: #CFF7E6; --b: #A6EDD0; --d: 0, 90, 64; }
+.spin-col[data-k="colour"] { --tx: #004C78; --a: #D3F0FF; --b: #A8E0FF; --d: 0, 76, 130; }
+.spin-col[data-k="texture"] { --tx: #4C1699; --a: #EBDDFF; --b: #D6BEFF; --d: 76, 22, 153; }
+
+/* the well: cut into the plate. Dark inner shadow at the top (the plate's edge overhangs), a light rim along the bottom */
+.spin-reel { position: relative; border-radius: 20px; padding: 4px; background: rgba(var(--d), .10);
+  box-shadow: inset 0 2px 4px rgba(var(--d), .28), inset 0 -1px 0 rgba(255, 255, 255, .9), 0 1px 0 rgba(255, 255, 255, .95); }
+/* the drum: rounded like a cylinder, darker towards the top and bottom where it turns away */
+.spin-win { position: relative; display: block; width: 100%; height: 128px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; cursor: pointer;
+  background: linear-gradient(180deg, var(--b) 0, var(--a) 28%, #fff 50%, var(--a) 72%, var(--b) 100%);
+  box-shadow: inset 0 0 0 .5px rgba(var(--d), .18);
+  -webkit-tap-highlight-color: transparent; transition: transform .15s; }
 .spin-win:active { transform: scale(.97); }
-.spin-slot { position: absolute; left: 5px; right: 5px; top: 44px; height: 44px; border-radius: 14px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, .86)); box-shadow: 0 0 0 1px #fff, 0 4px 12px -4px var(--sh); }
-.spin-mask { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 34%, #000 66%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 34%, #000 66%, transparent 100%); }
+.spin-mask { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, .4), #000 36%, #000 64%, rgba(0, 0, 0, .4)); mask-image: linear-gradient(180deg, rgba(0, 0, 0, .4), #000 36%, #000 64%, rgba(0, 0, 0, .4)); }
 .spin-strip { display: flex; flex-direction: column; will-change: transform; transition: filter .3s ease; }
 .spin-strip.blur { filter: blur(1.4px); }
-.spin-item { height: 44px; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px;
-  font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--tx); white-space: nowrap; }
-.spin-dot { width: 12px; height: 12px; border-radius: 6px; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), inset 0 1.5px 1px rgba(255, 255, 255, .5); }
-.spin-gloss { position: absolute; left: 0; right: 0; top: 0; height: 40%; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); }
+.spin-item { height: 42px; flex: none; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 10px;
+  font-size: 13.5px; font-weight: 650; letter-spacing: -0.015em; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spin-dot { width: 9px; height: 9px; border-radius: 5px; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14), inset 0 1.5px 1px rgba(255, 255, 255, .5); }
+/* shade over the drum's top and bottom, on top of the words, so they curve away */
+.spin-gloss { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--d), .32) 0, rgba(var(--d), .06) 30%, rgba(var(--d), 0) 40%, rgba(var(--d), 0) 60%, rgba(var(--d), .06) 70%, rgba(var(--d), .32) 100%); }
+/* the lens over the middle: clear raised glass with a bright edge and a sheen on its top half */
+.spin-slot { position: absolute; left: 4px; right: 4px; top: 43px; height: 42px; border-radius: 12px; z-index: 2; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .55) 0, rgba(255, 255, 255, .12) 48%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, .08));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(var(--d), .18), 0 1px 1px rgba(var(--d), .18), 0 6px 12px -6px rgba(var(--d), .55); }
 
-.spin-text { margin: 0; padding: 0 8px; min-height: 48px; text-align: center; font-size: 17px; font-weight: 500; line-height: 1.42; letter-spacing: -0.012em; color: #843000; transition: opacity .25s; }
-.spin-text b { font-weight: 700; } .spin-text .s { color: #00805F; } .spin-text .c { color: #0077B3; } .spin-text .t { color: #6A2BD0; }
-.spin-text.busy { opacity: .35; }
+.spin-text { margin: 0; padding: 0 12px; min-height: 46px; text-align: center; text-wrap: balance; font-size: 16px; font-weight: 500; line-height: 1.45; letter-spacing: -0.012em; color: #843000; transition: opacity .25s; }
+.spin-text b { font-weight: 700; white-space: nowrap; } .spin-text .s { color: #00805F; } .spin-text .c { color: #0077B3; } .spin-text .t { color: #6A2BD0; }
+.spin-text.busy { opacity: .3; }
 
+/* raised buttons: lit lip on top, a darker base, a shadow under them */
 .spin-acts { display: flex; gap: 8px; }
-.spin-go { position: relative; overflow: hidden; flex: 1; height: 50px; border: 0; border-radius: 25px; color: #fff; font: inherit; font-size: 17px; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-  background: linear-gradient(180deg, #FF9A52, #F26207 60%, #E25604);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -2px 0 rgba(160, 50, 0, .25), 0 12px 24px -12px rgba(242, 98, 7, .95);
-  transition: transform .18s; -webkit-tap-highlight-color: transparent; }
-.spin-go::before { content: ''; position: absolute; left: 10px; right: 10px; top: 2px; height: 45%; border-radius: 24px 24px 14px 14px; background: linear-gradient(180deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0)); }
-.spin-go svg, .spin-go span { position: relative; } .spin-go svg { width: 19px; height: 19px; }
-.spin-go:active { transform: scale(.96); }
-.spin-go:disabled { cursor: default; }
-.spin-go:disabled svg { animation: spin-turn 1s linear infinite; }
-@keyframes spin-turn { to { transform: rotate(360deg); } }
-.spin-btn { flex: none; height: 50px; padding: 0 14px; border: 0; border-radius: 25px; font: inherit; font-size: 15px; font-weight: 650; color: #843000;
-  display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-  background: rgba(255, 255, 255, .72); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, .9), 0 6px 14px -10px rgba(132, 48, 0, .5);
-  -webkit-tap-highlight-color: transparent; transition: transform .15s; }
-.spin-btn svg { width: 17px; height: 17px; }
-.spin-btn:active { transform: scale(.96); }
-@media (prefers-reduced-motion: reduce) { .spin-go:disabled svg { animation: none; } .spin-strip { transition: none; } }
-@media (min-width: 720px) { .idea-spin { max-width: 560px; } }
-/* while the reels turn, the Spin button is just its turning arrow */
+.spin-go { position: relative; overflow: hidden; flex: 1.15; min-width: 0; height: 48px; border: 0; border-radius: 24px; color: #fff; font: inherit; font-size: 16px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+  background: linear-gradient(180deg, #FF9A52, #F26207 55%, #DC5203);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(140, 40, 0, .3), 0 1px 2px rgba(140, 40, 0, .25), 0 10px 20px -10px rgba(242, 98, 7, .9);
+  transition: transform .18s, box-shadow .18s; -webkit-tap-highlight-color: transparent; }
+.spin-go::before { content: ''; position: absolute; left: 12px; right: 12px; top: 2px; height: 44%; border-radius: 22px 22px 12px 12px; background: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0)); }
+.spin-go svg, .spin-go span { position: relative; } .spin-go svg { width: 17px; height: 17px; flex: none; }
+.spin-go:active { transform: translateY(1px) scale(.98); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(140, 40, 0, .3), 0 1px 1px rgba(140, 40, 0, .25), 0 4px 10px -6px rgba(242, 98, 7, .9); }
 .spin-go span { transition: opacity .2s ease, max-width .3s ease; max-width: 80px; overflow: hidden; white-space: nowrap; }
+.spin-go:disabled { cursor: default; gap: 0; }
 .spin-go:disabled span { opacity: 0; max-width: 0; }
-.spin-go:disabled { gap: 0; }
-.spin-go:disabled svg { width: 22px; height: 22px; }
+.spin-go:disabled svg { width: 20px; height: 20px; animation: spin-turn 1s linear infinite; }
+@keyframes spin-turn { to { transform: rotate(360deg); } }
+.spin-btn { flex: 1; min-width: 0; height: 48px; padding: 0 10px; border: 0; border-radius: 24px; font: inherit; font-size: 15px; font-weight: 650; color: #843000; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .8));
+  box-shadow: inset 0 -1.5px 0 rgba(160, 70, 10, .1), 0 1px 2px rgba(120, 50, 0, .14), 0 8px 16px -10px rgba(120, 50, 0, .4);
+  -webkit-tap-highlight-color: transparent; transition: transform .15s, box-shadow .15s; }
+.spin-btn.vis { flex: 1.15; }
+.spin-btn svg { width: 16px; height: 16px; flex: none; }
+.spin-btn:active { transform: translateY(1px) scale(.98); box-shadow: inset 0 -1px 0 rgba(160, 70, 10, .1), 0 1px 1px rgba(120, 50, 0, .14), 0 3px 8px -6px rgba(120, 50, 0, .4); }
+@media (prefers-reduced-motion: reduce) { .spin-go:disabled svg { animation: none; } .spin-strip { transition: none; } }
+@media (max-width: 379px) { .spin-item { font-size: 12.5px; padding: 0 6px; gap: 4px; } .spin-reels { gap: 8px; } .spin-btn { font-size: 14px; } }
+@media (min-width: 720px) { .idea-spin { max-width: 560px; } }

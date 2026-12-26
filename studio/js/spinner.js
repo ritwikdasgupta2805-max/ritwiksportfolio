@@ -7,24 +7,24 @@ import { icon } from './icons.js';
 import { fold, calm } from './motion.js';
 import { store } from './store.js';
 
-const ROW = 44, LOOPS = 12, KEY = 'studio.spin.v1';
+const ROW = 42, LOOPS = 12, KEY = 'studio.spin.v1';
 
 // [what the reel shows, how the sentence says it, colour swatch]
 // Shapes are sculptural: an art piece needn't be anything useful.
 export const REELS = [
   { key: 'shape', label: 'Shape', items: [
-    ['Split orb', 'split orb'], ['Folded slab', 'folded slab'], ['Coil tower', 'coiled tower'], ['Spiral', 'rising spiral'],
+    ['Split orb', 'split orb'], ['Fold', 'folded slab'], ['Coil tower', 'coiled tower'], ['Spiral', 'rising spiral'],
     ['Pebble', 'smooth pebble form'], ['Open arch', 'open arch'], ['Stack', 'stack of stones'], ['Torn edge', 'torn-edged slab'],
     ['Ripple', 'rippling wave form'], ['Ring', 'hollow ring'], ['Moon jar', 'moon jar'], ['Shell', 'open shell form'],
-    ['Twist', 'twisted column'], ['Pinched bud', 'pinched bud form']] },
+    ['Twist', 'twisted column'], ['Bud', 'pinched bud form']] },
   { key: 'colour', label: 'Colour', items: [
-    ['Celadon', 'celadon', '#8DB89F'], ['Tenmoku', 'tenmoku brown', '#5A3A22'], ['Ash white', 'ash white', '#E9E4D8'], ['Cobalt', 'cobalt blue', '#2F4FA8'],
-    ['Rust red', 'rust red', '#A9472E'], ['Shino', 'shino orange', '#E8B58A'], ['Amber', 'honey amber', '#C98A2E'], ['Matte black', 'matte black', '#2B2B2B'],
-    ['Turquoise', 'turquoise', '#3FA7A0'], ['Oatmeal', 'speckled oatmeal', '#D9CBB0'], ['Oxblood', 'oxblood red', '#7E2424'], ['Sage', 'sage green', '#9AAE8C']] },
+    ['Celadon', 'celadon', '#8DB89F'], ['Tenmoku', 'tenmoku brown', '#5A3A22'], ['Ash', 'ash white', '#E9E4D8'], ['Cobalt', 'cobalt blue', '#2F4FA8'],
+    ['Rust red', 'rust red', '#A9472E'], ['Shino', 'shino orange', '#E8B58A'], ['Amber', 'honey amber', '#C98A2E'], ['Black', 'matte black', '#2B2B2B'],
+    ['Teal', 'turquoise', '#3FA7A0'], ['Oat', 'speckled oatmeal', '#D9CBB0'], ['Oxblood', 'oxblood red', '#7E2424'], ['Sage', 'sage green', '#9AAE8C']] },
   { key: 'texture', label: 'Texture', items: [
     ['Fluting', 'carved fluting'], ['Sgraffito', 'sgraffito lines'], ['Crackle', 'crackle'], ['Slip trail', 'slip trailing'],
     ['Wax dots', 'wax resist dots'], ['Combed', 'combed lines'], ['Faceted', 'cut facets'], ['Dimpled', 'thumb dimples'],
-    ['Stamped', 'stamped patterns'], ['Burnished', 'a burnished skin'], ['Inlay', 'mishima inlay'], ['Brushwork', 'loose brushwork']] },
+    ['Stamped', 'stamped patterns'], ['Burnished', 'a burnished skin'], ['Inlay', 'mishima inlay'], ['Brushed', 'loose brushwork']] },
 ];
 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -55,15 +55,15 @@ export function spinner() {
     for (let l = 0; l < LOOPS; l++) r.items.forEach((it) => strip.append(h('span', { class: 'spin-item' },
       it[2] ? h('i', { class: 'spin-dot', style: { background: it[2] } }) : null, it[0])));
     const win = h('button', { type: 'button', class: 'spin-win' },
-      h('span', { class: 'spin-slot', 'aria-hidden': 'true' }),
       h('span', { class: 'spin-mask', 'aria-hidden': 'true' }, strip),
-      h('span', { class: 'spin-gloss', 'aria-hidden': 'true' }));
+      h('span', { class: 'spin-gloss', 'aria-hidden': 'true' }),
+      h('span', { class: 'spin-slot', 'aria-hidden': 'true' }));
     const col = h('div', { class: 'spin-reel' }, win);
     const box = h('div', { class: 'spin-col', dataset: { k: r.key } }, col);
     const R = { r, i, strip, win, col, box, pos: r.items.length * 2 + st.idx[i] };
     const place = (animate, ms) => {
       strip.style.transition = animate ? `transform ${ms}ms cubic-bezier(.12,.72,.22,1.06)` : 'none';
-      strip.style.transform = `translateY(${-(R.pos - 1) * ROW}px)`;
+      strip.style.transform = `translateY(${-(R.pos - 1) * ROW + 1}px)`;
     };
     R.place = place;
     R.label = () => win.setAttribute('aria-label', `${r.label}: ${r.items[st.idx[i]][0]}. Tap to spin just this one.`);
