@@ -120,10 +120,17 @@ export function spinner() {
   // ---- actions
   const goTxt = h('span', null, 'Spin');
   const go = h('button', { type: 'button', class: 'spin-go', onclick: () => spin([0, 1, 2]) }, icon('spin'), goTxt);
-  const vis = h('button', { type: 'button', class: 'spin-btn vis', onclick: () => {
+  // Phones: the share sheet, where ChatGPT appears as an app and gets the prompt straight away
+  // (a link to chatgpt.com would open the website instead). Computers: copy it and open the website.
+  const vis = h('button', { type: 'button', class: 'spin-btn vis', onclick: async () => {
     const prompt = spinPrompt();
-    // copy and open inside the tap, before anything is awaited
     const copied = navigator.clipboard?.writeText(prompt).then(() => true, () => false) ?? Promise.resolve(false);
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ text: prompt }); }
+      catch (e) { if (e?.name !== 'AbortError') toastError(e); return; }
+      if (await copied) toast('In ChatGPT, send the prompt. It’s also copied if you need to paste it.', { show: true });
+      return;
+    }
     window.open('https://chatgpt.com/', '_blank', 'noopener');
     copied.then((ok) => toast(ok ? 'Prompt copied. Paste it in ChatGPT and send.' : 'Couldn’t copy the prompt. Try again.', { show: true, error: !ok }));
   } }, icon('sparkle'), h('span', null, 'Visualise'));
