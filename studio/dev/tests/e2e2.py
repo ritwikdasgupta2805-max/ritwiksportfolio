@@ -84,7 +84,7 @@ with sync_playwright() as p:
         pg.locator('table.t tr', has_text='Celadon bud vase').get_by_role('button', name='Sell').click(); pg.wait_for_timeout(700); s=sheet(pg)
         s.locator('.qty input').fill('2'); s.locator('.ac input').fill('Gallery visitor'); s.get_by_role('button', name='Record sale of ₹4,800').click(); toast_wait(pg,'3 left'); pg.wait_for_timeout(900)
         assert pg.locator('table.t tr', has_text='Celadon bud vase').locator('td').nth(3).inner_text()=='3'
-        pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_selector('table.t'); assert pg.locator('table.t tbody tr', has_text='2 × Celadon bud vase').count()==1
+        pg.goto(BASE+'#/finance?tx=all'); pg.wait_for_selector('table.t tbody tr:has-text("2 × Celadon bud vase")', timeout=8000); assert pg.locator('table.t tbody tr', has_text='2 × Celadon bud vase').count()==1
         pg.goto(BASE+'#/pieces?tab=gallery&view=photos'); pg.wait_for_selector('.pin'); srch(pg, 'celadon vase'); pg.wait_for_timeout(400)
         pg.locator('.pin .status-pill').click(); pg.wait_for_timeout(600); sheet(pg).locator('.chip', has_text='Sold').click(); sheet(pg).get_by_role('button', name='Save').click(); toast_wait(pg,'sold'); pg.wait_for_timeout(900)
         pg.goto(BASE+'#/pieces?tab=inventory'); pg.wait_for_timeout(1200)
