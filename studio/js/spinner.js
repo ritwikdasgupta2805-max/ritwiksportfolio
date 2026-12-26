@@ -7,7 +7,8 @@ import { icon } from './icons.js';
 import { calm } from './motion.js';
 import { store } from './store.js';
 
-const ROW = 42, LOOPS = 12, KEY = 'studio.spin.v1';
+// enough strip for the longest run: it starts 2 loops in, travels up to 6 loops, then stops
+const ROW = 42, LOOPS = 11, KEY = 'studio.spin.v1';
 
 // [what the reel shows, how the sentence says it, colour swatch]
 // Shapes are sculptural: an art piece needn't be anything useful.
@@ -64,9 +65,8 @@ export function spinner() {
       h('span', { class: 'spin-slot', 'aria-hidden': 'true' }));
     const col = h('div', { class: 'spin-reel' }, win);
     const box = h('div', { class: 'spin-col', dataset: { k: r.key } }, col);
-    const R = { r, i, strip, win, col, box, pos: r.items.length * 2 + st.idx[i] };
+    const R = { r, i, strip, win, col, box, mask: win.querySelector('.spin-mask'), pos: r.items.length * 2 + st.idx[i] };
     const place = (animate, ms) => {
-      strip.style.transition = animate ? `transform ${ms}ms cubic-bezier(.12,.72,.22,1.06)` : 'none';
       strip.style.transform = `translateY(${-(R.pos - 1) * ROW + 1}px)`;
     };
     R.place = place;
@@ -97,17 +97,27 @@ export function spinner() {
       const len = R.r.items.length, step = 1 + Math.floor(Math.random() * (len - 1));
       st.idx[i] = (st.idx[i] + step) % len;
       if (quiet) { R.pos = len * 2 + st.idx[i]; R.place(false); return; }
+      // The reel runs down to just past its stop, then eases back a few pixels into place: a fixed little
+      // settle, however far it travelled (an overshoot in the curve itself grew with the distance and
+      // made the longest-running third reel lurch). The motion blur sits on the small window, not the strip.
       const ms = 1300 + k * 420;
-      R.pos = len * 2 + (R.pos % len) + (5 + k * 2) * len + step;
+      const from = -(R.pos - 1) * ROW + 1;
+      R.pos = len * 2 + (R.pos % len) + (4 + k) * len + step;
+      const to = -(R.pos - 1) * ROW + 1;
       R.busy = true; spinning++;
-      R.strip.classList.add('blur');
-      R.place(true, ms);
-      setTimeout(() => R.strip.classList.remove('blur'), ms - 380);
-      setTimeout(() => {
-        R.pos = len * 2 + st.idx[i]; R.place(false); R.busy = false; spinning--;
+      R.mask.classList.add('blur');
+      setTimeout(() => R.mask.classList.remove('blur'), ms - 420);
+      const run = R.strip.animate([
+        { transform: `translate3d(0,${from}px,0)`, easing: 'cubic-bezier(.2,.6,.35,1)' },
+        { transform: `translate3d(0,${to - 9}px,0)`, offset: 0.88, easing: 'cubic-bezier(.35,0,.3,1)' },
+        { transform: `translate3d(0,${to}px,0)` },
+      ], { duration: ms, fill: 'forwards' });
+      run.onfinish = () => {
+        R.pos = len * 2 + st.idx[i]; R.place(false); run.cancel();
+        R.busy = false; spinning--;
         R.label();
         if (!spinning) { go.disabled = false; go.removeAttribute('aria-label'); paintResult(true); }
-      }, ms + 60);
+      };
       k++;
     });
     keep();
