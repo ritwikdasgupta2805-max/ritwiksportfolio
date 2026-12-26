@@ -102,9 +102,11 @@ export function openFiringForm(existing = null, preset = {}) {
         store.changed();
       } catch (err) { toastError(err); save.disabled = false; }
     } },
-      // logged by a project stage: say where it came from (the rest is hers to fill in)
-      existing?.project_name ? h('a', { class: 'firing-from', href: `#/projects/${existing.project_id}`, onclick: () => s?.close() },
-        h('span', null, 'Logged when ', h('b', null, existing.stage_name || 'the firing stage'), ' was done in ', h('b', null, existing.project_name)), icon('right')) : '',
+      // logged by project stages: which projects were in this kiln load (the rest is hers to fill in)
+      existing?.projects?.length ? h('div', { class: 'firing-from' },
+        h('p', null, existing.projects.length === 1 ? 'In this firing' : `${existing.projects.length} projects in this firing`),
+        existing.projects.map((pj) => h('a', { href: `#/projects/${pj.id}`, onclick: () => s?.close() },
+          h('span', null, h('b', null, pj.name), h('small', null, pj.stage)), icon('right')))) : '',
       h('div', { class: 'grid2' }, field('Date', dateI), field('Firing no.', noI, { optional: true })),
       fType,
       field('Cone', coneC, { full: true, optional: true }),

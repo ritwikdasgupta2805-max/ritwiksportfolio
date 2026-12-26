@@ -202,7 +202,7 @@ function firingLog(list) {
       h('th', { class: 'stick', scope: 'row' }, d(f.fired_on)),
       h('td', null, f.firing_no || '–'),
       h('td', null, h('span', { class: 'type-pill', style: { '--c': `var(--g-${TYPE_GLAZE[f.firing_type]})` } }, label(FIRING_TYPES, f.firing_type)),
-        f.project_name ? h('small', { class: 'firing-proj' }, f.project_name) : ''),
+        f.projects?.length ? h('small', { class: 'firing-proj' }, f.projects.length === 1 ? f.projects[0].name : `${f.projects[0].name} + ${f.projects.length - 1} more`) : ''),
       h('td', null, f.cone ? label(CONES, f.cone) : '–'),
       h('td', null, f.speed ? label(SPEEDS, f.speed) : '–'),
       h('td', null, fmtDur(f.preheat_min) || '–'),
