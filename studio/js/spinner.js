@@ -90,8 +90,57 @@ export function spinner() {
         sl.el.style.opacity = String(Math.max(0, Math.cos(a)) ** 1.6);
       });
     };
-    R.label = () => win.setAttribute('aria-label', `${r.label}: ${r.items[st.idx[i]][0]}. Tap to spin just this one.`);
-    win.onclick = () => { if (!R.busy) spin([i]); };
+    R.label = () => win.setAttribute('aria-label', `${r.label}: ${r.items[st.idx[i]][0]}. Drag to choose, or tap to spin just this one.`);
+
+    // Drag it like the iPhone's alarm picker: the drum follows the finger, a flick carries on and slows,
+    // and it always comes to rest on a word. A tap (no real movement) spins just this reel.
+    const settle = (target, ms) => {
+      const from = R.pos, t0 = performance.now(); R.busy = true;
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / ms), e = 1 - (1 - t) ** 3;
+        R.pos = from + (target - from) * e; R.draw();
+        if (t < 1) { R.raf = requestAnimationFrame(step); return; }
+        st.idx[i] = ((target % len) + len) % len; R.pos = st.idx[i]; R.draw();
+        R.busy = false; keep(); R.label(); paintResult(true);
+      };
+      R.raf = requestAnimationFrame(step);
+    };
+    let drag = null;
+    win.addEventListener('pointerdown', (e) => {
+      if (R.busy && !R.raf) return;              // a full spin is running: let it land
+      cancelAnimationFrame(R.raf); R.raf = 0; R.busy = false;
+      drag = { id: e.pointerId, y: e.clientY, pos: R.pos, moved: false, last: Math.round(R.pos), trail: [[e.timeStamp, e.clientY]] };
+      win.setPointerCapture?.(e.pointerId);
+    });
+    win.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dy) < 5) return;
+      drag.moved = true;
+      R.pos = drag.pos - dy / ITEM; R.draw();
+      drag.trail.push([e.timeStamp, e.clientY]); if (drag.trail.length > 6) drag.trail.shift();
+      const now = Math.round(R.pos);
+      if (now !== drag.last) { drag.last = now; try { navigator.vibrate?.(4); } catch {} }   // a small tick per word (Android)
+    });
+    const release = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      if (!d.moved) { if (e.type === 'pointerup' && !spinning) spin([i]); else settle(Math.round(R.pos), 200); return; }
+      const [t0, y0] = d.trail[0], [t1, y1] = d.trail[d.trail.length - 1];
+      const v = t1 - t0 > 0 && e.timeStamp - t1 < 90 ? -(y1 - y0) / ITEM / (t1 - t0) : 0;   // words per ms
+      const throwTo = R.pos + Math.max(-1.5 * len, Math.min(1.5 * len, v * 260));
+      const target = Math.round(throwTo);
+      settle(target, Math.min(1100, 240 + Math.abs(target - R.pos) * 55));
+    };
+    win.addEventListener('pointerup', release);
+    win.addEventListener('pointercancel', release);
+    // keyboard: Enter or Space spins it, the arrow keys step one word
+    win.addEventListener('click', (e) => { if (e.detail === 0 && !R.busy) spin([i]); });
+    win.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault(); if (R.busy && !R.raf) return;
+      cancelAnimationFrame(R.raf); settle(Math.round(R.pos) + (e.key === 'ArrowDown' ? 1 : -1), 220);
+    });
     R.draw();
     R.label();
     return R;
