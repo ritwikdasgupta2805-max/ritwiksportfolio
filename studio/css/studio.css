@@ -2835,3 +2835,7 @@ button.dp-frame, button.sp-frame { padding: 0; border: 0; width: 100%; font: inh
 @keyframes fd-in { from { opacity: 0; transform: translateY(-6px); } }
 .sheet.tone-kiln .fd-use { background: linear-gradient(180deg, #FF8A3D, #F26207); box-shadow: 0 8px 18px -8px rgba(242, 98, 7, .7); }
 .fd-note { margin: 14px 2px 0; font-size: 13px; text-align: center; color: color-mix(in srgb, var(--tx) 60%, transparent); }
+
+/* Kiln firings highlights: an odd last tile runs the full width on phones */
+@media (max-width: 959px) { .fire-hl .hl-grid > .hl:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; } }
+.fire-hl .hl.hl-client { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cmask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='24' height='24'%3E%3Cpath fill='%23fff' d='M12 4a9 9 0 0 0-9 9c0 2.4.9 4.6 2.5 6.2.4.4.9.6 1.4.6h10.2c.5 0 1-.2 1.4-.6A9 9 0 0 0 12 4z'/%3E%3Cpath stroke='%23000' stroke-width='2.2' stroke-linecap='round' d='M12 15.5l3.6-4.6'/%3E%3Ccircle cx='12' cy='15.5' r='2' fill='%23000'/%3E%3C/mask%3E%3Crect width='24' height='24' fill='%23000' mask='url(%23m)'/%3E%3C/svg%3E"); }

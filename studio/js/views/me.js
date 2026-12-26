@@ -109,29 +109,34 @@ function stats(list) {
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-function insights(cur, prev, prevName, mode, list, y) {
-  const out = [];
+// Highlights, as tiles like Finance's: the label, one big value, a line under it.
+function highlights(cur, prev, prevName, mode, list) {
+  const tiles = [];
+  const tile = (label, value, note, bar, tone) => tiles.push(h('div', { class: 'hl hl-' + tone },
+    h('div', { class: 'hl-k' }, label), h('div', { class: 'hl-v' + (String(value).length <= 7 ? ' hl-big' : '') }, value), h('div', { class: 'hl-d' }, note),
+    bar != null ? h('div', { class: 'hl-bar' }, h('i', { style: { width: `${Math.min(100, Math.max(2, bar))}%` } })) : null));
   if (prev && (prev.n || cur.n)) {
     const d = cur.n - prev.n, dp = cur.p - prev.p;
-    const a = d === 0 ? `Same number of firings as ${prevName}` : `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} firing${Math.abs(d) === 1 ? '' : 's'} than ${prevName}`;
-    const b = dp === 0 || (!cur.p && !prev.p) ? '' : `, ${inr(Math.abs(dp))} ${dp > 0 ? 'more' : 'less'} in cost of firing`;
-    out.push(a + b + '.');
+    const cost = dp === 0 || (!cur.p && !prev.p) ? 'Same cost of firing' : `${inr(Math.abs(dp))} ${dp > 0 ? 'more' : 'less'} in cost of firing`;
+    tile(`vs ${prevName}`, d === 0 ? 'Same' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`, `firings. ${cost}.`, null, 'day');
   }
   const earning = FIRING_TYPES.filter(([k]) => cur.by[k].p > 0);
   if (earning.length >= 2) {
-    const [k] = earning.reduce((a, b) => (cur.by[b[0]].p > cur.by[a[0]].p ? b : a));
-    out.push(`${label(FIRING_TYPES, k)} firings made up ${Math.round((cur.by[k].p / cur.p) * 100)}% of the cost of firing.`);
+    const [k, l] = earning.reduce((a, b) => (cur.by[b[0]].p > cur.by[a[0]].p ? b : a));
+    const pc = Math.round((cur.by[k].p / cur.p) * 100);
+    tile('Biggest cost', l, `${pc}% of the cost of firing`, pc, 'svc');
   }
-  if (cur.p && cur.n - cur.missing > 1) out.push(`${inr(Math.round(cur.p / (cur.n - cur.missing) / 100) * 100)} per firing on average.`);
+  if (cur.p && cur.n - cur.missing > 1) tile('Per firing', inr(Math.round(cur.p / (cur.n - cur.missing) / 100) * 100), 'on average', null, 'pay');
   const top = Object.entries(cur.speeds).sort((a, b) => b[1] - a[1])[0];
-  if (top && cur.n >= 3 && top[1] / cur.n >= 0.5) out.push(`Most were ${label(SPEEDS, top[0]).toLowerCase()} firings (${top[1]} of ${cur.n}).`);
+  if (top && cur.n >= 3 && top[1] / cur.n >= 0.5) tile('Mostly', label(SPEEDS, top[0]), `${top[1]} of ${cur.n} firings`, (top[1] / cur.n) * 100, 'client');
   if (mode === 'year' && list.length) {
     const per = {}; list.forEach((f) => { const mm = +f.fired_on.slice(5, 7); per[mm] = (per[mm] || 0) + 1; });
     const [bm, bn] = Object.entries(per).sort((a, b) => b[1] - a[1])[0];
-    out.push(`Busiest month: ${MONTHS[bm - 1]}, with ${plural(bn, 'firing')}.`);
+    tile('Busiest month', MONTHS[bm - 1], plural(bn, 'firing'), null, 'people');
   }
-  if (cur.missing) out.push(`${plural(cur.missing, 'firing')} ${cur.missing === 1 ? 'has' : 'have'} no cost entered yet.`);
-  return out.slice(0, 3);
+  if (cur.missing) tile('No cost yet', String(cur.missing), `${cur.missing === 1 ? 'firing needs' : 'firings need'} the cost entered`, null, 'due');
+  if (!tiles.length) return '';
+  return h('section', { class: 'fire-hl' }, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Highlights')), h('div', { class: 'hl-grid' }, tiles.slice(0, 4)));
 }
 
 function firingsView(all, redraw) {
@@ -166,8 +171,8 @@ function firingsView(all, redraw) {
       h('span', { class: 'ft-name' }, l),
       h('span', { class: 'ft-bar' }, h('i', { style: { width: `${(cur.by[k].n / maxN) * 100}%` } })),
       h('span', { class: 'ft-n' }, cur.by[k].n),
-      h('span', { class: 'ft-p' }, inr(cur.by[k].p))))),
-    cur.n || prev?.n ? h('ul', { class: 'insights' }, insights(cur, prev, prevName, mode, list, y).map((t) => h('li', null, t))) : '');
+      h('span', { class: 'ft-p' }, inr(cur.by[k].p))))));
+  const hl = cur.n || prev?.n ? highlights(cur, prev, prevName, mode, list) : '';
 
   const record = h('button', { class: 'btn primary desk-add', onclick: () => import('../forms/firing.js').then((mm) => mm.openFiringForm()) }, icon('plus'), 'Record a firing');
 
@@ -184,7 +189,7 @@ function firingsView(all, redraw) {
     }).filter(Boolean))) : '';
 
   return h('div', { class: 'me-firings' },
-    period, summary,
+    period, summary, hl,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Firing log'), record),
     list.length ? firingLog(list) : h('p', { class: 'empty-line' }, mode === 'month' ? `No firings recorded in ${MONTHS[m - 1]}.` : `No firings recorded in ${y}.`),
     months);
