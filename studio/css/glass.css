@@ -676,7 +676,7 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 .spin-chev svg { width: 15px; height: 15px; }
 .idea-spin.open .spin-chev { transform: rotate(180deg); }
 
-.spin-body { position: relative; z-index: 1; padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 16px; }
+.spin-body { position: relative; z-index: 1; padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 14px; }
 .spin-reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .spin-col { min-width: 0; --tx: #00503C; --a: #CFF7E6; --b: #A6EDD0; --d: 0, 90, 64; }
 .spin-col[data-k="colour"] { --tx: #004C78; --a: #D3F0FF; --b: #A8E0FF; --d: 0, 76, 130; }
@@ -705,8 +705,8 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
   background: linear-gradient(180deg, rgba(255, 255, 255, .55) 0, rgba(255, 255, 255, .12) 48%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, .08));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(var(--d), .18), 0 1px 1px rgba(var(--d), .18), 0 6px 12px -6px rgba(var(--d), .55); }
 
-.spin-text { margin: 0; padding: 0 12px; min-height: 46px; text-align: center; text-wrap: balance; font-size: 16px; font-weight: 500; line-height: 1.45; letter-spacing: -0.012em; color: #843000; transition: opacity .25s; }
-.spin-text b { font-weight: 700; white-space: nowrap; } .spin-text .s { color: #00805F; } .spin-text .c { color: #0077B3; } .spin-text .t { color: #6A2BD0; }
+.spin-text { margin: 0; padding: 0 12px; min-height: 38px; text-align: center; text-wrap: balance; font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: -0.012em; color: #843000; transition: opacity .25s; }
+.spin-text b { font-weight: 500; white-space: nowrap; } .spin-text .s { color: #00805F; } .spin-text .c { color: #0077B3; } .spin-text .t { color: #6A2BD0; }
 .spin-text.busy { opacity: .3; }
 
 /* raised buttons: lit lip on top, a darker base, a shadow under them */
