@@ -79,13 +79,13 @@ with sync_playwright() as p:
     print('firing stays out of Finance OK')
 
     # ---- 5. an older database shows the update screen, and the app still opens with Continue anyway
-    sql("update schema_info set version = 34")
+    sql("update schema_info set version = 35")
     pg.reload(); pg.wait_for_timeout(1500)
-    assert pg.locator('h1', has_text='One database update needed').count() == 1
+    assert pg.locator('h1', has_text='Update the database').count() == 1
     pg.screenshot(path='/tmp/update_screen.png')
     pg.get_by_role('button', name='Continue anyway').click(); pg.wait_for_selector('.fab')
-    sql("update schema_info set version = 35")
-    pg.reload(); pg.wait_for_selector('.fab'); assert pg.locator('h1', has_text='update needed').count() == 0
+    sql("update schema_info set version = 36")
+    pg.reload(); pg.wait_for_selector('.fab'); assert pg.locator('h1', has_text='Update the database').count() == 0
     print('version check OK')
 
     assert not errs, errs
