@@ -137,6 +137,7 @@ const NEUTRAL = new Set(['claim_studio', 'schema_version', 'paths_in_use', 'expo
 // stamped with the release, so an update never draws a page from data shaped for the old code
 const READS_KEY = 'studio.reads.' + ((typeof document !== 'undefined' && document.querySelector('link[href*="studio.css"]')?.href.match(/v=(\d+)/)?.[1]) || '0');
 const reads = new Map();          // key -> { json, at }
+const inflight = new Map();       // key -> { gen, p }: a request on its way
 let readsGen = 0;                 // bumped by every change, so a copy fetched before it is thrown away
 let persistTimer;
 try {
@@ -160,12 +161,21 @@ function pageChanged() { clearTimeout(staleTimer); staleTimer = setTimeout(() =>
 async function readRpc(fn, args, quiet = false) {
   const key = fn + ':' + JSON.stringify(args);
   const have = reads.get(key);
-  const fetchFresh = async () => {
-    const gen = readsGen;
-    const r = await request(`/rest/v1/rpc/${fn}`, { body: args });
-    const json = JSON.stringify(r ?? null);
-    if (gen === readsGen) { reads.set(key, { json, at: Date.now() }); persistReads(); }
-    return { r, json };
+  // one request at a time per page: a page opened while its data is already on the way (a touch on the
+  // link started it) waits for that request instead of sending a second one
+  const fetchFresh = () => {
+    const gen = readsGen, going = inflight.get(key);
+    if (going && going.gen === gen) return going.p;
+    const p = (async () => {
+      try {
+        const r = await request(`/rest/v1/rpc/${fn}`, { body: args });
+        const json = JSON.stringify(r ?? null);
+        if (gen === readsGen) { reads.set(key, { json, at: Date.now() }); persistReads(); }
+        return { r, json };
+      } finally { if (inflight.get(key)?.p === p) inflight.delete(key); }
+    })();
+    inflight.set(key, { gen, p });
+    return p;
   };
   if (quiet) { if (!have?.at || Date.now() - have.at > 3000) await fetchFresh(); return; }   // prefetch: keep a fresh copy, redraw nothing
   if (!have) return (await fetchFresh()).r;

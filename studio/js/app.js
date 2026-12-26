@@ -396,6 +396,15 @@ function warmUp() {
 }
 
 window.addEventListener('hashchange', () => { if (main) { closeAllSheets(); route(); } });
+// A finger touching a link to a project, client, order or piece starts fetching that page's data
+// straight away: by the time the tap ends (100–300 ms later) it has often arrived.
+const DETAIL = [[/^#\/projects\/([\w-]{36})$/, 'project_detail', 'pid'], [/^#\/clients\/([\w-]{36})$/, 'client_detail', 'cid'],
+  [/^#\/orders\/([\w-]{36})$/, 'order_detail', 'oid'], [/^#\/inventory\/([\w-]{36})$/, 'product_detail', 'pid']];
+document.addEventListener('pointerdown', (e) => {
+  const a = e.target.closest?.('a[href^="#/"]'); if (!a || !main) return;
+  const href = a.getAttribute('href');
+  for (const [re, fn, arg] of DETAIL) { const m = href.match(re); if (m) { api.prefetch(fn, { [arg]: m[1] }).catch(() => {}); return; } }
+}, { passive: true, capture: true });
 api.onAuth((s) => { if (!s) rememberOk(0); if (!s && main) { main = null; closeAllSheets(); loginScreen('Your session has ended. Please log in again.'); } });
 window.addEventListener('unhandledrejection', (e) => { if (e.reason?.message) toastError(e.reason); });
 

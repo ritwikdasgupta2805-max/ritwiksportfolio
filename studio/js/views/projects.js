@@ -19,6 +19,13 @@ export async function render(page, _p, query) {
   const body = h('div', null, skeleton(5));
   page.append(body);
   const [list, lk] = await Promise.all([api.rpc('project_list'), store.lookups()]);
+  // when the phone is idle, fetch the ongoing projects' pages one by one, so opening one is instant
+  (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(async () => {
+    for (const p of list.filter((x) => ['active', 'on_hold'].includes(x.status)).slice(0, 12)) {
+      if (!document.contains(page)) return;
+      await api.prefetch('project_detail', { pid: p.id }).catch(() => {});
+    }
+  }, { timeout: 2500 });
 
   const searchI = h('input', { type: 'search', placeholder: 'Search projects, clients or codes', value: state.q, 'aria-label': 'Search projects' });
   const counts = {

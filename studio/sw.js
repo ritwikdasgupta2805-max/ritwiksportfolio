@@ -3,11 +3,11 @@
 // the background, then takes over and the app reloads into it once nothing is open.
 // Never caches database calls. Photos are kept in a separate store on this phone, so a photo seen once opens
 // at once next time (the app clears that store when someone logs out).
-const VERSION = 'v345';           // bump on every release (dev/bump.sh) so phones pick up the new set
+const VERSION = 'v346';           // bump on every release (dev/bump.sh) so phones pick up the new set
 const CACHE = 'studio-' + VERSION;
 // FILES-START (written by dev/bump.sh)
 const FILES = [
-  ['index.html', '0e7eae5a10e208dd'],
+  ['index.html', '21543bc70e69afb8'],
   ['config.js', 'cc3882b450aaed8a'],
   ['manifest.webmanifest', '8d9925a1913f507c'],
   ['css/studio.css', 'c43818d5aec0af0f'],
@@ -19,8 +19,8 @@ const FILES = [
   ['assets/icons/parul-192.png', '6bca434a2ce3d0dc'],
   ['assets/icons/parul-512.png', '26bad1786ccea30f'],
   ['assets/icons/tab-64.png', 'e7ebb7ea8c250d0b'],
-  ['js/api.js', 'e216810f1e6a7673'],
-  ['js/app.js', 'aa1e80486aff7eba'],
+  ['js/api.js', '2b42a6894ca557ef'],
+  ['js/app.js', 'c2634071a1f6e50d'],
   ['js/backdrop.js', '3fbfdb95a0fa4244'],
   ['js/bars.js', '10a161bcf8b7cc3b'],
   ['js/ceramics.js', '7cc454d6e58fa233'],
@@ -73,7 +73,7 @@ const FILES = [
   ['js/views/product.js', 'd2c3d577d007f1fc'],
   ['js/views/project-bits.js', 'fc4105ee253ca3f4'],
   ['js/views/project.js', 'dcdf16982cbf5d7d'],
-  ['js/views/projects.js', '83ee1a4b502e8f17'],
+  ['js/views/projects.js', '0696b5d9d7b8f83b'],
   ['js/views/settings.js', '56d771698af4222e'],
   ['js/views/shared.js', '1208121ca8cd846f'],
   ['js/views/studio-photos.js', 'ca50ab680c8d39b3'],
