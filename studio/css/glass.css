@@ -715,3 +715,8 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 .spin-btn:active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { .spin-go:disabled svg { animation: none; } .spin-strip { transition: none; } }
 @media (min-width: 720px) { .idea-spin { max-width: 560px; } }
+/* while the reels turn, the Spin button is just its turning arrow */
+.spin-go span { transition: opacity .2s ease, max-width .3s ease; max-width: 80px; overflow: hidden; white-space: nowrap; }
+.spin-go:disabled span { opacity: 0; max-width: 0; }
+.spin-go:disabled { gap: 0; }
+.spin-go:disabled svg { width: 22px; height: 22px; }

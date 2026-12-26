@@ -103,13 +103,13 @@ export function spinner() {
       setTimeout(() => {
         R.pos = len * 2 + st.idx[i]; R.place(false); R.busy = false; spinning--;
         R.label();
-        if (!spinning) { go.disabled = false; paintResult(true); }
+        if (!spinning) { go.disabled = false; go.removeAttribute('aria-label'); paintResult(true); }
       }, ms + 60);
       k++;
     });
     keep();
     if (!k) { reels.forEach((R) => R.label()); paintResult(true); return; }
-    go.disabled = true;
+    go.disabled = true; go.setAttribute('aria-label', 'Spinning');
     paintResult();
   }
 
