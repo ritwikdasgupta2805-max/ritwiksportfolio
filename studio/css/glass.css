@@ -742,3 +742,5 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 @media (prefers-reduced-motion: reduce) { .spin-go:disabled svg { animation: none; } }
 @media (max-width: 379px) { .spin-item { font-size: 12.5px; padding: 0 6px; gap: 4px; } .spin-reels { gap: 8px; } .spin-btn { font-size: 14px; } }
 @media (min-width: 720px) { .idea-spin { max-width: 560px; } }
+/* a stage photo in Work in progress: removed on its stage, not here */
+.pgrid-wrap.editing .pg-tile.pg-fixed { opacity: .45; }

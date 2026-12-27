@@ -494,11 +494,14 @@ export async function render(page, [id]) {
     : null;
   // Images: references, work in progress and the final piece, each with its own add and remove.
   const IMG_KINDS = [['reference', 'Reference'], ['wip', 'Work in progress'], ['final', 'Final piece']];
+  // Photos taken at any stage before the last one (a firing, a glaze test) are work in progress too.
+  // They show here, and in Pieces → Studio, and stay looked after on their stage.
+  const stagePhotos = stages.slice(0, -1).flatMap((st) => (st.media || []).filter((m) => (m.mime || 'image/').startsWith('image/')).map((m) => ({ ...m, stage_name: st.name })));
   const refs = h('section', null, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Images')),
     h('div', { class: 'panel pad pj-images' }, IMG_KINDS.map(([k, label]) => h('div', { class: 'pj-imgs' },
-      h('h3', null, label, byKind[k].length ? h('span', { class: 'n' }, byKind[k].length) : ''),
+      h('h3', null, label, (n => n ? h('span', { class: 'n' }, n) : '')(byKind[k].length + (k === 'wip' ? stagePhotos.length : 0))),
       k === 'final' && h('p', { class: 'pj-imgs-hint' }, 'These also go to the Gallery, with the client’s price.'),
-      photoGrid({ media: byKind[k], kind: k, links: { project_id: p.id }, title: `${p.name} · ${label}`, onChange: () => store.changed() }).el))));
+      photoGrid({ media: byKind[k], fixed: k === 'wip' ? stagePhotos : [], kind: k, links: { project_id: p.id }, title: `${p.name} · ${label}`, onChange: () => store.changed() }).el))));
 
   // ---------------------------------------------------------------- sync stages with another project
   // A small project usually rides along with a bulk one so they fire together. Syncing copies the bulk

@@ -84,8 +84,10 @@ export function chooseFiles({ camera = false, multiple = true, accept = 'image/*
 
 // One grid of photos that is also where you add and remove them.
 // Tap a photo to view it; "Add or remove images" puts a ✕ on each photo and an "Add images" link below.
-export function photoGrid({ media = [], kind, links, title = '', onChange }) {
-  let items = media.map((m) => ({ media: m }));
+// fixed: photos shown here but looked after elsewhere (stage photos in Work in progress): no remove button
+export function photoGrid({ media = [], fixed = [], kind, links, title = '', onChange }) {
+  let items = [...media.map((m) => ({ media: m })), ...fixed.map((m) => ({ media: m, fixed: true }))]
+    .sort((a, b) => String(b.media.created_at || '').localeCompare(String(a.media.created_at || '')));
   let editing = false, changed = false;
   const grid = h('div', { class: 'pgrid' });
   const bar = h('div', { class: 'pgrid-bar' });
@@ -97,8 +99,9 @@ export function photoGrid({ media = [], kind, links, title = '', onChange }) {
       const tile = h('div', { class: 'pg-tile' + (it.busy ? ' busy' : '') },
         it.preview ? h('img', { src: it.preview, alt: '' }) : simg(it.media.thumb_path || it.media.path, { alt: '' }));
       if (it.busy) tile.append(h('div', { class: 'busy' }, h('div', { class: 'spinner' })));
-      else if (editing) tile.append(h('button', { type: 'button', class: 'pg-x', 'aria-label': 'Remove image', onclick: () => remove(it) }, icon('x')));
-      else tile.onclick = () => { const ok = items.filter((x) => x.media); lightbox(ok.map((x) => ({ ...x.media, title })), ok.indexOf(it)); };
+      else if (editing && !it.fixed) tile.append(h('button', { type: 'button', class: 'pg-x', 'aria-label': 'Remove image', onclick: () => remove(it) }, icon('x')));
+      else if (editing) tile.classList.add('pg-fixed');
+      else tile.onclick = () => { const ok = items.filter((x) => x.media); lightbox(ok.map((x) => ({ ...x.media, title: x.media.stage_name ? `${title}, ${x.media.stage_name}` : title })), ok.indexOf(it)); };
       return tile;
     }));
     grid.classList.toggle('hidden', !shown.length);
