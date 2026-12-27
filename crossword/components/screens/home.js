@@ -1,9 +1,9 @@
-import { h } from '../dom.js?v=mx3jm2yn';
-import { LOGO_SVG } from '../logo.js?v=mx3jm2yn';
-import { ICONS } from '../icons.js?v=mx3jm2yn';
-import { homeScene } from '../homeScene.js?v=mx3jm2yn';
-import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx3jm2yn';
-import { JOURNEY_COUNT, bandOf, dailyFor } from '../../data/index.js?v=mx3jm2yn';
+import { h } from '../dom.js?v=mx46k5ok';
+import { LOGO_SVG } from '../logo.js?v=mx46k5ok';
+import { ICONS } from '../icons.js?v=mx46k5ok';
+import { homeScene } from '../homeScene.js?v=mx46k5ok';
+import { dateKey, formatDate, formatTime } from '../../engine/dates.js?v=mx46k5ok';
+import { JOURNEY_COUNT, bandOf, dailyFor, journeyLevel } from '../../data/index.js?v=mx46k5ok';
 
 /** The Let's Play Crossword emblem (see components/logo.js). */
 export function logo({ small = false } = {}) {
@@ -30,34 +30,59 @@ export function HomeScreen(app) {
   const pct = prog && prog.fills ? Math.round(100 * (prog.fills.replace(/[#.]/g, '').length / Math.max(1, prog.fills.replace(/#/g, '').length))) : 0;
   const statusText = { new: 'New puzzle today', progress: `In progress · ${pct}%`, done: `Solved in ${formatTime(done ? done.time : 0)}` }[status];
 
-  const thumb = h('div', { class: 'cw-hero-thumb', html: ICONS.calendar });
-  const meta = h('small', { class: 'cw-daily-status' }, statusText);
-  const hero = h('div', { class: `cw-hero cw-card--daily is-${status}` },
-    h('div', { class: 'cw-hero-info' },
-      thumb,
-      h('div', { class: 'cw-hero-text' },
-        h('span', {}, 'Daily Crossword'),
-        h('b', {}, formatDate(today, { weekday: 'long', day: 'numeric', month: 'short' })),
-        meta),
-      streak ? h('span', { class: 'cw-streak', title: 'Daily streak', 'aria-label': `${streak} day streak`, html: `${ICONS.flame}<b>${streak}</b>` }) : null),
-    h('button', { class: `cw-btn cw-play-btn ${done ? 'cw-btn--sky' : 'cw-btn--primary'} cw-btn--block`, type: 'button', onclick: () => app.openDaily() },
-      h('span', {}, done ? 'View' : prog ? 'Continue' : 'Play'), h('span', { html: done ? ICONS.eye : ICONS.play })));
-  dailyFor(today).then((p) => {
-    thumb.replaceChildren(miniGrid(p));
-    meta.textContent = p.theme && status !== 'done' ? `${statusText} · ${p.theme}` : statusText;
-  }).catch(() => {});
-
   const cur = st.currentLevel(JOURNEY_COUNT);
   const solvedN = st.journeyCount();
   const allDone = solvedN >= JOURNEY_COUNT;
+  const openJourney = () => (allDone ? app.show('journey') : app.openLevel(cur));
+  const streakChip = streak ? h('span', { class: 'cw-streak', title: 'Daily streak', 'aria-label': `${streak} day streak`, html: `${ICONS.flame}<b>${streak}</b>` }) : null;
+  const dateLabel = formatDate(today, { weekday: 'long', day: 'numeric', month: 'short' });
+
+  // Once today's daily is solved (and the Journey still has levels left),
+  // the Journey becomes the hero and the daily drops into the list below.
+  const journeyHero = done && !allDone;
+
+  let hero;
+  if (journeyHero) {
+    const thumb = h('div', { class: 'cw-hero-thumb', html: ICONS.map });
+    hero = h('div', { class: 'cw-hero cw-card--journey' },
+      h('div', { class: 'cw-hero-info' },
+        thumb,
+        h('div', { class: 'cw-hero-text' },
+          h('span', {}, 'Journey'),
+          h('b', {}, `Level ${cur}`),
+          h('small', { class: 'cw-journey-status' }, `${bandOf(cur).name} · ${solvedN}/${JOURNEY_COUNT} solved`)),
+        streakChip),
+      h('button', { class: 'cw-btn cw-play-btn cw-btn--primary cw-btn--block', type: 'button', onclick: openJourney },
+        h('span', {}, 'Play'), h('span', { html: ICONS.play })));
+    journeyLevel(cur).then((p) => thumb.replaceChildren(miniGrid(p))).catch(() => {});
+  } else {
+    const thumb = h('div', { class: 'cw-hero-thumb', html: ICONS.calendar });
+    const meta = h('small', { class: 'cw-daily-status' }, statusText);
+    hero = h('div', { class: `cw-hero cw-card--daily is-${status}` },
+      h('div', { class: 'cw-hero-info' },
+        thumb,
+        h('div', { class: 'cw-hero-text' },
+          h('span', {}, 'Daily Crossword'),
+          h('b', {}, dateLabel),
+          meta),
+        streakChip),
+      h('button', { class: `cw-btn cw-play-btn ${done ? 'cw-btn--sky' : 'cw-btn--primary'} cw-btn--block`, type: 'button', onclick: () => app.openDaily() },
+        h('span', {}, done ? 'View' : prog ? 'Continue' : 'Play'), h('span', { html: done ? ICONS.eye : ICONS.play })));
+    dailyFor(today).then((p) => {
+      thumb.replaceChildren(miniGrid(p));
+      meta.textContent = p.theme && status !== 'done' ? `${statusText} · ${p.theme}` : statusText;
+    }).catch(() => {});
+  }
+
   const tile = (kind, title, stat, icon, onclick) => h('button', { class: `cw-mode cw-mode--${kind}`, type: 'button', onclick },
     h('span', { class: 'cw-mode-badge', html: icon }),
     h('b', { class: 'cw-mode-title' }, title),
     h('small', { class: 'cw-mode-stat' }, stat),
     h('span', { class: 'cw-mode-go', html: ICONS.next }));
   const modes = h('div', { class: 'cw-mode-list' },
-    tile('journey', 'Journey', allDone ? `${JOURNEY_COUNT}/${JOURNEY_COUNT} done` : `Level ${cur} · ${bandOf(cur).name}`, ICONS.map,
-      () => (allDone ? app.show('journey') : app.openLevel(cur))),
+    journeyHero
+      ? tile('daily', 'Daily', `Solved · ${formatTime(done.time)}`, ICONS.calendar, () => app.openDaily())
+      : tile('journey', 'Journey', allDone ? `${JOURNEY_COUNT}/${JOURNEY_COUNT} done` : `Level ${cur} · ${bandOf(cur).name}`, ICONS.map, openJourney),
     tile('levels', 'All levels', `${solvedN}/${JOURNEY_COUNT}`, ICONS.list, () => app.show('journey')),
     tile('stats', 'Statistics', `${st.stats().solved} solved`, ICONS.stats, () => app.show('stats')));
 

@@ -247,10 +247,12 @@ await scenario('daily: solve, celebrate once, streak, persistence, no reset on r
   assert.match(await page.locator('.cw-result-line').innerText(), /30 November/);
   assert.match(await page.locator('.cw-result-streak').innerText(), /1 day streak/);
   await page.click('text=Back home');
-  assert.match(await page.locator('.cw-daily-status').innerText(), /Solved in/);
+  // once today's daily is solved, the Journey takes over the hero card
+  await page.waitForSelector('.cw-card--journey');
+  assert.match(await page.locator('.cw-mode--daily').innerText(), /Solved/);
   // refresh / reopen: still solved, no second celebration
   await page.reload(); await page.waitForFunction(() => window.__cwBooted); await page.waitForTimeout(300);
-  await page.click('.cw-card--daily .cw-btn');
+  await page.click('.cw-mode--daily');
   await page.waitForSelector('.cw-done-banner');
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('.cw-modal--result').count(), 0, 'no celebration on reopen');
