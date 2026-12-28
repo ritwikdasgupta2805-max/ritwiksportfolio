@@ -84,7 +84,7 @@ with sync_playwright() as p:
     assert pg.locator('h1', has_text='Update the database').count() == 1
     pg.screenshot(path='/tmp/update_screen.png')
     pg.get_by_role('button', name='Continue anyway').click(); pg.wait_for_selector('.fab')
-    sql("update schema_info set version = 39")
+    sql("update schema_info set version = 40")
     pg.reload(); pg.wait_for_selector('.fab'); assert pg.locator('h1', has_text='Update the database').count() == 0
     print('version check OK')
 

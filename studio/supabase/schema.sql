@@ -2449,6 +2449,47 @@ alter table public.firings add column if not exists auto_logged boolean not null
 alter table public.project_stages add column if not exists firing_id uuid references public.firings(id) on delete set null;
 create index if not exists project_stages_firing_idx on public.project_stages (firing_id) where firing_id is not null;
 
+-- v40: a firing logged by a stage starts with the studio's usual settings (bisque: cone 06, no preheat, no hold;
+-- glaze: cone 6, no preheat, 10 min hold) and the next firing number. auto_no keeps the number it was given, so
+-- a firing nobody has changed since is still recognised as untouched (and can go if its stage is undone).
+alter table public.firings add column if not exists auto_no text;
+create or replace function public.firing_preset(ft text, out cone text, out preheat_min int, out hold_min int)
+language sql immutable as $$
+  select case ft when 'bisque' then '06' when 'glaze' then '6' end,
+         case when ft in ('bisque', 'glaze') then 0 end,
+         case ft when 'bisque' then 0 when 'glaze' then 10 end
+$$;
+-- the studio's firing numbers count up (…, 261, 262): the next one
+create or replace function public.next_firing_no() returns text
+language sql stable set search_path = public as $$
+  select (coalesce(max(nullif(left(regexp_replace(firing_no, '\D', '', 'g'), 9), '')::int), 0) + 1)::text
+    from public.firings where deleted_at is null
+$$;
+create or replace function public.firing_next_no() returns text
+language plpgsql stable security invoker set search_path = public as $$
+begin perform public.assert_member(); return public.next_firing_no(); end $$;
+grant execute on function public.firing_next_no() to authenticated;
+-- logged by a stage and nothing changed since: only its presets and its own number
+create or replace function public.firing_untouched(f public.firings) returns boolean
+language sql stable set search_path = public as $$
+  select f.auto_logged and f.speed is null and f.firing_min is null and f.earned is null and coalesce(f.notes, '') = ''
+     and f.transaction_id is null and f.firing_no is not distinct from f.auto_no
+     and (f.cone is null or f.cone is not distinct from (public.firing_preset(f.firing_type)).cone)
+     and (f.preheat_min is null or f.preheat_min is not distinct from (public.firing_preset(f.firing_type)).preheat_min)
+     and (f.hold_min is null or f.hold_min is not distinct from (public.firing_preset(f.firing_type)).hold_min)
+$$;
+create or replace function public.new_auto_firing(d date, ft text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare pr record; n text; fid uuid;
+begin
+  select * into pr from public.firing_preset(ft);
+  n := public.next_firing_no();
+  insert into public.firings (fired_on, firing_type, to_finance, auto_logged, cone, preheat_min, hold_min, firing_no, auto_no)
+  values (d, ft, false, true, pr.cone, pr.preheat_min, pr.hold_min, n, n) returning id into fid;
+  return fid;
+end $$;
+revoke all on function public.new_auto_firing(date, text) from public, anon;
+
 -- which firing a stage name means, if any ('Bisque firing', 'Glaze firing', 'On-glaze / lustre firing')
 create or replace function public.stage_firing_type(n text) returns text
 language sql immutable set search_path = public as $$
@@ -2496,10 +2537,7 @@ begin
   select id into fid from public.firings
    where deleted_at is null and firing_type = ft and fired_on = d
    order by (not auto_logged) desc, created_at limit 1;
-  if fid is null then
-    insert into public.firings (fired_on, firing_type, to_finance, auto_logged)
-    values (d, ft, false, true) returning id into fid;
-  end if;
+  if fid is null then fid := public.new_auto_firing(d, ft); end if;
   update public.project_stages set firing_id = fid where id = sid;
   return fid;
 end $$;
@@ -2517,9 +2555,7 @@ begin
     was := new.firing_id;
     update public.project_stages set firing_id = null where id = new.id;
     delete from public.firings f
-     where f.id = was and f.auto_logged and not exists (select 1 from public.project_stages where firing_id = was)
-       and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
-       and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
+     where f.id = was and not exists (select 1 from public.project_stages where firing_id = was) and public.firing_untouched(f);
   end if;
   return new;
 end $$;
@@ -2540,23 +2576,28 @@ end $$;
 -- filled anything in and no project is left in it.
 create or replace function public.stage_move_firing(sid uuid, d date) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare ft text; fid uuid; r record;
+declare ft text; fid uuid; cur uuid; r record;
 begin
-  select public.stage_firing_type(name) into ft from public.project_stages where id = sid and status = 'completed';
+  select public.stage_firing_type(name), firing_id into ft, cur from public.project_stages where id = sid and status = 'completed';
   if ft is null or d is null then return null; end if;
   select id into fid from public.firings where deleted_at is null and firing_type = ft and fired_on = d
    order by (not auto_logged) desc, created_at limit 1;
   if fid is null then
-    insert into public.firings (fired_on, firing_type, to_finance, auto_logged) values (d, ft, false, true) returning id into fid;
+    -- nothing on that day yet: if its own firing is untouched and only its projects are in it, the firing
+    -- simply moves to that day (it keeps its number); otherwise a new one is made there
+    if cur is not null and exists (select 1 from public.firings f where f.id = cur and f.deleted_at is null and f.firing_type = ft and public.firing_untouched(f))
+       and not exists (select 1 from public.project_stages where firing_id = cur and id <> sid and follows_stage_id is distinct from sid) then
+      update public.firings set fired_on = d where id = cur;
+      return cur;
+    end if;
+    fid := public.new_auto_firing(d, ft);
   end if;
   for r in select id, firing_id from public.project_stages
             where (id = sid or (follows_stage_id = sid and status = 'completed')) and firing_id is distinct from fid loop
     update public.project_stages set firing_id = fid where id = r.id;
     if r.firing_id is not null then
       delete from public.firings f
-       where f.id = r.firing_id and f.auto_logged and not exists (select 1 from public.project_stages where firing_id = f.id)
-         and f.cone is null and f.speed is null and f.preheat_min is null and f.hold_min is null and f.firing_min is null
-         and f.earned is null and coalesce(f.notes, '') = '' and f.firing_no is null and f.transaction_id is null;
+       where f.id = r.firing_id and not exists (select 1 from public.project_stages where firing_id = f.id) and public.firing_untouched(f);
     end if;
   end loop;
   return fid;
@@ -2588,6 +2629,19 @@ do $$ declare v int := coalesce((select version from public.schema_info where id
   end if;
 end $$;
 
+-- v40, once: firings already logged by stages and left blank get the usual settings and a number, oldest first
+do $$ declare v int := coalesce((select version from public.schema_info where id = 1), 0); r record; pr record; n text; begin
+  if v < 40 then
+    for r in select id, firing_type from public.firings
+              where deleted_at is null and auto_logged and firing_no is null and cone is null and preheat_min is null and hold_min is null
+              order by fired_on, created_at loop
+      select * into pr from public.firing_preset(r.firing_type);
+      n := public.next_firing_no();
+      update public.firings set cone = pr.cone, preheat_min = pr.preheat_min, hold_min = pr.hold_min, firing_no = n, auto_no = n where id = r.id;
+    end loop;
+  end if;
+end $$;
+
 -- the firings list says which projects were in each firing
 create or replace function public.me_data() returns jsonb
 language plpgsql stable security invoker set search_path = public as $$
@@ -2608,7 +2662,7 @@ begin
   );
 end $$;
 
-insert into public.schema_info (id, version) values (1, 39)
+insert into public.schema_info (id, version) values (1, 40)
 on conflict (id) do update set version = greatest(public.schema_info.version, excluded.version), applied_at = now();
 
 -- ---- backups: everything, including deleted records and the list of photos. Only the backup job

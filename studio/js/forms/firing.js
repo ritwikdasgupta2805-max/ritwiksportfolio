@@ -1,10 +1,10 @@
 // Record a kiln firing: date (today, editable), the number you use, then pills.
-// Durations are set on hour and minute wheels; costs and durations start empty.
+// Durations are typed as hours and minutes; costs and durations start empty. A new firing gets the next number.
 import { DELETE, addDelete } from '../delete.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
 import { icon } from '../icons.js';
-import { h, clear, sheet, field, input, textarea, seg, chipChoice, toast, toastError, todayISO, paise, toRupeeString, confirmSheet } from '../ui.js';
+import { h, sheet, field, input, textarea, seg, chipChoice, toast, toastError, todayISO, paise, toRupeeString, confirmSheet } from '../ui.js';
 
 export const FIRING_TYPES = [['bisque', 'Bisque'], ['glaze', 'Glaze'], ['on_glaze', 'On-glaze']];
 export const CONES = [['04', 'Cone 04'], ['06', 'Cone 06'], ['6', 'Cone 6'], ['018', 'Cone 018']];
@@ -18,53 +18,21 @@ export function fmtDur(min) {
   return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
 }
 
-// A time you tap to set: shows "8 h 30 min", opens hour and minute wheels.
+// A time typed as hours and minutes, in two small boxes: "8" h "30" min. Both empty means not filled in.
 function durationInput(minutes, title) {
-  let val = minutes ?? null;
-  const btn = h('button', { type: 'button', class: 'dur-btn' });
-  const show = () => {
-    btn.classList.toggle('empty', val == null);
-    clear(btn, val == null ? 'Set' : fmtDur(val), icon('clock'));
-    btn.setAttribute('aria-label', `${title}: ${val == null ? 'not set' : fmtDur(val)}. Change`);
+  const digits = (el) => el.addEventListener('input', () => { const v = el.value.replace(/\D/g, '').slice(0, 3); if (v !== el.value) el.value = v; });
+  const hI = input({ inputmode: 'numeric', placeholder: '–', 'aria-label': `${title}, hours`, value: minutes != null ? String(Math.floor(minutes / 60)) : '' });
+  const mI = input({ inputmode: 'numeric', placeholder: '–', 'aria-label': `${title}, minutes`, value: minutes != null ? String(Math.round(minutes % 60)) : '' });
+  digits(hI); digits(mI);
+  const el = h('div', { class: 'dur-fields' },
+    h('label', { class: 'dur-part' }, hI, h('span', null, 'h')),
+    h('label', { class: 'dur-part' }, mI, h('span', null, 'min')));
+  el.get = () => {
+    const a = hI.value.trim(), b = mI.value.trim();
+    if (!a && !b) return null;
+    return (parseInt(a || '0', 10) || 0) * 60 + (parseInt(b || '0', 10) || 0);
   };
-  btn.onclick = async () => { const v = await pickDuration(title, val); if (v !== undefined) { val = v; show(); } };
-  show();
-  btn.get = () => val;
-  return btn;
-}
-
-function wheel(values, cur, fmt) {
-  const ROW = 44;
-  const list = h('div', { class: 'wheel-list', tabindex: 0, role: 'listbox' },
-    h('div', { class: 'wheel-pad' }), values.map((v) => h('div', { class: 'wheel-item', role: 'option', dataset: { v } }, fmt(v))), h('div', { class: 'wheel-pad' }));
-  let idx = Math.max(0, values.indexOf(cur));
-  const mark = () => list.querySelectorAll('.wheel-item').forEach((el, i) => { el.classList.toggle('on', i === idx); el.setAttribute('aria-selected', i === idx); });
-  let t;
-  list.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { idx = Math.min(values.length - 1, Math.max(0, Math.round(list.scrollTop / ROW))); mark(); }, 60); });
-  list.addEventListener('click', (e) => { const it = e.target.closest('.wheel-item'); if (it) list.scrollTo({ top: [...list.querySelectorAll('.wheel-item')].indexOf(it) * ROW, behavior: 'smooth' }); });
-  list.addEventListener('keydown', (e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (d) { e.preventDefault(); list.scrollTo({ top: Math.min(values.length - 1, Math.max(0, idx + d)) * ROW, behavior: 'smooth' }); } });
-  requestAnimationFrame(() => requestAnimationFrame(() => { list.scrollTop = idx * ROW; mark(); }));
-  return { el: list, get: () => values[idx] };
-}
-
-// Resolves to minutes, null (cleared) or undefined (closed without changing).
-function pickDuration(title, minutes) {
-  return new Promise((resolve) => {
-    let out;
-    const m0 = minutes ?? 0;
-    const mins = Array.from({ length: 12 }, (_, i) => i * 5);
-    if (!mins.includes(m0 % 60)) mins.push(m0 % 60), mins.sort((a, b) => a - b);
-    const H = wheel(Array.from({ length: 37 }, (_, i) => i), Math.floor(m0 / 60), (v) => String(v));
-    const M = wheel(mins, m0 % 60, (v) => String(v).padStart(2, '0'));
-    const body = h('div', { class: 'dur-pick' },
-      h('div', { class: 'wheels' }, h('div', { class: 'wheel-band', 'aria-hidden': 'true' }),
-        h('div', { class: 'wheel' }, H.el, h('span', { class: 'wheel-unit' }, 'hours')),
-        h('div', { class: 'wheel' }, M.el, h('span', { class: 'wheel-unit' }, 'min'))));
-    const s = sheet({ title, body,
-      foot: [h('button', { type: 'button', class: 'btn primary', onclick: () => { out = H.get() * 60 + M.get(); s.close(); } }, 'Done')],
-      onClose: () => resolve(out) });
-    if (minutes != null) s.headActions.append(h('button', { type: 'button', class: 'btn sm', onclick: () => { out = null; s.close(); } }, 'Clear'));
-  });
+  return el;
 }
 
 export function openFiringForm(existing = null, preset = {}) {
@@ -72,7 +40,7 @@ export function openFiringForm(existing = null, preset = {}) {
     let saved = null, s = null;
     const f = existing || preset || {};
     const dateI = input({ type: 'date', value: f.fired_on || todayISO() });
-    const noI = input({ value: f.firing_no || '', placeholder: 'e.g. 24', inputmode: 'text' });
+    const noI = input({ value: f.firing_no || '', placeholder: '–', inputmode: 'numeric' });
     let type = f.firing_type || null, cone = f.cone || null, speed = f.speed || null;
     const typeC = chipChoice(FIRING_TYPES, type, (v) => { type = v; fType.setError(''); }, { allowClear: false });
     const coneC = chipChoice(CONES, cone, (v) => { cone = v; });
@@ -116,6 +84,8 @@ export function openFiringForm(existing = null, preset = {}) {
       field('Notes', notesI, { optional: true, full: true }));
 
     s = sheet({ draft: existing || Object.keys(preset || {}).length ? null : 'firing', title: existing ? 'Edit firing' : 'Record a firing', body: form, foot: [save], onClose: () => resolve(saved) });
+    // a new firing: the studio's numbers count up, so offer the next one (she can change it)
+    if (!existing && !f.firing_no) api.rpc('firing_next_no').then((n) => { if (n && !noI.value) noI.value = n; }).catch(() => {});
     if (existing) addDelete(s, 'Delete firing', (sh) => DELETE.firing(f, sh));
   });
 }
