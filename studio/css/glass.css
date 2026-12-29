@@ -328,8 +328,8 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 /* ---------------- pop-ups: a clear pane that floats just inside the screen, as in iOS 27; the page glows through it.
    (The one place this file sets sizes: the pane itself, and the choices inside it.) */
 .scrim { background: rgba(30, 24, 40, .2); transition: opacity .36s var(--settle); }
-.sheet { background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(248, 247, 251, .82) 45%, rgba(248, 247, 251, .78));
-  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); transition: transform .36s var(--settle); will-change: transform;
+.sheet { background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(248, 247, 251, .66) 45%, rgba(248, 247, 251, .62));
+  -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%); transition: transform .36s var(--settle); will-change: transform;
   --ink-3: #57535F; }
 .sheet.on, .sheet.on ~ .sheet.on { box-shadow: inset 1px 1.5px 1px rgba(255, 255, 255, .95), inset -1px -1px 1px rgba(255, 255, 255, .6), inset 0 0 18px rgba(255, 255, 255, .35),
     0 0 0 .6px rgba(40, 32, 50, .3), 0 24px 60px -18px rgba(30, 24, 40, .5); }
@@ -437,7 +437,7 @@ table.t th { background: color-mix(in srgb, var(--glaze) 11%, white); color: col
 /* ---------------- a pop-up opened from a coloured card is that card opened up: same pastel, same wave in the corner and
    same deep text, with the lists on clean white glass on top. Still a little see-through at the edges. */
 .sheet.tone-notes { --a: #FFF0D3; --b: #FFE3B3; --tx: #843000; --pop: #F09A1A; --cut: none; --ic: none; }
-.sheet.toned { --pane: linear-gradient(180deg, color-mix(in srgb, var(--b) 95%, transparent) 0, color-mix(in srgb, var(--a) 95%, transparent) 260px, color-mix(in srgb, color-mix(in srgb, var(--a) 62%, white) 93%, transparent) 100%);
+.sheet.toned { --pane: linear-gradient(180deg, color-mix(in srgb, var(--b) 84%, transparent) 0, color-mix(in srgb, var(--a) 82%, transparent) 260px, color-mix(in srgb, color-mix(in srgb, var(--a) 62%, white) 78%, transparent) 100%);
   background: linear-gradient(180deg, rgba(255, 255, 255, .8) 0, rgba(255, 255, 255, 0) 12px), var(--cut) right top / var(--wave, 206px) auto no-repeat, var(--pane); color: var(--ink); }
 .sheet.toned .sheet-head h2, .sheet.toned .bd-total, .sheet.toned .bd-total.in, .sheet.toned .bd-total.out, .sheet.toned .bd-sec h3 { color: var(--tx); }
 .sheet.toned .bd-total span, .sheet.toned .bd-foot { color: color-mix(in srgb, var(--tx) 84%, transparent); }
