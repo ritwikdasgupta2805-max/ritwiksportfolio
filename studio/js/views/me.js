@@ -212,8 +212,8 @@ function monthCells(y, m, byDay, small, onDay) {
     const fill = cols.length > 1 ? `conic-gradient(from 225deg, ${cols.map((c, i) => `${c} ${(i * 100) / cols.length}% ${((i + 1) * 100) / cols.length}%`).join(', ')})` : cols[0];
     const cls = 'kc-d' + (fs.length ? ' on' : '') + (iso === today ? ' now' : '');
     const label = fs.length ? `${d} ${MONTHS[m - 1]}: ${kinds.map((k) => FIRING_TYPES.find(([x]) => x === k)?.[1].toLowerCase()).join(' and ')} firing` : `${d} ${MONTHS[m - 1]}`;
-    cells.push(small || !fs.length
-      ? h('span', { class: cls, style: fill ? { '--kc': fill } : null, 'aria-label': label }, String(d))
+    cells.push(small ? h('span', { class: cls, style: fill ? { '--kc': fill } : null, 'aria-hidden': 'true' })
+      : !fs.length ? h('span', { class: cls, 'aria-label': label }, String(d))
       : h('button', { type: 'button', class: cls, style: { '--kc': fill }, 'aria-label': label, onclick: () => onDay(fs) }, String(d)));
   }
   return cells;
@@ -228,8 +228,14 @@ function firingCalendar(list, mode, y, m, toMonth) {
         h('div', { class: 'kc-grid kc-week' }, WEEK.map((w) => h('span', null, w))),
         h('div', { class: 'kc-grid' }, monthCells(y, m, byDay, false, open)), legend)
     : h('div', { class: 'panel kc kc-year' },
-        h('div', { class: 'kc-months' }, MONTHS.map((name, i) => h('button', { type: 'button', class: 'kc-mini', 'aria-label': `Show ${name}`, onclick: () => toMonth(i + 1) },
-          h('b', null, name.slice(0, 3)), h('div', { class: 'kc-grid' }, monthCells(y, i + 1, byDay, true))))), legend);
+        h('div', { class: 'kc-months' }, MONTHS.map((name, i) => {
+          const pre = `${y}-${String(i + 1).padStart(2, '0')}`;
+          const n = list.filter((f) => f.fired_on.startsWith(pre)).length;
+          const future = pre > today.slice(0, 7);
+          return h('button', { type: 'button', class: 'kc-mini' + (future ? ' later' : '') + (n ? '' : ' none'), 'aria-label': `${name}: ${plural(n, 'firing')}. Show ${name}`, onclick: () => toMonth(i + 1) },
+            h('span', { class: 'kc-mh' }, h('b', null, name.slice(0, 3)), n ? h('small', null, String(n)) : ''),
+            h('div', { class: 'kc-grid' }, monthCells(y, i + 1, byDay, true)));
+        })), legend);
   return h('section', { class: 'kc-sec' }, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Calendar')), body);
 }
 
