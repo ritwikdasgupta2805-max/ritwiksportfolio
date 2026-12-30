@@ -37,9 +37,9 @@ with sync_playwright() as p:
     pg.locator('.log-wrap').evaluate('e=>e.scrollLeft=400'); pg.wait_for_timeout(200)
     pg.locator('.log-wrap').screenshot(path='/tmp/me_log_scrolled.png')
     # year view
-    pg.locator('.period .view-pick').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='Whole year').click(); pg.wait_for_timeout(500)
+    pg.locator('.fire-period .view-pick').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name=re.compile(r'^This year')).click(); pg.wait_for_timeout(500)
     assert 'Busiest month' in pg.locator('.me-firings').inner_text()
-    pg.locator('.period .view-pick').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.get_by_role('button', name='One month').click(); pg.wait_for_timeout(400)
+    pg.locator('.fire-period .view-pick').click(); pg.wait_for_timeout(400); pg.locator('.sheet.on').last.locator('.vp-chips .chip').first.click(); pg.wait_for_timeout(400)
     # edit a firing via row tap
     pg.locator('table.log tbody tr').first.click(); pg.wait_for_timeout(500); s=sheet(pg)
     assert s.locator('h2', has_text='Edit firing').count()==1; s.get_by_role('button', name='Close').click(); pg.wait_for_timeout(400)

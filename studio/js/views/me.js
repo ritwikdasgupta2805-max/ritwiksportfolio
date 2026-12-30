@@ -149,19 +149,26 @@ function firingsView(all, redraw) {
   const prevName = mode === 'month' ? MONTHS[pm - 1] : String(py);
   const prev = prevList.length || mode === 'month' ? stats(prevList) : null;
 
-  const step = (d) => {
-    if (mode === 'year') state.y += d;
-    else { state.m += d; if (state.m < 1) { state.m = 12; state.y--; } if (state.m > 12) { state.m = 1; state.y++; } }
-    redraw(Math.sign(d));
+  // The same picker as Finance: one pill ("Dec 2026" or "2026"), a Show sheet with whole years
+  // and every month since the first firing as chips.
+  const yNow = +today.slice(0, 4);
+  const firstYm = all.reduce((acc, f) => (f.fired_on < acc ? f.fired_on : acc), today).slice(0, 7);
+  const monthOpts = [];
+  for (let yy = yNow, mm = +today.slice(5, 7); `${yy}-${String(mm).padStart(2, '0')}` >= firstYm;) {
+    monthOpts.push([`m:${yy}-${mm}`, `${MONTHS[mm - 1]} ${yy}`]);
+    if (--mm < 1) { mm = 12; yy--; }
+  }
+  const yearOpts = [['y:' + yNow, `This year (${yNow})`], ['y:' + (yNow - 1), `Last year (${yNow - 1})`]];
+  if (+firstYm.slice(0, 4) < yNow - 1) for (let yy = yNow - 2; yy >= +firstYm.slice(0, 4); yy--) yearOpts.push(['y:' + yy, String(yy)]);
+  const cur0 = mode === 'month' ? `m:${y}-${m}` : `y:${y}`;
+  const pick = (v) => {
+    if (v.startsWith('y:')) { state.mode = 'year'; state.y = +v.slice(2); }
+    else { const [yy, mm] = v.slice(2).split('-').map(Number); state.mode = 'month'; state.y = yy; state.m = mm; }
+    redraw(0);
   };
-  const atNow = mode === 'year' ? y >= +today.slice(0, 4) : (y > +today.slice(0, 4) || (y === +today.slice(0, 4) && m >= +today.slice(5, 7)));
-  // arrows step through time; tapping the month or year switches between a month and the whole year
-  const period = h('div', { class: 'period' },
-    h('div', { class: 'stepper-nav' },
-      h('button', { class: 'icon-btn', 'aria-label': 'Earlier', onclick: () => step(-1) }, icon('left')),
-      viewPicker(mode === 'month' ? `${MONTHS[m - 1]} ${y}` : String(y), 'Show', [
-        { options: [['month', 'One month'], ['year', 'Whole year']], value: mode, onPick: (v) => { state.mode = v; redraw(0); } }]),
-      h('button', { class: 'icon-btn', 'aria-label': 'Later', disabled: atNow || undefined, onclick: () => step(1) }, icon('right'))));
+  const period = h('div', { class: 'fire-period fin-pick' }, viewPicker(mode === 'month' ? `${MONTHS[m - 1].slice(0, 3)} ${y}` : String(y), 'Show', [
+    { label: 'Whole year', options: yearOpts, value: cur0, onPick: pick },
+    { label: 'One month', options: monthOpts, value: cur0, compact: true, onPick: pick }]));
 
   const maxN = Math.max(1, ...FIRING_TYPES.map(([k]) => cur.by[k].n));
   const summary = h('section', { class: 'panel fire-sum' },
