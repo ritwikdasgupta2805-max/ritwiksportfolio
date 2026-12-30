@@ -785,4 +785,5 @@ button.kc-d.on:active { transform: scale(.92); }
 .me-firings button.row { width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
 .me-firings button.row:active { background: rgba(0, 0, 0, .035); }
 /* Kiln firings: the period pill sits at the right, as on Finance */
-.fire-period { display: flex; justify-content: flex-end; margin: 0 0 14px; }
+.fire-period { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.fire-period h2.sec { margin: 0; }

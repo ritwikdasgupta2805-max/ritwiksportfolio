@@ -166,7 +166,8 @@ function firingsView(all, redraw) {
     else { const [yy, mm] = v.slice(2).split('-').map(Number); state.mode = 'month'; state.y = yy; state.m = mm; }
     redraw(0);
   };
-  const period = h('div', { class: 'fire-period fin-pick' }, viewPicker(mode === 'month' ? `${MONTHS[m - 1].slice(0, 3)} ${y}` : String(y), 'Show', [
+  // the first section gets a title like the ones below it (Highlights, Firing log, Calendar), the picker beside it
+  const period = h('div', { class: 'fire-period fin-pick' }, h('h2', { class: 'sec' }, 'Overview'), viewPicker(mode === 'month' ? `${MONTHS[m - 1].slice(0, 3)} ${y}` : String(y), 'Show', [
     { label: 'Whole year', options: yearOpts, value: cur0, onPick: pick },
     { label: 'One month', options: monthOpts, value: cur0, compact: true, onPick: pick }]));
 
