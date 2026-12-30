@@ -17,12 +17,9 @@ with sync_playwright() as p:
         pg.locator('.fab').click(); pg.wait_for_timeout(500); s=sheet(pg)
         lab(s,'Firing no.').fill('F'+cost[:2])
         s.locator('.choice-row .chip', has_text=typ).first.click(); s.locator('.choice-row .chip', has_text=cone).click(); s.locator('.choice-row .chip', has_text=re.compile('^'+speed+'$')).click()
-        def setdur(i, minutes):
-            s.locator('.dur-btn').nth(i).click(); pg.wait_for_timeout(500); w=sheet(pg)
-            for j, v in enumerate([minutes // 60, minutes % 60]):
-                lst=w.locator('.wheel-list').nth(j)
-                lst.evaluate('(e, v) => { const it=[...e.querySelectorAll(".wheel-item")].findIndex(x => +x.dataset.v === v); e.scrollTop = it * 44; }', v)
-            pg.wait_for_timeout(300); w.get_by_role('button', name='Done').click(); pg.wait_for_timeout(450)
+        def setdur(i, minutes):   # each duration is two boxes: hours, minutes
+            box=s.locator('.dur-fields').nth(i).locator('input')
+            box.nth(0).fill(str(minutes // 60)); box.nth(1).fill(str(minutes % 60))
         if pre: setdur(0, int(float(pre)*60) if preu=='hrs' else int(pre))
         if hold: setdur(1, int(hold))
         setdur(2, int(float(ft)*60))
