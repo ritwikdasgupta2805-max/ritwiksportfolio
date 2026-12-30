@@ -749,3 +749,31 @@ svg.chart.bar-done .bar, svg.chart.bar-done .hbar, svg.chart.bar-done .line { an
 .dur-part { position: relative; display: block; min-width: 0; }
 .dur-part input { width: 100%; box-sizing: border-box; padding-right: 38px !important; font-variant-numeric: tabular-nums; }
 .dur-part span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--ink-3, #8a8a8e); pointer-events: none; }
+
+/* Kiln firings: calendar of firing days (bottom of the tab) */
+.kc-sec { margin-top: 26px; }
+.kc { padding: 14px 12px 14px; }
+.kc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 0; justify-items: center; }
+.kc-week { margin-bottom: 6px; }
+.kc-week span { font-size: 12px; font-weight: 600; color: var(--ink-3, #6e6e73); }
+.kc-d { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 0; padding: 0;
+  font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink); background: none; -webkit-tap-highlight-color: transparent; }
+.kc-d.blank { visibility: hidden; }
+.kc-d.now { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 700; }
+.kc-d.on { background: var(--kc); color: #fff; font-weight: 700; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 10px -5px rgba(0, 0, 0, .35); transition: transform .15s; }
+.kc-d.on.now { box-shadow: 0 0 0 2px var(--white, #fff), 0 0 0 3.5px var(--ink); }
+button.kc-d.on:active { transform: scale(.92); }
+.kc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--ink-3, #6e6e73); }
+.kc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.kc-legend i { width: 10px; height: 10px; border-radius: 50%; }
+/* the whole year: twelve small months, three across */
+.kc-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+.kc-mini { display: flex; flex-direction: column; justify-content: flex-start; align-self: start; border: 0; background: none; padding: 4px 2px; font: inherit; text-align: left; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.kc-mini:active { background: rgba(0, 0, 0, .04); }
+.kc-mini b { display: block; font-size: 13px; margin: 0 0 4px 4px; color: var(--ink); }
+.kc-mini .kc-grid { gap: 1px 0; }
+.kc-mini .kc-d { width: 15px; height: 15px; font-size: 8px; letter-spacing: -.02em; font-weight: 500; color: var(--ink-3, #8a8a8e); }
+.kc-mini .kc-d.on { font-weight: 700; color: #fff; box-shadow: none; }
+.kc-mini .kc-d.now { box-shadow: inset 0 0 0 1px var(--ink); }
+@media (min-width: 720px) { .kc-months { grid-template-columns: repeat(4, minmax(0, 1fr)); } .kc { max-width: 560px; } .kc-year { max-width: none; } }

@@ -193,7 +193,44 @@ function firingsView(all, redraw) {
     period, summary, hl,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Firing log'), record),
     list.length ? firingLog(list) : h('p', { class: 'empty-line' }, mode === 'month' ? `No firings recorded in ${MONTHS[m - 1]}.` : `No firings recorded in ${y}.`),
-    months);
+    months,
+    firingCalendar(list, mode, y, m, (mm) => { state.mode = 'month'; state.m = mm; redraw(0); }));
+}
+
+// Which days the kiln was fired: the month as a calendar (a year as twelve small ones), each firing day
+// filled in its firing's colour; two kinds on one day share the circle. Tap a day to open its firing.
+const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+function monthCells(y, m, byDay, small, onDay) {
+  const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push(h('span', { class: 'kc-d blank', 'aria-hidden': 'true' }));
+  for (let d = 1; d <= days; d++) {
+    const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const fs = byDay.get(iso) || [];
+    const kinds = [...new Set(fs.map((f) => f.firing_type))];
+    const cols = kinds.map((k) => `var(--g-${TYPE_GLAZE[k] || 'cobalt'})`);
+    const fill = cols.length > 1 ? `conic-gradient(from 225deg, ${cols.map((c, i) => `${c} ${(i * 100) / cols.length}% ${((i + 1) * 100) / cols.length}%`).join(', ')})` : cols[0];
+    const cls = 'kc-d' + (fs.length ? ' on' : '') + (iso === today ? ' now' : '');
+    const label = fs.length ? `${d} ${MONTHS[m - 1]}: ${kinds.map((k) => FIRING_TYPES.find(([x]) => x === k)?.[1].toLowerCase()).join(' and ')} firing` : `${d} ${MONTHS[m - 1]}`;
+    cells.push(small || !fs.length
+      ? h('span', { class: cls, style: fill ? { '--kc': fill } : null, 'aria-label': label }, String(d))
+      : h('button', { type: 'button', class: cls, style: { '--kc': fill }, 'aria-label': label, onclick: () => onDay(fs) }, String(d)));
+  }
+  return cells;
+}
+function firingCalendar(list, mode, y, m, toMonth) {
+  const byDay = new Map();
+  list.forEach((f) => { if (!byDay.has(f.fired_on)) byDay.set(f.fired_on, []); byDay.get(f.fired_on).push(f); });
+  const open = (fs) => import('../forms/firing.js').then((mm) => mm.openFiringForm(fs[0]));
+  const legend = h('div', { class: 'kc-legend' }, FIRING_TYPES.map(([k, l]) => h('span', null, h('i', { style: { background: `var(--g-${TYPE_GLAZE[k]})` } }), l)));
+  const body = mode === 'month'
+    ? h('div', { class: 'panel kc' },
+        h('div', { class: 'kc-grid kc-week' }, WEEK.map((w) => h('span', null, w))),
+        h('div', { class: 'kc-grid' }, monthCells(y, m, byDay, false, open)), legend)
+    : h('div', { class: 'panel kc kc-year' },
+        h('div', { class: 'kc-months' }, MONTHS.map((name, i) => h('button', { type: 'button', class: 'kc-mini', 'aria-label': `Show ${name}`, onclick: () => toMonth(i + 1) },
+          h('b', null, name.slice(0, 3)), h('div', { class: 'kc-grid' }, monthCells(y, i + 1, byDay, true))))), legend);
+  return h('section', { class: 'kc-sec' }, h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Calendar')), body);
 }
 
 // Dates down the left (they stay put while you scroll sideways), details across.
