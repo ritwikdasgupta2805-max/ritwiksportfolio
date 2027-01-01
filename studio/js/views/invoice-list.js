@@ -1,12 +1,12 @@
 // Invoices list, shown in Finance beside Transactions. Phones get one card per invoice
 // (number and client, date and status, amount on the right); computers keep the full table.
-import { h, clear, paise, inr, fmtDate, METHODS, plural } from '../ui.js';
+import { h, clear, quietMoney, paise, inr, fmtDate, METHODS, plural } from '../ui.js';
 import { icon } from '../icons.js';
 import { STATUS } from '../invoice/model.js';
 
 export function invoicesView(all) {
   // One list: anything still owed ranks first, then everything paid. No section headings.
-  if (!all.length) return h('div', { class: 'me-invoices' }, h('p', { class: 'lede muted inv-empty' }, 'No invoices yet. Tap + to make one.'));
+  if (!all.length) return h('div', { class: 'me-invoices' }, quietMoney('No invoices yet', 'Invoices you make will show here.'));
   const rows = [...all.filter((i) => i.status !== 'paid'), ...all.filter((i) => i.status === 'paid')];
   // Three, then "See N more", like Transactions.
   const box = h('div', { class: 'me-invoices' });

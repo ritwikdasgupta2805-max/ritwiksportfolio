@@ -556,3 +556,8 @@ export function searchTool(input, label = 'Search') {
   drop.append(h('label', { class: 'search' }, icon('search'), input), h('button', { class: 'link-btn sd-cancel', type: 'button', onclick: close }, 'Cancel'));
   return { button: btn, drop };
 }
+
+// Nothing to list: the pot, the coin bowl and a receipt in the window light (same layout as the empty To do)
+export const quietMoney = (title, text) => h('div', { class: 'todo-zero money-zero' },
+  h('img', { class: 'tz-art', src: 'assets/money-quiet.webp', alt: '', width: 720, height: 538, decoding: 'async' }),
+  h('h3', null, title), h('p', null, text));

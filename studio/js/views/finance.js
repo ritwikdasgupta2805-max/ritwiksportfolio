@@ -1,7 +1,7 @@
 import { enter, fold, resize, turn } from '../motion.js';
 import { api } from '../api.js';
 import { store } from '../store.js';
-import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned, sheet, viewPicker } from '../ui.js';
+import { h, clear, skeleton, empty, paise, inr, fmtDate, todayISO, METHODS, MONTHS_LONG, seg, select, debounce, input, relDay, plural, toastError, filterBar, moreButton, put, txSigned, sheet, viewPicker, quietMoney } from '../ui.js';
 import { icon } from '../icons.js';
 import { textMatch } from '../search.js';
 
@@ -370,7 +370,7 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
       });
       // under the list, where you'd look for them: download what's shown, or see what was deleted
       sec.append(h('div', { class: 'tx-tools' },
-        h('button', { type: 'button', class: 'link-btn', onclick: () => exportCsv(filtered(source)) }, icon('download'), 'Download as CSV'),
+        source.length ? h('button', { type: 'button', class: 'link-btn', onclick: () => exportCsv(filtered(source)) }, icon('download'), 'Download as CSV') : null,   // nothing to download in an empty period
         state.deleted ? h('button', { type: 'button', class: 'link-btn', onclick: () => { state.deleted = false; redraw(); } }, icon('finance'), 'Back to transactions')
           : deleted.length ? h('button', { type: 'button', class: 'link-btn', onclick: () => { state.deleted = true; state.expanded = true; redraw(); } }, icon('trash'), `Deleted (${deleted.length})`) : null));
     };
@@ -457,8 +457,8 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
     const shown = new Set(groupsAll.slice(0, limit).flatMap((g) => g.parts || [g.t]));
     const rows = all.filter((t) => shown.has(t));
     const hidden = groupsAll.length - Math.min(groupsAll.length, limit);
-    if (!source.length) return clear(out, h('div', { class: 'panel' }, state.deleted ? empty('Nothing deleted', 'Deleted transactions wait here so they can be restored.', null, 'trash')
-      : empty('Nothing here yet', 'No money earned or spent in this period yet.', null, 'finance')));
+    if (!source.length) return clear(out, state.deleted ? h('div', { class: 'panel' }, empty('Nothing deleted', 'Deleted transactions wait here so they can be restored.', null, 'trash'))
+      : quietMoney('Nothing earned or spent', 'Money in and out will show here.'));
     const restore = (t) => h('button', { class: 'btn sm', onclick: async (e) => { e.stopPropagation(); try { await api.restore('transactions', t.id); store.changed(); } catch (er) { toastError(er); } } }, icon('undo'), 'Restore');
     const open = (t) => { if (!state.deleted) forms('transaction').then((m) => m.openTransactionForm(t)); };
     const del = (t) => h('button', { class: 'icon-btn', 'aria-label': 'Delete', onclick: async (e) => { e.stopPropagation(); (await forms('transaction')).deleteTransaction(t).catch(toastError); } }, icon('trash'));
