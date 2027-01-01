@@ -174,7 +174,7 @@ export async function render(page, _p, query) {
       !oneMonth && h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
       !oneMonth && chartPanel('Income and expenses', 'Columns are money earned and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
       // each breakdown only when it has something in it; one alone spans the width on computers
-      (byService.length || byExpense.length) && h('div', { class: 'charts', style: { marginTop: '18px' } },
+      (byService.length || byExpense.length) > 0 && h('div', { class: 'charts', style: { marginTop: '18px' } },
         byService.length ? chartPanel('Income by service', `Where money came from, ${rangeName}.`, fit((w) => rankBars(byService, { color: C.income }, w)), !byExpense.length) : null,
         byExpense.length ? chartPanel('Expenses by category', `Where money went, ${rangeName}.`, fit((w) => rankBars(byExpense, { color: C.expense }, w)), !byService.length) : null),
       // nothing earned or spent: the fold would only hold empty charts
