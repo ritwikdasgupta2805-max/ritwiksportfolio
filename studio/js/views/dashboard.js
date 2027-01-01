@@ -156,9 +156,10 @@ export async function render(page) {
         tasks.length ? h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, 'Up next')) : '',
         tasks.length ? list : '',
         projects) : '',
-      h('div', null, h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, MONTHS_LONG[+today.slice(5, 7) - 1]),
+      // the month only once something was earned or spent in it (a ₹0 card and "down 100%" say nothing)
+      h('div', null, (inc || exp) ? [h('div', { class: 'sec-row', style: { marginTop: '8px' } }, h('h2', { class: 'sec' }, MONTHS_LONG[+today.slice(5, 7) - 1]),
         change != null && h('span', { class: 'muted', style: { fontSize: '14px', fontWeight: 500 } }, `Income ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% on last month`)),
-        month, activity)),
+        month] : null, activity)),
     todos ? todoCard(todos) : '');
 
   const q = quoteOfTheDay(today);

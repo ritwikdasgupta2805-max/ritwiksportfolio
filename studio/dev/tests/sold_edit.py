@@ -7,7 +7,7 @@ subprocess.run(['psql', '-h', '/tmp', '-p', '54322', '-U', 'postgres', '-d', 'st
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     pg.evaluate("async () => { const {loadWebsite} = await import('./js/website.js'); const {openPiece} = await import('./js/piece-view.js'); const l = await loadWebsite(); openPiece({_web: l.find(w => w.name === 'Kora Vase')}); }")
     pg.wait_for_timeout(700); s = pg.locator('.sheet.on').last
     s.get_by_role('button', name='Edit').click(); pg.wait_for_timeout(800); s = pg.locator('.sheet.on').last

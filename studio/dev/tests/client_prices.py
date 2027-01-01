@@ -8,14 +8,14 @@ def sheet(pg): return pg.locator('.sheet.on').last
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     ids = pg.evaluate("""async () => { const {api} = await import('./js/api.js');
       const a = await api.save('clients', {name: 'Abhay Sharma'}); const n = await api.save('clients', {name: 'Natalia'});
       const pr = await api.save('products', {name: 'Vortex bowl', status: 'for_sale'});
       const pj = await api.save('projects', {name: 'Solit cafe', client_id: a.id, category: 'bulk'});
       await api.save('project_order_items', {project_id: pj.id, piece: '13 cups', quantity: 1, unit_price: 5850});
       return {a: a.id, n: n.id, pr: pr.id, pj: pj.id}; }""")
-    pg.reload(); pg.wait_for_selector('.grid2')
+    pg.reload(); pg.wait_for_selector('.grid2', state='attached')
     # 1. two client prices on a piece, from the form
     pg.goto(BASE + '#/inventory/' + ids['pr']); pg.wait_for_selector('.prod-main-img'); pg.wait_for_timeout(500)
     pg.evaluate("async (pid) => { const {api} = await import('./js/api.js'); const d = await api.rpc('product_detail', {pid}); const m = await import('./js/forms/product.js'); m.openProductForm(d); }", ids['pr'])

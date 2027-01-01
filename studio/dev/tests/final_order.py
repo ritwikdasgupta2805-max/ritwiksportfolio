@@ -6,7 +6,7 @@ def sheet(pg): return pg.locator('.sheet.on').last
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     pid = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const c = await api.save('clients', {name: 'Abhay Sharma'}); const pj = await api.save('projects', {name: 'Solit cafe', client_id: c.id, category: 'bulk'}); return pj.id; }")
     pg.goto(BASE + '#/projects/' + pid); pg.wait_for_selector('.fo')
     assert pg.locator('h2', has_text='Payments and costs').count() == 0

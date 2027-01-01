@@ -7,7 +7,7 @@ HERE = os.path.dirname(__file__)
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844})
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     pg.evaluate("navigator.serviceWorker.register('sw.js')"); pg.wait_for_function("navigator.serviceWorker.controller || new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', () => r(true)))", timeout=20000)
     pg.goto(BASE + '#/pieces?tab=studio'); pg.wait_for_selector('.st-zero')
     with pg.expect_file_chooser() as fc: pg.locator('.fab').click()

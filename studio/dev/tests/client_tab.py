@@ -5,7 +5,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True).new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**']: pg.route(u, lambda r: r.abort())
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     run = lambda js: pg.evaluate("async () => { const {api} = await import('./js/api.js'); " + js + " }")
     cid = run("const c = await api.save('clients', {name: 'Anil'}); const pj = await api.save('projects', {name: 'Anil vases', client_id: c.id}); await api.rpc('dev_old_stages', {pid: pj.id}); return c.id;")
     on = lambda: pg.locator('.tabs-bar button[aria-selected=true], .tabs-bar button.on').first.inner_text()

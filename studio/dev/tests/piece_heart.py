@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.route('https://framemark.vam.ac.uk/**', lambda r: r.fulfill(body=JPG, content_type='image/jpeg'))
     pg.route('https://images.metmuseum.org/**', lambda r: r.fulfill(body=JPG, content_type='image/jpeg'))
     pg.route('https://ids.si.edu/**', lambda r: r.fulfill(body=JPG, content_type='image/jpeg'))
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     pg.wait_for_selector('.daily-piece.shown'); pg.locator('.daily-piece').scroll_into_view_if_needed()
     title = pg.locator('.dp-title').inner_text()
     pg.locator('.daily-piece .dp-heart').click(); pg.wait_for_timeout(800)

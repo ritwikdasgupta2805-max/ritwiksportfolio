@@ -5,7 +5,7 @@ JPG = base64.b64encode(open(os.path.join(os.path.dirname(__file__), 'piece.jpg')
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True); pg = ctx.new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
-    pg.goto('http://localhost:8787/studio/'); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto('http://localhost:8787/studio/'); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     pid = pg.evaluate("""async (b64) => { const {api} = await import('./js/api.js'); const {uploadMedia} = await import('./js/images.js');
       const pr = await api.save('products', {name: 'Arbor Vessel', status: 'for_sale'});
       const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));

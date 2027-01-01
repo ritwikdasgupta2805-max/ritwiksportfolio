@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
-    pg.wait_for_selector('.grid2')
+    pg.wait_for_selector('.grid2', state='attached')
     pid = pg.evaluate("""async (imgs) => {
       const {api} = await import('./js/api.js'); const {uploadMedia} = await import('./js/images.js');
       const pj = await api.save('projects', {name: 'Celadon dinner set', description: 'Six place settings for a café, pale celadon, simple forms', expected_order: '6 plates, 6 bowls, 6 cups'}); await api.rpc('dev_old_stages', {pid: pj.id});

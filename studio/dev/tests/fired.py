@@ -10,7 +10,7 @@ with sync_playwright() as p:
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } } });""")
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**']: pg.route(u, lambda r: r.abort())
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     pid = pg.evaluate("""async (imgs) => { const {api} = await import('./js/api.js'); const {uploadMedia} = await import('./js/images.js');
       const pj = await api.save('projects', {name: 'Celadon dinner set', description: 'Pale celadon, simple forms'}); await api.rpc('dev_old_stages', {pid: pj.id});
       const d = await api.rpc('project_detail', {pid: pj.id});

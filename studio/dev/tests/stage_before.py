@@ -4,7 +4,7 @@ BASE = 'http://localhost:8787/studio/'
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844})
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
-    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2')
+    pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]'); pg.wait_for_selector('.grid2', state='attached')
     pid = pg.evaluate("async () => { const {api} = await import('./js/api.js'); const pj = await api.save('projects', {name: 'Tiles', category: 'art'}); const d = await api.rpc('project_detail', {pid: pj.id}); await api.save('project_stages', {id: d.stages[0].id, status: 'in_progress'}); return pj.id; }")
     pg.goto(BASE + '#/projects/' + pid); pg.wait_for_selector('.tl-now')
     pg.locator('.tl-now [aria-label^="Options for"]').click(); pg.get_by_role('button', name='Add a stage before').click()

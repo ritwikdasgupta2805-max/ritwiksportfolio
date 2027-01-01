@@ -3,11 +3,11 @@
 // the background, then takes over and the app reloads into it once nothing is open.
 // Never caches database calls. Photos are kept in a separate store on this phone, so a photo seen once opens
 // at once next time (the app clears that store when someone logs out).
-const VERSION = 'v364';           // bump on every release (dev/bump.sh) so phones pick up the new set
+const VERSION = 'v365';           // bump on every release (dev/bump.sh) so phones pick up the new set
 const CACHE = 'studio-' + VERSION;
 // FILES-START (written by dev/bump.sh)
 const FILES = [
-  ['index.html', '19b5cb5caa4a5640'],
+  ['index.html', '183ca79aa66fa484'],
   ['config.js', 'cc3882b450aaed8a'],
   ['manifest.webmanifest', '8d9925a1913f507c'],
   ['css/studio.css', 'c43818d5aec0af0f'],
@@ -64,7 +64,7 @@ const FILES = [
   ['js/ui.js', 'beaa13031971974e'],
   ['js/views/client.js', '27a0aae905d203ae'],
   ['js/views/clients.js', '5dadfd001270d7f5'],
-  ['js/views/dashboard.js', '79ce38da305a6e4e'],
+  ['js/views/dashboard.js', '8cb8e0747093754e'],
   ['js/views/finance.js', 'db863fd2f8c3914f'],
   ['js/views/import.js', '730b181e549948dc'],
   ['js/views/invoice-list.js', '80f3be11ef60cb07'],

@@ -8,10 +8,10 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**', 'https://images.unsplash.com/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
-    pg.wait_for_selector('.grid2')
+    pg.wait_for_selector('.grid2', state='attached')
     pg.evaluate("""async () => { const {api} = await import('./js/api.js');
       await api.save('clients', {name: 'Asha Rao'}); await api.save('clients', {name: 'Nidhi Hegde'}); }""")
-    pg.reload(); pg.wait_for_selector('.grid2')
+    pg.reload(); pg.wait_for_selector('.grid2', state='attached')
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
     pg.locator('.fab').click(); pg.wait_for_timeout(500); s = sheet(pg)
     whens = [x.strip() for x in s.locator('.choice-row').first.locator('.chip').all_inner_texts()]
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     for u in ['https://api.open-meteo.com/**', 'https://framemark.vam.ac.uk/**', 'https://images.unsplash.com/**']: pg.route(u, lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
-    pg.wait_for_selector('.grid2')
+    pg.wait_for_selector('.grid2', state='attached')
     pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
     pg.locator('.fab').click(); pg.wait_for_timeout(500); s = sheet(pg)
     title = s.locator('input').first
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('https://framemark.vam.ac.uk/**', lambda r: r.abort())
     pg.goto(BASE); pg.fill('input[type=email]', 'owner@studio.test'); pg.fill('input[type=password]', 'studio123'); pg.click('button[type=submit]')
-    pg.wait_for_selector('.grid2'); pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
+    pg.wait_for_selector('.grid2', state='attached'); pg.locator('.bottom-nav a[data-path="me"]').click(); pg.wait_for_selector('.todo-page')
     pg.locator('.todo', has_text='Throw 5 vortex bowls').locator('.todo-body').click(); pg.wait_for_timeout(600); s = sheet(pg)
     assert s.locator('.sheet-head button', has_text='Mark done').count() == 0
     foot = s.locator('.sheet-foot .btn:visible')
