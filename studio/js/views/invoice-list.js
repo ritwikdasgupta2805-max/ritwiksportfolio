@@ -6,7 +6,7 @@ import { STATUS } from '../invoice/model.js';
 
 export function invoicesView(all) {
   // One list: anything still owed ranks first, then everything paid. No section headings.
-  if (!all.length) return h('div', { class: 'me-invoices' }, quietMoney('No invoices yet', 'The receipt book is enjoying the peace and quiet.'));
+  if (!all.length) return h('div', { class: 'me-invoices' }, quietMoney('No invoices yet', 'The receipt book is enjoying the quiet.'));
   const rows = [...all.filter((i) => i.status !== 'paid'), ...all.filter((i) => i.status === 'paid')];
   // Three, then "See N more", like Transactions.
   const box = h('div', { class: 'me-invoices' });
