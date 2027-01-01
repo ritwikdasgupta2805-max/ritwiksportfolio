@@ -3,11 +3,11 @@
 // the background, then takes over and the app reloads into it once nothing is open.
 // Never caches database calls. Photos are kept in a separate store on this phone, so a photo seen once opens
 // at once next time (the app clears that store when someone logs out).
-const VERSION = 'v360';           // bump on every release (dev/bump.sh) so phones pick up the new set
+const VERSION = 'v361';           // bump on every release (dev/bump.sh) so phones pick up the new set
 const CACHE = 'studio-' + VERSION;
 // FILES-START (written by dev/bump.sh)
 const FILES = [
-  ['index.html', '857c17602f9dbabf'],
+  ['index.html', '9ba5477cb6096c89'],
   ['config.js', 'cc3882b450aaed8a'],
   ['manifest.webmanifest', '8d9925a1913f507c'],
   ['css/studio.css', 'c43818d5aec0af0f'],
@@ -19,6 +19,7 @@ const FILES = [
   ['assets/icons/parul-192.png', '6bca434a2ce3d0dc'],
   ['assets/icons/parul-512.png', '26bad1786ccea30f'],
   ['assets/icons/tab-64.png', 'e7ebb7ea8c250d0b'],
+  ['assets/kiln-quiet.webp', '075d61e74a9d96b2'],
   ['assets/money-quiet.webp', '3bd7f92774bfb4a3'],
   ['js/api.js', '2b42a6894ca557ef'],
   ['js/app.js', 'ee36fdb141b8aece'],
@@ -68,7 +69,7 @@ const FILES = [
   ['js/views/import.js', '730b181e549948dc'],
   ['js/views/invoice-list.js', '89e9bdbe5041771d'],
   ['js/views/invoice.js', '68709705e0eee316'],
-  ['js/views/me.js', '57a11ccd5cacb045'],
+  ['js/views/me.js', '4c2db58d2e25a54f'],
   ['js/views/order.js', 'bd7c327383b68911'],
   ['js/views/pieces.js', 'cf42c1d069aec9e4'],
   ['js/views/product.js', 'd2c3d577d007f1fc'],

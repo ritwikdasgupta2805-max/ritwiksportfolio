@@ -197,6 +197,13 @@ function firingsView(all, redraw) {
         h('div', { class: 'end' }, h('b', null, inr(st.p)), h('small', { class: 'muted' }, plural(st.n, 'firing'))));
     }).filter(Boolean))) : '';
 
+  // nothing fired in this period: just the picture, a line and a byline (the picker stays so another period is a tap away)
+  if (!list.length) return h('div', { class: 'me-firings' }, period,
+    h('div', { class: 'todo-zero kiln-zero' },
+      h('img', { class: 'tz-art', src: 'assets/kiln-quiet.webp', alt: '', width: 720, height: 577, decoding: 'async' }),
+      h('h3', null, `No firings in ${mode === 'month' ? MONTHS[m - 1] : y}`),
+      h('p', null, 'The kiln is catching up on its beauty sleep.')));
+
   return h('div', { class: 'me-firings' },
     period, summary, hl,
     h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, 'Firing log'), record),
