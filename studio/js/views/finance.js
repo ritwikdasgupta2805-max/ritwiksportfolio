@@ -165,7 +165,8 @@ export async function render(page, _p, query) {
 
     clear(pickSlot, picker);
     put(wrap,
-      h('div', { class: 'figures' },
+      // nothing earned or spent in the period: three ₹0 cards say nothing, so go straight to the tabs
+      byMethod.length > 0 && h('div', { class: 'figures' },
         figure('in', 'Total earned', h('div', { class: 'v in' }, inr(totIn)), cap1(rangeName)),
         figure('out', 'Total spent', h('div', { class: 'v out' }, inr(totOut)), cap1(rangeName)),
         figure('net', 'Net cash flow', h('div', { class: 'v' }, inr(totIn - totOut, { sign: true })), 'Earned minus spent')),
