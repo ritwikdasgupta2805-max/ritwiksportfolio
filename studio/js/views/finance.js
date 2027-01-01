@@ -173,10 +173,12 @@ export async function render(page, _p, query) {
       hlSlot,
       !oneMonth && h('div', { class: 'sec-row' }, h('h2', { class: 'sec' }, state.view === 'month' ? 'Month by month' : state.view === 'quarter' ? 'Quarter by quarter' : 'Year by year')),
       !oneMonth && chartPanel('Income and expenses', 'Columns are money earned and spent; the line is what was left over.', fit((w) => incomeExpenseChart({ labels, income: keys.map((k) => inc[k]), expense: keys.map((k) => exp[k]) }, w))),
-      h('div', { class: 'charts', style: { marginTop: '18px' } },
-        chartPanel('Income by service', `Where money came from, ${rangeName}.`, byService.length ? fit((w) => rankBars(byService, { color: C.income }, w)) : noData('No income in this period.')),
-        chartPanel('Expenses by category', `Where money went, ${rangeName}.`, byExpense.length ? fit((w) => rankBars(byExpense, { color: C.expense }, w)) : noData('No expenses in this period.'))),
-      h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, oneMonth ? 'Payment methods and totals' : 'Trends, payment methods and totals', icon('down')),
+      // each breakdown only when it has something in it; one alone spans the width on computers
+      (byService.length || byExpense.length) && h('div', { class: 'charts', style: { marginTop: '18px' } },
+        byService.length ? chartPanel('Income by service', `Where money came from, ${rangeName}.`, fit((w) => rankBars(byService, { color: C.income }, w)), !byExpense.length) : null,
+        byExpense.length ? chartPanel('Expenses by category', `Where money went, ${rangeName}.`, fit((w) => rankBars(byExpense, { color: C.expense }, w)), !byService.length) : null),
+      // nothing earned or spent: the fold would only hold empty charts
+      byMethod.length > 0 && h('details', { class: 'more', style: { marginTop: '22px' } }, h('summary', null, oneMonth ? 'Payment methods and totals' : 'Trends, payment methods and totals', icon('down')),
         h('div', { class: 'charts', style: { marginTop: '16px' } },
           !oneMonth && chartPanel('Revenue trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => inc[k]), color: C.income, name: 'Earned' }, w))),
           !oneMonth && chartPanel('Spending trend', null, fit((w) => trendChart({ labels, values: keys.map((k) => exp[k]), color: C.expense, name: 'Spent' }, w))),
