@@ -461,7 +461,7 @@ function invoiceHighlights(all, { from, to, oneMonth, rangeName }) {
     const rows = all.filter((t) => shown.has(t));
     const hidden = groupsAll.length - Math.min(groupsAll.length, limit);
     if (!source.length) return clear(out, state.deleted ? h('div', { class: 'panel' }, empty('Nothing deleted', 'Deleted transactions wait here so they can be restored.', null, 'trash'))
-      : quietMoney('Nothing earned or spent', 'Money in and out will show here.'));
+      : quietMoney('Nothing earned or spent', 'The coin bowl is waiting for company.'));
     const restore = (t) => h('button', { class: 'btn sm', onclick: async (e) => { e.stopPropagation(); try { await api.restore('transactions', t.id); store.changed(); } catch (er) { toastError(er); } } }, icon('undo'), 'Restore');
     const open = (t) => { if (!state.deleted) forms('transaction').then((m) => m.openTransactionForm(t)); };
     const del = (t) => h('button', { class: 'icon-btn', 'aria-label': 'Delete', onclick: async (e) => { e.stopPropagation(); (await forms('transaction')).deleteTransaction(t).catch(toastError); } }, icon('trash'));
